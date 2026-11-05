@@ -123,6 +123,7 @@
     "test:resources:descriptor": "node --test tests/resources/*.test.mjs",
     "test:resources:browser": "lake build vir_resource_pack vir_irpkg VirResourceBrowserFixture && node tests/resources/browser.mjs",
     "test:generator:memory": "node tests/packages/generator-memory.mjs",
+    "test:generator:diagnostics": "lake build Vir.GeneratePackage && node tests/packages/native-resolution.mjs",
     "test:generator:imports": "lake build +ModuleSetFixture.InputSelection +fixtures.HostInterop Vir.GeneratePackage.Inputs && lake env lean --run tests/packages/ImportCache.lean module && lake env lean --run tests/packages/ImportCache.lean host && node tests/packages/import-cache-resolved.mjs",
     "test:writer:native": "node tests/runtime/json-safe-writer-native.mjs",
     "test:interface": "lake build VirInterfaceReductionTests",
