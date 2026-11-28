@@ -468,7 +468,7 @@ export class ManagedRuntime extends PrimitiveObjectRuntime {
     if (!Number.isInteger(byteLength) || byteLength < 0) {
       throw new Error(`${label} byte length must be a non-negative integer`);
     }
-    const ptr = this.exports.vir_alloc_bytes(byteLength);
+    const ptr = this.exports.vir_alloc_bytes(byteLength) >>> 0;
     if (ptr === 0 && byteLength !== 0) {
       throw new Error(`${label} allocation failed`);
     }
@@ -478,7 +478,7 @@ export class ManagedRuntime extends PrimitiveObjectRuntime {
   writePointerArray(ptr, values) {
     const view = new DataView(
       this.exports.memory.buffer,
-      ptr,
+      ptr >>> 0,
       values.length * 4,
     );
     for (let index = 0; index < values.length; index++) {
@@ -492,12 +492,12 @@ export class ManagedRuntime extends PrimitiveObjectRuntime {
 
   readWasmString(ptr, len) {
     return textDecoder.decode(
-      new Uint8Array(this.exports.memory.buffer, ptr, len),
+      new Uint8Array(this.exports.memory.buffer, ptr >>> 0, len),
     );
   }
 
   readWasmBytes(ptr, len) {
-    return new Uint8Array(this.exports.memory.buffer, ptr, len).slice();
+    return new Uint8Array(this.exports.memory.buffer, ptr >>> 0, len).slice();
   }
 
   requireFunction(name) {
@@ -567,7 +567,7 @@ function readTrapMessage(exports) {
   try {
     const size = exports.vir_last_trap_message_size?.() ?? 0;
     if (size === 0) return null;
-    const ptr = exports.vir_last_trap_message();
+    const ptr = exports.vir_last_trap_message() >>> 0;
     return textDecoder.decode(new Uint8Array(exports.memory.buffer, ptr, size));
   } catch {
     return null;

@@ -209,6 +209,7 @@ export class ObjectRuntime {
 
   releaseOwnedObjects(objects) {
     for (const obj of objects) {
+      if (this.disposed) break;
       if (obj !== 0) {
         this.exports.vir_obj_dec(obj);
       }
@@ -218,11 +219,12 @@ export class ObjectRuntime {
 
   callResolvedObjects(entry, cache, argObjs, liftResult, timing = null) {
     const callSlot = this.resolveCallSlot(entry, cache);
+    const hostState = this.hostState;
     let argvPtr = 0;
     let resultObj = 0;
     let decodeStarted;
     try {
-      if (this.hostState?.callError) throw this.hostState.callError;
+      if (hostState?.callError) throw hostState.callError;
       if (argObjs.length !== 0) {
         const marshalStarted = timing?.beginPhase();
         try {
@@ -247,7 +249,7 @@ export class ObjectRuntime {
             argc,
           );
         } else {
-          this.hostState?.beginCallTiming(timing);
+          hostState?.beginCallTiming(timing);
           const executeStarted = timing.beginPhase();
           try {
             resultObj = this.exports.vir_call_resolved_objects(
@@ -259,19 +261,20 @@ export class ObjectRuntime {
             try {
               timing.endExecute(executeStarted);
             } finally {
-              this.hostState?.endCallTiming(timing);
+              hostState?.endCallTiming(timing);
             }
           }
         }
       } catch (error) {
-        throw this.hostState?.takeCallError() ?? error;
+        throw hostState?.takeCallError() ?? error;
       }
 
       decodeStarted = timing?.beginPhase();
-      const hostError = this.hostState?.takeCallError();
+      const hostError = hostState?.takeCallError();
       if (hostError) {
         throw hostError;
       }
+      this.requireLiveRuntime();
       if (resultObj === 0) {
         // A caught reentrant call can leave its diagnostic behind even when
         // this call succeeds. The ABI signals failure with a null result.
@@ -280,10 +283,10 @@ export class ObjectRuntime {
       }
       return liftResult(resultObj);
     } finally {
-      if (argvPtr !== 0) {
+      if (!this.disposed && argvPtr !== 0) {
         this.freeBytes(argvPtr);
       }
-      if (resultObj !== 0) {
+      if (!this.disposed && resultObj !== 0) {
         this.exports.vir_obj_dec(resultObj);
       }
       if (timing !== null && decodeStarted !== undefined) {

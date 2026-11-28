@@ -87,7 +87,10 @@ async function fetchBounded(url, limit, signal, mediaType = null) {
     );
   }
   const length = response.headers.get("content-length");
-  if (length !== null && (!/^\d+$/.test(length) || Number(length) > limit)) {
+  const encoding = response.headers.get("content-encoding")?.trim().toLowerCase();
+  // Fetch decodes the stream, but Content-Length still describes the wire bytes.
+  if ((encoding == null || encoding === "identity") &&
+      length !== null && (!/^\d+$/.test(length) || Number(length) > limit)) {
     await response.body?.cancel();
     throw new Error(`resource ${url}: length exceeds ${limit}`);
   }

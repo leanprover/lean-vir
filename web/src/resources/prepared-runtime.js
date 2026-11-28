@@ -152,7 +152,9 @@ export async function prepareRuntime(options = {}, defaultHostBindings = null) {
     checkAborted();
     const factory = createVirRuntimeFactory({
       ...hostOptions,
-      defaultHostBindings: hostOptions.defaultHostBindings ?? defaultHostBindings,
+      defaultHostBindings: hostOptions.defaultHostBindings === undefined
+        ? defaultHostBindings
+        : hostOptions.defaultHostBindings,
     });
     return programCreator(factory, module, envelope.descriptor.compatibility);
   } catch (cause) {

@@ -390,6 +390,26 @@ test("preparation resolves to a ready creator without fetching or initializing h
   assert.equal(fetch.mock.callCount(), 0);
 });
 
+for (const [label, prepare] of [["browser", prepareRuntime], ["Node", prepareNodeRuntime]]) {
+  test(`${label} preparation honors null defaultHostBindings at instantiation`, async () => {
+    const runtimeManifest = await envelope();
+    const stopped = new Error("stop before package installation");
+    const observed = [];
+    for (const defaultHostBindings of [undefined, null]) {
+      const creator = await prepare({ wasmBytes: wasm, runtimeManifest,
+        expectedRuntimeContentId: runtimeManifest.contentId, defaultHostBindings,
+        imports(_module, hostState) {
+          observed.push(typeof hostState.defaultBindings["browser.console.log"]);
+          throw stopped;
+        },
+      });
+      await assert.rejects(creator.createProgram({ irPackageSet: [packageBytes()] }),
+        error => error.phase === "runtime-creation" && error.cause === stopped);
+    }
+    assert.deepEqual(observed, ["function", "undefined"]);
+  });
+}
+
 test("both public preparation entries reject invalid inputs through their promises", async () => {
   for (const prepare of [prepareRuntime, prepareNodeRuntime]) {
     for (const input of [null, [], "runtime", 0]) {

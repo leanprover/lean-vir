@@ -170,7 +170,7 @@ export class ManagedRuntimeFactory {
       ...unknownOptions
     } = options;
     rejectUnknownOptions(unknownOptions, "VirRuntimeFactory");
-    this.wasmBytes = wasmBytes;
+    this.wasmBytes = wasmModule === null ? wasmBytes : null;
     this.wasmModule = wasmModule;
     this.debugWasm = debugWasm;
     this.wasmUrl = selectWasmUrl({ wasmUrl, wasmDebugUrl, debugWasm });
@@ -195,9 +195,10 @@ export class ManagedRuntimeFactory {
           }
           bytes = await this.fetchBytes(this.wasmUrl);
         }
-        const module = new WebAssembly.Module(asBytes(bytes, "wasmBytes"));
-        // Failed fetched bytes must not poison a later acquisition attempt.
-        this.wasmBytes = bytes;
+        const module = await WebAssembly.compile(asBytes(bytes, "wasmBytes"));
+        // Keep only the compiled module after success. A failed compilation
+        // leaves supplied bytes available and does not cache fetched bytes.
+        this.wasmBytes = null;
         this.wasmModule = module;
         return module;
       });

@@ -35,7 +35,8 @@ export function withObjectValues(Base) {
   return class extends Base {
     callClosure(cell, args) {
       this.requireLiveRuntime();
-      if (this.hostState?.callError) throw this.hostState.callError;
+      const hostState = this.hostState;
+      if (hostState?.callError) throw hostState.callError;
       this.requireLiveLeanObjectCell(cell, "callback");
       this.requireFunction("vir_closure_apply_objects");
       const type = cell.callType;
@@ -68,7 +69,7 @@ export function withObjectValues(Base) {
               this.makeObjectValue(arg, args[index], `callback argument ${index + 1}`),
             );
           });
-          if (this.hostState?.callError) throw this.hostState.callError;
+          if (hostState?.callError) throw hostState.callError;
           this.requireLiveLeanObjectCell(cell, "callback");
           const effect = interfaceEffectRuntimeTag(signature.effect);
           if (argObjs.length !== 0) {
@@ -85,10 +86,11 @@ export function withObjectValues(Base) {
               cell.object, effect, argvPtr, argc,
             );
           } catch (error) {
-            throw this.hostState?.takeCallError() ?? error;
+            throw hostState?.takeCallError() ?? error;
           }
-          const hostError = this.hostState?.takeCallError();
+          const hostError = hostState?.takeCallError();
           if (hostError) throw hostError;
+          this.requireLiveRuntime();
           if (resultObj === 0) {
             throw new Error(this.lastClosureCallError() || "closure call failed");
           }
@@ -96,8 +98,8 @@ export function withObjectValues(Base) {
             plan.result, resultObj, "callback result",
           );
         } finally {
-          if (argvPtr !== 0) this.freeBytes(argvPtr);
-          if (resultObj !== 0) this.exports.vir_obj_dec(resultObj);
+          if (!this.disposed && argvPtr !== 0) this.freeBytes(argvPtr);
+          if (!this.disposed && resultObj !== 0) this.exports.vir_obj_dec(resultObj);
         }
       } finally {
         // Also runs if argv/result cleanup itself throws before native transfer.
@@ -403,9 +405,10 @@ export function withObjectValues(Base) {
       if (!Array.isArray(levels)) throw new Error(`${label} must be an array`);
       const levelObjs = [];
       try {
-        levels.forEach((level, index) => {
-          levelObjs.push(this.makeObjectLevel(level, `${label}[${index}]`));
-        });
+        for (let index = 0; index < levels.length; index++) {
+          if (!Object.hasOwn(levels, index)) throw new Error(`${label}[${index}] is missing`);
+          levelObjs.push(this.makeObjectLevel(levels[index], `${label}[${index}]`));
+        }
         return this.makeObjectListFromOwnedElements(levelObjs, label);
       } finally {
         this.releaseOwnedObjects(levelObjs);
@@ -809,12 +812,18 @@ const nameKeyDecoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }
 // Text for the Name-taking Wasm constructors: dotted text as is, or the
 // canonical structural key (Vir.nameKey) for an array of components.
 function encodeObjectName(value, label) {
-  if (typeof value === "string") return requireObjectName(value, label);
+  if (typeof value === "string") {
+    if (value.includes("/")) {
+      throw new Error(`${label} cannot contain '/' in dotted text; use an array of components`);
+    }
+    return requireObjectName(value, label);
+  }
   if (!Array.isArray(value)) {
     throw new Error(`${label} must be a dotted name string or an array of name components`);
   }
   let key = "";
-  value.forEach((component, index) => {
+  for (let index = 0; index < value.length; index++) {
+    const component = Object.hasOwn(value, index) ? value[index] : undefined;
     if (typeof component === "string") {
       if (/[\uD800-\uDFFF]/u.test(component)) {
         throw new Error(`${label}[${index}] must contain well-formed Unicode`);
@@ -828,7 +837,7 @@ function encodeObjectName(value, label) {
       throw new Error(`${label}[${index}] must be a string or a non-negative integer`);
     }
     key += "/";
-  });
+  }
   return key;
 }
 

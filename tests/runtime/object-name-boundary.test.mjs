@@ -38,7 +38,9 @@ test("Expr Name lowering checks structural spelling before the Wasm grammar chec
     `A.${"9".repeat(200)}`,
     "A..B",
     "A.«B.C»",
+    "s41/",
     "A\uD800",
+    Array(1),
     ["A", -1n],
     ["A", 1.5],
     ["A", null],
@@ -61,13 +63,14 @@ test("Expr Name lowering sends component arrays as canonical name keys", () => {
     sent.push(text);
     return callback(1, text.length);
   };
-  for (const name of [["_uniq", 12n], ["_private", "M", 0, "x"], ["A", "B.C"], []]) {
+  for (const name of [["_uniq", 12n], ["_private", "M", 0, "x"], ["A", "B.C"], ["s41/"], []]) {
     assert.equal(runtime.makeObjectExpr({ kind: "fvar", name }, "expr"), 1);
   }
   assert.deepEqual(sent, [
     "s5f756e6971/n12/",
     "s5f70726976617465/s4d/n0/s78/",
     "s41/s422e43/",
+    "s7334312f/",
     "",
   ]);
 });

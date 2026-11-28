@@ -17,7 +17,7 @@ export class ConstructorScratch {
     const region = (this.regions[index] ??= { ptr: 0, capacity: 0 });
     if (size > region.capacity) {
       const capacity = Math.max(size, region.capacity * 2);
-      const ptr = this.runtime.allocByteLength(capacity, "constructor scratch");
+      const ptr = this.runtime.allocByteLength(capacity, "constructor scratch") >>> 0;
       if (region.ptr !== 0) this.runtime.freeBytes(region.ptr);
       region.ptr = ptr;
       region.capacity = capacity;
