@@ -184,14 +184,18 @@ private partial def functionType (type : Lean.Expr) (context : ClassifyContext)
         functionType body context (args.push {
           name := binderArgName (args.size + 1) name, type := argType })
   | result =>
-      let effectResult ← effectResult? result
-      let (effect, result) := effectResult.getD (.pure, result)
-      let resultType ← withContext (.callbackResult result) do
-        let resultType ← classifyType result context
-        if let some owner := enclosingRecursiveOwner? 0 resultType then
-          throwThe InterfaceClassifierError (.recursiveCallback owner)
-        return resultType
-      return (.function args resultType effect)
+      let reduced ← reduceTypeAliases result
+      match reduced with
+      | .forallE .. => functionType reduced context args
+      | _ =>
+          let effectResult ← effectResult? result
+          let (effect, result) := effectResult.getD (.pure, result)
+          let resultType ← withContext (.callbackResult result) do
+            let resultType ← classifyType result context
+            if let some owner := enclosingRecursiveOwner? 0 resultType then
+              throwThe InterfaceClassifierError (.recursiveCallback owner)
+            return resultType
+          return (.function args resultType effect)
 
 private partial def inductiveType (context : ClassifyContext) (e : Lean.Expr) :
     ClassifyM InterfaceType := do
@@ -327,6 +331,8 @@ private partial def classifyType (e : Lean.Expr) (context : ClassifyContext) :
       return .leanObject
   | _ =>
       let env ← getEnv
+      if isPropInductiveType env e then
+        throwThe InterfaceClassifierError (.unsupportedType e)
       let adapter? ← match closedLibraryAdapter? env e with
         | .ok adapter => pure adapter
         | .error reason => throwThe InterfaceClassifierError (.libraryAdapterUnsupported e reason)

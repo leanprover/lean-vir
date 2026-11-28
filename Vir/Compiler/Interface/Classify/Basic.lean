@@ -104,7 +104,18 @@ def resourceInterfaceType? (e : Lean.Expr) : Option InterfaceType :=
       | none => some (.resource `Lean.Vir.Js "Js")
   | _ => none
 
+/-- Inductive proofs have no runtime constructor representation, including Sort-polymorphic ones. -/
+def isPropInductiveType (env : Environment) (e : Lean.Expr) : Bool :=
+  match e.consumeMData.getAppFn with
+  | .const name levels =>
+      match env.find? name with
+      | some (.inductInfo info) =>
+          (info.type.instantiateLevelParams info.levelParams levels).getForallBody.isProp
+      | _ => false
+  | _ => false
+
 def simpleEnumType? (env : Environment) (e : Lean.Expr) : Option InterfaceType := do
+  guard (!isPropInductiveType env e)
   let name <- e.consumeMData.constName?
   let .inductInfo info <- env.find? name | none
   if info.numParams != 0 || info.numIndices != 0 || info.isRec || info.ctors.isEmpty then
