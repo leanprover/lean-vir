@@ -19,12 +19,6 @@ namespace Vir.GeneratePackage
 
 open Lean.IR
 
-def readTextFile? (path : System.FilePath) : IO (Option String) := do
-  try
-    return some (← IO.FS.readFile path)
-  catch _ =>
-    return none
-
 def readBinFile? (path : System.FilePath) : IO (Option ByteArray) := do
   try
     return some (← IO.FS.readBinFile path)
@@ -53,6 +47,17 @@ private def atomicWrite (path : System.FilePath) (content : ByteArray) : IO Unit
     | throw <| IO.userError s!"could not reserve a temporary sibling for {path}"
   try
     let temporary := directory / "payload"
+    if ← path.pathExists then
+      if (← path.metadata).type == .file then
+        -- Lean's metadata API does not expose access bits. Seed the new inode
+        -- with POSIX cp -p before truncating it, retaining the existing mode
+        -- without modifying a potentially hardlinked destination.
+        let source ← IO.FS.realPath path
+        let target ← IO.FS.realPath directory
+        let copied ← IO.Process.output {
+          cmd := "cp", args := #["-p", source.toString, (target / "payload").toString] }
+        unless copied.exitCode == 0 do
+          throw <| IO.userError s!"could not preserve output permissions for {path}: {copied.stderr}"
     IO.FS.writeBinFile temporary content
     IO.FS.rename temporary path
   finally
@@ -316,6 +321,7 @@ unsafe def runModuleSet
       if ← shardDir.pathExists then
         for entry in ← shardDir.readDir do
           if entry.path.extension == some "irpkg" &&
+              entry.path != packagePath &&
               !(pendingFiles.any (fun file => file.1 == entry.path)) && !(← entry.path.isDir) then
             IO.FS.removeFile entry.path
       IO.println s!"wrote {descriptorPath}"

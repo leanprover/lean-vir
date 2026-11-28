@@ -99,6 +99,22 @@ inductive ProofEnum : Prop where
   | left
   | right
 
+abbrev PredSort := Prop
+inductive AliasedProofEnum : PredSort where
+  | left
+  | right
+
+abbrev DataSort := Type
+inductive AliasedDataEnum : DataSort where
+  | left
+  | right
+
+def observeProof (_x : AliasedProofEnum) : Nat := 9
+/-- error: invalid `@[vir_export]` declaration `InterfaceReduction.observeProof`: unsupported argument type `AliasedProofEnum`: unsupported type `AliasedProofEnum` -/
+#guard_msgs in
+attribute [vir_export] observeProof
+@[vir_export] def observeData (_x : AliasedDataEnum) : Nat := 9
+
 inductive CallbackNode where
   | done
   | next (resume : Unit → CallbackNode)
@@ -264,12 +280,19 @@ private def expectConstructorNames (type : Expr) (expected : Array (Name × Stri
     | .ok _ => throwError "JavaScript spelling must live in the value mapping"
 
 run_elab do
-  for proofType in #[mkConst ``True, mkConst ``PUnit [.zero], mkConst ``ProofEnum] do
+  for proofType in #[mkConst ``True, mkConst ``PUnit [.zero], mkConst ``ProofEnum,
+      mkConst ``AliasedProofEnum] do
     expect "Prop inductive is not a string enum" <|
-      (simpleEnumType? (← getEnv) proofType).isNone
+      (← simpleEnumType? (← getEnv) proofType).isNone
     rejected "Prop inductive is not a runtime interface" proofType
   expect "PUnit Type remains an enum" <|
-    (simpleEnumType? (← getEnv) (mkConst ``PUnit [.succ .zero])).isSome
+    (← simpleEnumType? (← getEnv) (mkConst ``PUnit [.succ .zero])).isSome
+  let .error _ ← analyzeExportInterface (← getConstInfo ``observeProof).type
+    | throwError "export must reject an aliased Prop inductive argument"
+  let .ok _ ← analyzeExportInterface (← getConstInfo ``observeData).type
+    | throwError "export must accept an aliased Type inductive argument"
+  expect "aliased Type remains an enum" <|
+    (← simpleEnumType? (← getEnv) (mkConst ``AliasedDataEnum)).isSome
   let wide := mkConst ``WideRecord
   let .error wideError ← interfaceType wide
     | throwError "a spilled constructor must be rejected before encoding an interface"

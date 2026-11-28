@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, linkSync, rmSync, existsSync, statSync, readdirSync } from "node:fs";
+import { chmodSync, mkdtempSync, mkdirSync, writeFileSync, readFileSync, linkSync, rmSync, existsSync, statSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { createHash } from "node:crypto";
@@ -19,20 +19,26 @@ function temporary(t) {
   return path;
 }
 
-test("package writers replace hardlinks and preserve identical outputs", t => {
+test("package writers replace hardlinks and preserve permissions and identical outputs", t => {
+  const previousUmask = process.umask(0o022);
+  t.after(() => process.umask(previousUmask));
   const dir = temporary(t);
   for (const name of ["text", "binary"]) {
     writeFileSync(join(dir, name), "before");
+    chmodSync(join(dir, name), 0o600);
     linkSync(join(dir, name), join(dir, `${name}-cache`));
   }
   run(["env", "lean", "--run", "tests/packages/ModuleSetWrites.lean", "atomic", dir]);
   for (const name of ["text", "binary"]) {
     assert.equal(readFileSync(join(dir, name), "utf8"), "after");
+    assert.equal(statSync(join(dir, name)).mode & 0o777, 0o600);
+    assert.equal(statSync(join(dir, `${name}-cache`)).mode & 0o777, 0o600);
     assert.equal(readFileSync(join(dir, `${name}-cache`), "utf8"), "before");
   }
   const before = statSync(join(dir, "binary"), { bigint: true });
   run(["env", "lean", "--run", "tests/packages/ModuleSetWrites.lean", "atomic", dir]);
   const after = statSync(join(dir, "binary"), { bigint: true });
+  assert.equal(after.mode & 0o777n, 0o600n);
   assert.equal(after.ino, before.ino);
   assert.equal(after.mtimeNs, before.mtimeNs);
 });
@@ -83,4 +89,24 @@ test("descriptor paths use portable separators", t => {
 
 test("JSON writer rejects Prop before emitting declarations", () => {
   run(["env", "lean", "tests/packages/PropWriter.lean"]);
+});
+
+test("shared shard directory retains the root and all descriptor members", t => {
+  const dir = temporary(t), shards = join(dir, "nested");
+  mkdirSync(shards);
+  writeFileSync(join(shards, "obsolete.irpkg"), "stale");
+  writeFileSync(join(shards, "keep.txt"), "keep");
+  for (let generation = 0; generation < 2; generation++) {
+    run(["env", "lean", "--run", "tests/packages/ModuleSetWrites.lean", "shared", dir]);
+    const { packages } = JSON.parse(readFileSync(join(dir, "set.json"), "utf8"));
+    assert.ok(packages.length > 1);
+    assert.ok(packages.some(p => p.path === "nested/root.irpkg"));
+    for (const p of packages) {
+      const bytes = readFileSync(join(dir, p.path));
+      assert.equal(bytes.length, p.byteLength);
+      assert.equal(createHash("sha256").update(bytes).digest("hex"), p.sha256);
+    }
+    assert.equal(existsSync(join(shards, "obsolete.irpkg")), false);
+    assert.equal(readFileSync(join(shards, "keep.txt"), "utf8"), "keep");
+  }
 });

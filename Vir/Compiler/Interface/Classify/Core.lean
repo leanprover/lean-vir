@@ -331,7 +331,7 @@ private partial def classifyType (e : Lean.Expr) (context : ClassifyContext) :
       return .leanObject
   | _ =>
       let env ← getEnv
-      if isPropInductiveType env e then
+      if ← isPropInductiveType env e then
         throwThe InterfaceClassifierError (.unsupportedType e)
       let adapter? ← match closedLibraryAdapter? env e with
         | .ok adapter => pure adapter
@@ -358,7 +358,7 @@ private partial def classifyType (e : Lean.Expr) (context : ClassifyContext) :
               | `Array, [arg] =>
                   return .array (← withContext .arrayElement (classifyType arg context))
               | _, _ =>
-                  match simpleEnumType? env e with
+                  match ← simpleEnumType? env e with
                   | some ty => return ty
                   | none =>
                       if let some (markerName, _) := jsResourceMarker? e then
