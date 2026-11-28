@@ -303,7 +303,7 @@ unsafe def DeclIndex.loadImportedModule (index : DeclIndex) (moduleName : Name) 
     }
     loadedModules := index.loadedModules.insert moduleName
   }
-  for decl in getDecls env do
+  for decl in moduleDeclarations moduleName env do
     if environmentModuleForDecl? env decl.name != some moduleName then
       continue
     let loaded : LoadedDecl := { source, module? := some moduleName, decl }

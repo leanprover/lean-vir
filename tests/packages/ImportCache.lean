@@ -136,6 +136,23 @@ private unsafe def checkModule (arts : NameMap ImportArtifacts) : IO Unit := do
   let (owner, cache) ← cachedImport cache ownerImports
   checkEnvironment "private implementation owner" ownerBaseline owner
   expect "owner initializer missing" <| (getInitFnNameFor? owner `ModuleSetFixture.InternalBase.value).isSome
+  -- Owner modules discovered through opaque imports must populate the index,
+  -- including collision diagnostics; synthetic import envs have no local getDecls.
+  let ownedName := `ModuleSetFixture.InternalBase.value
+  let loaded ← ({ compiledImports := cache } : DeclIndex).loadImportedModule
+    `ModuleSetFixture.InternalBase
+  expect "lazy owner declaration was not indexed" <| (loaded.localDecls.find? ownedName).isSome
+  let some owned := loaded.localDecls.find? ownedName
+    | throw <| IO.userError "import cache: missing indexed owner declaration"
+  expect "lazy owner identity" (owned.module? == some `ModuleSetFixture.InternalBase)
+  let colliding : DeclIndex := {
+    compiledImports := cache
+    localDecls := ({} : NameMap LoadedDecl).insert ownedName {
+      owned with source := "existing input", module? := some `OtherInput } }
+  let collision ← colliding.loadImportedModule `ModuleSetFixture.InternalBase
+  expect "lazy owner collision was not diagnosed" <|
+    collision.diagnostics.any (fun d => d.name == ownedName &&
+      (d.reason.splitOn "collides").length > 1)
   let (again, after) ← cachedImport cache imports
   checkEnvironment "root after other contexts" baseline again
   checkReuse cache after
