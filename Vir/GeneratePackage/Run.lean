@@ -31,17 +31,41 @@ def readBinFile? (path : System.FilePath) : IO (Option ByteArray) := do
   catch _ =>
     return none
 
-def writeTextFile (path : System.FilePath) (content : String) : IO Unit := do
-  if let some parent := path.parent then
-    IO.FS.createDirAll parent
-  if (← readTextFile? path) != some content then
-    IO.FS.writeFile path content
+/- Keep package generation independent of resource preparation and carriers.
+   A fresh sibling directory reserves the temporary path without following or
+   truncating an existing output (which may be hardlinked into a cache). -/
+private def atomicWrite (path : System.FilePath) (content : ByteArray) : IO Unit := do
+  if (← readBinFile? path) == some content then return
+  let parent := path.parent.getD "."
+  IO.FS.createDirAll parent
+  let mut directory? := none
+  for _ in [:8] do
+    let nonce ← IO.rand 0 0x7fffffff
+    let directory := parent / s!".vir-irpkg-{nonce}"
+    try
+      IO.FS.createDir directory
+      directory? := some directory
+      break
+    catch error => match error with
+      | .alreadyExists .. => pure ()
+      | _ => throw error
+  let some directory := directory?
+    | throw <| IO.userError s!"could not reserve a temporary sibling for {path}"
+  try
+    let temporary := directory / "payload"
+    IO.FS.writeBinFile temporary content
+    IO.FS.rename temporary path
+  finally
+    IO.FS.removeDirAll directory
 
-def writeBinFile (path : System.FilePath) (content : ByteArray) : IO Unit := do
-  if let some parent := path.parent then
-    IO.FS.createDirAll parent
-  if (← readBinFile? path) != some content then
-    IO.FS.writeBinFile path content
+def writeTextFile (path : System.FilePath) (content : String) : IO Unit :=
+  atomicWrite path content.toUTF8
+
+def writeBinFile (path : System.FilePath) (content : ByteArray) : IO Unit :=
+  atomicWrite path content
+
+private def portablePackagePath (path : System.FilePath) : String :=
+  path.toString.replace "\\" "/"
 
 def generatedAtUtc : IO String := do
   try
@@ -235,6 +259,7 @@ unsafe def runModuleSet
 
   let dependencyModules := moduleOrder.filter (· != rootModule)
   let mut pendingMembers : Array PackageSet.Member := #[]
+  let mut pendingFiles : Array (System.FilePath × ByteArray) := #[]
   for moduleName in dependencyModules do
     let moduleClosure := closure.forModule moduleName rootModule
     if moduleClosure.decls.isEmpty && moduleClosure.initGlobals.isEmpty then
@@ -253,11 +278,11 @@ unsafe def runModuleSet
         IO.eprintln s!"while emitting module shard `{moduleName}`: {err}"
         return .error 1
     | .ok bytes =>
-        writeBinFile outputPath bytes
+        pendingFiles := pendingFiles.push (outputPath, bytes)
         pendingMembers := pendingMembers.push {
           moduleName := moduleName.toString
           role := .dependency
-          path := (System.FilePath.mk shardRelativeDir / fileName).toString
+          path := portablePackagePath (System.FilePath.mk shardRelativeDir / fileName)
           byteLength := bytes.size
           sha256 := Vir.sha256 bytes
         }
@@ -275,15 +300,24 @@ unsafe def runModuleSet
       IO.eprintln s!"while emitting root module `{rootModule}`: {err}"
       return .error 1
   | .ok bytes =>
+      -- Finish encoding before replacing any package bytes. Publish the descriptor
+      -- last, then remove only obsolete generated shards from this output directory.
+      for (path, content) in pendingFiles do
+        writeBinFile path content
       writeBinFile packagePath bytes
       pendingMembers := pendingMembers.push {
         moduleName := rootModule.toString
         role := .root
-        path := rootRelativePath
+        path := portablePackagePath (System.FilePath.mk rootRelativePath)
         byteLength := bytes.size
         sha256 := Vir.sha256 bytes
       }
       writeTextFile descriptorPath (PackageSet.encode pendingMembers)
+      if ← shardDir.pathExists then
+        for entry in ← shardDir.readDir do
+          if entry.path.extension == some "irpkg" &&
+              !(pendingFiles.any (fun file => file.1 == entry.path)) && !(← entry.path.isDir) then
+            IO.FS.removeFile entry.path
       IO.println s!"wrote {descriptorPath}"
       IO.println s!"wrote {packagePath}"
       IO.println s!"wrote {reportPath}"

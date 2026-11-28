@@ -1,0 +1,86 @@
+/* Copyright (c) 2026 Lean FRO LLC. Released under Apache 2.0. */
+import assert from "node:assert/strict";
+import test from "node:test";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, linkSync, rmSync, existsSync, statSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { createHash } from "node:crypto";
+import { repositoryRoot } from "../../scripts/repository-paths.mjs";
+
+function run(args, expected = 0) {
+  const r = spawnSync("lake", args, { cwd: repositoryRoot, encoding: "utf8" });
+  assert.equal(r.status, expected, `${r.error ?? ""}\n${r.stdout}\n${r.stderr}`);
+}
+run(["build", "Vir.GeneratePackage", "Vir.Compiler.Interface.JsonSafeWriter", "+ModuleSetFixture.Root"]);
+function temporary(t) {
+  const path = mkdtempSync(join(tmpdir(), "vir-module-writes-"));
+  t.after(() => rmSync(path, { recursive: true, force: true }));
+  return path;
+}
+
+test("package writers replace hardlinks and preserve identical outputs", t => {
+  const dir = temporary(t);
+  for (const name of ["text", "binary"]) {
+    writeFileSync(join(dir, name), "before");
+    linkSync(join(dir, name), join(dir, `${name}-cache`));
+  }
+  run(["env", "lean", "--run", "tests/packages/ModuleSetWrites.lean", "atomic", dir]);
+  for (const name of ["text", "binary"]) {
+    assert.equal(readFileSync(join(dir, name), "utf8"), "after");
+    assert.equal(readFileSync(join(dir, `${name}-cache`), "utf8"), "before");
+  }
+  const before = statSync(join(dir, "binary"), { bigint: true });
+  run(["env", "lean", "--run", "tests/packages/ModuleSetWrites.lean", "atomic", dir]);
+  const after = statSync(join(dir, "binary"), { bigint: true });
+  assert.equal(after.ino, before.ino);
+  assert.equal(after.mtimeNs, before.mtimeNs);
+});
+
+test("failed atomic replacement preserves the destination and removes temporary siblings", t => {
+  const dir = temporary(t);
+  mkdirSync(join(dir, "text"));
+  writeFileSync(join(dir, "text", "keep"), "original");
+  run(["env", "lean", "--run", "tests/packages/ModuleSetWrites.lean", "atomic", dir], 1);
+  assert.equal(readFileSync(join(dir, "text", "keep"), "utf8"), "original");
+  assert.deepEqual(readdirSync(dir), ["text"]);
+});
+
+test("direct module sets remove stale shards and publish portable valid paths", t => {
+  const dir = temporary(t), shards = join(dir, "nested", "shards");
+  mkdirSync(shards, { recursive: true });
+  writeFileSync(join(shards, "obsolete.irpkg"), "stale");
+  writeFileSync(join(shards, "keep.txt"), "keep");
+  run(["env", "lean", "--run", "tests/packages/ModuleSetWrites.lean", "module", dir]);
+  const { packages } = JSON.parse(readFileSync(join(dir, "set.json"), "utf8"));
+  assert.ok(packages.length > 1);
+  assert.ok(packages.every(p => !p.path.includes("\\")), "descriptor paths must use /");
+  assert.equal(existsSync(join(shards, "obsolete.irpkg")), false);
+  assert.equal(readFileSync(join(shards, "keep.txt"), "utf8"), "keep");
+  for (const p of packages) {
+    const bytes = readFileSync(join(dir, p.path));
+    assert.equal(bytes.length, p.byteLength);
+    assert.equal(createHash("sha256").update(bytes).digest("hex"), p.sha256);
+  }
+  const descriptor = readFileSync(join(dir, "set.json"));
+  const root = readFileSync(join(dir, "nested", "root.irpkg"));
+  writeFileSync(join(shards, "older.irpkg"), "stale again");
+  run(["env", "lean", "--run", "tests/packages/ModuleSetWrites.lean", "failure", dir], 1);
+  assert.deepEqual(readFileSync(join(dir, "set.json")), descriptor);
+  assert.deepEqual(readFileSync(join(dir, "nested", "root.irpkg")), root);
+  assert.equal(existsSync(join(shards, "older.irpkg")), true, "failure must not clean the previous set");
+  run(["env", "lean", "--run", "tests/packages/ModuleSetWrites.lean", "module", dir]);
+  assert.equal(existsSync(join(shards, "older.irpkg")), false);
+});
+
+
+test("descriptor paths use portable separators", t => {
+  const dir = temporary(t);
+  run(["env", "lean", "--run", "tests/packages/ModuleSetWrites.lean", "portable", dir]);
+  const { packages } = JSON.parse(readFileSync(join(dir, "set.json"), "utf8"));
+  assert.ok(packages.every(p => !p.path.includes("\\")));
+});
+
+test("JSON writer rejects Prop before emitting declarations", () => {
+  run(["env", "lean", "tests/packages/PropWriter.lean"]);
+});
