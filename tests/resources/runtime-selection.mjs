@@ -53,6 +53,9 @@ assert.deepEqual(plan, {
   identity: { kind: "sourceRevision", value: revision },
   source: `https://github.com/ejgallego/lean-vir/releases/download/${releaseTagFromToolchain(readFileSync(join(root, "lean-toolchain"), "utf8"))}/${runtimeAssetName(revision)}`,
 });
+assert.deepEqual(JSON.parse(run("empty-override-uses-default", ["runtime-plan", checkout], {
+  extra: { VIR_RUNTIME_PACK: "" },
+})), plan);
 writeFileSync(join(checkout, "README.md"), "dirty source control\n");
 run("dirty-source-needs-candidate", ["runtime-plan", checkout], {
   error: /VIR_UNRELEASED_SOURCE/,

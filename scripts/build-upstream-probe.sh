@@ -7,6 +7,11 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+source scripts/wasm-compile-common.sh
+if ! command -v make >/dev/null; then
+  echo "error: make is required to check Wasm header dependencies" >&2
+  exit 1
+fi
 script_start=$SECONDS
 
 out="build/upstream-probe"
@@ -307,27 +312,6 @@ shim_sources=(
   "wasm/upstream_shim/package/package_decl_provider.cpp"
 )
 
-shim_deps=(
-  "wasm/upstream_shim/package/decl_provider.h"
-  "wasm/upstream_shim/interpreter/interpreter_bridge.h"
-  "wasm/upstream_shim/package/package_binary_reader.h"
-  "wasm/upstream_shim/package/package_decl_provider_types.h"
-  "wasm/upstream_shim/package/package_ir_builders.h"
-  "build/generated/wasm/package/package_ir_tags.h"
-  "build/generated/wasm/package/host_import_limits.h"
-  "wasm/upstream_shim/package/package_section_directory.h"
-  "wasm/upstream_shim/runtime/name_utils.h"
-  "wasm/upstream_shim/runtime/io_error.h"
-  "wasm/upstream_shim/runtime/name_identity.h"
-  "wasm/upstream_shim/runtime/native_symbol_lookup.h"
-  "wasm/upstream_shim/abi/resource_abi.h"
-)
-
-native_symbol_lookup_deps=(
-  "build/generated/wasm/runtime/native_symbols_registry.inc"
-  "$generated_native_registry"
-)
-
 common_flags=(
   "--target=$target"
   -DNDEBUG
@@ -384,19 +368,7 @@ object_for_source() {
 compile_one() {
   local source="$1"
   local object="$2"
-  shift 2
-  local needs_compile=0
-  if [ ! -f "$object" ] || [ "$source" -nt "$object" ] || [ "$config_h" -nt "$object" ] || [ "$compile_stamp" -nt "$object" ]; then
-    needs_compile=1
-  else
-    for dep in "$@"; do
-      if [ "$dep" -nt "$object" ]; then
-        needs_compile=1
-        break
-      fi
-    done
-  fi
-  if [ "$needs_compile" = "1" ]; then
+  if ! wasm_object_is_current "$object" "$compile_stamp"; then
     local language_flags=(-std=c++20)
     if [[ "$source" == *.c ]]; then
       local is_client_provider=0
@@ -418,7 +390,7 @@ compile_one() {
     mkdir -p "$(dirname "$object")"
     echo "compile $source"
     compiled_count=$((compiled_count + 1))
-    "$cxx" "${common_flags[@]}" "${language_flags[@]}" -c "$source" -o "$object"
+    wasm_compile_object "$object" "$cxx" "${common_flags[@]}" "${language_flags[@]}" -c "$source"
   fi
 }
 
@@ -426,18 +398,11 @@ compiled_count=0
 compile_start=$SECONDS
 upstream_obj="$obj_dir/ir_interpreter.o"
 object_files=("$upstream_obj")
-compile_one "$upstream_session" "$upstream_obj" "$upstream" \
-  "wasm/upstream_shim/interpreter/interpreter_bridge.h"
+compile_one "$upstream_session" "$upstream_obj"
 
 for source in "${runtime_sources[@]}" "${support_sources[@]}" "${shim_sources[@]}"; do
   object="$(object_for_source "$source")"
-  if [ "$source" = "wasm/upstream_shim/runtime/native_symbol_lookup.cpp" ]; then
-    compile_one "$source" "$object" "${shim_deps[@]}" "${native_symbol_lookup_deps[@]}"
-  elif [[ "$source" == wasm/upstream_shim/* ]]; then
-    compile_one "$source" "$object" "${shim_deps[@]}"
-  else
-    compile_one "$source" "$object"
-  fi
+  compile_one "$source" "$object"
   object_files+=("$object")
 done
 
@@ -447,11 +412,7 @@ for source in "${local_native_support_sources[@]}" "$generated_native_wrappers" 
     "${client_native_provider_sources[@]}" "${lean_stage0_module_providers[@]}" \
     "${lean_stage0_support_sources[@]}"; do
   object="$(object_for_source "$source")"
-  if [[ "$source" == wasm/upstream_shim/* ]]; then
-    compile_one "$source" "$object" "${shim_deps[@]}"
-  else
-    compile_one "$source" "$object"
-  fi
+  compile_one "$source" "$object"
   native_support_objects+=("$object")
   for provider_source in "${client_native_provider_sources[@]}"; do
     if [ "$source" = "$provider_source" ]; then

@@ -4,8 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname } from "node:path";
+import { readFile } from "node:fs/promises";
+import { writeTextIfChanged } from "../file-utils.mjs";
 
 import { repositoryPath } from "../repository-paths.mjs";
 import { loadNativeExterns } from "./native-externs.mjs";
@@ -38,8 +38,7 @@ const nativeSymbols = await readFile(nativeSymbolsPath, "utf8");
 const nativeExterns = await loadNativeExterns();
 const generatedRegistry = generateNativeSymbolRegistry(nativeExterns);
 if (writeMode) {
-  await mkdir(dirname(nativeRegistryPath), { recursive: true });
-  await writeFile(nativeRegistryPath, generatedRegistry);
+  await writeTextIfChanged(nativeRegistryPath, generatedRegistry);
 }
 
 const nativeRegistryEntries = new Map(

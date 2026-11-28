@@ -99,10 +99,10 @@ const env = {
   SDK_FIXTURE: archive,
 };
 for (const k of Object.keys(env)) if (k.startsWith("VIR_SDK_")) delete env[k];
-function build(label, error) {
+function build(label, error, overrides = {}) {
   const result = spawnSync("lake", ["build", ":virSdk"], {
     cwd: root,
-    env,
+    env: { ...env, ...overrides },
     encoding: "utf8",
     timeout: 90000,
   });
@@ -118,7 +118,7 @@ manifest("0".repeat(40));
 build("stale-default-rejected", /SDK commit mismatch/);
 assert.ok(!existsSync(join(sdk, "lean-vir-artifact.json")));
 manifest(revision);
-build("matching-default-installed");
+build("matching-default-installed", undefined, { VIR_SDK_ARCHIVE: "" });
 const m = join(sdk, "lean-vir-artifact.json"),
   stat = () => {
     const s = statSync(m, { bigint: true });

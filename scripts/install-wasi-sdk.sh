@@ -43,26 +43,50 @@ fi
 
 mkdir -p "$cache_dir" .tools
 
-if [ ! -f "$archive" ]; then
-  echo "downloading $url"
-  curl --fail --location --progress-bar "$url" --output "$archive"
-fi
+download_tmp=""
+extract_tmp=""
+cleanup() {
+  if [ -n "$download_tmp" ]; then rm -f "$download_tmp"; fi
+  if [ -n "$extract_tmp" ]; then rm -rf "$extract_tmp"; fi
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
-if [ -n "$expected_sha" ]; then
-  echo "${expected_sha}  ${archive}" | sha256sum --check -
-else
+verify_archive() {
+  if [ -n "$expected_sha" ]; then
+    printf '%s  %s\n' "$expected_sha" "$1" | sha256sum --check --status
+  else
+    tar -tzf "$1" >/dev/null
+  fi
+}
+
+if [ -z "$expected_sha" ]; then
   echo "warning: no SHA-256 configured for ${asset}" >&2
 fi
 
+if [ ! -f "$archive" ] || ! verify_archive "$archive"; then
+  download_tmp="$(mktemp "$archive.tmp.XXXXXX")"
+  echo "downloading $url"
+  curl --fail --location --progress-bar "$url" --output "$download_tmp"
+  if ! verify_archive "$download_tmp"; then
+    echo "error: downloaded WASI SDK archive failed verification: $asset" >&2
+    exit 1
+  fi
+  mv -f "$download_tmp" "$archive"
+  download_tmp=""
+fi
+
 if [ ! -x "$install_dir/bin/clang" ]; then
-  tmp_dir=".tools/.extract-wasi-sdk"
-  rm -rf "$tmp_dir"
-  mkdir -p "$tmp_dir"
-  tar -xzf "$archive" -C "$tmp_dir"
-  extracted="$(find "$tmp_dir" -mindepth 1 -maxdepth 1 -type d | head -n 1)"
+  extract_tmp="$(mktemp -d .tools/.extract-wasi-sdk.XXXXXX)"
+  tar -xzf "$archive" -C "$extract_tmp"
+  extracted=("$extract_tmp"/*)
+  if [ "${#extracted[@]}" -ne 1 ] || [ ! -x "${extracted[0]}/bin/clang" ]; then
+    echo "error: downloaded WASI SDK does not contain a compiler: $asset" >&2
+    exit 1
+  fi
   rm -rf "$install_dir"
-  mv "$extracted" "$install_dir"
-  rm -rf "$tmp_dir"
+  mv "${extracted[0]}" "$install_dir"
 fi
 
 rm -f .tools/wasi-sdk

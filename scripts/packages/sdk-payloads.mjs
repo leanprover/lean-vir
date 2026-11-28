@@ -5,6 +5,8 @@ Author: Emilio J. Gallego Arias
 */
 
 export const SDK_PAYLOADS = [
+  ["lean-LICENSE", "third_party/lean4-src/LICENSE"],
+  ["lean-LICENSES", "third_party/lean4-src/LICENSES"],
   ["wasm/vir-upstream.wasm", "web/public/vir-upstream.wasm"],
   ["wasm/vir-upstream.dev.wasm", "web/public/vir-upstream.dev.wasm"],
   ["js/vir-runtime.js", "web/src/vir-runtime.js"],

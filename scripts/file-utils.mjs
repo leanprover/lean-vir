@@ -5,7 +5,7 @@ Author: Emilio J. Gallego Arias
 */
 
 import { constants as fsConstants } from "node:fs";
-import { access, copyFile, mkdir } from "node:fs/promises";
+import { access, copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { delimiter, dirname, resolve } from "node:path";
 
 const chromiumExecutablePaths = [
@@ -24,6 +24,16 @@ const chromiumExecutableNames = ["chromium", "chromium-browser", "google-chrome"
 export async function copyFileWithDirs(source, dest) {
   await mkdir(dirname(dest), { recursive: true });
   await copyFile(source, dest);
+}
+
+export async function writeTextIfChanged(path, contents) {
+  try {
+    if (await readFile(path, "utf8") === contents) return;
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+  await mkdir(dirname(path), { recursive: true });
+  await writeFile(path, contents);
 }
 
 export async function pathExists(path, mode = fsConstants.R_OK) {

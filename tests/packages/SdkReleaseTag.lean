@@ -35,6 +35,6 @@ private def expectUrl (args : List String) (expected : String) : IO Unit := do
   | .archive actual => unless actual == "/tmp/selected-sdk.tar.gz" do throw <| IO.userError "archive override changed"
   | _ => throw <| IO.userError "archive override ignored"
   match ← select ["--commit", "selected-commit"] with
-  | .commit actual => unless actual == "selected-commit" do throw <| IO.userError "commit override changed"
+  | .commit _ actual => unless actual == "selected-commit" do throw <| IO.userError "commit override changed"
   | _ => throw <| IO.userError "commit override ignored"
   IO.println "11 SDK release-tag/source controls passed (no download)"

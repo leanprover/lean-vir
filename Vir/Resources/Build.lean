@@ -159,7 +159,7 @@ structure RuntimeSelection where
   source : String
 
 private def selectRuntime (root : FilePath) : IO RuntimeSelection := do
-  match ← IO.getEnv "VIR_RUNTIME_PACK" with
+  match (← IO.getEnv "VIR_RUNTIME_PACK").filter (!·.isEmpty) with
   | some path =>
     let path := FilePath.mk path
     let path := if path.isAbsolute then path else root / path
