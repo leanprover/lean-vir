@@ -319,11 +319,12 @@ unsafe def runModuleSet
       }
       writeTextFile descriptorPath (PackageSet.encode pendingMembers)
       if ← shardDir.pathExists then
+        let livePaths ← (pendingFiles.map (·.1) |>.push packagePath).mapM IO.FS.realPath
         for entry in ← shardDir.readDir do
-          if entry.path.extension == some "irpkg" &&
-              entry.path != packagePath &&
-              !(pendingFiles.any (fun file => file.1 == entry.path)) && !(← entry.path.isDir) then
-            IO.FS.removeFile entry.path
+          if entry.path.extension == some "irpkg" && !(← entry.path.isDir) then
+            let canonicalPath ← IO.FS.realPath entry.path
+            unless livePaths.contains canonicalPath do
+              IO.FS.removeFile entry.path
       IO.println s!"wrote {descriptorPath}"
       IO.println s!"wrote {packagePath}"
       IO.println s!"wrote {reportPath}"

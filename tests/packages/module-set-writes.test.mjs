@@ -91,22 +91,24 @@ test("JSON writer rejects Prop before emitting declarations", () => {
   run(["env", "lean", "tests/packages/PropWriter.lean"]);
 });
 
-test("shared shard directory retains the root and all descriptor members", t => {
-  const dir = temporary(t), shards = join(dir, "nested");
-  mkdirSync(shards);
-  writeFileSync(join(shards, "obsolete.irpkg"), "stale");
-  writeFileSync(join(shards, "keep.txt"), "keep");
-  for (let generation = 0; generation < 2; generation++) {
-    run(["env", "lean", "--run", "tests/packages/ModuleSetWrites.lean", "shared", dir]);
-    const { packages } = JSON.parse(readFileSync(join(dir, "set.json"), "utf8"));
-    assert.ok(packages.length > 1);
-    assert.ok(packages.some(p => p.path === "nested/root.irpkg"));
-    for (const p of packages) {
-      const bytes = readFileSync(join(dir, p.path));
-      assert.equal(bytes.length, p.byteLength);
-      assert.equal(createHash("sha256").update(bytes).digest("hex"), p.sha256);
+for (const mode of ["shared", "shared-dot", "shared-trailing", "shared-relative"]) {
+  test(`shared shard directory retains the root and all descriptor members (${mode})`, t => {
+    const dir = temporary(t), shards = join(dir, "nested");
+    mkdirSync(shards);
+    writeFileSync(join(shards, "obsolete.irpkg"), "stale");
+    writeFileSync(join(shards, "keep.txt"), "keep");
+    for (let generation = 0; generation < 2; generation++) {
+      run(["env", "lean", "--run", "tests/packages/ModuleSetWrites.lean", mode, dir]);
+      const { packages } = JSON.parse(readFileSync(join(dir, "set.json"), "utf8"));
+      assert.ok(packages.length > 1);
+      assert.ok(packages.some(p => p.path === "nested/root.irpkg"));
+      for (const p of packages) {
+        const bytes = readFileSync(join(dir, p.path));
+        assert.equal(bytes.length, p.byteLength);
+        assert.equal(createHash("sha256").update(bytes).digest("hex"), p.sha256);
+      }
+      assert.equal(existsSync(join(shards, "obsolete.irpkg")), false);
+      assert.equal(readFileSync(join(shards, "keep.txt"), "utf8"), "keep");
     }
-    assert.equal(existsSync(join(shards, "obsolete.irpkg")), false);
-    assert.equal(readFileSync(join(shards, "keep.txt"), "utf8"), "keep");
-  }
-});
+  });
+}
