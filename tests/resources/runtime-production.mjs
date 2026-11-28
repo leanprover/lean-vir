@@ -34,8 +34,10 @@ import {
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "esbuild";
+import { resolveLeanSource } from "../../scripts/wasm-build-identity.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
+const { leanSourcePath } = resolveLeanSource(root);
 const evidence = mkdtempSync(join(root, "build/runtime-production-"));
 console.log(`runtime production evidence: ${evidence}`);
 function run(command, args, label, env = process.env) {
@@ -103,8 +105,8 @@ test("runtime packaging creates parents but never reuses an existing destination
   for (const [name, source] of [
     ["LICENSE", join(root, "LICENSE")],
     ["NOTICE", join(root, "NOTICE")],
-    ["lean-LICENSE", join(root, "third_party/lean4-src/LICENSE")],
-    ["lean-LICENSES", join(root, "third_party/lean4-src/LICENSES")],
+    ["lean-LICENSE", join(leanSourcePath, "LICENSE")],
+    ["lean-LICENSES", join(leanSourcePath, "LICENSES")],
   ])
     assert.deepEqual(
       readFileSync(join(output, "payloads", name)),
