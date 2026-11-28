@@ -14,9 +14,9 @@ See [CHANGES.md](CHANGES.md) for release notes.
 
 ## Try it
 
-Open the [hosted demos](https://ejgallego.github.io/lean-vir/), including
-[experimental React Tamagotchi](https://ejgallego.github.io/lean-vir/react.html) and
-[`Format.pretty`](https://ejgallego.github.io/lean-vir/format.html).
+Open the [hosted demos](https://leanprover.github.io/lean-vir/), including
+[experimental React Tamagotchi](https://leanprover.github.io/lean-vir/react.html) and
+[`Format.pretty`](https://leanprover.github.io/lean-vir/format.html).
 No local Lean or Wasm build is needed to try the hosted site.
 
 ## Use VIR in an application
