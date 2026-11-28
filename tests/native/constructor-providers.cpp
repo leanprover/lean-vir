@@ -208,14 +208,20 @@ static void wasm_shim_safety_checks() {
     // call lean::initialize_object() manually here.
     lean_external_class * cls = lean_register_external_class(finalize_foreign, nullptr);
     O * foreign = lean_alloc_external(cls, &foreign_finalizations);
-    check(vir_obj_resource_is_valid(nullptr) == 0, "null is not a JS resource");
-    check(vir_obj_resource_is_valid(foreign) == 0, "foreign external class is not a JS resource");
-    lean_dec(foreign);
-    check(foreign_finalizations == 1, "foreign external finalizes once");
+    O * scalar = lean_box(42);
+    check(vir_obj_resource_is_valid(nullptr) == 0, "null is not a JS resource before registration");
+    check(vir_obj_resource_is_valid(scalar) == 0, "scalar is not a JS resource before registration");
+    check(vir_obj_resource_is_valid(foreign) == 0, "foreign external class is not a JS resource before registration");
 
     // Marking a JS resource persistent invokes m_foreach unconditionally.
     O * resource = vir_obj_resource(__builtin_wasm_ref_null_extern());
     check(resource != nullptr && vir_obj_resource_is_valid(resource) == 1, "resource allocated");
+    // Re-check non-resource inputs after the VIR external class is registered.
+    check(vir_obj_resource_is_valid(nullptr) == 0, "null is not a JS resource after registration");
+    check(vir_obj_resource_is_valid(scalar) == 0, "scalar is not a JS resource after registration");
+    check(vir_obj_resource_is_valid(foreign) == 0, "foreign external class is not a JS resource after registration");
+    lean_dec(foreign);
+    check(foreign_finalizations == 1, "foreign external finalizes once");
     lean_mark_persistent(resource);
     check(lean_is_persistent(resource), "resource marked persistent");
 
@@ -246,7 +252,7 @@ static void taken_ref_read(bool use_take) {
     } else {
         (void)lean_st_ref_get(ref);
     }
-    check(false, "reading a taken ST.Ref must panic");
+    // Returning here reaches main()'s exit 0 so the WASI driver fails if no panic occurred.
 }
 #endif
 

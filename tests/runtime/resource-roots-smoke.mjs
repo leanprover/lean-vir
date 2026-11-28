@@ -46,6 +46,18 @@ try {
     "resource registration must not write into Wasm address 0",
   );
   assert(objects.every(Boolean));
+  // Re-check null, tagged scalar Nat, and non-resource heap objects after class registration.
+  const scalarNat = runtime.makeObjectDecimal("vir_obj_nat", 42n, "Nat");
+  assert.equal(scalarNat & 1, 1, "small Nat produces a tagged scalar");
+  const nonResource = runtime.exports.vir_obj_ctor(42, 0, 0);
+  assert.equal(nonResource & 1, 0, "constructor object is heap-allocated");
+  assert.equal(runtime.exports.vir_obj_resource_is_valid(objects[0]), 1);
+  assert.equal(runtime.exports.vir_obj_resource_is_valid(0), 0);
+  assert.equal(runtime.exports.vir_obj_resource_is_valid(scalarNat), 0);
+  assert.equal(runtime.exports.vir_obj_resource_externref(scalarNat), null);
+  assert.equal(runtime.exports.vir_obj_resource_is_valid(nonResource), 0);
+  runtime.exports.vir_obj_dec(nonResource);
+  runtime.exports.vir_obj_dec(scalarNat);
   assert.equal(counts().active, objects.length);
   objects.forEach((object, i) =>
     assert.deepEqual(runtime.exports.vir_obj_resource_externref(object), { i }),

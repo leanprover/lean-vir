@@ -67,7 +67,8 @@ object * vir_resource_object_from_externref(__externref_t value) {
 }
 
 uint32_t vir_resource_root_id(object * value) {
-    if (value == nullptr || g_vir_resource_external_class == nullptr || !lean_is_external(value) ||
+    if (value == nullptr || lean_is_scalar(value) || g_vir_resource_external_class == nullptr ||
+        !lean_is_external(value) ||
         lean_get_external_class(value) != g_vir_resource_external_class) {
         return 0;
     }
