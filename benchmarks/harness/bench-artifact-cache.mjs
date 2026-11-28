@@ -35,7 +35,9 @@ const buildInputDiffPaths = [
   "scripts/packages/generate-browser-package.mjs",
   "scripts/native/ir-codec-tags.mjs",
   "scripts/native/native-symbol-registry.mjs",
+  "scripts/native/object-abi-linker-flags.mjs",
   "scripts/wasm-build-identity.mjs",
+  "web/src/runtime/object-abi-exports.js",
 ];
 const sourceIdentityPaths = [
   "package-lock.json",
@@ -74,6 +76,8 @@ const sourceIdentityPaths = [
   "Vir/Compiler/NativeExterns.lean",
   "scripts/native/check-boundary-registry.mjs",
   "scripts/native/native-symbol-registry.mjs",
+  "scripts/native/object-abi-linker-flags.mjs",
+  "web/src/runtime/object-abi-exports.js",
   "wasm/upstream_shim/abi/object_abi.cpp",
   "wasm/upstream_shim/abi/object_expr_abi.cpp",
   "wasm/upstream_shim/package/package_decl_provider.cpp",
