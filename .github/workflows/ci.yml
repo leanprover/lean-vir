@@ -85,6 +85,7 @@ jobs:
       - run: npm run install:wasi
       - run: npm run test:wasm-build-deps
       - run: npm run check:boundary-registry
+      - run: node tests/native/client-native-provider-cache.mjs
       - run: npm run build:site
       - run: lake build vir_resource_pack
       - run: npm run package:runtime

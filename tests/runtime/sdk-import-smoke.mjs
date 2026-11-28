@@ -20,6 +20,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { SDK_JS_MODULES } from "../../scripts/packages/sdk-payloads.mjs";
+import { resolveLeanSource } from "../../scripts/wasm-build-identity.mjs";
 import { readRuntimeExpectation } from "../resources/expected-runtime.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -49,7 +50,7 @@ async function extractSdk(tempDir) {
     assert.ok(bytes.length > 0, `${path} is empty`);
     assert.equal(createHash("sha256").update(bytes).digest("hex"), entry.sha256);
     if (!suppliedArchive) {
-      assert.deepEqual(bytes, await readFile(join(root, "third_party/lean4-src", name)));
+      assert.deepEqual(bytes, await readFile(join(resolveLeanSource(root).leanSourcePath, name)));
     }
   }
   const readme = await readFile(join(sdkRoot, "README.txt"), "utf8");

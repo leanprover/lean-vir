@@ -6,7 +6,8 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 source scripts/wasm-compile-common.sh
 
-clang="${WASI_SDK_PATH:-$PWD/.tools/wasi-sdk}/bin/clang"
+sdk="${WASI_SDK_PATH:-.tools/wasi-sdk}"
+clang="$(cd "$sdk/bin" && pwd -P)/clang"
 scratch="$(mktemp -d "${TMPDIR:-/tmp}/vir-wasm-deps.XXXXXX")"
 trap 'rm -rf "$scratch"' EXIT
 cd "$scratch"

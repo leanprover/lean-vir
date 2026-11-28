@@ -368,16 +368,10 @@ object_for_source() {
 compile_one() {
   local source="$1"
   local object="$2"
+  local is_client_provider="${3:-0}"
   if ! wasm_object_is_current "$object" "$compile_stamp"; then
     local language_flags=(-std=c++20)
     if [[ "$source" == *.c ]]; then
-      local is_client_provider=0
-      for provider_source in "${client_native_provider_sources[@]}"; do
-        if [ "$source" = "$provider_source" ]; then
-          is_client_provider=1
-          break
-        fi
-      done
       if [ "$is_client_provider" = "1" ]; then
         language_flags=(-x c -std=c11)
       else
@@ -412,14 +406,19 @@ for source in "${local_native_support_sources[@]}" "$generated_native_wrappers" 
     "${client_native_provider_sources[@]}" "${lean_stage0_module_providers[@]}" \
     "${lean_stage0_support_sources[@]}"; do
   object="$(object_for_source "$source")"
-  compile_one "$source" "$object"
-  native_support_objects+=("$object")
+  is_client_provider=0
   for provider_source in "${client_native_provider_sources[@]}"; do
     if [ "$source" = "$provider_source" ]; then
+      # Unlike the fixed source list, client paths can collide when flattened.
+      provider_hash="$(printf '%s' "$source" | sha256sum)"
+      object="$obj_dir/client-provider-${provider_hash%% *}.o"
       client_native_provider_objects+=("$object")
+      is_client_provider=1
       break
     fi
   done
+  compile_one "$source" "$object" "$is_client_provider"
+  native_support_objects+=("$object")
 done
 
 client_native_missing_provider_symbols="$obj_dir/client-native-missing-provider-symbols.txt"

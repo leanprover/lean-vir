@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 import { buildRuntimeModule } from "./runtime-module.mjs";
 import { assertResourceCompatibility } from "../../web/src/resources/compatibility.js";
 import { runtimeLogicalId } from "./runtime-source.mjs";
+import { resolveLeanSource } from "../wasm-build-identity.mjs";
 import {
   descriptorContentId,
   encodeDescriptor,
@@ -46,6 +47,7 @@ if (identity.profile !== "release")
 const wasm = await readFile(wasmPath);
 if (!WebAssembly.validate(wasm)) throw new Error("invalid Wasm input");
 const compiled = await buildRuntimeModule(root);
+const { leanSourcePath } = resolveLeanSource(root);
 const members = [
   ["runtime.js", compiled.outputFiles[0].contents, "text/javascript"],
   ["runtime.wasm", wasm, "application/wasm"],
@@ -53,12 +55,12 @@ const members = [
   ["NOTICE", await readFile(join(root, "NOTICE")), "text/plain"],
   [
     "lean-LICENSE",
-    await readFile(join(root, "third_party/lean4-src/LICENSE")),
+    await readFile(join(leanSourcePath, "LICENSE")),
     "text/plain",
   ],
   [
     "lean-LICENSES",
-    await readFile(join(root, "third_party/lean4-src/LICENSES")),
+    await readFile(join(leanSourcePath, "LICENSES")),
     "text/plain",
   ],
 ];

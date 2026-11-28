@@ -19,7 +19,7 @@ import { copyFileWithDirs } from "../file-utils.mjs";
 import { repositoryRoot } from "../repository-paths.mjs";
 import { runSync } from "../process-utils.mjs";
 import { PACKAGE_VERSIONS } from "./package-versions.mjs";
-import { SDK_PAYLOADS } from "./sdk-payloads.mjs";
+import { sdkPayloads } from "./sdk-payloads.mjs";
 
 const artifactName = process.env.VIR_SDK_ARTIFACT_NAME ?? "lean-vir-sdk";
 const artifactPaths = artifactBundlePaths(repositoryRoot, artifactName);
@@ -32,7 +32,7 @@ async function sha256(path) {
 await cleanArtifactBundle(artifactPaths);
 
 const files = [];
-for (const [destRel, sourceRel] of SDK_PAYLOADS) {
+for (const [destRel, sourceRel] of sdkPayloads(repositoryRoot)) {
   const source = join(repositoryRoot, sourceRel);
   const dest = join(artifactPaths.bundleDir, destRel);
   await copyFileWithDirs(source, dest);

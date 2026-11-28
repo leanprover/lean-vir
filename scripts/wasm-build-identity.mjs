@@ -61,6 +61,14 @@ function outputProfile(profile) {
   );
 }
 
+export function resolveLeanSource(root, env = process.env) {
+  const leanSourceInputPath = nonempty(env.LEAN4_SRC) ?? "third_party/lean4-src";
+  return {
+    leanSourceInputPath,
+    leanSourcePath: absolutePath(rootPathFor(root), leanSourceInputPath),
+  };
+}
+
 /**
  * Resolve the tools and source checkout exactly as build-upstream-probe.sh does.
  * Paths used to invoke tools are absolute; leanSourceInputPath preserves the
@@ -68,7 +76,6 @@ function outputProfile(profile) {
  */
 export function resolveEffectiveWasmBuildTools(root, env = process.env) {
   const rootPath = rootPathFor(root);
-  const sourceInput = nonempty(env.LEAN4_SRC) ?? "third_party/lean4-src";
   const localWasiSdkPath = join(rootPath, ".tools", "wasi-sdk");
   const configuredWasiSdkPath = nonempty(env.WASI_SDK_PATH);
   let wasiSdkPath = null;
@@ -127,8 +134,7 @@ export function resolveEffectiveWasmBuildTools(root, env = process.env) {
   return {
     rootPath,
     effectivePath,
-    leanSourceInputPath: sourceInput,
-    leanSourcePath: absolutePath(rootPath, sourceInput),
+    ...resolveLeanSource(rootPath, env),
     wasiSdkPath,
     compiler,
     wasmLd,
