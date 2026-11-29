@@ -8,9 +8,10 @@ import { tmpdir } from "node:os";
 import { createHash } from "node:crypto";
 import { repositoryRoot } from "../../scripts/repository-paths.mjs";
 
-function run(args, expected = 0) {
-  const r = spawnSync("lake", args, { cwd: repositoryRoot, encoding: "utf8" });
+function run(args, expected = 0, cwd = repositoryRoot) {
+  const r = spawnSync("lake", args, { cwd, encoding: "utf8" });
   assert.equal(r.status, expected, `${r.error ?? ""}\n${r.stdout}\n${r.stderr}`);
+  return r.stdout;
 }
 run(["build", "Vir.GeneratePackage", "Vir.Compiler.Interface.JsonSafeWriter", "+ModuleSetFixture.Root"]);
 function temporary(t) {
@@ -112,3 +113,74 @@ for (const mode of ["shared", "shared-dot", "shared-trailing", "shared-relative"
     }
   });
 }
+
+test("package writers replace actual read-only Lake cache hardlinks", t => {
+  const dir = temporary(t), cached = new Map();
+  for (const name of ["report.md", "package.irpkg"]) {
+    const output = join(dir, name);
+    writeFileSync(output, `before-${name}`);
+    const cachePath = run(["env", "lean", "--run", "tests/packages/SaveArtifact.lean",
+      join(dir, "cache"), output]).trim();
+    cached.set(name, cachePath);
+    assert.equal(statSync(output).mode & 0o777, 0o444);
+    assert.equal(statSync(output).ino, statSync(cachePath).ino);
+    assert.ok(statSync(output).nlink > 1);
+  }
+  run(["env", "lean", "--run", "tests/packages/ModuleSetWrites.lean", "atomic-cache", dir]);
+  for (const [name, cachePath] of cached) {
+    const output = join(dir, name), before = statSync(output, { bigint: true });
+    assert.equal(readFileSync(output, "utf8"), "after");
+    assert.equal(before.mode & 0o777n, 0o444n);
+    assert.notEqual(before.ino, statSync(cachePath, { bigint: true }).ino);
+    assert.equal(readFileSync(cachePath, "utf8"), `before-${name}`);
+    assert.equal(statSync(cachePath).mode & 0o777, 0o444);
+    run(["env", "lean", "--run", "tests/packages/ModuleSetWrites.lean", "atomic-cache", dir]);
+    const after = statSync(output, { bigint: true });
+    assert.equal(after.ino, before.ino);
+    assert.equal(after.mtimeNs, before.mtimeNs);
+    assert.equal(after.mode, before.mode);
+  }
+});
+
+test("adding a dependency reserves a shared numeric root filename", t => {
+  const dir = temporary(t), project = join(dir, "project"), output = join(project, "output");
+  mkdirSync(join(project, "Growth"), { recursive: true });
+  mkdirSync(join(output, "shared"), { recursive: true });
+  writeFileSync(join(project, "lean-toolchain"), readFileSync(join(repositoryRoot, "lean-toolchain")));
+  writeFileSync(join(project, "lakefile.toml"), `name = "growth"
+[[require]]
+name = "lean_vir"
+path = ${JSON.stringify(repositoryRoot)}
+[[lean_lib]]
+name = "Growth"
+`);
+  writeFileSync(join(project, "Growth", "Leaf.lean"), `module
+namespace Growth.Leaf
+@[noinline] public def bump (n : Nat) : Nat := n + 1
+end Growth.Leaf
+`);
+  for (const dependency of [false, true]) {
+    writeFileSync(join(project, "Growth", "Root.lean"), `module
+meta import Vir.Attributes
+${dependency ? "import Growth.Leaf" : ""}
+namespace Growth.Root
+@[vir_export] public def value (n : Nat) : Nat := ${dependency ? "Growth.Leaf.bump n" : "n"}
+end Growth.Root
+`);
+    run(["build", "+Growth.Root"], 0, project);
+    // Keep the physical and descriptor paths unchanged when the dependency appears.
+    run(["env", "lean", "--run", join(repositoryRoot, "tools", "GeneratePackage.lean"),
+      join(output, "shared", "0.irpkg"), join(output, "report.md"), "--module-set-output",
+      join(output, "set.json"), join(output, "shared"), "Growth.Root", "shared/0.irpkg",
+      "shared", "--target-marked-module", "Growth.Root"], 0, project);
+    const { packages } = JSON.parse(readFileSync(join(output, "set.json"), "utf8"));
+    assert.equal(packages.length, dependency ? 2 : 1);
+    assert.equal(new Set(packages.map(p => p.path)).size, packages.length);
+    assert.ok(packages.some(p => p.role === "root" && p.path === "shared/0.irpkg"));
+    for (const member of packages) {
+      const bytes = readFileSync(join(output, member.path));
+      assert.equal(bytes.length, member.byteLength);
+      assert.equal(createHash("sha256").update(bytes).digest("hex"), member.sha256);
+    }
+  }
+});

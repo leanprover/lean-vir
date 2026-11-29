@@ -10,9 +10,9 @@ open Lean Vir.GeneratePackage
 public unsafe def main (args : List String) : IO Unit := do
   let [mode, directory] := args | throw <| IO.userError "expected mode and output directory"
   let directory := System.FilePath.mk directory
-  if mode == "atomic" then
-    writeTextFile (directory / "text") "after"
-    writeBinFile (directory / "binary") "after".toUTF8
+  if mode == "atomic" || mode == "atomic-cache" then
+    writeTextFile (directory / (if mode == "atomic-cache" then "report.md" else "text")) "after"
+    writeBinFile (directory / (if mode == "atomic-cache" then "package.irpkg" else "binary")) "after".toUTF8
     return
   initSearchPath (← getBuildDir)
   let root := `ModuleSetFixture.Root

@@ -25,6 +25,26 @@ def readBinFile? (path : System.FilePath) : IO (Option ByteArray) := do
   catch _ =>
     return none
 
+/-- The pinned Lean metadata API omits mode bits; read them with the host stat
+utility, then apply them through Lean's chmod binding after writing new bytes. -/
+private def copyAccessRights (source destination : System.FilePath) : IO Unit := do
+  let source ← IO.FS.realPath source
+  let result ← IO.Process.output {
+    cmd := "stat"
+    args := if System.Platform.isOSX then #["-f", "%Lp", source.toString]
+      else #["-c", "%a", source.toString] }
+  unless result.exitCode == 0 do
+    throw <| IO.userError s!"could not read output permissions for {source}: {result.stderr}"
+  let digits := result.stdout.trimAscii.toString
+  unless !digits.isEmpty && digits.length ≤ 4 do
+    throw <| IO.userError s!"invalid output permissions for {source}: {digits}"
+  let mut mode := 0
+  for digit in digits.toList do
+    unless '0' ≤ digit && digit ≤ '7' do
+      throw <| IO.userError s!"invalid output permissions for {source}: {digits}"
+    mode := 8 * mode + digit.toNat - '0'.toNat
+  IO.Prim.setAccessRights destination mode.toUInt32
+
 /- Keep package generation independent of resource preparation and carriers.
    A fresh sibling directory reserves the temporary path without following or
    truncating an existing output (which may be hardlinked into a cache). -/
@@ -47,18 +67,10 @@ private def atomicWrite (path : System.FilePath) (content : ByteArray) : IO Unit
     | throw <| IO.userError s!"could not reserve a temporary sibling for {path}"
   try
     let temporary := directory / "payload"
+    IO.FS.writeBinFile temporary content
     if ← path.pathExists then
       if (← path.metadata).type == .file then
-        -- Lean's metadata API does not expose access bits. Seed the new inode
-        -- with POSIX cp -p before truncating it, retaining the existing mode
-        -- without modifying a potentially hardlinked destination.
-        let source ← IO.FS.realPath path
-        let target ← IO.FS.realPath directory
-        let copied ← IO.Process.output {
-          cmd := "cp", args := #["-p", source.toString, (target / "payload").toString] }
-        unless copied.exitCode == 0 do
-          throw <| IO.userError s!"could not preserve output permissions for {path}: {copied.stderr}"
-    IO.FS.writeBinFile temporary content
+        copyAccessRights path temporary
     IO.FS.rename temporary path
   finally
     IO.FS.removeDirAll directory
@@ -263,13 +275,28 @@ unsafe def runModuleSet
   let some moduleOrder := moduleOrder? | return .error 1
 
   let dependencyModules := moduleOrder.filter (· != rootModule)
+  let some rootFileName := packagePath.fileName
+    | IO.eprintln s!"module package-set root output has no filename: {packagePath}"
+      return .error 1
+  let rootParent := packagePath.parent.getD "."
+  IO.FS.createDirAll rootParent
+  IO.FS.createDirAll shardDir
+  -- The root need not exist yet. Resolve its parent and the shard directory,
+  -- reserving the destination entry even when their spellings differ.
+  let canonicalRootPath := (← IO.FS.realPath rootParent) / rootFileName
+  let canonicalShardDir ← IO.FS.realPath shardDir
+  let mut nextShardIndex := 0
   let mut pendingMembers : Array PackageSet.Member := #[]
   let mut pendingFiles : Array (System.FilePath × ByteArray) := #[]
   for moduleName in dependencyModules do
     let moduleClosure := closure.forModule moduleName rootModule
     if moduleClosure.decls.isEmpty && moduleClosure.initGlobals.isEmpty then
       continue
-    let fileName := s!"{pendingMembers.size}.irpkg"
+    let mut fileName := s!"{nextShardIndex}.irpkg"
+    while canonicalShardDir / fileName == canonicalRootPath do
+      nextShardIndex := nextShardIndex + 1
+      fileName := s!"{nextShardIndex}.irpkg"
+    nextShardIndex := nextShardIndex + 1
     let outputPath := shardDir / fileName
     let dependencyManifest : InterfaceManifest := {
       metadata := {
