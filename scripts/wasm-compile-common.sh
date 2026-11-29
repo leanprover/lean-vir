@@ -2,6 +2,12 @@
 # Copyright (c) 2026 Lean FRO LLC. All rights reserved.
 # Released under Apache 2.0 license as described in the file LICENSE.
 
+wasm_compile_helper_stamp() {
+  local digest
+  digest="$(sha256sum < "$1")"
+  printf 'compile_helper_sha256=%s\n' "${digest%% *}"
+}
+
 wasm_object_is_current() {
   local object="$1" compile_stamp="$2"
   [ -f "$object" ] && [ -f "$object.d" ] && [ ! "$compile_stamp" -nt "$object" ] &&

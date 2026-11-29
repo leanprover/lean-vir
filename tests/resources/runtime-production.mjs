@@ -118,6 +118,38 @@ test("runtime packaging creates parents but never reuses an existing destination
   assert.deepEqual(readFileSync(pack), before);
 });
 
+test("runtime packaging carries the recorded Lean source across invocations", () => {
+  const selected = join(evidence, "selected Lean source");
+  const override = join(evidence, "override Lean source");
+  const wasm = join(evidence, "separate.wasm");
+  const identity = join(evidence, "separate-identity.json");
+  const { leanRevision } = JSON.parse(readFileSync(join(root, "vir-resources/compatibility.json")));
+  writeFileSync(wasm, Buffer.from([0, 97, 115, 109, 1, 0, 0, 0]));
+  writeFileSync(identity, JSON.stringify({
+    profile: "release", leanSource: { path: selected, commit: leanRevision, dirty: false },
+  }));
+  for (const source of [selected, override]) {
+    mkdirSync(source);
+    for (const notice of ["LICENSE", "LICENSES"])
+      writeFileSync(join(source, notice), `${source}: ${notice}\n`);
+  }
+  const env = { ...process.env };
+  delete env.LEAN4_SRC;
+  for (const [label, source, overrides] of [
+    ["recorded", selected, {}],
+    ["override", override, { LEAN4_SRC: override }],
+  ]) {
+    const output = join(evidence, `separate-${label}`);
+    const result = run(process.execPath, [
+      "scripts/resources/pack-runtime.mjs", wasm, identity, output,
+    ], `pack-${label}-source`, { ...env, ...overrides });
+    assert.equal(result.status, 0, result.stderr);
+    for (const notice of ["LICENSE", "LICENSES"])
+      assert.deepEqual(readFileSync(join(output, "payloads", `lean-${notice}`)),
+        readFileSync(join(source, notice)));
+  }
+});
+
 const transport = join(evidence, "transport");
 mkdirSync(transport);
 const gh = join(transport, "gh");

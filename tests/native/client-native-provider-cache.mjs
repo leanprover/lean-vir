@@ -6,6 +6,7 @@ Author: Emilio J. Gallego Arias
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { copyFile, mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { virIrpkgLakeBuildArgs, resolveVirIrpkgPathSync } from "../../scripts/packages/irpkg-generator.mjs";
@@ -75,6 +76,10 @@ async function check(label, expected, timing) {
 }
 
 await check("first-provider", 2);
+const helper = await readFile(repositoryPath("scripts/wasm-compile-common.sh"));
+const helperDigest = createHash("sha256").update(helper).digest("hex");
+const stamp = await readFile(repositoryPath("build/upstream-probe/obj/compile-flags.stamp"), "utf8");
+assert.ok(stamp.split("\n").includes(`compile_helper_sha256=${helperDigest}`));
 await check("warm-provider", 2, /compiled_objects=0 link_reused=yes/);
 await writeFile(join(client, "lane_provider.c"), provider);
 await writeHeader(".", 2);

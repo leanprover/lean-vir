@@ -7,7 +7,8 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-source scripts/wasm-compile-common.sh
+compile_helper="scripts/wasm-compile-common.sh"
+source "$compile_helper"
 if ! command -v make >/dev/null; then
   echo "error: make is required to check Wasm header dependencies" >&2
   exit 1
@@ -349,6 +350,7 @@ compile_stamp_tmp="$compile_stamp.tmp"
   printf 'opt_level=%s\n' "$wasm_opt_level"
   printf 'cpp_standard=%s\n' c++20
   printf 'client_c_standard=%s\n' c11
+  wasm_compile_helper_stamp "$compile_helper"
   printf 'flag=%s\n' "${common_flags[@]}"
   printf 'object_cpp_flag=%s\n' "${once_provider_flags[@]}"
 } > "$compile_stamp_tmp"

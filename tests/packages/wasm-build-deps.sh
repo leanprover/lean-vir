@@ -10,12 +10,13 @@ sdk="${WASI_SDK_PATH:-.tools/wasi-sdk}"
 clang="$(cd "$sdk/bin" && pwd -P)/clang"
 scratch="$(mktemp -d "${TMPDIR:-/tmp}/vir-wasm-deps.XXXXXX")"
 trap 'rm -rf "$scratch"' EXIT
+cp scripts/wasm-compile-common.sh "$scratch/compile-helper.sh"
 cd "$scratch"
 mkdir "client headers"
 printf '#include "value.h"\n' > "client headers/provider.h"
 printf '#define VALUE 7\n' > "client headers/value.h"
 printf '#include "provider.h"\nint provider(void) { return VALUE; }\n' > provider.c
-touch compile.stamp
+wasm_compile_helper_stamp compile-helper.sh > compile.stamp
 
 object="client headers/provider.o"
 compile() {
@@ -36,3 +37,13 @@ if cmp -s original.o "$object"; then
 fi
 wasm_object_is_current "$object" compile.stamp
 echo "Wasm dependencies detect a transitive header-only change with spaces in paths"
+
+printf '\n# Edited compiler helper\n' >> compile-helper.sh
+wasm_compile_helper_stamp compile-helper.sh > compile.stamp
+if wasm_object_is_current "$object" compile.stamp; then
+  echo "compiler helper edit left the warm object current" >&2
+  exit 1
+fi
+compile
+wasm_object_is_current "$object" compile.stamp
+echo "The compiler helper digest invalidates an otherwise warm object"

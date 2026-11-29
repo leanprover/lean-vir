@@ -47,7 +47,9 @@ if (identity.profile !== "release")
 const wasm = await readFile(wasmPath);
 if (!WebAssembly.validate(wasm)) throw new Error("invalid Wasm input");
 const compiled = await buildRuntimeModule(root);
-const { leanSourcePath } = resolveLeanSource(root);
+const { leanSourcePath } = resolveLeanSource(root, {
+  LEAN4_SRC: process.env.LEAN4_SRC || identity.leanSource.path,
+});
 const members = [
   ["runtime.js", compiled.outputFiles[0].contents, "text/javascript"],
   ["runtime.wasm", wasm, "application/wasm"],
