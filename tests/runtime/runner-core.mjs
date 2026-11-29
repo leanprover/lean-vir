@@ -114,6 +114,11 @@ export const runtimeTests = Object.freeze(
       group: "lean",
     },
     {
+      id: "initializer-disposal",
+      file: "initializer-disposal-smoke.mjs",
+      group: "lean",
+    },
+    {
       id: "interpreter-constant-cache",
       file: "interpreter-constant-cache-smoke.mjs",
       group: "lean",

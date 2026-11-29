@@ -174,11 +174,11 @@ function WidgetLoader({ widgetProps: props, rpcSession }) {
       current?.stopObservingFailure?.();
       loadedRef.current = null;
       // A first render can fail before this generation installs its own effects.
-      disposeFailedWidget(current);
+      disposeFailedWidgetAfterCleanup(current);
     };
   }, [configurationKey]);
 
-  React.useEffect(() => () => disposeFailedWidget(loaded), [loaded]);
+  React.useEffect(() => () => disposeFailedWidgetAfterCleanup(loaded), [loaded]);
 
   React.useEffect(() => {
     const previousAttempt = acquisitionRef.current;
@@ -226,14 +226,23 @@ function WidgetLoader({ widgetProps: props, rpcSession }) {
   );
 }
 
-function disposeFailedWidget(loaded) {
-  // The failure observer may still be queued when this generation unmounts.
-  const failure = loaded?.service.runtime.failure;
-  if (failure == null) return;
-  const errors = [failure];
-  collectCleanupError(errors, () => loaded.disposeRuntime());
-  if (errors.length > 1) {
-    console.error(new AggregateError(errors, "VIR widget runtime failed during disposal"));
+function disposeFailedWidgetAfterCleanup(loaded) {
+  if (loaded == null) return;
+  const runtime = loaded.service.runtime;
+  const disposeIfFailed = () => {
+    const failure = runtime.failure;
+    if (failure == null) return;
+    const errors = [failure];
+    collectCleanupError(errors, () => loaded.disposeRuntime());
+    if (errors.length > 1) {
+      console.error(new AggregateError(errors, "VIR widget runtime failed during disposal"));
+    }
+  };
+  if (runtime.failure != null) {
+    disposeIfFailed();
+  } else {
+    // A descendant's passive cleanup can fail after the shell unsubscribes.
+    queueMicrotask(disposeIfFailed);
   }
 }
 

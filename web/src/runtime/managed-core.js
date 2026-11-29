@@ -154,12 +154,15 @@ export class ManagedRuntime extends PrimitiveObjectRuntime {
         );
       }
       const interfaceManifest = this.readPackageManifest();
-      this.hostState?.setManifest(interfaceManifest);
+      const hostState = this.hostState;
+      hostState?.setManifest(interfaceManifest);
 
       initializationStarted = true;
       const finished = this.exports.vir_finish_ir_package_set();
-      const hostError = this.hostState?.takeCallError();
+      // An initializer can dispose the runtime from a host callback.
+      const hostError = hostState?.takeCallError();
       if (hostError) throw hostError;
+      this.requireLiveRuntime();
       if (finished === 0) {
         const detail = this.lastPackageError();
         throw new Error(
