@@ -117,6 +117,11 @@ lean_lib VirModuleFixtures where
   srcDir := "fixtures/module-set"
   globs := #[.submodules `ModuleSetFixture]
 
+/-- Compile-time interface tests in both the defining and importing modules. -/
+lean_lib VirInterfaceReductionTests where
+  srcDir := "tests/packages"
+  roots := #[`InterfaceReduction, `InterfaceReductionImported]
+
 /-- Infoview-only regression fixtures kept outside the public library. -/
 lean_lib VirInfoviewFixtures where
   srcDir := "fixtures/infoview"
@@ -147,6 +152,7 @@ lean_exe vir_program where
   root := `tools.VirProgram
   supportInterpreter := true
 
+@[default_target]
 lean_exe vir_fetch_sdk where
   root := `tools.VirFetchSdk
   supportInterpreter := true
@@ -170,22 +176,15 @@ lean_exe vir_native_wrappers where
   root := `tools.GenerateNativeWrappers
   supportInterpreter := true
 
+@[default_target]
 lean_exe vir_surface where
   root := `tools.AnalyzeSurface
   supportInterpreter := true
 
+@[default_target]
 lean_exe vir_js_inventory where
   root := `tools.ExportVirJsInventory
   supportInterpreter := true
-
-/-- Check compiler metadata, interface generation, and resource formats on the active Lean toolchain. -/
-@[test_driver]
-script test do
-  let ws ← getWorkspace
-  for file in #["tools/CheckNativeExterns.lean", "tests/packages/PropWriter.lean"] do
-    let status ← ws.evalLeanFile (ws.root.dir / file)
-    if status != 0 then return status
-  Lake.exe `vir_resource_tests
 
 -- Compiled program facets and their cache dependencies
 
@@ -361,6 +360,29 @@ dependency members and the root member owns the public interface manifest.
 -/
 module_facet vir (mod : Module) : System.FilePath :=
   buildVirPackageSetFacet mod
+
+/-- Exercise native compilation, package generation and bindings on the active Lean toolchain. -/
+@[test_driver]
+script test do
+  runBuild do
+    let interfaces ← VirInterfaceReductionTests.fetch
+    let fixtures ← #[`ModuleSetFixture.InputSelection, `fixtures.HostInterop,
+      `CollectionTypeFidelity, `ObjectTypeFidelity, `PromiseTypeFidelity, `BindingApi].mapM fun name => do
+      let some mod ← findModule? name | error s!"VIR test module `{name}` not found"
+      mod.irArts.fetch
+    let some program ← findModule? `QuickstartApp.Program
+      | error "VIR quickstart program not found"
+    let packageSet ← (program.facet `vir).fetch
+    return (interfaces.mix (Job.mixArray fixtures)).mix packageSet
+  let ws ← getWorkspace
+  for file in #["tools/CheckNativeExterns.lean", "tests/packages/PropWriter.lean"] do
+    let status ← ws.evalLeanFile (ws.root.dir / file)
+    if status != 0 then return status
+  let importCache := (ws.root.dir / "tests/packages/ImportCache.lean").toString
+  for mode in #["module", "host"] do
+    let status ← Lake.env (← getLean).toString #["--run", importCache, mode]
+    if status != 0 then return status
+  Lake.exe `vir_resource_tests
 
 -- Browser SDK acquisition
 
