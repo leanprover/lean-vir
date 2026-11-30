@@ -19,10 +19,21 @@ import { copyFileWithDirs } from "../file-utils.mjs";
 import { repositoryRoot } from "../repository-paths.mjs";
 import { runSync } from "../process-utils.mjs";
 import { PACKAGE_VERSIONS } from "./package-versions.mjs";
-import { SDK_PAYLOADS } from "./sdk-payloads.mjs";
+import { sdkPayloads } from "./sdk-payloads.mjs";
+import { readVerifiedLeanNotices } from "./lean-notices.mjs";
 
 const artifactName = process.env.VIR_SDK_ARTIFACT_NAME ?? "lean-vir-sdk";
 const artifactPaths = artifactBundlePaths(repositoryRoot, artifactName);
+const identity = await readFile(join(repositoryRoot, "build/upstream-probe/wasm-build-identity.json"), "utf8")
+  .then(JSON.parse, (error) => {
+    if (error.code !== "ENOENT") throw error;
+    return null;
+  });
+const leanSource = identity === null
+  ? { commit: runSync("lean", ["--githash"], { cwd: repositoryRoot, capture: true }) }
+  : identity.leanSource;
+const { leanSourcePath, notices } = await readVerifiedLeanNotices(repositoryRoot, leanSource);
+const noticeBytes = new Map(notices);
 
 async function sha256(path) {
   const bytes = await readFile(path);
@@ -32,10 +43,11 @@ async function sha256(path) {
 await cleanArtifactBundle(artifactPaths);
 
 const files = [];
-for (const [destRel, sourceRel] of SDK_PAYLOADS) {
+for (const [destRel, sourceRel] of sdkPayloads(repositoryRoot, { LEAN4_SRC: leanSourcePath })) {
   const source = join(repositoryRoot, sourceRel);
   const dest = join(artifactPaths.bundleDir, destRel);
-  await copyFileWithDirs(source, dest);
+  if (noticeBytes.has(destRel)) await writeFile(dest, noticeBytes.get(destRel));
+  else await copyFileWithDirs(source, dest);
   files.push({
     path: destRel,
     source: sourceRel,

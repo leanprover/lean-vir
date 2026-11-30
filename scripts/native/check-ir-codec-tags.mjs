@@ -5,8 +5,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { dirname } from "node:path";
+import { readFile } from "node:fs/promises";
+import { writeTextIfChanged } from "../file-utils.mjs";
 
 import { repositoryPath } from "../repository-paths.mjs";
 import { IR_CODEC_TAG_GROUPS } from "./ir-codec-tags.mjs";
@@ -157,8 +157,7 @@ function generateCppTags() {
 
 for (const file of generatedFiles) {
   if (writeMode) {
-    await mkdir(dirname(file.path), { recursive: true });
-    await writeFile(file.path, file.contents);
+    await writeTextIfChanged(file.path, file.contents);
   }
 }
 

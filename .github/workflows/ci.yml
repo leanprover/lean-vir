@@ -53,6 +53,7 @@ jobs:
       - run: npm run test:mailbox
       - run: npm run test:native-client
       - run: npm run test:packages:unit
+      - run: npm run test:native:unit
       - run: npm run test:tutorials
       - run: npm run check:bindings
       - run: npm run check:type-anchors
@@ -61,6 +62,9 @@ jobs:
       - run: npm run test:surface:browser
       - run: npm run check:package-abi
       - run: npm run check:ir-codec-tags
+      - run: npm run check:native-externs
+      - run: npm run check:native-wrappers
+      - run: npm run check:api-coverage
       - run: npm run test:wasm-extensions
       - name: Cache Lean source
         uses: actions/cache@v4
@@ -79,7 +83,9 @@ jobs:
       - run: npm run test:package-ir-builders
       - run: npm run check:client-native-externs
       - run: npm run install:wasi
+      - run: npm run test:wasm-build-deps
       - run: npm run check:boundary-registry
+      - run: node tests/native/client-native-provider-cache.mjs
       - run: npm run build:site
       - run: lake build vir_resource_pack
       - run: npm run package:runtime
@@ -237,7 +243,11 @@ jobs:
           include-hidden-files: true
           if-no-files-found: ignore
           retention-days: 7
-      - run: VIR_SDK_TEST_RUNTIME_PACK="$VIR_RUNTIME_PACK" npm run test:runtime:lean
+      - uses: actions/download-artifact@v4
+        with:
+          name: lean-vir-sdk
+          path: build/artifacts/sdk
+      - run: VIR_SDK_TEST_ARCHIVE=build/artifacts/sdk/lean-vir-sdk.tar.gz VIR_SDK_TEST_RUNTIME_PACK="$VIR_RUNTIME_PACK" npm run test:runtime:lean
 
   fixtures:
     runs-on: ubuntu-latest

@@ -34,8 +34,10 @@ import {
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "esbuild";
+import { resolveLeanSource } from "../../scripts/wasm-build-identity.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
+const { leanSourcePath } = resolveLeanSource(root);
 const evidence = mkdtempSync(join(root, "build/runtime-production-"));
 console.log(`runtime production evidence: ${evidence}`);
 function run(command, args, label, env = process.env) {
@@ -103,8 +105,8 @@ test("runtime packaging creates parents but never reuses an existing destination
   for (const [name, source] of [
     ["LICENSE", join(root, "LICENSE")],
     ["NOTICE", join(root, "NOTICE")],
-    ["lean-LICENSE", join(root, "third_party/lean4-src/LICENSE")],
-    ["lean-LICENSES", join(root, "third_party/lean4-src/LICENSES")],
+    ["lean-LICENSE", join(leanSourcePath, "LICENSE")],
+    ["lean-LICENSES", join(leanSourcePath, "LICENSES")],
   ])
     assert.deepEqual(
       readFileSync(join(output, "payloads", name)),
@@ -114,6 +116,57 @@ test("runtime packaging creates parents but never reuses an existing destination
   assert.notEqual(repeat.status, 0);
   assert.match(repeat.stderr, /EEXIST/);
   assert.deepEqual(readFileSync(pack), before);
+});
+
+test("runtime packaging verifies recorded Lean notices and accepts a matching relocation", () => {
+  const selected = join(evidence, "selected Lean source");
+  const relocated = join(evidence, "relocated Lean source");
+  const wasm = join(evidence, "separate.wasm");
+  const identity = join(evidence, "separate-identity.json");
+  const { leanRevision } = JSON.parse(readFileSync(join(root, "vir-resources/compatibility.json")));
+  writeFileSync(wasm, Buffer.from([0, 97, 115, 109, 1, 0, 0, 0]));
+  writeFileSync(identity, JSON.stringify({
+    profile: "release", leanSource: { path: selected, commit: leanRevision, dirty: false },
+  }));
+  const notices = ["LICENSE", "LICENSES"];
+  function git(source, args) {
+    return execFileSync("git", ["-C", source, ...args], { encoding: "utf8" }).trim();
+  }
+  for (const source of [selected, relocated]) {
+    git(root, ["clone", "--quiet", "--shared", "--no-checkout", leanSourcePath, source]);
+    assert.equal(git(source, ["rev-parse", "HEAD"]), leanRevision);
+    git(source, ["checkout", leanRevision, "--", ...notices]);
+  }
+  const env = { ...process.env };
+  delete env.LEAN4_SRC;
+  function packageFrom(label, overrides = {}) {
+    const output = join(evidence, `separate-${label}`);
+    const result = run(process.execPath, [
+      "scripts/resources/pack-runtime.mjs", wasm, identity, output,
+    ], `pack-${label}-source`, { ...env, ...overrides });
+    return { output, result };
+  }
+  function expectPack(label, source, overrides) {
+    const { result, output } = packageFrom(label, overrides);
+    assert.equal(result.status, 0, result.stderr);
+    for (const notice of notices)
+      assert.deepEqual(readFileSync(join(output, "payloads", `lean-${notice}`)),
+        readFileSync(join(source, notice)));
+  }
+  function expectRejection(label, error) {
+    const { result, output } = packageFrom(label);
+    assert.notEqual(result.status, 0, result.stdout);
+    assert.match(result.stderr, error);
+    assert.equal(existsSync(output), false, "invalid notices created a runtime output");
+  }
+  expectPack("recorded", selected);
+  writeFileSync(join(selected, "LICENSES"), "not the qualified LICENSES\n");
+  expectRejection("dirty-notice", /Lean notice LICENSES does not match/);
+  git(selected, ["add", "LICENSES"]);
+  git(selected, ["-c", "user.name=VIR test", "-c", "user.email=test@example.invalid",
+    "commit", "--quiet", "--no-gpg-sign", "-m", "Switch Lean release notices"]);
+  expectRejection("switched", /Lean checkout revision mismatch/);
+  expectPack("relocated", relocated, { LEAN4_SRC: relocated });
 });
 
 const transport = join(evidence, "transport");

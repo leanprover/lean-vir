@@ -157,18 +157,24 @@ test("artifact cache identity hashes untracked build-input contents", async (t) 
   assert.equal(initialized.status, 0, initialized.stderr);
 
   await mkdir(join(repo, "Vir"), { recursive: true });
+  await mkdir(join(repo, "scripts"), { recursive: true });
   const source = join(repo, "Vir", "NewExperiment.lean");
+  const helper = "scripts/wasm-compile-common.sh";
   await writeFile(source, "def result := 1\n");
+  await writeFile(join(repo, helper), "# first compiler helper edit\n");
   const before = untrackedBuildInputDigests(repo, repo);
-  assert.deepEqual(Object.keys(before), ["Vir/NewExperiment.lean"]);
+  assert.deepEqual(Object.keys(before), ["Vir/NewExperiment.lean", helper]);
   assert.match(before["Vir/NewExperiment.lean"], /^[0-9a-f]{64}$/);
+  assert.match(before[helper], /^[0-9a-f]{64}$/);
 
   await writeFile(source, "def result := 2\n");
+  await writeFile(join(repo, helper), "# next compiler helper edit\n");
   const after = untrackedBuildInputDigests(repo, repo);
   assert.notEqual(
     before["Vir/NewExperiment.lean"],
     after["Vir/NewExperiment.lean"],
   );
+  assert.notEqual(before[helper], after[helper]);
 });
 
 test("artifact cache invalidates after successive dirty build-input edits", async (t) => {

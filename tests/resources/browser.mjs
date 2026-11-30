@@ -30,8 +30,10 @@ import {
   navigate,
   evaluate,
 } from "../browser/harness.mjs";
+import { resolveLeanSource } from "../../scripts/wasm-build-identity.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
+const { leanSourcePath } = resolveLeanSource(root);
 const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const outputRoot = join(root, "build/resources-browser");
 await mkdir(outputRoot, { recursive: true });
@@ -108,12 +110,12 @@ const runtime = await bundle(
     ["NOTICE", await readFile(join(root, "NOTICE")), "text/plain"],
     [
       "lean-LICENSE",
-      await readFile(join(root, "third_party/lean4-src/LICENSE")),
+      await readFile(join(leanSourcePath, "LICENSE")),
       "text/plain",
     ],
     [
       "lean-LICENSES",
-      await readFile(join(root, "third_party/lean4-src/LICENSES")),
+      await readFile(join(leanSourcePath, "LICENSES")),
       "text/plain",
     ],
   ],

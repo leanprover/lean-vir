@@ -12,6 +12,7 @@ import {
 } from "../support/interface-fixtures.mjs";
 
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -23,23 +24,34 @@ import { readRuntimeExpectation } from "../resources/expected-runtime.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 
-const packaged = spawnSync(
-  process.execPath,
-  ["scripts/packages/package-sdk-artifact.mjs"],
-  {
+const suppliedArchive = process.env.VIR_SDK_TEST_ARCHIVE;
+if (!suppliedArchive) {
+  const packaged = spawnSync(process.execPath, ["scripts/packages/package-sdk-artifact.mjs"], {
     encoding: "utf8",
-  },
-);
-assert.equal(packaged.status, 0, packaged.stderr || packaged.stdout);
+  });
+  assert.equal(packaged.status, 0, packaged.stderr || packaged.stdout);
+}
 
 async function extractSdk(tempDir) {
   const extracted = spawnSync(
     "tar",
-    ["-xzf", "web/public/downloads/lean-vir-sdk.tar.gz", "-C", tempDir],
+    ["-xzf", suppliedArchive || "web/public/downloads/lean-vir-sdk.tar.gz", "-C", tempDir],
     { encoding: "utf8" },
   );
   assert.equal(extracted.status, 0, extracted.stderr || extracted.stdout);
   const sdkRoot = join(tempDir, "lean-vir-sdk");
+  const manifest = JSON.parse(await readFile(join(sdkRoot, "lean-vir-artifact.json"), "utf8"));
+  for (const name of ["LICENSE", "LICENSES"]) {
+    const path = `lean-${name}`;
+    const entry = manifest.files.find((entry) => entry.path === path);
+    assert.ok(entry, `${path} missing from SDK inventory`);
+    const bytes = await readFile(join(sdkRoot, path));
+    assert.ok(bytes.length > 0, `${path} is empty`);
+    assert.equal(createHash("sha256").update(bytes).digest("hex"), entry.sha256);
+    if (!suppliedArchive) {
+      assert.deepEqual(bytes, await readFile(join(root, entry.source)));
+    }
+  }
   const readme = await readFile(join(sdkRoot, "README.txt"), "utf8");
   assert.match(readme, /lake build :virSdk/);
   assert.match(readme, /vir\.runStartupEntries\(\)/);

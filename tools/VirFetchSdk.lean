@@ -25,7 +25,7 @@ structure Options where
   expectCommit? : Option String := none
   expectVersion : String := sdkVersion
   artifactName : String := "lean-vir-sdk"
-  repo : String := "ejgallego/lean-vir"
+  repo? : Option String := none
   verifyInstalled : Bool := false
 
 def usage : String :=
@@ -46,7 +46,7 @@ partial def parseArgs (args : List String) (opts : Options := {}) : Except Strin
   | "--expect-commit" :: value :: rest => parseArgs rest { opts with expectCommit? := some value }
   | "--expect-version" :: value :: rest => parseArgs rest { opts with expectVersion := value }
   | "--artifact-name" :: value :: rest => parseArgs rest { opts with artifactName := value }
-  | "--repo" :: value :: rest => parseArgs rest { opts with repo := value }
+  | "--repo" :: value :: rest => parseArgs rest { opts with repo? := some value }
   | "--verify-installed" :: value :: rest =>
       parseArgs rest { opts with out := FilePath.mk value, verifyInstalled := true }
   | "--help" :: _ => .error usage
@@ -56,7 +56,10 @@ partial def parseArgs (args : List String) (opts : Options := {}) : Except Strin
 inductive Source where
   | archive (path : String)
   | url (url : String)
-  | commit (sha : String)
+  | commit (repo sha : String)
+
+private def nonemptyEnv (name : String) : IO (Option String) :=
+  (·.filter (!·.isEmpty)) <$> IO.getEnv name
 
 def redactCommandArgs (args : Array String) : Array String :=
   args.map fun arg =>
@@ -88,40 +91,18 @@ def readJsonFile (path : FilePath) : IO Json := do
   | .error err => throw <| IO.userError s!"failed to parse {path}: {err}"
 
 def sourceFromOptions (opts : Options) : IO Source := do
-  match opts.archive? with
-  | some archive => return .archive archive
-  | none =>
-      match opts.url? with
-      | some url => return .url url
-      | none =>
-          match opts.tag? with
-          | some tag =>
-              return .url s!"https://github.com/{opts.repo}/releases/download/{tag}/lean-vir-sdk.tar.gz"
-          | none =>
-              match opts.commit? with
-              | some commit => return .commit commit
-              | none =>
-                  let archive? ← IO.getEnv "VIR_SDK_ARCHIVE"
-                  match archive? with
-                  | some archive => return .archive archive
-                  | none =>
-                      let url? ← IO.getEnv "VIR_SDK_URL"
-                      match url? with
-                      | some url => return .url url
-                      | none =>
-                          let tag? ← IO.getEnv "VIR_SDK_TAG"
-                          let commit? ← IO.getEnv "VIR_SDK_COMMIT"
-                          let repo ← IO.getEnv "VIR_SDK_REPO"
-                          match tag? with
-                          | some tag =>
-                              let repo := repo.getD opts.repo
-                              return .url s!"https://github.com/{repo}/releases/download/{tag}/lean-vir-sdk.tar.gz"
-                          | none =>
-                              match commit? with
-                              | some commit => return .commit commit
-                              | none =>
-                                  let repo := repo.getD opts.repo
-                                  return .url s!"https://github.com/{repo}/releases/download/{Vir.Release.tag}/lean-vir-sdk.tar.gz"
+  let repo := (opts.repo? <|> (← nonemptyEnv "VIR_SDK_REPO")).getD "ejgallego/lean-vir"
+  let release (tag : String) :=
+    Source.url s!"https://github.com/{repo}/releases/download/{tag}/lean-vir-sdk.tar.gz"
+  if let some archive := opts.archive? then return .archive archive
+  if let some url := opts.url? then return .url url
+  if let some tag := opts.tag? then return release tag
+  if let some commit := opts.commit? then return .commit repo commit
+  if let some archive ← nonemptyEnv "VIR_SDK_ARCHIVE" then return .archive archive
+  if let some url ← nonemptyEnv "VIR_SDK_URL" then return .url url
+  if let some tag ← nonemptyEnv "VIR_SDK_TAG" then return release tag
+  if let some commit ← nonemptyEnv "VIR_SDK_COMMIT" then return .commit repo commit
+  return release Vir.Release.tag
 
 def expectedCommitFromOptions (opts : Options) : IO (Option String) := do
   match opts.expectCommit? with
@@ -130,12 +111,12 @@ def expectedCommitFromOptions (opts : Options) : IO (Option String) := do
       match opts.commit? with
       | some commit => return some commit
       | none =>
-          match (← IO.getEnv "VIR_SDK_EXPECT_COMMIT") with
+          match (← nonemptyEnv "VIR_SDK_EXPECT_COMMIT") with
           | some commit => return some commit
-          | none => IO.getEnv "VIR_SDK_COMMIT"
+          | none => nonemptyEnv "VIR_SDK_COMMIT"
 
 def githubToken? : IO (Option String) := do
-  match (← IO.getEnv "GITHUB_TOKEN") with
+  match (← nonemptyEnv "GITHUB_TOKEN") with
   | some token => return some token
   | none =>
       try
@@ -161,57 +142,54 @@ def fetchUrl (url : String) (dest : FilePath) : IO Unit := do
   if downloaded.isNone then
     throw <| IO.userError s!"failed to download SDK from {url}"
 
-def findCommitArtifactUrl (json : Json) (artifactName : String) (commit : String) : IO String := do
-  let artifacts ← jsonField json "artifacts" Json.getArr?
-  let mut found? := none
+private def findCommitArtifactUrl
+    (repo artifactName commit : String) (listingPath : FilePath) : IO String := do
+  let pageSize := 100
+  let mut page := 1
+  let mut found? : Option (String × String) := none
   let mut sawExpired := false
-  for artifact in artifacts do
-    let name ← jsonField artifact "name" Json.getStr?
-    if name == artifactName then
-      let workflowRun ←
-        match artifact.getObjVal? "workflow_run" with
-        | .ok value => pure value
-        | .error err => throw <| IO.userError s!"invalid artifact workflow_run field: {err}"
-      let headSha ← jsonField workflowRun "head_sha" Json.getStr?
-      if headSha == commit then
-        let expired ← jsonField artifact "expired" Json.getBool?
-        if expired then
-          sawExpired := true
-        else
-          found? := some (← jsonField artifact "archive_download_url" Json.getStr?)
+  repeat
+    let listUrl :=
+      s!"https://api.github.com/repos/{repo}/actions/artifacts?name={artifactName}&per_page={pageSize}&page={page}"
+    fetchUrl listUrl listingPath
+    let listing ← readJsonFile listingPath
+    let artifacts ← jsonField listing "artifacts" Json.getArr?
+    for artifact in artifacts do
+      unless (← jsonField artifact "name" Json.getStr?) == artifactName do continue
+      let headSha? :=
+        (artifact.getObjVal? "workflow_run" >>= (·.getObjVal? "head_sha") >>= Json.getStr?).toOption
+      unless headSha? == some commit do continue
+      if ← jsonField artifact "expired" Json.getBool? then
+        sawExpired := true
+        continue
+      -- GitHub's UTC timestamps sort chronologically in their wire format.
+      let created ← jsonField artifact "created_at" Json.getStr?
+      if let some (current, _) := found? then
+        if created <= current then continue
+      found? := some (created, ← jsonField artifact "archive_download_url" Json.getStr?)
+    let total ← jsonField listing "total_count" Json.getNat?
+    if artifacts.size < pageSize || page * pageSize >= total then break
+    page := page + 1
   match found? with
-  | some url => return url
+  | some (_, url) => return url
   | none =>
       if sawExpired then
         throw <| IO.userError s!"GitHub Actions artifact `{artifactName}` for commit {commit} has expired"
-      throw <| IO.userError s!"no GitHub Actions artifact `{artifactName}` found for commit {commit} in this repository"
+      throw <| IO.userError s!"no GitHub Actions artifact `{artifactName}` found for commit {commit} in {repo}"
 
-def fetchCommitArchive (opts : Options) (commit : String) (dest : FilePath) : IO Unit := do
-  let stamp ← IO.monoMsNow
-  let tmpRoot := FilePath.mk s!"/tmp/lean-vir-sdk-github-artifact-{stamp}"
+private def fetchCommitArchive
+    (repo artifactName commit : String) (tmpRoot dest : FilePath) : IO Unit := do
   let listingPath := tmpRoot / "artifacts.json"
   let zipPath := tmpRoot / "artifact.zip"
   let unpackDir := tmpRoot / "artifact"
-  try
-    IO.FS.createDirAll tmpRoot
-    let listUrl := s!"https://api.github.com/repos/{opts.repo}/actions/artifacts?name={opts.artifactName}&per_page=100"
-    fetchUrl listUrl listingPath
-    let listing ← readJsonFile listingPath
-    let downloadUrl ← findCommitArtifactUrl listing opts.artifactName commit
-    fetchUrl downloadUrl zipPath
-    IO.FS.createDirAll unpackDir
-    discard <| run "unzip" #["-q", zipPath.toString, "-d", unpackDir.toString]
-    let archive := unpackDir / "lean-vir-sdk.tar.gz"
-    unless (← archive.pathExists) do
-      throw <| IO.userError s!"GitHub Actions artifact `{opts.artifactName}` did not contain lean-vir-sdk.tar.gz"
-    if let some parent := dest.parent then
-      IO.FS.createDirAll parent
-    discard <| run "mv" #[archive.toString, dest.toString]
-  finally
-    try
-      IO.FS.removeDirAll tmpRoot
-    catch _ =>
-      pure ()
+  let downloadUrl ← findCommitArtifactUrl repo artifactName commit listingPath
+  fetchUrl downloadUrl zipPath
+  IO.FS.createDirAll unpackDir
+  discard <| run "unzip" #["-q", zipPath.toString, "-d", unpackDir.toString]
+  let archive := unpackDir / "lean-vir-sdk.tar.gz"
+  unless (← archive.pathExists) do
+    throw <| IO.userError s!"GitHub Actions artifact `{artifactName}` did not contain lean-vir-sdk.tar.gz"
+  IO.FS.rename archive dest
 
 def verifySdkFiles (sdkDir : FilePath) (manifest : Json) : IO Unit := do
   let files ← jsonField manifest "files" Json.getArr?
@@ -261,9 +239,6 @@ def installArchive
       verifyInstalledSdk sdkDir expectVersion expectCommit?
     Vir.NativePayload.promote outDir verified
 
-def fetchArchive (url : String) (dest : FilePath) : IO Unit :=
-  fetchUrl url dest
-
 def runMain (args : List String) : IO UInt32 := do
   if let ["--source-revision", root] := args then
     try
@@ -283,30 +258,19 @@ def runMain (args : List String) : IO UInt32 := do
           verifyInstalledSdk opts.out opts.expectVersion expectCommit?
           IO.println s!"verified {opts.out}"
           return (0 : UInt32)
-        let source ← sourceFromOptions opts
-        let (archive, cleanup?) ←
-          match source with
-          | .archive path => pure (FilePath.mk path, none)
-          | .url url =>
-              let stamp ← IO.monoMsNow
-              let archive := FilePath.mk s!"/tmp/lean-vir-sdk-download-{stamp}.tar.gz"
-              IO.println s!"downloading {url}"
-              fetchArchive url archive
-              pure (archive, some archive)
-          | .commit commit =>
-              let stamp ← IO.monoMsNow
-              let archive := FilePath.mk s!"/tmp/lean-vir-sdk-download-{stamp}.tar.gz"
-              IO.println s!"downloading GitHub Actions artifact {opts.artifactName} for {opts.repo}@{commit}"
-              fetchCommitArchive opts commit archive
-              pure (archive, some archive)
-        try
-          installArchive archive opts.out opts.expectVersion expectCommit?
-        finally
-          if let some cleanup := cleanup? then
-            try
-              IO.FS.removeFile cleanup
-            catch _ =>
-              pure ()
+        let install archive := installArchive archive opts.out opts.expectVersion expectCommit?
+        let downloadAndInstall fetch := Vir.NativePayload.withSiblingDirectory opts.out fun tmpRoot => do
+          let archive := tmpRoot / "lean-vir-sdk.tar.gz"
+          fetch tmpRoot archive
+          install archive
+        match ← sourceFromOptions opts with
+        | .archive path => install (FilePath.mk path)
+        | .url url =>
+            IO.println s!"downloading {url}"
+            downloadAndInstall fun _ archive => fetchUrl url archive
+        | .commit repo commit =>
+            IO.println s!"downloading GitHub Actions artifact {opts.artifactName} for {repo}@{commit}"
+            downloadAndInstall (fetchCommitArchive repo opts.artifactName commit)
         IO.println s!"installed {opts.out}"
         return (0 : UInt32)
       catch error =>

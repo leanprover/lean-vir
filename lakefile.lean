@@ -352,12 +352,13 @@ package_facet virSdk (pkg : Package) : System.FilePath := do
   let fetcherJob ← vir_fetch_sdk.fetch
   let sdkDir := pkg.buildDir / "vir" / "sdk"
   let manifestPath := sdkDir / "lean-vir-artifact.json"
-  let archive? ← IO.getEnv "VIR_SDK_ARCHIVE"
-  let url? ← IO.getEnv "VIR_SDK_URL"
-  let tag? ← IO.getEnv "VIR_SDK_TAG"
-  let commit? ← IO.getEnv "VIR_SDK_COMMIT"
-  let expectCommit? ← IO.getEnv "VIR_SDK_EXPECT_COMMIT"
-  let repo? ← IO.getEnv "VIR_SDK_REPO"
+  let sourceEnv name := (·.filter (!·.isEmpty)) <$> IO.getEnv name
+  let archive? ← sourceEnv "VIR_SDK_ARCHIVE"
+  let url? ← sourceEnv "VIR_SDK_URL"
+  let tag? ← sourceEnv "VIR_SDK_TAG"
+  let commit? ← sourceEnv "VIR_SDK_COMMIT"
+  let expectCommit? ← sourceEnv "VIR_SDK_EXPECT_COMMIT"
+  let repo? ← sourceEnv "VIR_SDK_REPO"
   fetcherJob.mapM fun fetcher => do
     -- Resolve Git identity once, with the same owning-checkout contract used
     -- by runtime acquisition; no import of unbuilt VIR code into Lake config.
