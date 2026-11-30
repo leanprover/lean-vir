@@ -2,7 +2,8 @@ import Lake
 open Lake DSL
 
 package lean_vir where
-  releaseRepo := "https://github.com/ejgallego/lean-vir"
+  releaseRepo := "https://github.com/leanprover/lean-vir"
+  builtinLint := true
 
 private def npmCmd : String :=
   if System.Platform.isWindows then "npm.cmd" else "npm"
@@ -34,6 +35,8 @@ target infoviewBundle (pkg) : System.FilePath := do
 
 -- Library ownership
 
+-- Default targets exercise the Lean code without preparing browser assets.
+
 /- Lake roots claim all descendants, even when globs build only the root.
 Use explicit owners so native imports never load the browser library by accident.
 The cold native-client regression checks one owner for every Vir module. -/
@@ -46,6 +49,7 @@ lean_lib Vir where
     .andSubmodules `Vir.ProofWidgets, .submodules `Vir.Examples]
 
 /-- Pure format, JSON, Name and hashing utilities shared by native libraries. -/
+@[default_target]
 lean_lib VirPackageFormat where
   -- Resource embedding calls Vir.sha256 during elaboration.
   precompileModules := true
@@ -53,17 +57,20 @@ lean_lib VirPackageFormat where
   globs := #[.submodules `Vir.Package, .one `Vir.Hash]
 
 /-- Native compiler APIs and the public authoring attributes. No browser externs. -/
+@[default_target]
 lean_lib VirCompiler where
   roots := #[]
   globs := #[.submodules `Vir.Compiler, .one `Vir.Attributes,
     .one `Vir.Host, .one `Vir.ExternFallback]
 
 /-- Native package generation, independent of resource preparation and carriers. -/
+@[default_target]
 lean_lib VirPackage where
   roots := #[]
   globs := #[.andSubmodules `Vir.GeneratePackage]
 
 /-- Resource data/tools must never depend on the optional runtime carrier. -/
+@[default_target]
 lean_lib VirResourceCore where
   roots := #[]
   globs := #[.one `Vir.BinaryLiteral, .one `Vir.Resources, .one `Vir.Resources.Types,
@@ -71,6 +78,7 @@ lean_lib VirResourceCore where
     .one `Vir.Resources.Build, .one `Vir.Resources.Program, .one `Vir.NativePayload,
     .one `Vir.Release]
 
+@[default_target]
 lean_lib VirResourceEmbed where
   roots := #[]
   globs := #[.one `Vir.BinaryLiteral.ToExpr, .one `Vir.Resources.Embed]
@@ -128,11 +136,13 @@ lean_lib VirTypeAnchorFixtures where
 
 -- Native tools
 
+@[default_target]
 lean_exe vir_irpkg where
   root := `tools.GeneratePackage
   supportInterpreter := true
 
 /-- Internal canonical marked-program producer and output adapters. -/
+@[default_target]
 lean_exe vir_program where
   root := `tools.VirProgram
   supportInterpreter := true
@@ -146,13 +156,16 @@ lean_exe vir_resource_tests where
   root := `tests.resources.Unit
 
 /-- Native preparation only; never depends on a resource carrier. -/
+@[default_target]
 lean_exe vir_resource_pack where
   root := `tools.VirResourcePack
 
 /-- Resource wrapping only; does not import the compiler or interpreter. -/
+@[default_target]
 lean_exe vir_resource_program where
   root := `tools.VirResourceProgram
 
+@[default_target]
 lean_exe vir_native_wrappers where
   root := `tools.GenerateNativeWrappers
   supportInterpreter := true
@@ -164,6 +177,15 @@ lean_exe vir_surface where
 lean_exe vir_js_inventory where
   root := `tools.ExportVirJsInventory
   supportInterpreter := true
+
+/-- Check compiler metadata, interface generation, and resource formats on the active Lean toolchain. -/
+@[test_driver]
+script test do
+  let ws ← getWorkspace
+  for file in #["tools/CheckNativeExterns.lean", "tests/packages/PropWriter.lean"] do
+    let status ← ws.evalLeanFile (ws.root.dir / file)
+    if status != 0 then return status
+  Lake.exe `vir_resource_tests
 
 -- Compiled program facets and their cache dependencies
 
