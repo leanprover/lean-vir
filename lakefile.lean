@@ -414,16 +414,33 @@ script test do
 private def splitLintArgs (args : List String) : Except String (Array String × Array String) :=
   go args #[] #[]
 where
+  -- Forward only options whose arity is known, so each subprocess receives
+  -- a module even when an option takes a separate value.
+  shortValueOptions := #["-d", "-f", "-o", "-K"]
+  valueOptions := shortValueOptions ++ #["--dir", "--file", "--packages", "--linters",
+    "--lint-only", "--checks", "--log-level", "--fail-level"]
+  flags := #["-q", "-v", "-U", "-R", "-h", "-H", "-J", "--quiet", "--verbose",
+    "--update", "--keep-toolchain", "--reconfigure", "--old", "--text", "--json",
+    "--allow-empty", "--no-build", "--fail-fast", "--no-cache", "--try-cache", "--rehash",
+    "--offline", "--wfail", "--iofail", "--ansi", "--no-ansi", "--help", "--builtin-lint",
+    "--builtin-only", "--record-exceptions", "--code-quality"]
   go : List String → Array String → Array String → Except String (Array String × Array String)
     | [], options, modules => .ok (options, modules)
-    | "--" :: rest, options, modules => .ok (options, modules ++ rest.toArray)
+    | "--" :: rest, options, modules =>
+      match rest.find? (·.startsWith "-") with
+      | some arg => .error s!"expected a lint module after --, got {arg}"
+      | none => .ok (options, modules ++ rest.toArray)
     | arg :: rest, options, modules =>
-      if #["--linters", "--lint-only", "--checks", "--log-level", "--fail-level", "-K"].contains arg then
+      if valueOptions.contains arg then
         match rest with
         | [] | "--" :: _ => .error s!"missing argument for {arg}"
-        | value :: rest => go rest ((options.push arg).push value) modules
-      else if arg.startsWith "-" then
+        | value :: tail => go tail (options.push s!"{arg}={value}") modules
+      else if flags.contains arg ||
+          valueOptions.any (fun opt => arg.startsWith (opt ++ "=")) ||
+          shortValueOptions.any (arg.startsWith ·) then
         go rest (options.push arg) modules
+      else if arg.startsWith "-" then
+        .error s!"unsupported lint option {arg}"
       else
         go rest options (modules.push arg)
 
