@@ -3,7 +3,6 @@ open Lake DSL
 
 package lean_vir where
   releaseRepo := "https://github.com/leanprover/lean-vir"
-  builtinLint := true
 
 private def npmCmd : String :=
   if System.Platform.isWindows then "npm.cmd" else "npm"
@@ -120,7 +119,8 @@ lean_lib VirModuleFixtures where
 /-- Compile-time interface tests in both the defining and importing modules. -/
 lean_lib VirInterfaceReductionTests where
   srcDir := "tests/packages"
-  roots := #[`InterfaceReduction, `InterfaceReductionImported]
+  roots := #[]
+  globs := #[.one `VirTests.InterfaceReduction, .one `VirTests.InterfaceReductionImported]
 
 /-- Infoview-only regression fixtures kept outside the public library. -/
 lean_lib VirInfoviewFixtures where
@@ -361,10 +361,32 @@ dependency members and the root member owns the public interface manifest.
 module_facet vir (mod : Module) : System.FilePath :=
   buildVirPackageSetFacet mod
 
+private def checkQuickstartEmbedding (compiled wrapper : System.FilePath) : ScriptM UInt32 := do
+  let ws ← getWorkspace
+  let configured ← IO.ofExcept <| Lean.Json.parse
+    (← IO.FS.readFile (ws.root.dir / "vir-resources/compatibility.json"))
+  let virVersion ← IO.ofExcept <| configured.getObjValAs? Nat "virVersion"
+  IO.FS.withTempDir fun dir => do
+    let compatibility := dir / "compatibility.json"
+    let profile := Lean.Json.mkObj [
+      ("leanRevision", Lean.toJson Lean.githash), ("virVersion", Lean.toJson virVersion)]
+    IO.FS.writeFile compatibility profile.compress
+    let status ← Lake.env wrapper.toString #["build", "QuickstartApp.Program",
+      compatibility.toString, compiled.toString, (dir / "quickstart.virres").toString]
+    if status != 0 then return status
+    let source := dir / "CheckBundle.lean"
+    IO.FS.writeFile source
+      "import Vir.Resources.Embed\nopen Vir.Resources\n\
+      private def embedded : Bundle := include_vir_bundle \"quickstart.virres\"\n\
+      #guard embedded.descriptor.kind == .program\n\
+      #guard embedded.descriptor.logicalId == \"QuickstartApp.Program\"\n\
+      #eval embedded.descriptor.logicalId\n"
+    ws.evalLeanFile source
+
 /-- Exercise native compilation, package generation and bindings on the active Lean toolchain. -/
 @[test_driver]
 script test do
-  runBuild do
+  let (compiled, wrapper) ← runBuild do
     let interfaces ← VirInterfaceReductionTests.fetch
     let fixtures ← #[`ModuleSetFixture.InputSelection, `fixtures.HostInterop,
       `CollectionTypeFidelity, `ObjectTypeFidelity, `PromiseTypeFidelity, `BindingApi].mapM fun name => do
@@ -373,7 +395,12 @@ script test do
     let some program ← findModule? `QuickstartApp.Program
       | error "VIR quickstart program not found"
     let packageSet ← (program.facet `vir).fetch
-    return (interfaces.mix (Job.mixArray fixtures)).mix packageSet
+    let compiled ← (program.facet `virProgram).fetch
+    let wrapper ← vir_resource_program.fetch
+    let checks := (interfaces.mix (Job.mixArray fixtures)).mix packageSet
+    return (compiled.zipWith Prod.mk wrapper).add checks
+  let status ← checkQuickstartEmbedding compiled wrapper
+  if status != 0 then return status
   let ws ← getWorkspace
   for file in #["tools/CheckNativeExterns.lean", "tests/packages/PropWriter.lean"] do
     let status ← ws.evalLeanFile (ws.root.dir / file)
@@ -383,6 +410,27 @@ script test do
     let status ← Lake.env (← getLean).toString #["--run", importCache, mode]
     if status != 0 then return status
   Lake.exe `vir_resource_tests
+
+/-- Run Lake's built-in linters on the modules of the default build. -/
+@[lint_driver]
+script lint (args) do
+  let pkg ← getRootPackage
+  let mut modules := #[]
+  for targetName in pkg.defaultTargets do
+    if let some lib := pkg.findLeanLib? targetName then
+      -- Use the build globs so glob-owned libraries are included.
+      modules := modules ++ (← lib.getModuleArray).map (·.name.toString)
+    else if let some exe := pkg.findLeanExe? targetName then
+      modules := modules.push exe.root.name.toString
+  let lake ← getLake
+  let lintArgs := #["-d", pkg.dir.toString, "lint", "--builtin-only"] ++ args.toArray
+  -- Lake retains imported environments until the lint subprocess exits.
+  let batchSize := 8
+  let mut result := 0
+  for start in [0:modules.size:batchSize] do
+    let status ← Lake.env lake.toString (lintArgs ++ modules.extract start (start + batchSize))
+    if status != 0 then result := status
+  return result
 
 -- Browser SDK acquisition
 
