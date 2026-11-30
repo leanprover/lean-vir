@@ -42,9 +42,7 @@ test("signed Wasm i32 offsets address the upper half of linear memory", () => {
     { tag: "record", fields: [{ key: "value", path: [0], value: word.value }] });
     assert.deepEqual(runtime.liftObjectValue(record, 42, "word"), { value: 37 });
 
-    const scratch = new ConstructorScratch({
-      exports: runtime.exports, allocByteLength: () => signed, freeBytes: () => {},
-    });
+    const scratch = new ConstructorScratch(runtime);
     try { assert.equal(scratch.createObjects(0, [71], "word"), 42); }
     finally { scratch.dispose(); }
 

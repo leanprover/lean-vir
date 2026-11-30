@@ -218,6 +218,8 @@ export class ObjectRuntime {
   }
 
   callResolvedObjects(entry, cache, argObjs, liftResult, timing = null) {
+    // Argument conversion can run a getter that disposes the runtime.
+    this.requireLiveRuntime();
     const callSlot = this.resolveCallSlot(entry, cache);
     const hostState = this.hostState;
     let argvPtr = 0;

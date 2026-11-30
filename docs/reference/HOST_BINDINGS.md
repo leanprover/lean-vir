@@ -222,6 +222,7 @@ After that, distinguish releasing UI ownership from shutting down the interprete
 | Operation | Effect on the generation |
 | --- | --- |
 | Normal infoview unmount or mounted-generation refresh | React removes the descendant UI and the shell releases its references; surviving callbacks/JSL remain usable in their original generation. |
+| Fatal runtime failure before or during descendant cleanup | The shell disposes the failed generation and invalidates its callbacks/JSL. |
 | Explicit runtime disposal | Invalidates Lean callbacks/JSL and attempts all runtime-owned cleanup. |
 | Runtime generation selection | A factory creates a fresh instance and may reuse the compiled module. Reachable callbacks/JSL retain their original generation; explicit `dispose` invalidates them. They never move into a new generation. |
 
@@ -238,10 +239,10 @@ contexts. The shell does not implement notification subscriptions.
 UI cleanup does not restrict new activity or cancel application-owned timers,
 listeners, subscriptions or independent roots. Those still need application
 cleanup. Failed loading, component-factory/manifest validation and obsolete
-candidates that were never published retain hard teardown. Once published,
-element-entry and component-render errors follow React's error boundaries; they
-do not implicitly dispose the runtime. This also leaves Lean effect cleanup
-usable when React removes the failed subtree.
+candidates that were never published retain hard teardown. For published UI,
+ordinary element-entry and component-render errors follow React's error
+boundaries. The runtime stays live for Lean effect cleanup when React removes
+the subtree.
 React may retain failed subtrees and their callbacks after a cleanup error;
 VIR does not guarantee collection while those JavaScript owners remain.
 
