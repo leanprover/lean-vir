@@ -411,21 +411,39 @@ script test do
     if status != 0 then return status
   Lake.exe `vir_resource_tests
 
-/-- Run Lake's built-in linters on the modules of the default build. -/
+private def splitLintArgs (args : List String) : Except String (Array String × Array String) :=
+  go args #[] #[]
+where
+  go : List String → Array String → Array String → Except String (Array String × Array String)
+    | [], options, modules => .ok (options, modules)
+    | "--" :: rest, options, modules => .ok (options, modules ++ rest.toArray)
+    | arg :: rest, options, modules =>
+      if #["--linters", "--lint-only", "--checks", "--log-level", "--fail-level", "-K"].contains arg then
+        match rest with
+        | [] | "--" :: _ => .error s!"missing argument for {arg}"
+        | value :: rest => go rest ((options.push arg).push value) modules
+      else if arg.startsWith "-" then
+        go rest (options.push arg) modules
+      else
+        go rest options (modules.push arg)
+
+/-- Run Lake's built-in linters on the default build, or pass modules and options after `lake lint --`. -/
 @[lint_driver]
 script lint (args) do
   let pkg ← getRootPackage
-  let mut modules := #[]
-  for targetName in pkg.defaultTargets do
-    if let some lib := pkg.findLeanLib? targetName then
-      -- Use the build globs so glob-owned libraries are included.
-      modules := modules ++ (← lib.getModuleArray).map (·.name.toString)
-    else if let some exe := pkg.findLeanExe? targetName then
-      modules := modules.push exe.root.name.toString
+  let (options, selected) ← IO.ofExcept (splitLintArgs args)
+  let mut modules := selected
+  if modules.isEmpty then
+    for targetName in pkg.defaultTargets do
+      if let some lib := pkg.findLeanLib? targetName then
+        -- Use the build globs so glob-owned libraries are included.
+        modules := modules ++ (← lib.getModuleArray).map (·.name.toString)
+      else if let some exe := pkg.findLeanExe? targetName then
+        modules := modules.push exe.root.name.toString
   let lake ← getLake
-  let lintArgs := #["-d", pkg.dir.toString, "lint", "--builtin-only"] ++ args.toArray
+  let lintArgs := #["-d", pkg.dir.toString, "lint", "--builtin-only"] ++ options
   -- Lake retains imported environments until the lint subprocess exits.
-  let batchSize := 8
+  let batchSize := 1
   let mut result := 0
   for start in [0:modules.size:batchSize] do
     let status ← Lake.env lake.toString (lintArgs ++ modules.extract start (start + batchSize))
