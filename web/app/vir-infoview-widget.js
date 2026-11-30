@@ -44,7 +44,6 @@ function WidgetLoader({ widgetProps: props, rpcSession }) {
   });
   const loadedRef = React.useRef(null);
   const [loaded, setLoaded] = React.useState(null);
-  const fatalRetirementRef = React.useRef(null);
   const [fatalFailure, setFatalFailure] = React.useState(null);
   // Counts acquisition attempts, including attempts that reuse the installed code.
   const acquisitionSequenceRef = React.useRef(0);
@@ -116,7 +115,12 @@ function WidgetLoader({ widgetProps: props, rpcSession }) {
         generation: acquisitionId,
       };
       const candidateRuntime = candidate.runtime;
-      next.disposeRuntime = () => candidateRuntime.dispose();
+      let disposed = false;
+      next.disposeRuntime = () => {
+        if (disposed) return;
+        disposed = true;
+        candidateRuntime.dispose();
+      };
       loadedRef.current = next;
       setFatalFailure(null);
       setLoaded(next);
@@ -147,7 +151,6 @@ function WidgetLoader({ widgetProps: props, rpcSession }) {
         committedRequestRef.current.configurationKey !== configurationKey
       ) return;
       loadedRef.current = null;
-      fatalRetirementRef.current = { loaded, failure };
       setFatalFailure(failure);
       setLoaded((current) => current === loaded ? null : current);
       setStatus({
@@ -165,25 +168,17 @@ function WidgetLoader({ widgetProps: props, rpcSession }) {
 
   React.useEffect(() => {
     return () => {
-      // React owns the descendant UI. Release shell ownership, not the
-      // runtime: surviving callbacks and JSL keep their generation.
-      loadedRef.current?.stopObservingFailure?.();
+      // React owns the descendant UI. Surviving callbacks and JSL keep healthy
+      // generations alive after removal.
+      const current = loadedRef.current;
+      current?.stopObservingFailure?.();
       loadedRef.current = null;
+      // A first render can fail before this generation installs its own effects.
+      disposeFailedWidgetAfterCleanup(current);
     };
   }, [configurationKey]);
 
-  React.useEffect(() => {
-    return () => {
-      const retirement = fatalRetirementRef.current;
-      if (retirement?.loaded !== loaded) return;
-      fatalRetirementRef.current = null;
-      const errors = [retirement.failure];
-      collectCleanupError(errors, () => loaded.disposeRuntime());
-      if (errors.length > 1) {
-        console.error(new AggregateError(errors, "VIR widget runtime failed during disposal"));
-      }
-    };
-  }, [loaded]);
+  React.useEffect(() => () => disposeFailedWidgetAfterCleanup(loaded), [loaded]);
 
   React.useEffect(() => {
     const previousAttempt = acquisitionRef.current;
@@ -229,6 +224,26 @@ function WidgetLoader({ widgetProps: props, rpcSession }) {
           status.message,
         ),
   );
+}
+
+function disposeFailedWidgetAfterCleanup(loaded) {
+  if (loaded == null) return;
+  const runtime = loaded.service.runtime;
+  const disposeIfFailed = () => {
+    const failure = runtime.failure;
+    if (failure == null) return;
+    const errors = [failure];
+    collectCleanupError(errors, () => loaded.disposeRuntime());
+    if (errors.length > 1) {
+      console.error(new AggregateError(errors, "VIR widget runtime failed during disposal"));
+    }
+  };
+  if (runtime.failure != null) {
+    disposeIfFailed();
+  } else {
+    // A descendant's passive cleanup can fail after the shell unsubscribes.
+    queueMicrotask(disposeIfFailed);
+  }
 }
 
 // Keep the shell mounted when removing a failed component invokes Lean-backed

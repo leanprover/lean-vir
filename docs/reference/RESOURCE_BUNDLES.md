@@ -408,7 +408,8 @@ All three URLs come from the returned `SiteFiles` loader paths, not build paths.
 For declared `text/javascript` files, responses may use `text/javascript` or
 `application/javascript` (with optional parameters). Other declared media types,
 including `application/wasm`, still require their matching response type.
-Fetched payloads are checked against their declared lengths and hashes.
+Declared lengths and hashes describe the payload bytes after Fetch decodes HTTP
+content encoding. A compressed response's wire `Content-Length` may differ.
 The two manifest arguments must be explicit same-origin HTTP(S) `URL` objects,
 without credentials, query strings or fragments. The page must provide WebCrypto
 SHA-256 in a secure context: use HTTPS for deployment, or trusted localhost/loopback

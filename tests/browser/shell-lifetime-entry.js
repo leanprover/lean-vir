@@ -231,6 +231,9 @@ const harness = (globalThis.__shellTest = {
           bindings["test.shell.context"] = () => {
             state.contexts.push(React.useContext(inheritedContext));
           };
+          bindings["test.shell.cleanupPure"] = () => {
+            throw state.childCleanupTrap;
+          };
           for (const [target, count] of [
             ["browser.timer.setTimeout", "schedules"],
             ["browser.timer.clearTimeout", "cancellations"],
@@ -268,6 +271,32 @@ const harness = (globalThis.__shellTest = {
         return function ThrowingComponent() {
           throw new Error("render sentinel");
         };
+      }
+      if (state.probeChildCleanup && args[0] === prefix + "createComponent") {
+        function CleanupProbe() {
+          React.useEffect(() => () => {
+            state.childCleanup = {
+              detached: harness.loadedRef.current === null,
+              cleanups: state.cleanups,
+              failure: runtime.failure,
+              disposed: state.disposed,
+            };
+            if (state.childCleanupTrap) {
+              try {
+                runtime.call(prefix + "invokeCleanupPure", null);
+              } catch (error) {
+                state.childCleanupError = error;
+              }
+            }
+          }, []);
+          return null;
+        }
+        return (props) => React.createElement(
+          React.Fragment,
+          null,
+          React.createElement(value, props),
+          React.createElement(CleanupProbe),
+        );
       }
       if (state.trapOnCallback && args[0] === prefix + "createComponent") {
         return function TrapOnClickComponent(props) {
@@ -663,6 +692,46 @@ async function explicitShutdown() {
     "hard-shutdown body not entered",
   );
   state.captured = null;
+}
+
+async function childCleanupFailure() {
+  for (const childCleanupTrap of [null, new Error("fatal child cleanup sentinel")]) {
+    runtimeFault = { probeChildCleanup: true, childCleanupTrap };
+    const shell = await mountShell();
+    await shell.ready();
+    const state = states.at(-1);
+    const runtime = state.runtime.deref();
+    const handles = runtime.hostState.leanObjectHandleCells;
+    check(handles.size > 0, "child cleanup test starts with retained Lean handles");
+    try {
+      await shell.unmount();
+      await tick();
+      check(
+        state.childCleanup?.detached && state.childCleanup.cleanups === 1 &&
+          state.childCleanup.failure == null && state.childCleanup.disposed === 0,
+        "descendant probe runs after shell detachment and before runtime failure or disposal",
+      );
+      if (childCleanupTrap) {
+        check(
+          state.childCleanupError === childCleanupTrap && runtime.failure === childCleanupTrap,
+          "pure host error in descendant cleanup retires the real Wasm runtime",
+        );
+        check(
+          state.disposed === 1 && runtime.disposed && handles.size === 0,
+          "fatal child cleanup disposes the runtime once and clears retained Lean handles",
+        );
+      } else {
+        check(
+          state.disposed === 0 && !runtime.disposed &&
+            readJsl(runtime, state.captured.payload) === state.label,
+          "healthy child cleanup preserves the runtime and its retained value",
+        );
+      }
+    } finally {
+      if (!runtime.disposed) runtime.dispose();
+      state.captured = null;
+    }
+  }
 }
 
 async function normalUnmountFailure() {
@@ -1453,6 +1522,7 @@ globalThis.runShellLifetime = async (
   installMockRpc(wasmBase64, packageBase64, manifestPackageBase64);
   try {
     await normalUnmount();
+    await childCleanupFailure();
     await unchangedInputsNoAcquisition();
     await mountedRefresh();
     await applicationListenerRetention();
@@ -1482,6 +1552,7 @@ globalThis.runShellLifetime = async (
       ok: true,
       generations: states.length,
       normalUnmount: true,
+      childCleanupFailure: true,
       unchangedInputs: true,
       failedAcquisitionRecovery: true,
       refresh: true,

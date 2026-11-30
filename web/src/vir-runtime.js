@@ -28,7 +28,9 @@ export class VirRuntimeFactory extends RuntimeFactory {
   constructor(options = {}) {
     super({
       ...options,
-      defaultHostBindings: options.defaultHostBindings ?? createBrowserHostBindings,
+      defaultHostBindings: options.defaultHostBindings === undefined
+        ? createBrowserHostBindings
+        : options.defaultHostBindings,
     });
   }
 }

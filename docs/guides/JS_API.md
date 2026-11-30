@@ -168,6 +168,10 @@ host bindings by default. The complete target map, factory list, custom binding
 rules, and cleanup behavior are documented in the
 [host bindings reference](../reference/HOST_BINDINGS.md#active-resources).
 
+For both browser and Node entry points, omitting `defaultHostBindings` selects
+the platform defaults. Set `defaultHostBindings: null` to disable those defaults
+while keeping any explicit `hostBindings`.
+
 Preconstructed `hostBindings` and `defaultHostBindings` maps are application-owned.
 A `defaultHostBindings` function transfers ownership of each fresh provider and
 its cleanup scope to VIR. Use a map for shared services and a builder for
@@ -682,12 +686,12 @@ separated by single dots.
 Unicode components accepted by the pinned Lean identifier predicates are
 supported, such as `café` and `αβ₁`; these predicates differ from JavaScript's
 Unicode identifier grammar. JavaScript checks well-formed Unicode and rejects
-numeric, empty and escaped components such as `A.«B.C»` in dotted text; write
-those names as arrays, for example `["A", "B.C"]`. The Wasm constructors
-and getters apply the pinned Lean identifier predicates to the remaining
-components. Unsupported spellings fail conversion instead of being normalized
-into a different `Lean.Name`; ordinary conversion failures leave the runtime
-usable.
+numeric, empty, escaped and slash-bearing components in dotted text. Use
+`["A", "B.C"]` for an embedded dot or `["A", "B/C"]` for an embedded slash.
+The Wasm constructors and getters apply the pinned Lean identifier predicates
+to the remaining dotted components. Unsupported spellings fail conversion
+instead of being normalized into a different `Lean.Name`; ordinary conversion
+failures leave the runtime usable.
 The empty string and `[anonymous]` are retained as explicit spellings for the
 anonymous name. Package and manifest names have their separate structural
 identity contract; this restriction applies only to the specialized Expr and
@@ -904,12 +908,16 @@ unsubscribing before delivery cancels it. Listener exceptions are reported to
 integration releases its runtime. Notification reports retirement even when the
 caller catches the exception locally; it does not perform recovery.
 
+If a getter disposes the runtime during argument conversion, named calls and
+callbacks reject before entering the Lean body.
+
 Package initialization has a stricter lifetime boundary. Decode, preparation
 and manifest failures before initializers run may be retried on an empty
 runtime. Any failure after initialization begins requires a fresh instance,
 including ordinary Lean IO errors: initialization can publish persistent values
-and opaque handles before failing. The factory can reuse its compiled Wasm
-module while creating a fresh instance.
+and opaque handles before failing. Disposal during an initializer also rejects
+installation before publishing package metadata. The factory can reuse its
+compiled Wasm module while creating a fresh instance.
 
 A failure also disposes runtime-owned fresh host providers, in a microtask after
 the failing call returns, so their timers and animation frames stop invoking the

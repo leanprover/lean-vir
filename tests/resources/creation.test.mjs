@@ -3,6 +3,7 @@ import test, { afterEach, mock } from "node:test";
 import { prepareRuntime } from "../../web/src/vir-runtime.js";
 import { build } from "esbuild";
 import { readFileSync } from "node:fs";
+import { gzipSync } from "node:zlib";
 import {
   descriptorContentId,
   sha256Hex,
@@ -119,6 +120,35 @@ function withResponseType(s, pathname, type, body = undefined) {
     else headers.set("content-type", type);
     return new Response(body ?? response.body, { headers });
   };
+}
+
+for (const fault of ["none", "decoded size", "decoded digest"]) {
+  test(`encoded response uses decoded bytes for ${fault === "none" ? "successful verification" : fault}`, async () => fixture(async s => {
+    s.fetchOverride = async url => {
+      const response = s.respond(url);
+      if (new URL(url).pathname !== "/runtime/runtime.wasm") return response;
+      // Fetch exposes decoded bytes while retaining the compressed wire length.
+      const bytes = new Uint8Array(runtimeWasm.length + (fault === "decoded size" ? 1 : 0));
+      bytes.set(runtimeWasm);
+      if (fault === "decoded digest") bytes[0] ^= 1;
+      const length = gzipSync(bytes, { level: 0 }).length;
+      assert.ok(length > runtimeWasm.length);
+      return new Response(bytes, { headers: { "content-type": "application/wasm",
+        "content-encoding": "gzip", "content-length": String(length) } });
+    };
+    if (fault === "none") {
+      s.creation.resolve(s.runtime);
+      const program = await createProgram(s.options);
+      try { assert.equal(program.call("Root.run"), 42n); }
+      finally { program.dispose(); }
+    } else {
+      await assert.rejects(createProgram(s.options), error =>
+        fault === "decoded size"
+          ? error.phase === "resource-fetch" && /length exceeds/.test(error.cause.message)
+          : error.phase === "integrity" && /integrity mismatch/.test(error.cause.message));
+      assert.equal(s.instances, 0);
+    }
+  }));
 }
 
 for (const type of [

@@ -333,7 +333,7 @@ function constructorKernel(runtime, ctor, mappings, scope, compile, reader, sing
       try { return codec.lift(child, label); }
       finally { runtime.exports.vir_obj_dec(child); }
     }
-    const ptr = runtime.exports.vir_obj_ctor_scalar_data(obj, at.tag === "usize" ? 0 : storage.usizeFieldCount);
+    const ptr = runtime.exports.vir_obj_ctor_scalar_data(obj, at.tag === "usize" ? 0 : storage.usizeFieldCount) >>> 0;
     if (ptr === 0) throw new Error(`${label} scalar field is unavailable`);
     if (at.tag === "usize") return codec.usize.read(new DataView(runtime.exports.memory.buffer, ptr, storage.usizeFieldCount * 4).getUint32(at.index * 4, true));
     return codec.scalar.read(new DataView(runtime.exports.memory.buffer, ptr, storage.scalarByteSize), at.offset, at.size, label);

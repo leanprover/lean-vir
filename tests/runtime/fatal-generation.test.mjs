@@ -6,6 +6,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { VirRuntime } from "../../web/src/runtime/core.js";
 import { VirHostState } from "../../web/src/runtime/host-state.js";
+import { RuntimeCallTiming } from "../../web/src/runtime/call-timing.js";
+import { HOST_IMPORT_BOUNDARY } from "../../web/src/runtime/interface-manifest.js";
+import { registerHostCallRollback } from "../../web/src/host-boundary.js";
 import { functionBoundary, primitiveBoundary, unitBoundary } from "../support/interface-fixtures.mjs";
 
 for (const kind of ["named", "closure"]) {
@@ -80,6 +83,72 @@ function boundaryModule() {
 }
 
 const { createVirImports } = await import("../../web/src/runtime/factory.js");
+
+for (const kind of ["named", "closure"]) {
+  for (const throws of [false, true]) {
+    test(`${kind} observes reentrant host disposal when the binding ${throws ? "throws" : "returns"}`, () => {
+      const primary = new Error("binding threw after disposal");
+      const calls = [];
+      const hostState = new VirHostState({ hostBindings: {
+        "test.dispose"() {
+          registerHostCallRollback(() => calls.push("rollback"));
+          runtime.dispose();
+          if (throws) throw primary;
+          return 1;
+        },
+      } });
+      const imports = createVirImports(boundaryModule(), {}, hostState);
+      const enter = () => {
+        assert.equal(imports.env.vir_js_call_objects(0, 0, 0), 0);
+        return 123;
+      };
+      const runtime = new VirRuntime({
+        memory: new WebAssembly.Memory({ initial: 1 }),
+        vir_alloc_bytes: () => 32,
+        vir_free_bytes: () => calls.push("free"),
+        vir_obj_dec: () => calls.push("dec"),
+        vir_resource_roots_clear: () => calls.push("clear roots"),
+        vir_call_resolved_objects: enter,
+        vir_closure_apply_objects: enter,
+      }, { hostState });
+      hostState.setManifest({ hostImports: [{
+        target: "test.dispose", args: [], result: unitBoundary(),
+        boundary: HOST_IMPORT_BOUNDARY.EXPLICIT_CONVERSION,
+      }] });
+      runtime.resolveCallSlot = () => 1;
+      runtime.makeObjectValue = (_type, value, label) => {
+        assert.match(label, /^callback argument/);
+        return value;
+      };
+      const lift = () => assert.fail("disposed result was lifted");
+      runtime.liftObjectValue = lift;
+      const timing = new RuntimeCallTiming();
+      assert.throws(() => kind === "named"
+        ? runtime.callResolvedObjects({ entry: "test" }, {}, [100], lift, timing)
+        : runtime.callClosure({ runtime, object: 1, live: true,
+          callType: functionBoundary([primitiveBoundary("int", "bigint")], unitBoundary()) }, [100]),
+      throws ? error => error === primary : /Vir host state has been disposed/);
+      assert.deepEqual(calls, ["clear roots", "rollback"]);
+      assert.equal(runtime.hostState, null);
+      assert.equal(runtime.failure, null, "explicit disposal is distinct from a trap");
+      assert.equal(hostState.takeCallError(), null);
+      assert.deepEqual(hostState.callTimings, []);
+      timing.finish();
+    });
+  }
+}
+
+test("a Promise result diagnostic names the declared Lean boundary type", () => {
+  const hostState = new VirHostState({ hostBindings: { "test.promise": () => Promise.resolve(1) } });
+  const runtime = new VirRuntime({ memory: new WebAssembly.Memory({ initial: 1 }) }, { hostState });
+  try {
+    hostState.setManifest({ hostImports: [{
+      target: "test.promise", args: [], result: primitiveBoundary("nat", "bigint"),
+      boundary: HOST_IMPORT_BOUNDARY.EXPLICIT_CONVERSION,
+    }] });
+    assert.throws(() => hostState.callObjects(0, 0, 0), /Promise where Nat requires/);
+  } finally { runtime.dispose(); }
+});
 for (const throughHostWrapper of [false, true]) {
   for (const kind of ["error", "non-stringifiable", "proxy", "revoked proxy"]) {
     test(`real Wasm failure latches ${kind}, host wrapper=${throughHostWrapper}`, () => {

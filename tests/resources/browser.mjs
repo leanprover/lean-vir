@@ -11,6 +11,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFile, writeFile, mkdir, mkdtemp } from "node:fs/promises";
 import { createServer } from "node:http";
+import { gzipSync } from "node:zlib";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
@@ -231,9 +232,15 @@ try {
   cdp = await openChromiumPage(chromium);
   // Distribution notices remain present, but unavailable notice responses must
   // not participate in program startup. Exercise the actual minimized module.
-  override = (path) => noticePaths.includes(path)
-    ? { ...inventory.get(path), status: 503 } : null;
+  const wasmItem = inventory.get("runtime/runtime.wasm");
+  const gzipWasm = gzipSync(wasmItem.bytes, { level: 0 });
+  assert.ok(gzipWasm.length > wasmItem.bytes.length, "wire length must exceed decoded inventory length");
   for (const prefix of ["/", "/talk/nested/"]) {
+    override = path => noticePaths.includes(path)
+      ? { ...inventory.get(path), status: 503 }
+      : prefix !== "/" && path === "runtime/runtime.wasm"
+        ? { ...wasmItem, bytes: gzipWasm, headers: { "content-encoding": "gzip" } }
+        : null;
     await navigate(cdp, origin + prefix);
     const result = await evaluate(
       cdp,
@@ -276,7 +283,7 @@ try {
       loaderCallable: true,
     });
     outcomes.push(
-      `${prefix}: JavaScript MIME alias, full-name call, independent instance, disposal, remount PASS`,
+      `${prefix}: JavaScript MIME alias, ${prefix === "/" ? "plain" : "gzip"} Wasm, full-name call, independent instance, disposal, remount PASS`,
     );
   }
   assert.equal(requests.some((path) => noticePaths.some((notice) =>
