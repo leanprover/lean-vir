@@ -2,14 +2,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { spawnSync } from "node:child_process";
-import { chmodSync, mkdtempSync, mkdirSync, writeFileSync, readFileSync, linkSync, rmSync, existsSync, statSync, readdirSync } from "node:fs";
+import { chmodSync, mkdtempSync, mkdirSync, writeFileSync, readFileSync, linkSync, rmSync, existsSync, statSync, readdirSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { createHash } from "node:crypto";
 import { repositoryRoot } from "../../scripts/repository-paths.mjs";
 
-function run(args, expected = 0, cwd = repositoryRoot) {
-  const r = spawnSync("lake", args, { cwd, encoding: "utf8" });
+function run(args, expected = 0, cwd = repositoryRoot, env = process.env) {
+  const r = spawnSync("lake", args, { cwd, env, encoding: "utf8" });
   assert.equal(r.status, expected, `${r.error ?? ""}\n${r.stdout}\n${r.stderr}`);
   return r.stdout;
 }
@@ -23,13 +23,47 @@ function temporary(t) {
 test("package writers replace hardlinks and preserve permissions and identical outputs", t => {
   const previousUmask = process.umask(0o022);
   t.after(() => process.umask(previousUmask));
-  const dir = temporary(t);
+  const scratch = temporary(t), dir = join(scratch, "outputs");
+  mkdirSync(dir);
   for (const name of ["text", "binary"]) {
     writeFileSync(join(dir, name), "before");
     chmodSync(join(dir, name), 0o600);
     linkSync(join(dir, name), join(dir, `${name}-cache`));
   }
-  run(["env", "lean", "--run", "tests/packages/ModuleSetWrites.lean", "atomic", dir]);
+  // Observe the staging permissions after the payload is written and before
+  // the destination mode is copied. The stat call makes this check synchronous.
+  const stageModes = join(scratch, "stage-modes");
+  const statProbe = join(scratch, "stat");
+  writeFileSync(statProbe, `#!/bin/sh
+set -eu
+export PATH="$VIR_TEST_ORIGINAL_PATH"
+for path do :; done
+case "$path" in
+  "$VIR_TEST_OUTPUTS"/text|"$VIR_TEST_OUTPUTS"/binary)
+    for payload in "$VIR_TEST_OUTPUTS"/.vir-irpkg-*/payload; do
+      [ -s "$payload" ] || continue
+      stage=$(dirname "$payload")
+      if [ "$1" = -f ]; then
+        mode=$(stat -f %Lp "$stage")
+      else
+        mode=$(stat -c %a "$stage")
+      fi
+      printf '%s %s\\n' "$(basename "$path")" "$mode" >> "$VIR_TEST_STAGE_MODES"
+    done
+    ;;
+esac
+exec stat "$@"
+`, { mode: 0o700 });
+  const env = {
+    ...process.env,
+    PATH: `${scratch}:${process.env.PATH}`,
+    VIR_TEST_ORIGINAL_PATH: process.env.PATH,
+    VIR_TEST_OUTPUTS: realpathSync(dir),
+    VIR_TEST_STAGE_MODES: stageModes,
+  };
+  run(["env", "lean", "--run", "tests/packages/ModuleSetWrites.lean", "atomic", dir],
+    0, repositoryRoot, env);
+  assert.deepEqual(readFileSync(stageModes, "utf8").trim().split("\n"), ["text 700", "binary 700"]);
   for (const name of ["text", "binary"]) {
     assert.equal(readFileSync(join(dir, name), "utf8"), "after");
     assert.equal(statSync(join(dir, name)).mode & 0o777, 0o600);

@@ -66,6 +66,9 @@ private def atomicWrite (path : System.FilePath) (content : ByteArray) : IO Unit
   let some directory := directory?
     | throw <| IO.userError s!"could not reserve a temporary sibling for {path}"
   try
+    -- Keep replacement bytes private until the destination mode is applied and
+    -- the payload is renamed. The parent directory may be shared.
+    IO.setAccessRights directory { user := { read := true, write := true, execution := true } }
     let temporary := directory / "payload"
     IO.FS.writeBinFile temporary content
     if ← path.pathExists then
