@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 import { buildRuntimeModule } from "./runtime-module.mjs";
 import { assertResourceCompatibility } from "../../web/src/resources/compatibility.js";
 import { runtimeLogicalId } from "./runtime-source.mjs";
-import { resolveLeanSource } from "../wasm-build-identity.mjs";
+import { readVerifiedLeanNotices } from "../packages/lean-notices.mjs";
 import {
   descriptorContentId,
   encodeDescriptor,
@@ -44,27 +44,16 @@ if (identity.profile !== "release")
   throw new Error(
     "runtime distribution requires the qualified release profile",
   );
+const { notices } = await readVerifiedLeanNotices(root, identity.leanSource);
 const wasm = await readFile(wasmPath);
 if (!WebAssembly.validate(wasm)) throw new Error("invalid Wasm input");
 const compiled = await buildRuntimeModule(root);
-const { leanSourcePath } = resolveLeanSource(root, {
-  LEAN4_SRC: process.env.LEAN4_SRC || identity.leanSource.path,
-});
 const members = [
   ["runtime.js", compiled.outputFiles[0].contents, "text/javascript"],
   ["runtime.wasm", wasm, "application/wasm"],
   ["LICENSE", await readFile(join(root, "LICENSE")), "text/plain"],
   ["NOTICE", await readFile(join(root, "NOTICE")), "text/plain"],
-  [
-    "lean-LICENSE",
-    await readFile(join(leanSourcePath, "LICENSE")),
-    "text/plain",
-  ],
-  [
-    "lean-LICENSES",
-    await readFile(join(leanSourcePath, "LICENSES")),
-    "text/plain",
-  ],
+  ...notices.map(([path, bytes]) => [path, bytes, "text/plain"]),
 ];
 const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const descriptor = validateDescriptor({

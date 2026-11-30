@@ -6,8 +6,8 @@ Author: Emilio J. Gallego Arias
 
 import { join, relative } from "node:path";
 import { resolveLeanSource } from "../wasm-build-identity.mjs";
+import { leanNoticeNames } from "./lean-notices.mjs";
 
-const leanNoticeNames = ["LICENSE", "LICENSES"];
 const SDK_PAYLOADS = [
   ["wasm/vir-upstream.wasm", "web/public/vir-upstream.wasm"],
   ["wasm/vir-upstream.dev.wasm", "web/public/vir-upstream.dev.wasm"],
