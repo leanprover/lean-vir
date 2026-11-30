@@ -76,15 +76,19 @@ private partial def classifyHostImportSignatureLoop
         let arg := { name := binderArgName (args.size + 1) name, type := argType }
         classifyHostImportSignatureLoop body proofBinders (args.push arg) erasedPrefixArgs
   | result =>
-      let (result, effect) ← classifyResult result
-      return { args, result, effect, erasedPrefixArgs }
+      let reduced ← reduceTypeAliases result
+      match reduced with
+      | .forallE .. => classifyHostImportSignatureLoop reduced proofBinders args erasedPrefixArgs
+      | _ =>
+          let (result, effect) ← classifyResult result
+          return { args, result, effect, erasedPrefixArgs }
 
 /-- Classify a JavaScript host import signature and its leading type/proof slots.
 Proof classification uses the elaborated telescope, never an instance's name or
 binder syntax. Data-carrying instances remain unsupported. -/
 def classifyHostImportSignature (type : Lean.Expr) :
     CoreM (Except InterfaceClassifierError ClassifiedSignature) := do
-  let proofs ← Meta.MetaM.run' <| Meta.forallTelescope type fun binders _ =>
+  let proofs ← Meta.MetaM.run' <| Meta.forallTelescopeReducing type fun binders _ =>
     binders.mapM Meta.isProof
   (classifyHostImportSignatureLoop type proofs #[] 0).run
 
