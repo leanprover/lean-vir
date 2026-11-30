@@ -427,7 +427,7 @@ where
   go : List String → Array String → Array String → Except String (Array String × Array String)
     | [], options, modules => .ok (options, modules)
     | "--" :: rest, options, modules =>
-      match rest.find? (·.startsWith "-") with
+      match rest.find? (fun arg => arg.startsWith "-" || arg.all Char.isWhitespace) with
       | some arg => .error s!"expected a lint module after --, got {arg}"
       | none => .ok (options, modules ++ rest.toArray)
     | arg :: rest, options, modules =>
@@ -441,6 +441,8 @@ where
         go rest (options.push arg) modules
       else if arg.startsWith "-" then
         .error s!"unsupported lint option {arg}"
+      else if arg.all Char.isWhitespace then
+        .error "expected a nonblank lint module"
       else
         go rest options (modules.push arg)
 
