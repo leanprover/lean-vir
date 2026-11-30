@@ -45,19 +45,39 @@ mkdir -p "$cache_dir" .tools
 
 download_tmp=""
 extract_tmp=""
+link_tmp=""
+staged_sdk=""
 cleanup() {
   if [ -n "$download_tmp" ]; then rm -f "$download_tmp"; fi
   if [ -n "$extract_tmp" ]; then rm -rf "$extract_tmp"; fi
+  if [ -n "$link_tmp" ]; then rm -rf "$link_tmp"; fi
 }
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
+has_compiler() {
+  [ -f "$1/bin/clang" ] && [ -x "$1/bin/clang" ]
+}
+
+stage_archive() {
+  staged_sdk=""
+  if [ -n "$extract_tmp" ]; then rm -rf "$extract_tmp"; fi
+  extract_tmp="$(mktemp -d .tools/.extract-wasi-sdk.XXXXXX)" || return 1
+  tar -xzf "$1" -C "$extract_tmp" || return 1
+  local entries=("$extract_tmp"/*)
+  if [ "${#entries[@]}" -ne 1 ] || ! has_compiler "${entries[0]}"; then
+    echo "error: WASI SDK archive does not contain a compiler: $1" >&2
+    return 1
+  fi
+  staged_sdk="${entries[0]}"
+}
+
 verify_archive() {
   if [ -n "$expected_sha" ]; then
     printf '%s  %s\n' "$expected_sha" "$1" | sha256sum --check --status
   else
-    tar -tzf "$1" >/dev/null
+    stage_archive "$1"
   fi
 }
 
@@ -73,24 +93,26 @@ if [ ! -f "$archive" ] || ! verify_archive "$archive"; then
     echo "error: downloaded WASI SDK archive failed verification: $asset" >&2
     exit 1
   fi
+  # Fresh downloads must contain a usable layout even when the digest matches.
+  if [ -z "$staged_sdk" ]; then stage_archive "$download_tmp"; fi
   mv -f "$download_tmp" "$archive"
   download_tmp=""
 fi
 
-if [ ! -x "$install_dir/bin/clang" ]; then
-  extract_tmp="$(mktemp -d .tools/.extract-wasi-sdk.XXXXXX)"
-  tar -xzf "$archive" -C "$extract_tmp"
-  extracted=("$extract_tmp"/*)
-  if [ "${#extracted[@]}" -ne 1 ] || [ ! -x "${extracted[0]}/bin/clang" ]; then
-    echo "error: downloaded WASI SDK does not contain a compiler: $asset" >&2
-    exit 1
-  fi
+if ! has_compiler "$install_dir"; then
+  if [ -z "$staged_sdk" ]; then stage_archive "$archive"; fi
   rm -rf "$install_dir"
-  mv "${extracted[0]}" "$install_dir"
+  mv "$staged_sdk" "$install_dir"
 fi
 
-rm -f .tools/wasi-sdk
-ln -s "$(basename "$install_dir")" .tools/wasi-sdk
+sdk_link=".tools/wasi-sdk"
+if [ ! -L "$sdk_link" ] || [ ! "$sdk_link" -ef "$install_dir" ]; then
+  link_tmp="$(mktemp -d .tools/.link-wasi-sdk.XXXXXX)"
+  ln -s "${install_dir##*/}" "$link_tmp/wasi-sdk"
+  # Rename the link itself. mv can follow an existing symlink to a directory.
+  node -e 'require("node:fs").renameSync(process.argv[1], process.argv[2])' \
+    "$link_tmp/wasi-sdk" "$sdk_link"
+fi
 
 echo "installed $install_dir"
 echo "WASI_SDK_PATH=$PWD/.tools/wasi-sdk"
