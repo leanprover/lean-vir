@@ -230,26 +230,33 @@ export async function createProgram(options) {
       "createProgram expects runtimeManifestUrl, programManifestUrl and optional expectedExports, signal or host configuration",
     );
   }
-  const { runtimeManifestUrl, programManifestUrl, expectedExports, signal, ...hostOptions } = options;
+  const signal = options.signal;
   if (signal !== undefined && !(signal instanceof AbortSignal))
     throw new TypeError("signal must be an AbortSignal");
   let expected;
   try {
-    expected = snapshotExpectedExports(expectedExports);
+    expected = snapshotExpectedExports(options.expectedExports);
   } catch (cause) {
     throw creationError("program-validation", cause);
   }
   let runtimeUrl, programUrl;
   try {
-    runtimeUrl = requireManifestUrl(runtimeManifestUrl);
+    runtimeUrl = requireManifestUrl(options.runtimeManifestUrl);
   } catch (cause) {
     throw creationError("runtime-manifest", cause);
   }
   try {
-    programUrl = requireManifestUrl(programManifestUrl);
+    programUrl = requireManifestUrl(options.programManifestUrl);
   } catch (cause) {
     throw creationError("program-manifest", cause);
   }
+  const hostOptions = {};
+  if (Object.hasOwn(options, "hostBindings"))
+    hostOptions.hostBindings = options.hostBindings;
+  if (Object.hasOwn(options, "defaultHostBindings"))
+    hostOptions.defaultHostBindings = options.defaultHostBindings;
+  if (Object.hasOwn(options, "imports"))
+    hostOptions.imports = options.imports;
   return openOwnedProgram({
     signal,
     expected,

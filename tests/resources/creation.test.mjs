@@ -135,6 +135,55 @@ test("URL loading snapshots host options and forwards their original values to t
     assert.equal(s.disposed, 1);
   }));
 
+test("URL loading forwards non-enumerable own host options", async () =>
+  fixture(async (s) => {
+    const hostBindings = { "test.label": () => "user" };
+    const imports = () => ({});
+    Object.defineProperties(s.options, {
+      hostBindings: { value: hostBindings },
+      defaultHostBindings: { value: null },
+      imports: { value: imports },
+    });
+    s.creation.resolve(s.runtime);
+    const program = await createProgram(s.options);
+    try {
+      assert.equal(s.factoryOptions.hostBindings, hostBindings);
+      assert.equal(s.factoryOptions.defaultHostBindings, null);
+      assert.equal(s.factoryOptions.imports, imports);
+    } finally { program.dispose(); }
+  }));
+
+test("URL loading leaves omitted host options absent from the factory configuration", async () =>
+  fixture(async (s) => {
+    const inherited = { hostBindings: {}, defaultHostBindings: null, imports: () => ({}) };
+    const options = Object.assign(Object.create(inherited), s.options);
+    s.creation.resolve(s.runtime);
+    const program = await createProgram(options);
+    try {
+      for (const key of Object.keys(inherited))
+        assert.equal(Object.hasOwn(s.factoryOptions, key), false, key);
+    } finally { program.dispose(); }
+  }));
+
+for (const [field, phase] of [
+  ["runtimeManifestUrl", "runtime-manifest"],
+  ["programManifestUrl", "program-manifest"],
+  ["expectedExports", "program-validation"],
+]) {
+  test(`URL loading reports ${phase} when reading ${field} throws`, async () =>
+    fixture(async (s) => {
+      const cause = new Error(`cannot read ${field}`);
+      Object.defineProperty(s.options, field, { get() { throw cause; } });
+      await assert.rejects(createProgram(s.options), (error) => {
+        assert.equal(error.phase, phase);
+        assert.equal(error.cause, cause);
+        return true;
+      });
+      assert.equal(s.requests.length, 0);
+      assert.equal(s.instances, 0);
+    }));
+}
+
 test("URL host configuration leaves unrelated options rejected before acquisition", async () =>
   fixture(async (s) => {
     await assert.rejects(
