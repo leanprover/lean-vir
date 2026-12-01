@@ -202,7 +202,10 @@ jobs:
       - name: Generate all browser packages
         run: npm run quiet -- --log build/logs/nightly-packages.log -- npm run generate:package -- --copy-public
       - run: npm run quiet -- --log build/logs/nightly-fixtures.log -- npm run test:fixtures:no-build
-      - run: VIR_SDK_TEST_RUNTIME_PACK="$VIR_RUNTIME_PACK" npm run quiet -- --log build/logs/nightly-sdk.log -- node tests/runtime/sdk-import-smoke.mjs
+      - name: Test the run-local SDK and runtime pack
+        run: |
+          VIR_SDK_TEST_ARCHIVE="$VIR_SDK_ARCHIVE" VIR_SDK_TEST_RUNTIME_PACK="$VIR_RUNTIME_PACK" \
+            npm run quiet -- --log build/logs/nightly-sdk.log -- node tests/runtime/sdk-import-smoke.mjs
       - name: Record the run-local toolchain overrides
         if: always()
         run: |
