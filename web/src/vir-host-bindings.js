@@ -148,6 +148,7 @@ export function createBrowserCanvasHostBindings() {
     },
     "browser.htmlCanvasElement.getContext2D": (canvas) =>
       canvas.getContext("2d"),
+    "browser.htmlCanvasElement.getContextWebGL2": (canvas) => canvas.getContext("webgl2"),
     "browser.canvas2d.clearRect": (ctx, x, y, width, height) =>
       ctx.clearRect(x, y, width, height),
     "browser.canvas2d.fillRect": (ctx, x, y, width, height) =>
@@ -183,6 +184,61 @@ export function createBrowserCanvasHostBindings() {
     "browser.canvas2d.restore": (ctx) => ctx.restore(),
     "browser.canvas2d.translate": (ctx, x, y) => ctx.translate(x, y),
     "browser.canvas2d.rotate": (ctx, angle) => ctx.rotate(angle),
+  };
+}
+
+function createBrowserWebGL2HostBindings() {
+  return {
+    "browser.webgl2.createShader": (gl, shaderType) => gl.createShader(shaderType),
+    "browser.webgl2.shaderSource": (gl, shader, source) => gl.shaderSource(shader, source),
+    "browser.webgl2.compileShader": (gl, shader) => gl.compileShader(shader),
+    "browser.webgl2.getShaderParameter": (gl, shader, pname) => gl.getShaderParameter(shader, pname),
+    "browser.webgl2.getShaderInfoLog": (gl, shader) => gl.getShaderInfoLog(shader),
+    "browser.webgl2.createProgram": (gl) => gl.createProgram(),
+    "browser.webgl2.attachShader": (gl, program, shader) => gl.attachShader(program, shader),
+    "browser.webgl2.linkProgram": (gl, program) => gl.linkProgram(program),
+    "browser.webgl2.getProgramParameter": (gl, program, pname) => gl.getProgramParameter(program, pname),
+    "browser.webgl2.getProgramInfoLog": (gl, program) => gl.getProgramInfoLog(program),
+    "browser.webgl2.useProgram": (gl, program) => gl.useProgram(program),
+    "browser.webgl2.deleteShader": (gl, shader) => gl.deleteShader(shader),
+    "browser.webgl2.deleteProgram": (gl, program) => gl.deleteProgram(program),
+    "browser.webgl2.getUniformLocation": (gl, program, name) => gl.getUniformLocation(program, name),
+    "browser.webgl2.getAttribLocation": (gl, program, name) => gl.getAttribLocation(program, name),
+    "browser.webgl2.createBuffer": (gl) => gl.createBuffer(),
+    "browser.webgl2.bindBuffer": (gl, target, buffer) => gl.bindBuffer(target, buffer),
+    "browser.webgl2.deleteBuffer": (gl, buffer) => gl.deleteBuffer(buffer),
+    "browser.webgl2.createVertexArray": (gl) => gl.createVertexArray(),
+    "browser.webgl2.bindVertexArray": (gl, array) => gl.bindVertexArray(array),
+    "browser.webgl2.deleteVertexArray": (gl, array) => gl.deleteVertexArray(array),
+    "browser.webgl2.enableVertexAttribArray": (gl, index) => gl.enableVertexAttribArray(index),
+    "browser.webgl2.uniform1f": (gl, location, x) => gl.uniform1f(location, x),
+    "browser.webgl2.uniform2f": (gl, location, x, y) => gl.uniform2f(location, x, y),
+    "browser.webgl2.uniform3f": (gl, location, x, y, z) => gl.uniform3f(location, x, y, z),
+    "browser.webgl2.uniform4f": (gl, location, components) => gl.uniform4f(location, ...drawingArguments("uniform4f", components, 4)),
+    "browser.webgl2.uniform1i": (gl, location, x) => gl.uniform1i(location, x),
+    "browser.webgl2.viewport": (gl, x, y, width, height) => gl.viewport(x, y, width, height),
+    "browser.webgl2.clearColor": (gl, red, green, blue, alpha) => gl.clearColor(red, green, blue, alpha),
+    "browser.webgl2.clear": (gl, mask) => gl.clear(mask),
+    "browser.webgl2.enable": (gl, capability) => gl.enable(capability),
+    "browser.webgl2.disable": (gl, capability) => gl.disable(capability),
+    "browser.webgl2.blendFunc": (gl, source, destination) => gl.blendFunc(source, destination),
+    "browser.webgl2.depthFunc": (gl, fn) => gl.depthFunc(fn),
+    "browser.webgl2.drawArrays": (gl, mode, first, count) => gl.drawArrays(mode, first, count),
+    "browser.webgl2.drawElements": (gl, mode, count, type, offset) => gl.drawElements(mode, count, type, offset),
+    "browser.webgl2.getError": (gl) => gl.getError(),
+    "browser.webgl2.bufferData": (gl, target, source, usage) => gl.bufferData(target, source, usage),
+    "browser.webgl2.vertexAttribPointer": (gl, index, kind, normalized, layout) => {
+      const [size, stride, offset] = drawingArguments("vertexAttribPointer", layout, 3);
+      gl.vertexAttribPointer(index, size, kind, normalized, stride, offset);
+    },
+    "browser.webgl2.uniformMatrix4fv": (gl, location, transpose, matrix) => gl.uniformMatrix4fv(location, transpose, matrix),
+    "browser.webgl2.readPixels": (gl, rectangle, format, kind, destination) =>
+      gl.readPixels(...drawingArguments("readPixels", rectangle, 4), format, kind, destination),
+    "browser.webgl2.getConstant": (gl, name) => {
+      const value = /^[A-Z][A-Z0-9_]*$/.test(name) ? gl[name] : undefined;
+      if (typeof value !== "number") throw new RangeError(`unknown WebGL constant ${name}`);
+      return value;
+    },
   };
 }
 
@@ -222,6 +278,7 @@ export function createBrowserHostBindings({
     ...createBrowserViewportHostBindings(),
     ...createBrowserFetchHostBindings(),
     ...createBrowserCanvasHostBindings(),
+    ...createBrowserWebGL2HostBindings(),
     ...createTimerHostBindings(lifecycle),
     ...createBrowserAnimationHostBindings(lifecycle),
     ...createInfoviewHostBindings({

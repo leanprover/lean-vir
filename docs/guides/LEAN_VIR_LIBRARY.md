@@ -303,6 +303,38 @@ VIR does not abort the controller. Applications also remove native DOM listeners
 using their exact receiver, event name and function identity; see
 [active-resource ownership](../reference/HOST_BINDINGS.md#active-resources).
 
+### Browser drawing
+
+`Vir.Browser` exposes pointer and wheel events, native Canvas 2D and SVG
+geometry, and the core WebGL2 drawing operations. Narrow an `Event` with
+`PointerEvent.fromEventNullable` or `WheelEvent.fromEventNullable` to preserve
+the same browser object. For SVG, create elements with
+`Document.createElementNS` and narrow to `SVGSVGElement` or
+`SVGGraphicsElement` before reading the view box or bounding box.
+
+`Js.Float32Array.ofArray` takes a Lean `Array Float` and applies native
+float32 rounding. `Js.Uint16Array` and `Js.Uint32Array` also accept Lean
+arrays. All five typed arrays and `Js.ArrayBuffer` support bulk
+`ofBytes` and `toBytes`. These operations copy the visible bytes.
+Multi-byte elements use the host's byte order and require a whole number of
+elements. The current host ABI has no direct packed Lean `FloatArray`
+conversion.
+
+For WebGL2, `HTMLCanvasElement.getContextWebGL2` returns the native context
+or null. Use `getConstant` with a WebGL constant name, and widen a typed
+array with its `toView` helper for `bufferData` and `readPixels`. Readback
+mutates the destination view. Use `toBytes` to copy those pixels into Lean.
+Release the GPU objects you create with the corresponding WebGL deletion
+operations. Dropping Lean handles releases VIR's references.
+
+Some calls take a short `Js.Array Float` to fit the host call arity. Build
+it in one call with `Js.Array.ofFloats`. `setTransform` takes
+`#[a, b, c, d, e, f]`. The layout for `vertexAttribPointer` is
+`#[componentCount, byteStride, byteOffset]`. The rectangle for `readPixels` is
+`#[x, y, width, height]`. See the
+[binding reference](../SHIPPED_BINDINGS.md) for the other argument orders
+and selected overloads.
+
 The [React guide](REACT.md) owns nodes, roots, component identity and hooks;
 [ReactCounter](../../examples/tutorials/ReactCounter.lean) is the small executable
 introduction. React providers require the real browser host. The Node wrapper

@@ -550,7 +550,7 @@ assert.deepEqual(canvasElement?.analysis, {
   scope: "complete-upstream-surface",
 });
 assert.equal(canvasElement?.findingStatus, "none");
-assert.deepEqual(canvasElement?.summary, { bindings: 7, provided: 7, issues: 0, roadmap: 0 });
+assert.deepEqual(canvasElement?.summary, { bindings: 8, provided: 8, issues: 0, roadmap: 0 });
 assert.deepEqual(canvasElement?.coverage.summary, {
   derived: 4,
   "protocol-linked": 0,
@@ -559,7 +559,7 @@ assert.deepEqual(canvasElement?.coverage.summary, {
   suggested: 0,
   ambiguous: 0,
   missing: 329,
-  mappedTargets: 6,
+  mappedTargets: 7,
   ambiguousTargets: 0,
   unmatchedTargets: 0,
   noParityTargets: 1,

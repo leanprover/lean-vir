@@ -30,6 +30,21 @@
       }
     },
     "resources": {
+      "WebGL2RenderingContext": "WebGL2RenderingContext",
+      "WebGLShader": "WebGLShader",
+      "WebGLProgram": "WebGLProgram",
+      "WebGLBuffer": "WebGLBuffer",
+      "WebGLVertexArrayObject": "WebGLVertexArrayObject",
+      "WebGLUniformLocation": "WebGLUniformLocation",
+      "GLenum": {"lean": "Float", "semantics": "preserving", "reason": "Uses the exact JavaScript number expected by WebGL."},
+      "GLint": {"lean": "Float", "semantics": "preserving", "reason": "Uses the exact JavaScript number expected by WebGL."},
+      "GLuint": {"lean": "Float", "semantics": "preserving", "reason": "Uses the exact JavaScript number expected by WebGL."},
+      "GLsizei": {"lean": "Float", "semantics": "preserving", "reason": "Uses the exact JavaScript number expected by WebGL."},
+      "GLintptr": {"lean": "Float", "semantics": "preserving", "reason": "Uses the exact JavaScript number expected by WebGL."},
+      "GLfloat": {"lean": "Float", "semantics": "preserving", "reason": "Uses the exact JavaScript number expected by WebGL."},
+      "GLclampf": {"lean": "Float", "semantics": "preserving", "reason": "Uses the exact JavaScript number expected by WebGL."},
+      "GLbitfield": {"lean": "Float", "semantics": "preserving", "reason": "Uses the exact JavaScript number expected by WebGL."},
+      "GLboolean": {"lean": "Bool", "semantics": "preserving", "reason": "Uses the exact JavaScript boolean expected by WebGL."},
       "CanvasGradient": "CanvasGradient",
       "CanvasImageSource": "CanvasImageSource",
       "Path2D": "Path2D",
@@ -72,6 +87,8 @@
       "TextMetrics": "TextMetrics"
     },
     "methodPolicies": {
+      "WebGL2RenderingContext.createShader": {"parameterRenames": {"type": "kind"}},
+      "WebGL2RenderingContext.drawElements": {"parameterRenames": {"type": "kind"}},
       "CanvasRenderingContext2D.clip": {"semantics": "preserving", "reason": "Uses the current path with the default nonzero fill rule.", "signature": 0, "omittedOptionalParameters": ["fillRule"]},
       "CanvasRenderingContext2D.strokeText": {"semantics": "preserving", "reason": "Uses the native implicit text width.", "omittedOptionalParameters": ["maxWidth"]},
       "CanvasRenderingContext2D.createImageData": {"semantics": "preserving", "reason": "Creates blank RGBA8 ImageData with the native default settings.", "signature": 0, "omittedOptionalParameters": ["settings"]},
@@ -164,6 +181,11 @@
       }
     },
     "exceptions": {
+      "browser.webgl2.createProgram": {"reason": "Preserves the null result when the native context cannot allocate the WebGL object.", "semantics": "preserving", "result": {"type": {"lean": "Lean.Vir.Js.Nullable WebGLProgram", "representation": "js-resource", "resourceInner": "WebGLProgram"}}},
+      "browser.webgl2.createBuffer": {"reason": "Preserves the null result when the native context cannot allocate the WebGL object.", "semantics": "preserving", "result": {"type": {"lean": "Lean.Vir.Js.Nullable WebGLBuffer", "representation": "js-resource", "resourceInner": "WebGLBuffer"}}},
+      "browser.webgl2.createVertexArray": {"reason": "Preserves the null result when the native context cannot allocate the WebGL object.", "semantics": "preserving", "result": {"type": {"lean": "Lean.Vir.Js.Nullable WebGLVertexArrayObject", "representation": "js-resource", "resourceInner": "WebGLVertexArrayObject"}}},
+      "browser.webgl2.getShaderParameter": {"reason": "WebGL selects the native result type by parameter; it is passed through unchanged.", "semantics": "preserving", "result": {"type": {"lean": "Lean.Vir.Js.Any", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.Any.Value"}}},
+      "browser.webgl2.getProgramParameter": {"reason": "WebGL selects the native result type by parameter; it is passed through unchanged.", "semantics": "preserving", "result": {"type": {"lean": "Lean.Vir.Js.Any", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.Any.Value"}}},
       "browser.element.closest": {
         "reason": "The general string selector returns the exact matching Element or null.",
         "semantics": "preserving",
@@ -414,6 +436,34 @@
     },
     "protocolOperations": [
       {
+        "id": "browser.webgl2.uniform4f", "group": "webgl2", "target": "browser.webgl2.uniform4f",
+        "lean": "Lean.Vir.Browser.WebGL2RenderingContext.uniform4f", "marker": "vir_js",
+        "reason": "Uploads four native scalar components in order (x, y, z, w).",
+        "upstreamRelation": {"kind": "upstream-adapter", "member": "WebGL2RenderingContext.uniform4f", "semantics": "preserving"},
+        "effect": {"id": "dom", "lean": "DomM"},
+        "arguments": [
+          {"name": "context", "type": {"lean": "Lean.Vir.Js WebGL2RenderingContext", "representation": "js-resource", "resourceInner": "WebGL2RenderingContext"}},
+          {"name": "location", "type": {"lean": "Lean.Vir.Js.Nullable WebGLUniformLocation", "representation": "js-resource", "resourceInner": "WebGLUniformLocation"}},
+          {"name": "components", "type": {"lean": "Lean.Vir.Js.Array Float", "representation": "js-resource", "resourceInner": "(Lean.Vir.Js.Array.Value Float)"}}
+        ],
+        "result": {"type": {"lean": "Unit", "representation": "immediate"}}
+      },
+      {
+        "id": "browser.webgl2.vertexAttribPointer", "group": "webgl2", "target": "browser.webgl2.vertexAttribPointer",
+        "lean": "Lean.Vir.Browser.WebGL2RenderingContext.vertexAttribPointer", "marker": "vir_js",
+        "reason": "Passes the native attribute parameters with a three-number array for component count, byte stride and byte offset.",
+        "upstreamRelation": {"kind": "upstream-adapter", "member": "WebGL2RenderingContext.vertexAttribPointer", "semantics": "preserving"},
+        "effect": {"id": "dom", "lean": "DomM"},
+        "arguments": [
+          {"name": "context", "type": {"lean": "Lean.Vir.Js WebGL2RenderingContext", "representation": "js-resource", "resourceInner": "WebGL2RenderingContext"}},
+          {"name": "index", "type": {"lean": "Lean.Vir.Js Float", "representation": "js-resource", "resourceInner": "Float"}},
+          {"name": "kind", "type": {"lean": "Lean.Vir.Js Float", "representation": "js-resource", "resourceInner": "Float"}},
+          {"name": "normalized", "type": {"lean": "Lean.Vir.Js Bool", "representation": "js-resource", "resourceInner": "Bool"}},
+          {"name": "layout", "type": {"lean": "Lean.Vir.Js.Array Float", "representation": "js-resource", "resourceInner": "(Lean.Vir.Js.Array.Value Float)"}}
+        ],
+        "result": {"type": {"lean": "Unit", "representation": "immediate"}}
+      },
+      {
         "id": "browser.canvas2d.roundRect", "group": "canvas-2d", "target": "browser.canvas2d.roundRect",
         "lean": "Lean.Vir.Browser.CanvasRenderingContext2D.roundRect", "marker": "vir_js",
         "reason": "Passes x, y, width and height in a four-number array, with one native radius for all corners.",
@@ -423,6 +473,72 @@
           {"name": "context", "type": {"lean": "Lean.Vir.Js CanvasRenderingContext2D", "representation": "js-resource", "resourceInner": "CanvasRenderingContext2D"}},
           {"name": "rectangle", "type": {"lean": "Lean.Vir.Js.Array Float", "representation": "js-resource", "resourceInner": "(Lean.Vir.Js.Array.Value Float)"}},
           {"name": "radius", "type": {"lean": "Lean.Vir.Js Float", "representation": "js-resource", "resourceInner": "Float"}}
+        ],
+        "result": {"type": {"lean": "Unit", "representation": "immediate"}}
+      },
+      {
+        "id": "browser.htmlCanvasElement.getContextWebGL2", "group": "canvas-element", "target": "browser.htmlCanvasElement.getContextWebGL2",
+        "lean": "Lean.Vir.Browser.HTMLCanvasElement.getContextWebGL2", "marker": "vir_js",
+        "reason": "Selects the webgl2 context with native default attributes and preserves null when unavailable.",
+        "upstreamRelation": {"kind": "upstream-adapter", "member": "HTMLCanvasElement.getContext", "semantics": "preserving"},
+        "effect": {"id": "dom", "lean": "DomM"},
+        "arguments": [
+          {"name": "canvas", "type": {"lean": "Lean.Vir.Js HTMLCanvasElement", "representation": "js-resource", "resourceInner": "HTMLCanvasElement"}}
+        ],
+        "result": {"type": {"lean": "Lean.Vir.Js.Nullable WebGL2RenderingContext", "representation": "js-resource", "resourceInner": "WebGL2RenderingContext"}}
+      },
+      {
+        "id": "browser.webgl2.getConstant", "group": "webgl2", "target": "browser.webgl2.getConstant",
+        "lean": "Lean.Vir.Browser.WebGL2RenderingContext.getConstant", "marker": "vir_js",
+        "reason": "Reads a numeric constant by its exact WebGL name. Unknown names throw a RangeError.",
+        "upstreamRelation": {"kind": "vir-owned"},
+        "effect": {"id": "dom", "lean": "DomM"},
+        "arguments": [
+          {"name": "context", "type": {"lean": "Lean.Vir.Js WebGL2RenderingContext", "representation": "js-resource", "resourceInner": "WebGL2RenderingContext"}},
+          {"name": "name", "type": {"lean": "Lean.Vir.Js String", "representation": "js-resource", "resourceInner": "String"}}
+        ],
+        "result": {"type": {"lean": "Lean.Vir.Js Float", "representation": "js-resource", "resourceInner": "Float"}}
+      },
+      {
+        "id": "browser.webgl2.readPixels", "group": "webgl2", "target": "browser.webgl2.readPixels",
+        "lean": "Lean.Vir.Browser.WebGL2RenderingContext.readPixels", "marker": "vir_js",
+        "reason": "The four-number rectangle gives x, y, width and height in framebuffer coordinates. Writes to the exact destination view.",
+        "upstreamRelation": {"kind": "upstream-adapter", "member": "WebGL2RenderingContext.readPixels", "semantics": "preserving"},
+        "effect": {"id": "dom", "lean": "DomM"},
+        "arguments": [
+          {"name": "context", "type": {"lean": "Lean.Vir.Js WebGL2RenderingContext", "representation": "js-resource", "resourceInner": "WebGL2RenderingContext"}},
+          {"name": "rectangle", "type": {"lean": "Lean.Vir.Js.Array Float", "representation": "js-resource", "resourceInner": "(Lean.Vir.Js.Array.Value Float)"}},
+          {"name": "format", "type": {"lean": "Lean.Vir.Js Float", "representation": "js-resource", "resourceInner": "Float"}},
+          {"name": "kind", "type": {"lean": "Lean.Vir.Js Float", "representation": "js-resource", "resourceInner": "Float"}},
+          {"name": "destination", "type": {"lean": "Lean.Vir.Js Lean.Vir.Js.ArrayBufferView", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.ArrayBufferView"}}
+        ],
+        "result": {"type": {"lean": "Unit", "representation": "immediate"}}
+      },
+      {
+        "id": "browser.webgl2.uniformMatrix4fv", "group": "webgl2", "target": "browser.webgl2.uniformMatrix4fv",
+        "lean": "Lean.Vir.Browser.WebGL2RenderingContext.uniformMatrix4fv", "marker": "vir_js",
+        "reason": "Uploads the complete native Float32Array with the explicit transpose flag.",
+        "upstreamRelation": {"kind": "upstream-adapter", "member": "WebGL2RenderingContext.uniformMatrix4fv", "semantics": "preserving"},
+        "effect": {"id": "dom", "lean": "DomM"},
+        "arguments": [
+          {"name": "context", "type": {"lean": "Lean.Vir.Js WebGL2RenderingContext", "representation": "js-resource", "resourceInner": "WebGL2RenderingContext"}},
+          {"name": "location", "type": {"lean": "Lean.Vir.Js.Nullable WebGLUniformLocation", "representation": "js-resource", "resourceInner": "WebGLUniformLocation"}},
+          {"name": "transpose", "type": {"lean": "Lean.Vir.Js Bool", "representation": "js-resource", "resourceInner": "Bool"}},
+          {"name": "matrix", "type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Float32Array", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.Float32Array"}}
+        ],
+        "result": {"type": {"lean": "Unit", "representation": "immediate"}}
+      },
+      {
+        "id": "browser.webgl2.bufferData", "group": "webgl2", "target": "browser.webgl2.bufferData",
+        "lean": "Lean.Vir.Browser.WebGL2RenderingContext.bufferData", "marker": "vir_js",
+        "reason": "Uploads exactly the visible byte range of the typed-array view.",
+        "upstreamRelation": {"kind": "upstream-adapter", "member": "WebGL2RenderingContext.bufferData", "semantics": "preserving"},
+        "effect": {"id": "dom", "lean": "DomM"},
+        "arguments": [
+          {"name": "context", "type": {"lean": "Lean.Vir.Js WebGL2RenderingContext", "representation": "js-resource", "resourceInner": "WebGL2RenderingContext"}},
+          {"name": "target", "type": {"lean": "Lean.Vir.Js Float", "representation": "js-resource", "resourceInner": "Float"}},
+          {"name": "source", "type": {"lean": "Lean.Vir.Js Lean.Vir.Js.ArrayBufferView", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.ArrayBufferView"}},
+          {"name": "usage", "type": {"lean": "Lean.Vir.Js Float", "representation": "js-resource", "resourceInner": "Float"}}
         ],
         "result": {"type": {"lean": "Unit", "representation": "immediate"}}
       },
@@ -941,6 +1057,51 @@
     ]
   },
   "roots": [
+    {
+      "id": "webgl2",
+      "title": "WebGL 2 drawing",
+      "targets": ["browser.webgl2.*"],
+      "lean": {"public": ["Lean.Vir.Browser.WebGL2RenderingContext", "Lean.Vir.Browser.WebGLShader", "Lean.Vir.Browser.WebGLProgram", "Lean.Vir.Browser.WebGLBuffer", "Lean.Vir.Browser.WebGLVertexArrayObject", "Lean.Vir.Browser.WebGLUniformLocation"]},
+      "upstream": {"kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "roots": ["WebGL2RenderingContext"]},
+      "mappings": [
+        {"typescript": "WebGL2RenderingContext.createShader", "targets": ["browser.webgl2.createShader"], "lean": ["Lean.Vir.Browser.WebGL2RenderingContext.createShader"]},
+        {"typescript": "WebGL2RenderingContext.shaderSource", "targets": ["browser.webgl2.shaderSource"], "lean": ["Lean.Vir.Browser.WebGL2RenderingContext.shaderSource"]},
+        {"typescript": "WebGL2RenderingContext.compileShader", "targets": ["browser.webgl2.compileShader"], "lean": ["Lean.Vir.Browser.WebGL2RenderingContext.compileShader"]},
+        {"typescript": "WebGL2RenderingContext.getShaderParameter", "targets": ["browser.webgl2.getShaderParameter"], "lean": ["Lean.Vir.Browser.WebGL2RenderingContext.getShaderParameter"]},
+        {"typescript": "WebGL2RenderingContext.getShaderInfoLog", "targets": ["browser.webgl2.getShaderInfoLog"], "lean": ["Lean.Vir.Browser.WebGL2RenderingContext.getShaderInfoLog"]},
+        {"typescript": "WebGL2RenderingContext.createProgram", "targets": ["browser.webgl2.createProgram"], "lean": ["Lean.Vir.Browser.WebGL2RenderingContext.createProgram"]},
+        {"typescript": "WebGL2RenderingContext.attachShader", "targets": ["browser.webgl2.attachShader"], "lean": ["Lean.Vir.Browser.WebGL2RenderingContext.attachShader"]},
+        {"typescript": "WebGL2RenderingContext.linkProgram", "targets": ["browser.webgl2.linkProgram"], "lean": ["Lean.Vir.Browser.WebGL2RenderingContext.linkProgram"]},
+        {"typescript": "WebGL2RenderingContext.getProgramParameter", "targets": ["browser.webgl2.getProgramParameter"], "lean": ["Lean.Vir.Browser.WebGL2RenderingContext.getProgramParameter"]},
+        {"typescript": "WebGL2RenderingContext.getProgramInfoLog", "targets": ["browser.webgl2.getProgramInfoLog"], "lean": ["Lean.Vir.Browser.WebGL2RenderingContext.getProgramInfoLog"]},
+        {"typescript": "WebGL2RenderingContext.useProgram", "targets": ["browser.webgl2.useProgram"], "lean": ["Lean.Vir.Browser.WebGL2RenderingContext.useProgram"]},
+        {"typescript": "WebGL2RenderingContext.deleteShader", "targets": ["browser.webgl2.deleteShader"], "lean": ["Lean.Vir.Browser.WebGL2RenderingContext.deleteShader"]},
+        {"typescript": "WebGL2RenderingContext.deleteProgram", "targets": ["browser.webgl2.deleteProgram"], "lean": ["Lean.Vir.Browser.WebGL2RenderingContext.deleteProgram"]},
+        {"typescript": "WebGL2RenderingContext.getUniformLocation", "targets": ["browser.webgl2.getUniformLocation"], "lean": ["Lean.Vir.Browser.WebGL2RenderingContext.getUniformLocation"]},
+        {"typescript": "WebGL2RenderingContext.getAttribLocation", "targets": ["browser.webgl2.getAttribLocation"], "lean": ["Lean.Vir.Browser.WebGL2RenderingContext.getAttribLocation"]},
+        {"typescript": "WebGL2RenderingContext.createBuffer", "targets": ["browser.webgl2.createBuffer"], "lean": ["Lean.Vir.Browser.WebGL2RenderingContext.createBuffer"]},
+        {"typescript": "WebGL2RenderingContext.bindBuffer", "targets": ["browser.webgl2.bindBuffer"], "lean": ["Lean.Vir.Browser.WebGL2RenderingContext.bindBuffer"]},
+        {"typescript": "WebGL2RenderingContext.deleteBuffer", "targets": ["browser.webgl2.deleteBuffer"], "lean": ["Lean.Vir.Browser.WebGL2RenderingContext.deleteBuffer"]},
+        {"typescript": "WebGL2RenderingContext.createVertexArray", "targets": ["browser.webgl2.createVertexArray"], "lean": ["Lean.Vir.Browser.WebGL2RenderingContext.createVertexArray"]},
+        {"typescript": "WebGL2RenderingContext.bindVertexArray", "targets": ["browser.webgl2.bindVertexArray"], "lean": ["Lean.Vir.Browser.WebGL2RenderingContext.bindVertexArray"]},
+        {"typescript": "WebGL2RenderingContext.deleteVertexArray", "targets": ["browser.webgl2.deleteVertexArray"], "lean": ["Lean.Vir.Browser.WebGL2RenderingContext.deleteVertexArray"]},
+        {"typescript": "WebGL2RenderingContext.enableVertexAttribArray", "targets": ["browser.webgl2.enableVertexAttribArray"], "lean": ["Lean.Vir.Browser.WebGL2RenderingContext.enableVertexAttribArray"]},
+        {"typescript": "WebGL2RenderingContext.uniform1f", "targets": ["browser.webgl2.uniform1f"], "lean": ["Lean.Vir.Browser.WebGL2RenderingContext.uniform1f"]},
+        {"typescript": "WebGL2RenderingContext.uniform2f", "targets": ["browser.webgl2.uniform2f"], "lean": ["Lean.Vir.Browser.WebGL2RenderingContext.uniform2f"]},
+        {"typescript": "WebGL2RenderingContext.uniform3f", "targets": ["browser.webgl2.uniform3f"], "lean": ["Lean.Vir.Browser.WebGL2RenderingContext.uniform3f"]},
+        {"typescript": "WebGL2RenderingContext.uniform1i", "targets": ["browser.webgl2.uniform1i"], "lean": ["Lean.Vir.Browser.WebGL2RenderingContext.uniform1i"]},
+        {"typescript": "WebGL2RenderingContext.viewport", "targets": ["browser.webgl2.viewport"], "lean": ["Lean.Vir.Browser.WebGL2RenderingContext.viewport"]},
+        {"typescript": "WebGL2RenderingContext.clearColor", "targets": ["browser.webgl2.clearColor"], "lean": ["Lean.Vir.Browser.WebGL2RenderingContext.clearColor"]},
+        {"typescript": "WebGL2RenderingContext.clear", "targets": ["browser.webgl2.clear"], "lean": ["Lean.Vir.Browser.WebGL2RenderingContext.clear"]},
+        {"typescript": "WebGL2RenderingContext.enable", "targets": ["browser.webgl2.enable"], "lean": ["Lean.Vir.Browser.WebGL2RenderingContext.enable"]},
+        {"typescript": "WebGL2RenderingContext.disable", "targets": ["browser.webgl2.disable"], "lean": ["Lean.Vir.Browser.WebGL2RenderingContext.disable"]},
+        {"typescript": "WebGL2RenderingContext.blendFunc", "targets": ["browser.webgl2.blendFunc"], "lean": ["Lean.Vir.Browser.WebGL2RenderingContext.blendFunc"]},
+        {"typescript": "WebGL2RenderingContext.depthFunc", "targets": ["browser.webgl2.depthFunc"], "lean": ["Lean.Vir.Browser.WebGL2RenderingContext.depthFunc"]},
+        {"typescript": "WebGL2RenderingContext.drawArrays", "targets": ["browser.webgl2.drawArrays"], "lean": ["Lean.Vir.Browser.WebGL2RenderingContext.drawArrays"]},
+        {"typescript": "WebGL2RenderingContext.drawElements", "targets": ["browser.webgl2.drawElements"], "lean": ["Lean.Vir.Browser.WebGL2RenderingContext.drawElements"]},
+        {"typescript": "WebGL2RenderingContext.getError", "targets": ["browser.webgl2.getError"], "lean": ["Lean.Vir.Browser.WebGL2RenderingContext.getError"]}
+      ]
+    },
     {
       "id": "svg",
       "title": "SVG elements and geometry",

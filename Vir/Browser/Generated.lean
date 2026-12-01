@@ -2650,6 +2650,22 @@ opaque setWidth
     DomM Unit
 
 /--
+Generated binding for reviewed VIR protocol `browser.htmlCanvasElement.getContextWebGL2`.
+
+Selects the webgl2 context with native default attributes and preserves null when unavailable.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; canvas js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.htmlCanvasElement.getContextWebGL2"]
+opaque getContextWebGL2
+    (canvas : @& Lean.Vir.Js HTMLCanvasElement) :
+    DomM (Lean.Vir.Js.Nullable WebGL2RenderingContext)
+
+/--
 Generated binding for reviewed VIR protocol `browser.canvas.fromElement`.
 
 This checked narrowing preserves the exact JavaScript value and has no corresponding JavaScript method.
@@ -3683,6 +3699,767 @@ opaque create
     DomM (Lean.Vir.Js URL)
 
 end URL
+
+namespace WebGL2RenderingContext
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.attachShader`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/attachShader)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; program js-resource/borrowed/call; shader js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.attachShader"]
+opaque attachShader
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (program : @& Lean.Vir.Js WebGLProgram)
+    (shader : @& Lean.Vir.Js WebGLShader) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.bindBuffer`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/bindBuffer)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; target js-resource/borrowed/call; buffer js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.bindBuffer"]
+opaque bindBuffer
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (target : @& Lean.Vir.Js Float)
+    (buffer : @& Lean.Vir.Js.Nullable WebGLBuffer) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.bindVertexArray`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/bindVertexArray)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; array js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.bindVertexArray"]
+opaque bindVertexArray
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (array : @& Lean.Vir.Js.Nullable WebGLVertexArrayObject) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.blendFunc`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/blendFunc)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; sfactor js-resource/borrowed/call; dfactor js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.blendFunc"]
+opaque blendFunc
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (sfactor : @& Lean.Vir.Js Float)
+    (dfactor : @& Lean.Vir.Js Float) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.clear`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/clear)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; mask js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.clear"]
+opaque clear
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (mask : @& Lean.Vir.Js Float) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.clearColor`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/clearColor)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; red js-resource/borrowed/call; green js-resource/borrowed/call; blue js-resource/borrowed/call; alpha js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.clearColor"]
+opaque clearColor
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (red : @& Lean.Vir.Js Float)
+    (green : @& Lean.Vir.Js Float)
+    (blue : @& Lean.Vir.Js Float)
+    (alpha : @& Lean.Vir.Js Float) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.compileShader`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/compileShader)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; shader js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.compileShader"]
+opaque compileShader
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (shader : @& Lean.Vir.Js WebGLShader) :
+    DomM Unit
+
+/--
+Generated reviewed method specialization of TypeScript `WebGL2RenderingContext.createBuffer`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/createBuffer)
+
+Specialization policy: Preserves the null result when the native context cannot allocate the WebGL object.
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.createBuffer"]
+opaque createBuffer
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext) :
+    DomM (Lean.Vir.Js.Nullable WebGLBuffer)
+
+/--
+Generated reviewed method specialization of TypeScript `WebGL2RenderingContext.createProgram`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/createProgram)
+
+Specialization policy: Preserves the null result when the native context cannot allocate the WebGL object.
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.createProgram"]
+opaque createProgram
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext) :
+    DomM (Lean.Vir.Js.Nullable WebGLProgram)
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.createShader`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/createShader)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; kind js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.createShader"]
+opaque createShader
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (kind : @& Lean.Vir.Js Float) :
+    DomM (Lean.Vir.Js.Nullable WebGLShader)
+
+/--
+Generated reviewed method specialization of TypeScript `WebGL2RenderingContext.createVertexArray`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/createVertexArray)
+
+Specialization policy: Preserves the null result when the native context cannot allocate the WebGL object.
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.createVertexArray"]
+opaque createVertexArray
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext) :
+    DomM (Lean.Vir.Js.Nullable WebGLVertexArrayObject)
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.deleteBuffer`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/deleteBuffer)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; buffer js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.deleteBuffer"]
+opaque deleteBuffer
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (buffer : @& Lean.Vir.Js.Nullable WebGLBuffer) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.deleteProgram`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/deleteProgram)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; program js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.deleteProgram"]
+opaque deleteProgram
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (program : @& Lean.Vir.Js.Nullable WebGLProgram) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.deleteShader`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/deleteShader)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; shader js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.deleteShader"]
+opaque deleteShader
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (shader : @& Lean.Vir.Js.Nullable WebGLShader) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.deleteVertexArray`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGL2RenderingContext/deleteVertexArray)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; vertexArray js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.deleteVertexArray"]
+opaque deleteVertexArray
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (vertexArray : @& Lean.Vir.Js.Nullable WebGLVertexArrayObject) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.depthFunc`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/depthFunc)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; func js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.depthFunc"]
+opaque depthFunc
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (func : @& Lean.Vir.Js Float) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.disable`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/disable)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; cap js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.disable"]
+opaque disable
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (cap : @& Lean.Vir.Js Float) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.drawArrays`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/drawArrays)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; mode js-resource/borrowed/call; first js-resource/borrowed/call; count js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.drawArrays"]
+opaque drawArrays
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (mode : @& Lean.Vir.Js Float)
+    (first : @& Lean.Vir.Js Float)
+    (count : @& Lean.Vir.Js Float) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.drawElements`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/drawElements)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; mode js-resource/borrowed/call; count js-resource/borrowed/call; kind js-resource/borrowed/call; offset js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.drawElements"]
+opaque drawElements
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (mode : @& Lean.Vir.Js Float)
+    (count : @& Lean.Vir.Js Float)
+    (kind : @& Lean.Vir.Js Float)
+    (offset : @& Lean.Vir.Js Float) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.enable`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/enable)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; cap js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.enable"]
+opaque enable
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (cap : @& Lean.Vir.Js Float) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.enableVertexAttribArray`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/enableVertexAttribArray)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; index js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.enableVertexAttribArray"]
+opaque enableVertexAttribArray
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (index : @& Lean.Vir.Js Float) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.getAttribLocation`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/getAttribLocation)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; program js-resource/borrowed/call; name js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.getAttribLocation"]
+opaque getAttribLocation
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (program : @& Lean.Vir.Js WebGLProgram)
+    (name : @& Lean.Vir.Js String) :
+    DomM (Lean.Vir.Js Float)
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.getError`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/getError)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.getError"]
+opaque getError
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext) :
+    DomM (Lean.Vir.Js Float)
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.getProgramInfoLog`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/getProgramInfoLog)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; program js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.getProgramInfoLog"]
+opaque getProgramInfoLog
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (program : @& Lean.Vir.Js WebGLProgram) :
+    DomM (Lean.Vir.Js.Nullable String)
+
+/--
+Generated reviewed method specialization of TypeScript `WebGL2RenderingContext.getProgramParameter`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/getProgramParameter)
+
+Specialization policy: WebGL selects the native result type by parameter; it is passed through unchanged.
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; program js-resource/borrowed/call; pname js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.getProgramParameter"]
+opaque getProgramParameter
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (program : @& Lean.Vir.Js WebGLProgram)
+    (pname : @& Lean.Vir.Js Float) :
+    DomM (Lean.Vir.Js.Any)
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.getShaderInfoLog`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/getShaderInfoLog)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; shader js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.getShaderInfoLog"]
+opaque getShaderInfoLog
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (shader : @& Lean.Vir.Js WebGLShader) :
+    DomM (Lean.Vir.Js.Nullable String)
+
+/--
+Generated reviewed method specialization of TypeScript `WebGL2RenderingContext.getShaderParameter`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/getShaderParameter)
+
+Specialization policy: WebGL selects the native result type by parameter; it is passed through unchanged.
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; shader js-resource/borrowed/call; pname js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.getShaderParameter"]
+opaque getShaderParameter
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (shader : @& Lean.Vir.Js WebGLShader)
+    (pname : @& Lean.Vir.Js Float) :
+    DomM (Lean.Vir.Js.Any)
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.getUniformLocation`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/getUniformLocation)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; program js-resource/borrowed/call; name js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.getUniformLocation"]
+opaque getUniformLocation
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (program : @& Lean.Vir.Js WebGLProgram)
+    (name : @& Lean.Vir.Js String) :
+    DomM (Lean.Vir.Js.Nullable WebGLUniformLocation)
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.linkProgram`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/linkProgram)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; program js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.linkProgram"]
+opaque linkProgram
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (program : @& Lean.Vir.Js WebGLProgram) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.shaderSource`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/shaderSource)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; shader js-resource/borrowed/call; source js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.shaderSource"]
+opaque shaderSource
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (shader : @& Lean.Vir.Js WebGLShader)
+    (source : @& Lean.Vir.Js String) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.uniform1f`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; location js-resource/borrowed/call; x js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.uniform1f"]
+opaque uniform1f
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (location : @& Lean.Vir.Js.Nullable WebGLUniformLocation)
+    (x : @& Lean.Vir.Js Float) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.uniform1i`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; location js-resource/borrowed/call; x js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.uniform1i"]
+opaque uniform1i
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (location : @& Lean.Vir.Js.Nullable WebGLUniformLocation)
+    (x : @& Lean.Vir.Js Float) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.uniform2f`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; location js-resource/borrowed/call; x js-resource/borrowed/call; y js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.uniform2f"]
+opaque uniform2f
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (location : @& Lean.Vir.Js.Nullable WebGLUniformLocation)
+    (x : @& Lean.Vir.Js Float)
+    (y : @& Lean.Vir.Js Float) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.uniform3f`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; location js-resource/borrowed/call; x js-resource/borrowed/call; y js-resource/borrowed/call; z js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.uniform3f"]
+opaque uniform3f
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (location : @& Lean.Vir.Js.Nullable WebGLUniformLocation)
+    (x : @& Lean.Vir.Js Float)
+    (y : @& Lean.Vir.Js Float)
+    (z : @& Lean.Vir.Js Float) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.useProgram`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/useProgram)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; program js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.useProgram"]
+opaque useProgram
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (program : @& Lean.Vir.Js.Nullable WebGLProgram) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.viewport`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/viewport)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; x js-resource/borrowed/call; y js-resource/borrowed/call; width js-resource/borrowed/call; height js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.viewport"]
+opaque viewport
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (x : @& Lean.Vir.Js Float)
+    (y : @& Lean.Vir.Js Float)
+    (width : @& Lean.Vir.Js Float)
+    (height : @& Lean.Vir.Js Float) :
+    DomM Unit
+
+/--
+Generated binding for reviewed VIR protocol `browser.webgl2.uniform4f`.
+
+Uploads four native scalar components in order (x, y, z, w).
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; context js-resource/borrowed/call; location js-resource/borrowed/call; components js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.webgl2.uniform4f"]
+opaque uniform4f
+    (context : @& Lean.Vir.Js WebGL2RenderingContext)
+    (location : @& Lean.Vir.Js.Nullable WebGLUniformLocation)
+    (components : @& Lean.Vir.Js.Array Float) :
+    DomM Unit
+
+/--
+Generated binding for reviewed VIR protocol `browser.webgl2.vertexAttribPointer`.
+
+Passes the native attribute parameters with a three-number array for component count, byte stride and byte offset.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; context js-resource/borrowed/call; index js-resource/borrowed/call; kind js-resource/borrowed/call; normalized js-resource/borrowed/call; layout js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.webgl2.vertexAttribPointer"]
+opaque vertexAttribPointer
+    (context : @& Lean.Vir.Js WebGL2RenderingContext)
+    (index : @& Lean.Vir.Js Float)
+    (kind : @& Lean.Vir.Js Float)
+    (normalized : @& Lean.Vir.Js Bool)
+    (layout : @& Lean.Vir.Js.Array Float) :
+    DomM Unit
+
+/--
+Generated binding for reviewed VIR protocol `browser.webgl2.getConstant`.
+
+Reads a numeric constant by its exact WebGL name. Unknown names throw a RangeError.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; context js-resource/borrowed/call; name js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.webgl2.getConstant"]
+opaque getConstant
+    (context : @& Lean.Vir.Js WebGL2RenderingContext)
+    (name : @& Lean.Vir.Js String) :
+    DomM (Lean.Vir.Js Float)
+
+/--
+Generated binding for reviewed VIR protocol `browser.webgl2.readPixels`.
+
+The four-number rectangle gives x, y, width and height in framebuffer coordinates. Writes to the exact destination view.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; context js-resource/borrowed/call; rectangle js-resource/borrowed/call; format js-resource/borrowed/call; kind js-resource/borrowed/call; destination js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.webgl2.readPixels"]
+opaque readPixels
+    (context : @& Lean.Vir.Js WebGL2RenderingContext)
+    (rectangle : @& Lean.Vir.Js.Array Float)
+    (format : @& Lean.Vir.Js Float)
+    (kind : @& Lean.Vir.Js Float)
+    (destination : @& Lean.Vir.Js Lean.Vir.Js.ArrayBufferView) :
+    DomM Unit
+
+/--
+Generated binding for reviewed VIR protocol `browser.webgl2.uniformMatrix4fv`.
+
+Uploads the complete native Float32Array with the explicit transpose flag.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; context js-resource/borrowed/call; location js-resource/borrowed/call; transpose js-resource/borrowed/call; matrix js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.webgl2.uniformMatrix4fv"]
+opaque uniformMatrix4fv
+    (context : @& Lean.Vir.Js WebGL2RenderingContext)
+    (location : @& Lean.Vir.Js.Nullable WebGLUniformLocation)
+    (transpose : @& Lean.Vir.Js Bool)
+    (matrix : @& Lean.Vir.Js Lean.Vir.Js.Float32Array) :
+    DomM Unit
+
+/--
+Generated binding for reviewed VIR protocol `browser.webgl2.bufferData`.
+
+Uploads exactly the visible byte range of the typed-array view.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; context js-resource/borrowed/call; target js-resource/borrowed/call; source js-resource/borrowed/call; usage js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.webgl2.bufferData"]
+opaque bufferData
+    (context : @& Lean.Vir.Js WebGL2RenderingContext)
+    (target : @& Lean.Vir.Js Float)
+    (source : @& Lean.Vir.Js Lean.Vir.Js.ArrayBufferView)
+    (usage : @& Lean.Vir.Js Float) :
+    DomM Unit
+
+end WebGL2RenderingContext
 
 namespace WheelEvent
 

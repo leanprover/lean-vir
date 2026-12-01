@@ -255,6 +255,24 @@ opaque CanvasStyle : Type
   unfold Lean.Vir.Js at *
   exact value
 
+/-- Exact native JavaScript `WebGL2RenderingContext`. -/
+opaque WebGL2RenderingContext : Type
+
+/-- Exact native JavaScript `WebGLShader`. -/
+opaque WebGLShader : Type
+
+/-- Exact native JavaScript `WebGLProgram`. -/
+opaque WebGLProgram : Type
+
+/-- Exact native JavaScript `WebGLBuffer`. -/
+opaque WebGLBuffer : Type
+
+/-- Exact native JavaScript `WebGLVertexArrayObject`. -/
+opaque WebGLVertexArrayObject : Type
+
+/-- Exact native JavaScript `WebGLUniformLocation`. -/
+opaque WebGLUniformLocation : Type
+
 /-- Browser timeout registration resource. -/
 opaque Timeout : Type
 

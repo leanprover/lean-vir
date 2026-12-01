@@ -12,7 +12,7 @@ import { createHash } from "node:crypto";
 import { readFile, writeFile, mkdir, mkdtemp } from "node:fs/promises";
 import { createServer } from "node:http";
 import { gzipSync } from "node:zlib";
-import { join, resolve } from "node:path";
+import { delimiter, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { buildRuntimeModule } from "../../scripts/resources/runtime-module.mjs";
@@ -39,27 +39,50 @@ const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const outputRoot = join(root, "build/resources-browser");
 await mkdir(outputRoot, { recursive: true });
 const output = await mkdtemp(join(outputRoot, "run-"));
-const programDir = join(output, "program");
-await mkdir(programDir);
-const generated = execFileSync(
-  "lake",
-  [
-    "env",
-    join(root, ".lake/build/bin/vir_irpkg"),
-    join(programDir, "root.irpkg"),
-    join(output, "program.report.md"),
-    "--module-set-output",
-    join(programDir, "set.json"),
-    join(programDir, "parts"),
-    "tests.resources.BrowserProgram",
-    "root.irpkg",
-    "parts",
-    "--target-marked-module",
-    "tests.resources.BrowserProgram",
-  ],
-  { cwd: root, encoding: "utf8" },
-);
-await writeFile(join(output, "generator.log"), generated);
+async function generateProgram(name, moduleName, extraLeanPath) {
+  // Lean resolves a module via the first matching root directory, so the
+  // separately compiled fixture must precede Lake's regular test modules.
+  const pathOverride = extraLeanPath ? [
+    "env", `LEAN_PATH=${extraLeanPath}${delimiter}${execFileSync(
+      "lake", ["env", "printenv", "LEAN_PATH"], { cwd: root, encoding: "utf8" },
+    ).trim()}`,
+  ] : [];
+  const programDir = join(output, name);
+  await mkdir(programDir);
+  const generated = execFileSync(
+    "lake",
+    [
+      "env",
+      ...pathOverride,
+      join(root, ".lake/build/bin/vir_irpkg"),
+      join(programDir, "root.irpkg"),
+      join(programDir, "program.report.md"),
+      "--module-set-output",
+      join(programDir, "set.json"),
+      join(programDir, "parts"),
+      moduleName,
+      "root.irpkg",
+      "parts",
+      "--target-marked-module",
+      moduleName,
+    ],
+    { cwd: root, encoding: "utf8" },
+  );
+  await writeFile(join(programDir, "generator.log"), generated);
+  return programDir;
+}
+
+const programDir = await generateProgram("program", "tests.resources.BrowserProgram");
+// Build a separate program so the drawing imports do not compete with the
+// DOM/resource fixture for the runtime's fixed host slots.
+const webglLeanPath = join(output, "webgl-lean");
+const webglModule = "tests.runtime.DrawingWebGL";
+const webglOlean = join(webglLeanPath, "tests/runtime/DrawingWebGL.olean");
+await mkdir(resolve(webglOlean, ".."), { recursive: true });
+execFileSync("lake", ["env", "lean", "-o", webglOlean, "tests/runtime/DrawingWebGL.lean"], {
+  cwd: root, stdio: "inherit",
+});
+const webglDir = await generateProgram("webgl", webglModule, webglLeanPath);
 const compiled = await buildRuntimeModule(root);
 const wasm = await readFile(join(root, "web/public/vir-upstream.wasm"));
 const buildIdentity = JSON.parse(
@@ -76,10 +99,10 @@ const compatibility = {
   virVersion: VIR_COMPATIBILITY_VERSION,
 };
 const inventory = new Map();
-async function bundle(kind, entries, fileEntries) {
+async function bundle(kind, entries, fileEntries, name = kind) {
   const descriptor = validateDescriptor({
     schemaVersion: 2,
-    logicalId: `vir/test/${kind}`,
+    logicalId: `vir/test/${name}`,
     kind,
     compatibility,
     files: entries.map(([path, bytes, mediaType]) => ({
@@ -95,8 +118,8 @@ async function bundle(kind, entries, fileEntries) {
     descriptor,
   };
   for (const [path, bytes, mediaType] of entries)
-    inventory.set(`${kind}/${path}`, { bytes, mediaType });
-  inventory.set(`${kind}/bundle.json`, {
+    inventory.set(`${name}/${path}`, { bytes, mediaType });
+  inventory.set(`${name}/bundle.json`, {
     bytes: Buffer.from(JSON.stringify(envelope)),
     mediaType: "application/json",
   });
@@ -125,22 +148,28 @@ const runtime = await bundle(
     { role: "wasm", path: "runtime.wasm" },
   ],
 );
-const setBytes = await readFile(join(programDir, "set.json"));
-const set = JSON.parse(setBytes);
-const program = await bundle(
-  "program",
-  [
-    ["set.json", setBytes, "application/json"],
-    ...(await Promise.all(
-      set.packages.map(async (member) => [
-        member.path,
-        await readFile(join(programDir, member.path)),
-        "application/octet-stream",
-      ]),
-    )),
-  ],
-  [{ role: "programSet", path: "set.json" }],
-);
+async function bundleProgram(directory, name) {
+  const setBytes = await readFile(join(directory, "set.json"));
+  const set = JSON.parse(setBytes);
+  const envelope = await bundle(
+    "program",
+    [
+      ["set.json", setBytes, "application/json"],
+      ...(await Promise.all(
+        set.packages.map(async (member) => [
+          member.path,
+          await readFile(join(directory, member.path)),
+          "application/octet-stream",
+        ]),
+      )),
+    ],
+    [{ role: "programSet", path: "set.json" }],
+    name,
+  );
+  return { set, envelope };
+}
+const { set, envelope: program } = await bundleProgram(programDir, "program");
+const { envelope: webgl } = await bundleProgram(webglDir, "webgl");
 // A real module worker imports the public browser entry, independently of the
 // URL loader bundle. It receives already acquired bytes through structured clone.
 const worker = await build({
@@ -169,6 +198,7 @@ await writeFile(
       wasmSha256: digest(wasm),
       runtime: runtime.contentId,
       program: program.contentId,
+      webgl: webgl.contentId,
       packages: set.packages.length,
     },
     null,
@@ -486,6 +516,26 @@ try {
   })()`);
   assert.deepEqual(drawing2D, { canvas: true, image: true, svg: true });
   outcomes.push("generated Canvas and SVG: transform, path clipping, gradients, RGBA8 and geometry PASS");
+  const drawing3D = await evaluate(cdp, `(async () => {
+    const program = await openResourceProgram({programManifestUrl: new URL("webgl/bundle.json", location.href)});
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 32;
+    try {
+      const [vertex, fragment, link, logs, error, center, corner] =
+        program.call('Vir.Resources.Test.webglTriangle', canvas);
+      return {
+        vertex, fragment, link, logs, error,
+        center: center instanceof Uint8Array ? Array.from(center) : null,
+        corner: corner instanceof Uint8Array ? Array.from(corner) : null,
+      };
+    } finally { program.dispose(); }
+  })()`);
+  const { logs: webglLogs, ...drawingResult } = drawing3D;
+  assert.deepEqual(drawingResult, {
+    vertex: true, fragment: true, link: true, error: 0,
+    center: [255, 0, 0, 255], corner: [0, 0, 255, 255],
+  }, `WebGL2 triangle failed: ${JSON.stringify({ ...drawingResult, logs: webglLogs })}`);
+  outcomes.push("generated WebGL2: shader/program, typed vertex and matrix upload, triangle and readPixels PASS");
   const ownedWorker = await evaluate(cdp, `(async () => {
     const readBytes = async url => new Uint8Array(await (await fetch(url)).arrayBuffer());
     const setUrl = new URL('program/set.json', location.href);
