@@ -19,29 +19,73 @@ namespace Vir.GeneratePackage
 
 open Lean.IR
 
-def readTextFile? (path : System.FilePath) : IO (Option String) := do
-  try
-    return some (← IO.FS.readFile path)
-  catch _ =>
-    return none
-
 def readBinFile? (path : System.FilePath) : IO (Option ByteArray) := do
   try
     return some (← IO.FS.readBinFile path)
   catch _ =>
     return none
 
-def writeTextFile (path : System.FilePath) (content : String) : IO Unit := do
-  if let some parent := path.parent then
-    IO.FS.createDirAll parent
-  if (← readTextFile? path) != some content then
-    IO.FS.writeFile path content
+/-- The pinned Lean metadata API omits mode bits; read them with the host stat
+utility, then apply them through Lean's chmod binding after writing new bytes. -/
+private def copyAccessRights (source destination : System.FilePath) : IO Unit := do
+  let source ← IO.FS.realPath source
+  let result ← IO.Process.output {
+    cmd := "stat"
+    args := if System.Platform.isOSX then #["-f", "%Lp", source.toString]
+      else #["-c", "%a", source.toString] }
+  unless result.exitCode == 0 do
+    throw <| IO.userError s!"could not read output permissions for {source}: {result.stderr}"
+  let digits := result.stdout.trimAscii.toString
+  unless !digits.isEmpty && digits.length ≤ 4 do
+    throw <| IO.userError s!"invalid output permissions for {source}: {digits}"
+  let mut mode := 0
+  for digit in digits.toList do
+    unless '0' ≤ digit && digit ≤ '7' do
+      throw <| IO.userError s!"invalid output permissions for {source}: {digits}"
+    mode := 8 * mode + digit.toNat - '0'.toNat
+  IO.Prim.setAccessRights destination mode.toUInt32
 
-def writeBinFile (path : System.FilePath) (content : ByteArray) : IO Unit := do
-  if let some parent := path.parent then
-    IO.FS.createDirAll parent
-  if (← readBinFile? path) != some content then
-    IO.FS.writeBinFile path content
+/- Keep package generation independent of resource preparation and carriers.
+   A fresh sibling directory reserves the temporary path without following or
+   truncating an existing output (which may be hardlinked into a cache). -/
+private def atomicWrite (path : System.FilePath) (content : ByteArray) : IO Unit := do
+  if (← readBinFile? path) == some content then return
+  let parent := path.parent.getD "."
+  IO.FS.createDirAll parent
+  let mut directory? := none
+  for _ in [:8] do
+    let nonce ← IO.rand 0 0x7fffffff
+    let directory := parent / s!".vir-irpkg-{nonce}"
+    try
+      IO.FS.createDir directory
+      directory? := some directory
+      break
+    catch error => match error with
+      | .alreadyExists .. => pure ()
+      | _ => throw error
+  let some directory := directory?
+    | throw <| IO.userError s!"could not reserve a temporary sibling for {path}"
+  try
+    -- Keep replacement bytes private until the destination mode is applied and
+    -- the payload is renamed. The parent directory may be shared.
+    IO.setAccessRights directory { user := { read := true, write := true, execution := true } }
+    let temporary := directory / "payload"
+    IO.FS.writeBinFile temporary content
+    if ← path.pathExists then
+      if (← path.metadata).type == .file then
+        copyAccessRights path temporary
+    IO.FS.rename temporary path
+  finally
+    IO.FS.removeDirAll directory
+
+def writeTextFile (path : System.FilePath) (content : String) : IO Unit :=
+  atomicWrite path content.toUTF8
+
+def writeBinFile (path : System.FilePath) (content : ByteArray) : IO Unit :=
+  atomicWrite path content
+
+private def portablePackagePath (path : System.FilePath) : String :=
+  path.toString.replace "\\" "/"
 
 def generatedAtUtc : IO String := do
   try
@@ -234,12 +278,28 @@ unsafe def runModuleSet
   let some moduleOrder := moduleOrder? | return .error 1
 
   let dependencyModules := moduleOrder.filter (· != rootModule)
+  let some rootFileName := packagePath.fileName
+    | IO.eprintln s!"module package-set root output has no filename: {packagePath}"
+      return .error 1
+  let rootParent := packagePath.parent.getD "."
+  IO.FS.createDirAll rootParent
+  IO.FS.createDirAll shardDir
+  -- The root need not exist yet. Resolve its parent and the shard directory,
+  -- reserving the destination entry even when their spellings differ.
+  let canonicalRootPath := (← IO.FS.realPath rootParent) / rootFileName
+  let canonicalShardDir ← IO.FS.realPath shardDir
+  let mut nextShardIndex := 0
   let mut pendingMembers : Array PackageSet.Member := #[]
+  let mut pendingFiles : Array (System.FilePath × ByteArray) := #[]
   for moduleName in dependencyModules do
     let moduleClosure := closure.forModule moduleName rootModule
     if moduleClosure.decls.isEmpty && moduleClosure.initGlobals.isEmpty then
       continue
-    let fileName := s!"{pendingMembers.size}.irpkg"
+    let mut fileName := s!"{nextShardIndex}.irpkg"
+    while canonicalShardDir / fileName == canonicalRootPath do
+      nextShardIndex := nextShardIndex + 1
+      fileName := s!"{nextShardIndex}.irpkg"
+    nextShardIndex := nextShardIndex + 1
     let outputPath := shardDir / fileName
     let dependencyManifest : InterfaceManifest := {
       metadata := {
@@ -253,11 +313,11 @@ unsafe def runModuleSet
         IO.eprintln s!"while emitting module shard `{moduleName}`: {err}"
         return .error 1
     | .ok bytes =>
-        writeBinFile outputPath bytes
+        pendingFiles := pendingFiles.push (outputPath, bytes)
         pendingMembers := pendingMembers.push {
           moduleName := moduleName.toString
           role := .dependency
-          path := (System.FilePath.mk shardRelativeDir / fileName).toString
+          path := portablePackagePath (System.FilePath.mk shardRelativeDir / fileName)
           byteLength := bytes.size
           sha256 := Vir.sha256 bytes
         }
@@ -275,15 +335,26 @@ unsafe def runModuleSet
       IO.eprintln s!"while emitting root module `{rootModule}`: {err}"
       return .error 1
   | .ok bytes =>
+      -- Finish encoding before replacing any package bytes. Publish the descriptor
+      -- last, then remove only obsolete generated shards from this output directory.
+      for (path, content) in pendingFiles do
+        writeBinFile path content
       writeBinFile packagePath bytes
       pendingMembers := pendingMembers.push {
         moduleName := rootModule.toString
         role := .root
-        path := rootRelativePath
+        path := portablePackagePath (System.FilePath.mk rootRelativePath)
         byteLength := bytes.size
         sha256 := Vir.sha256 bytes
       }
       writeTextFile descriptorPath (PackageSet.encode pendingMembers)
+      if ← shardDir.pathExists then
+        let livePaths ← (pendingFiles.map (·.1) |>.push packagePath).mapM IO.FS.realPath
+        for entry in ← shardDir.readDir do
+          if entry.path.extension == some "irpkg" && !(← entry.path.isDir) then
+            let canonicalPath ← IO.FS.realPath entry.path
+            unless livePaths.contains canonicalPath do
+              IO.FS.removeFile entry.path
       IO.println s!"wrote {descriptorPath}"
       IO.println s!"wrote {packagePath}"
       IO.println s!"wrote {reportPath}"

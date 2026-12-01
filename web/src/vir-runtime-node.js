@@ -4,7 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
-import { createVirRuntimeFactory as createRuntimeFactory } from "./runtime/factory.js";
+import { VirRuntimeFactory as RuntimeFactory } from "./runtime/factory.js";
+import { prepareRuntime as prepare } from "./resources/prepared-runtime.js";
 import {
   createCommonHostBindings,
   createConsoleHostBindings,
@@ -28,16 +29,30 @@ export {
   requireExternrefTableSupport,
 } from "./host-boundary.js";
 
+function defaultNodeHostBindings() {
+  return {
+    ...createCommonHostBindings(),
+    ...createConsoleHostBindings(),
+  };
+}
+
+export class VirRuntimeFactory extends RuntimeFactory {
+  constructor(options = {}) {
+    super({
+      ...options,
+      defaultHostBindings: options.defaultHostBindings === undefined
+        ? defaultNodeHostBindings
+        : options.defaultHostBindings,
+    });
+  }
+}
+
 export function createVirRuntimeFactory(options = {}) {
-  const { hostBindings = null, ...factoryOptions } = options;
-  return createRuntimeFactory({
-    ...factoryOptions,
-    defaultHostBindings: options.defaultHostBindings ?? (() => ({
-      ...createCommonHostBindings(),
-      ...createConsoleHostBindings(),
-    })),
-    hostBindings,
-  });
+  return new VirRuntimeFactory(options);
+}
+
+export function prepareRuntime(options = {}) {
+  return prepare(options, defaultNodeHostBindings);
 }
 
 export async function createVirRuntime(options = {}) {

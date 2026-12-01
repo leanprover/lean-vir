@@ -5,6 +5,7 @@ Author: Emilio J. Gallego Arias
 */
 
 import { VirRuntimeFactory as RuntimeFactory } from "./runtime/factory.js";
+import { prepareRuntime as prepare } from "./resources/prepared-runtime.js";
 import { createBrowserHostBindings } from "./vir-host-bindings.js";
 
 export {
@@ -27,9 +28,15 @@ export class VirRuntimeFactory extends RuntimeFactory {
   constructor(options = {}) {
     super({
       ...options,
-      defaultHostBindings: options.defaultHostBindings ?? createBrowserHostBindings,
+      defaultHostBindings: options.defaultHostBindings === undefined
+        ? createBrowserHostBindings
+        : options.defaultHostBindings,
     });
   }
+}
+
+export function prepareRuntime(options = {}) {
+  return prepare(options, createBrowserHostBindings);
 }
 
 export function createVirRuntimeFactory(options = {}) {

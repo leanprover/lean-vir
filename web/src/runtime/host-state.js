@@ -17,6 +17,7 @@ import {
   throwWithCleanup,
 } from "./cleanup.js";
 import { HOST_IMPORT_BOUNDARY } from "./interface-manifest.js";
+import { formatBoundaryInterface } from "./value-interfaces.js";
 
 const MAX_FINALIZER_ERRORS = 16;
 const MAX_FINALIZER_ERROR_MESSAGE_LENGTH = 2048;
@@ -39,6 +40,7 @@ export class VirHostState {
     this.userBindings = hostBindings;
     this.defaultBindings = defaultHostBindings;
     this.ownsDefaultHostBindings = ownsDefaultHostBindings;
+    this.ownedHostBindingsDisposed = false;
     this.runtime = null;
     this.leanObjectHandleCells = new Set();
     this.leanObjectHandleTrackingClosed = false;
@@ -124,6 +126,14 @@ export class VirHostState {
     return messages.map((message) => new Error(message));
   }
 
+  // Owned default bindings schedule timers, frames and other activity that
+  // invokes Lean callbacks. Dispose them once, on runtime failure or disposal.
+  disposeOwnedHostBindings() {
+    if (!this.ownsDefaultHostBindings || this.ownedHostBindingsDisposed) return;
+    this.ownedHostBindingsDisposed = true;
+    disposeHostBindings(this.defaultBindings);
+  }
+
   clearResourceRoots() {
     // Small hostless modules used by the raw boundary may have no resource ABI.
     this.exports?.vir_resource_roots_clear?.();
@@ -140,14 +150,17 @@ export class VirHostState {
     }
   }
 
+  requireActiveCall() {
+    if (this.disposed) throw new Error("Vir host state has been disposed");
+    const failure = this.runtime?.failure;
+    if (failure != null) throw failure;
+  }
+
   callObjectsImpl(slot, argvPtr, argc) {
-    if (this.runtime?.failure != null) throw this.runtime.failure;
+    this.requireActiveCall();
     // A recorded exception belongs to the active JS call. Even if Lean catches
     // the IO error used for propagation, it must not dispatch further host work.
     if (this.callError !== null) throw this.callError;
-    if (this.disposed) {
-      throw new Error("Vir host state has been disposed");
-    }
     if (this.exports === null) {
       throw new Error(
         "Vir host import called before WASM exports were attached",
@@ -156,6 +169,7 @@ export class VirHostState {
     if (this.runtime === null) {
       throw new Error("Vir host import called before runtime was attached");
     }
+    const runtime = this.runtime;
     const entry = this.hostImports[slot] ?? null;
     if (entry === null) {
       throw new Error(`Vir host import slot ${slot} is not registered`);
@@ -184,34 +198,36 @@ export class VirHostState {
     // this call fails. Explicit host effects still use transactional rollback.
     const args = entry.args.map((arg, index) =>
       explicitConversionTarget
-        ? this.runtime.liftObjectValue(
+        ? runtime.liftObjectValue(
             arg.type,
             argObjects[index],
             `${entry.target} argument ${arg.name}`,
           )
-        : this.runtime.liftJsObjectValue(
+        : runtime.liftJsObjectValue(
             arg.type,
             argObjects[index],
             `${entry.target} argument ${arg.name}`,
           ),
     );
+    this.requireActiveCall();
     const transaction = beginHostCallTransaction();
     try {
       const value = binding(...args);
-      if (this.runtime.failure != null) throw this.runtime.failure;
-      if (
-        !isGenericJsResourceDescriptor(entry.result) &&
-        isPromiseLike(value)
-      ) {
+      this.requireActiveCall();
+      const unexpectedPromise =
+        !isGenericJsResourceDescriptor(entry.result) && isPromiseLike(value);
+      // Looking up a thenable's `then` can itself enter application code.
+      this.requireActiveCall();
+      if (unexpectedPromise) {
         throw new Error(
-          `Vir host import ${entry.target} returned a Promise where ${entry.result?.type ?? "the declared result"} requires a synchronously lowered value`,
+          `Vir host import ${entry.target} returned a Promise where ${formatBoundaryInterface(entry.result)} requires a synchronously lowered value`,
         );
       }
       const resultLabel = `${entry.target} result`;
       const resultObject = explicitConversionTarget
-        ? this.runtime.makeObjectValue(entry.result, value, resultLabel)
-        : this.runtime.makeJsObjectValue(entry.result, value, resultLabel);
-      if (this.runtime.failure != null) throw this.runtime.failure;
+        ? runtime.makeObjectValue(entry.result, value, resultLabel)
+        : runtime.makeJsObjectValue(entry.result, value, resultLabel);
+      this.requireActiveCall();
       commitHostCallTransaction(transaction);
       return resultObject;
     } catch (error) {
@@ -302,7 +318,7 @@ export class VirHostState {
     if (argvPtr === 0 && argc !== 0) {
       throw new Error("Vir host import object argv pointer is null");
     }
-    const view = new DataView(this.exports.memory.buffer, argvPtr, argc * 4);
+    const view = new DataView(this.exports.memory.buffer, argvPtr >>> 0, argc * 4);
     return Array.from({ length: argc }, (_value, index) =>
       view.getUint32(index * 4, true),
     );
@@ -315,11 +331,7 @@ export class VirHostState {
     try {
       this.clearCallError();
 
-      if (this.ownsDefaultHostBindings) {
-        collectCleanupError(errors, () =>
-          disposeHostBindings(this.defaultBindings),
-        );
-      }
+      collectCleanupError(errors, () => this.disposeOwnedHostBindings());
 
       collectCleanupError(errors, () => this.releaseLeanObjectHandleCells());
       collectCleanupError(errors, () => this.clearResourceRoots());

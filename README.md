@@ -14,9 +14,9 @@ See [CHANGES.md](CHANGES.md) for release notes.
 
 ## Try it
 
-Open the [hosted demos](https://ejgallego.github.io/lean-vir/), including
-[experimental React Tamagotchi](https://ejgallego.github.io/lean-vir/react.html) and
-[`Format.pretty`](https://ejgallego.github.io/lean-vir/format.html).
+Open the [hosted demos](https://leanprover.github.io/lean-vir/), including
+[experimental React Tamagotchi](https://leanprover.github.io/lean-vir/react.html) and
+[`Format.pretty`](https://leanprover.github.io/lean-vir/format.html).
 No local Lean or Wasm build is needed to try the hosted site.
 
 ## Use VIR in an application
@@ -75,7 +75,9 @@ Open <http://localhost:8000/> to see Lean's greeting.
 The [application setup guide](docs/guides/EMBEDDED_RESOURCES.md) explains these
 three changes and how to publish and call the program.
 Use the Lean toolchain selected by your VIR dependency; HTTPS runtime acquisition
-needs `curl`.
+needs `curl` and a VIR revision with published runtime assets. Unreleased or
+locally modified VIR sources require an explicitly built `VIR_RUNTIME_PACK`
+candidate; see [local runtime candidates](docs/guides/EMBEDDED_RESOURCES.md).
 See [support scope](docs/SUPPORT.md) for supported behavior and limitations.
 
 ## Experimental

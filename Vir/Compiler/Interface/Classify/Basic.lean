@@ -104,18 +104,32 @@ def resourceInterfaceType? (e : Lean.Expr) : Option InterfaceType :=
       | none => some (.resource `Lean.Vir.Js "Js")
   | _ => none
 
-def simpleEnumType? (env : Environment) (e : Lean.Expr) : Option InterfaceType := do
-  let name <- e.consumeMData.constName?
-  let .inductInfo info <- env.find? name | none
-  if info.numParams != 0 || info.numIndices != 0 || info.isRec || info.ctors.isEmpty then
-    none
-  else
-    let ctors := info.ctors.toArray
-    let allNullary := ctors.all fun ctor =>
-      match env.find? ctor with
-      | some (.ctorInfo ctorInfo) => ctorInfo.induct == name && ctorInfo.numFields == 0
-      | _ => false
-    if allNullary then some (.simpleEnum name ctors) else none
+/-- Inductive proofs have no runtime constructor representation, including Sort-polymorphic ones. -/
+def isPropInductiveType (env : Environment) (e : Lean.Expr) : CoreM Bool := do
+  match e.consumeMData.getAppFn with
+  | .const name levels =>
+      match env.find? name with
+      | some (.inductInfo info) =>
+          Meta.MetaM.run' <| Meta.forallTelescopeReducing
+              (info.type.instantiateLevelParams info.levelParams levels) fun _ result => do
+            return (← Meta.whnf result).isProp
+      | _ => return false
+  | _ => return false
+
+def simpleEnumType? (env : Environment) (e : Lean.Expr) : CoreM (Option InterfaceType) := do
+  if ← isPropInductiveType env e then return none
+  return do
+    let name <- e.consumeMData.constName?
+    let .inductInfo info <- env.find? name | none
+    if info.numParams != 0 || info.numIndices != 0 || info.isRec || info.ctors.isEmpty then
+      none
+    else
+      let ctors := info.ctors.toArray
+      let allNullary := ctors.all fun ctor =>
+        match env.find? ctor with
+        | some (.ctorInfo ctorInfo) => ctorInfo.induct == name && ctorInfo.numFields == 0
+        | _ => false
+      if allNullary then some (.simpleEnum name ctors) else none
 
 partial def exprTypeLabel (e : Lean.Expr) : String :=
   match simpleInterfaceType? e with

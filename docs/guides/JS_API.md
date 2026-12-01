@@ -25,11 +25,17 @@ interpreter:
 | Distribution | JavaScript entry | Available interface |
 | --- | --- | --- |
 | Library-prepared application resources | The runtime bundle's `runtime.js` | `createProgram` loads runtime/program manifests and returns `status`, `call`, `callWith` and `dispose`. |
-| SDK archive for custom hosts and existing integrations | `js/vir-runtime.js` or `js/vir-runtime-node.js` | `createVirRuntime` and `createVirRuntimeFactory`, with the direct call, host-binding and object APIs documented below. |
+| SDK archive for custom hosts and existing integrations | `js/vir-runtime.js` or `js/vir-runtime-node.js` | `prepareRuntime` for owned programs; `createVirRuntime` and `createVirRuntimeFactory` for direct call, host-binding and object APIs. |
 
-The current `createProgram` facade does not expose the underlying runtime or
-accept custom `hostBindings`. A host needing those APIs uses the SDK entry
-points and supplies a matching Wasm and package set. See
+SDK `prepareRuntime` verifies selected in-memory runtime bytes and returns a
+reusable program creator. It additionally needs a matching resource runtime
+bundle's envelope and independently expected content ID;
+see [in-memory program admission](RESOURCE_LIFETIME.md#owned-programs-from-in-memory-bytes).
+
+The URL loader does not accept custom `hostBindings`. SDK preparation accepts
+host bindings while keeping each owned program's runtime private. Hosts needing
+the direct runtime/object APIs use the low-level SDK factory with a matching
+Wasm and package set. See
 [SDK acquisition](PACKAGES.md#install-the-browser-sdk) for its prerequisites.
 Official support still follows the [support scope](../SUPPORT.md) within each
 interface; experimental providers remain experimental in either distribution.
@@ -161,6 +167,10 @@ The browser runtime installs the built-in JavaScript value, browser and Infoview
 host bindings by default. The complete target map, factory list, custom binding
 rules, and cleanup behavior are documented in the
 [host bindings reference](../reference/HOST_BINDINGS.md#active-resources).
+
+For both browser and Node entry points, omitting `defaultHostBindings` selects
+the platform defaults. Set `defaultHostBindings: null` to disable those defaults
+while keeping any explicit `hostBindings`.
 
 Preconstructed `hostBindings` and `defaultHostBindings` maps are application-owned.
 A `defaultHostBindings` function transfers ownership of each fresh provider and
@@ -656,16 +666,32 @@ This limit does not restrict arbitrary-precision Nat literals or projection indi
 Expr results use bigint for these Nat-valued indices and literals, following
 the same mapping as other Nat results.
 
-Names inside these structural expression and level values use a restricted
-text spelling: non-empty Lean identifier components separated by single dots.
+Structural conversion preserves sharing between Expr constructor nodes in both
+directions: a subterm reached twice from a Lean result is one JS object, and a JS
+Expr object used twice lowers to one Lean object. Traversal of those nodes is
+iterative, so long application spines do not exhaust the JavaScript stack. Treat
+lifted values as immutable, because mutating a shared subterm changes every
+occurrence. Lowering rejects cycles between Expr nodes. Nested Level values keep
+their existing recursive conversion: they do not preserve object identity and
+remain subject to JavaScript stack depth limits.
+
+Names inside these structural expression and level values are either dotted
+text or an array of components. Results use dotted text whenever the name has
+that spelling, and an array otherwise: each component is a string or a
+non-negative `bigint`, so a free variable reads as `["_uniq", 12n]` and a private
+name keeps its numeric component. Inputs accept either form; array components
+may also be non-negative safe integers, and an empty array is the anonymous name.
+Dotted text uses a restricted spelling: non-empty Lean identifier components
+separated by single dots.
 Unicode components accepted by the pinned Lean identifier predicates are
 supported, such as `café` and `αβ₁`; these predicates differ from JavaScript's
 Unicode identifier grammar. JavaScript checks well-formed Unicode and rejects
-numeric, empty and escaped components such as `A.«B.C»`. The Wasm constructors
-and getters apply the pinned Lean identifier predicates to the remaining
-components. Unsupported spellings fail conversion instead of being normalized
-into a different `Lean.Name`; ordinary conversion failures leave the runtime
-usable.
+numeric, empty, escaped and slash-bearing components in dotted text. Use
+`["A", "B.C"]` for an embedded dot or `["A", "B/C"]` for an embedded slash.
+The Wasm constructors and getters apply the pinned Lean identifier predicates
+to the remaining dotted components. Unsupported spellings fail conversion
+instead of being normalized into a different `Lean.Name`; ordinary conversion
+failures leave the runtime usable.
 The empty string and `[anonymous]` are retained as explicit spellings for the
 anonymous name. Package and manifest names have their separate structural
 identity contract; this restriction applies only to the specialized Expr and
@@ -882,15 +908,25 @@ unsubscribing before delivery cancels it. Listener exceptions are reported to
 integration releases its runtime. Notification reports retirement even when the
 caller catches the exception locally; it does not perform recovery.
 
+If a getter disposes the runtime during argument conversion, named calls and
+callbacks reject before entering the Lean body.
+
 Package initialization has a stricter lifetime boundary. Decode, preparation
 and manifest failures before initializers run may be retried on an empty
 runtime. Any failure after initialization begins requires a fresh instance,
 including ordinary Lean IO errors: initialization can publish persistent values
-and opaque handles before failing. The factory can reuse its compiled Wasm
-module while creating a fresh instance.
+and opaque handles before failing. Disposal during an initializer also rejects
+installation before publishing package metadata. The factory can reuse its
+compiled Wasm module while creating a fresh instance.
+
+A failure also disposes runtime-owned fresh host providers, in a microtask after
+the failing call returns, so their timers and animation frames stop invoking the
+retired runtime's callbacks. Supplied binding maps and DOM event listeners stay
+application-owned; remove listeners or dispose supplied services on failure with
+`runtime.onFailure`.
 
 `dispose()` remains idempotent after failure. It disposes runtime-owned fresh host
-providers, invalidates callbacks/handles, and terminally clears the Wasm-owned
+providers if the failure has not already done so, invalidates callbacks/handles, and terminally clears the Wasm-owned
 resource table through a narrow operation that does not enter the interpreter
 or inspect Lean heap objects. All ordinary execution and Lean heap cleanup stay
 blocked in a failed instance.

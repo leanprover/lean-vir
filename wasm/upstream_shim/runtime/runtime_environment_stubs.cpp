@@ -82,11 +82,25 @@ void register_option(name const &, name const &, data_value_kind, char const *, 
 
 } // namespace lean
 
-extern "C" lean::object * lean_decl_get_sorry_dep(lean::object *, lean::object *) {
+extern "C" lean::object * lean_decl_get_sorry_dep(lean::object * env, lean::object * n) {
+    lean_dec(env);
+    lean_dec(n);
     return lean_box(0);
 }
 
-extern "C" lean::object * lean_get_export_name_for(lean::object *, lean::object *) {
+extern "C" lean::object * lean_get_export_name_for(lean::object * env, lean::object * n) {
+    lean_dec(env);
+    lean_dec(n);
+    return lean_box(0);
+}
+
+extern "C" lean::obj_res lean_get_imported_decl_module(lean::obj_arg env, lean::obj_arg decl) {
+    // Package sessions have no Lean environment or imported-module provenance.
+    lean::elab_environment environment(env);
+    lean::name declaration(decl);
+    if (environment.raw() != lean_box(0)) {
+        throw lean::exception("package runtime requires an empty Lean environment");
+    }
     return lean_box(0);
 }
 

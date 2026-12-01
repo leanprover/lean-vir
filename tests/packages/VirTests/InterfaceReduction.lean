@@ -70,6 +70,16 @@ inductive FamilyValue (β : Nat → Type) where
 @[vir_export] def constantFamily (x : FamilyValue (fun _ => String)) :
     FamilyValue (fun _ => String) := x
 
+abbrev CallbackTail := (right : String) → Unit
+abbrev HostTail := (right : Lean.Vir.Js String) → Lean.Vir.RuntimeM Unit
+abbrev ErasedHostTail := (_proof : True) → (value : Lean.Vir.Js String) → Lean.Vir.RuntimeM Unit
+abbrev LateProofTail := (_proof : True) → Lean.Vir.RuntimeM Unit
+
+def aliasedCallback (_f : (left : Nat) → CallbackTail) : Unit := ()
+def aliasedHost (_left : Lean.Vir.Js String) : HostTail := fun _ => pure ()
+def aliasedErasedHost {_α : Type} : ErasedHostTail := fun _ _ => pure ()
+def aliasedLateProof (_left : Lean.Vir.Js String) : LateProofTail := fun _ => pure ()
+
 def valueCallback (_f : (value : Nat) → String) : Unit := ()
 def hostCallback (_f : (value : Lean.Vir.Js String) → Lean.Vir.RuntimeM Unit) :
     Lean.Vir.RuntimeM Unit := pure ()
@@ -84,6 +94,26 @@ inductive «Constructor.names» where
 inductive Status where
   | ready
   | done
+
+inductive ProofEnum : Prop where
+  | left
+  | right
+
+abbrev PredSort := Prop
+inductive AliasedProofEnum : PredSort where
+  | left
+  | right
+
+abbrev DataSort := Type
+inductive AliasedDataEnum : DataSort where
+  | left
+  | right
+
+def observeProof (_x : AliasedProofEnum) : Nat := 9
+/-- error: invalid `@[vir_export]` declaration `InterfaceReduction.observeProof`: unsupported argument type `AliasedProofEnum`: unsupported type `AliasedProofEnum` -/
+#guard_msgs in
+attribute [vir_export] observeProof
+@[vir_export] def observeData (_x : AliasedDataEnum) : Nat := 9
 
 inductive CallbackNode where
   | done
@@ -250,6 +280,19 @@ private def expectConstructorNames (type : Expr) (expected : Array (Name × Stri
     | .ok _ => throwError "JavaScript spelling must live in the value mapping"
 
 run_elab do
+  for proofType in #[mkConst ``True, mkConst ``PUnit [.zero], mkConst ``ProofEnum,
+      mkConst ``AliasedProofEnum] do
+    expect "Prop inductive is not a string enum" <|
+      (← simpleEnumType? (← getEnv) proofType).isNone
+    rejected "Prop inductive is not a runtime interface" proofType
+  expect "PUnit Type remains an enum" <|
+    (← simpleEnumType? (← getEnv) (mkConst ``PUnit [.succ .zero])).isSome
+  let .error _ ← analyzeExportInterface (← getConstInfo ``observeProof).type
+    | throwError "export must reject an aliased Prop inductive argument"
+  let .ok _ ← analyzeExportInterface (← getConstInfo ``observeData).type
+    | throwError "export must accept an aliased Type inductive argument"
+  expect "aliased Type remains an enum" <|
+    (← simpleEnumType? (← getEnv) (mkConst ``AliasedDataEnum)).isSome
   let wide := mkConst ``WideRecord
   let .error wideError ← interfaceType wide
     | throwError "a spilled constructor must be rejected before encoding an interface"
@@ -518,6 +561,29 @@ run_elab do
   match Vir.HostValidation.validateHostImportBoundary .hostImport "test.string" signature with
   | .error (.unsupportedArgument "value" .string) => pure ()
   | _ => throwError "host boundary must still reject raw string"
+
+run_elab do
+  let .ok host ← classifyHostImportSignature (← getConstInfo ``aliasedHost).type
+    | throwError "aliased host tail rejected"
+  expect "aliased host tail flattened" (host.args.size == 2 && host.effect == .runtime)
+  let .ok erased ← classifyHostImportSignature (← getConstInfo ``aliasedErasedHost).type
+    | throwError "aliased erased host tail rejected"
+  expect "alias preserves proof-binder alignment" <|
+    erased.erasedPrefixArgs == 2 && erased.args.map (·.name) == #["value"]
+  let .error late ← classifyHostImportSignature (← getConstInfo ``aliasedLateProof).type
+    | throwError "proof after runtime data must remain rejected"
+  match errorCause late with
+  | .runtimeErasedParameterAfterArguments _ => pure ()
+  | _ => throwError "alias must preserve late-proof rejection policy"
+
+run_elab do
+  let .ok callback ← interfaceType (← argumentType ``aliasedCallback)
+    | throwError "aliased callback tail rejected"
+  match callback with
+  | .function args .unit .pure =>
+      expect "aliased callback tail flattened" <|
+        args == #[{ name := "left", type := .nat }, { name := "right", type := .string }]
+  | _ => throwError "alias produced a nested callback result instead of additional binders"
 
 end
 

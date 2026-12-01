@@ -1,7 +1,11 @@
 /* Copyright (c) 2026 Lean FRO LLC. Released under Apache 2.0. */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createVirRuntimeFactory } from "../../web/src/vir-runtime.js";
+import { build } from "esbuild";
+import * as browser from "../../web/src/vir-runtime.js";
+import * as node from "../../web/src/vir-runtime-node.js";
+
+const { createVirRuntimeFactory } = browser;
 
 // A real Wasm module exporting one page of memory, sufficient for an unloaded
 // runtime. No package, compiler, or mocked WebAssembly implementation is needed.
@@ -89,6 +93,37 @@ test("explicit bytes and precompiled modules never fetch", async () => {
   assert.equal(await moduleFactory.module(), a);
 });
 
+test("factory awaits one async compile and retains only the compiled module", async t => {
+  const pending = deferred();
+  const module = new WebAssembly.Module(wasmBytes);
+  const compile = t.mock.method(WebAssembly, "compile", () => pending.promise);
+  const factory = createVirRuntimeFactory({ wasmBytes });
+  const first = factory.module(), second = factory.module();
+  await Promise.resolve();
+  assert.equal(compile.mock.callCount(), 1);
+  assert.equal(factory.wasmModule, null);
+  pending.resolve(module);
+  assert.deepEqual(await Promise.all([first, second]), [module, module]);
+  assert.equal(factory.wasmBytes, null);
+});
+
+for (const [label, api] of [["browser", browser], ["Node", node]]) {
+  test(`${label} factory constructor preserves explicit null instead of installing defaults`, async () => {
+    for (const create of [options => new api.VirRuntimeFactory(options), api.createVirRuntimeFactory]) {
+      const withDefaults = await create({ wasmBytes }).createRuntime();
+      const withoutDefaults = await create({ wasmBytes, defaultHostBindings: null }).createRuntime();
+      try {
+        assert.equal(typeof withDefaults.hostState.defaultBindings["browser.console.log"], "function");
+        assert.deepEqual(withoutDefaults.hostState.defaultBindings, {});
+        assert.equal(withoutDefaults.hostState.ownsDefaultHostBindings, false);
+      } finally {
+        withDefaults.dispose();
+        withoutDefaults.dispose();
+      }
+    }
+  });
+}
+
 test("failed compilation retains supplied bytes and can retry after repair", async () => {
   const mutableBytes = Uint8Array.from(wasmBytes);
   mutableBytes[0] = 1;
@@ -108,4 +143,27 @@ test("failed compilation of fetched bytes retries acquisition", async () => {
   const [a, b] = await Promise.all([factory.module(), factory.module()]);
   assert.equal(fetches, 2);
   assert.equal(a, b);
+});
+
+test("primitive factory composition excludes optional resource and value-conversion policy", async () => {
+  const bundle = await build({
+    entryPoints: [
+      new URL("../../web/src/runtime/primitive-factory.js", import.meta.url)
+        .pathname,
+    ],
+    bundle: true,
+    format: "esm",
+    platform: "neutral",
+    write: false,
+    metafile: true,
+  });
+  const inputs = Object.keys(bundle.metafile.inputs);
+  assert.equal(
+    inputs.some((path) => path.includes("web/src/resources/")),
+    false,
+  );
+  assert.equal(
+    inputs.some((path) => path.endsWith("runtime/object-values.js")),
+    false,
+  );
 });

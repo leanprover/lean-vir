@@ -19,10 +19,21 @@ import { copyFileWithDirs } from "../file-utils.mjs";
 import { repositoryRoot } from "../repository-paths.mjs";
 import { runSync } from "../process-utils.mjs";
 import { PACKAGE_VERSIONS } from "./package-versions.mjs";
-import { SDK_PAYLOADS } from "./sdk-payloads.mjs";
+import { sdkPayloads } from "./sdk-payloads.mjs";
+import { readVerifiedLeanNotices } from "./lean-notices.mjs";
 
 const artifactName = process.env.VIR_SDK_ARTIFACT_NAME ?? "lean-vir-sdk";
 const artifactPaths = artifactBundlePaths(repositoryRoot, artifactName);
+const identity = await readFile(join(repositoryRoot, "build/upstream-probe/wasm-build-identity.json"), "utf8")
+  .then(JSON.parse, (error) => {
+    if (error.code !== "ENOENT") throw error;
+    return null;
+  });
+const leanSource = identity === null
+  ? { commit: runSync("lean", ["--githash"], { cwd: repositoryRoot, capture: true }) }
+  : identity.leanSource;
+const { leanSourcePath, notices } = await readVerifiedLeanNotices(repositoryRoot, leanSource);
+const noticeBytes = new Map(notices);
 
 async function sha256(path) {
   const bytes = await readFile(path);
@@ -32,10 +43,11 @@ async function sha256(path) {
 await cleanArtifactBundle(artifactPaths);
 
 const files = [];
-for (const [destRel, sourceRel] of SDK_PAYLOADS) {
+for (const [destRel, sourceRel] of sdkPayloads(repositoryRoot, { LEAN4_SRC: leanSourcePath })) {
   const source = join(repositoryRoot, sourceRel);
   const dest = join(artifactPaths.bundleDir, destRel);
-  await copyFileWithDirs(source, dest);
+  if (noticeBytes.has(destRel)) await writeFile(dest, noticeBytes.get(destRel));
+  else await copyFileWithDirs(source, dest);
   files.push({
     path: destRel,
     source: sourceRel,
@@ -100,21 +112,27 @@ This SDK contains the JavaScript runtime modules and wasm32-wasip1 interpreter
 for the matching lean_vir package revision.
 
 It exposes the direct runtime API for custom hosts and existing integrations.
+prepareRuntime verifies selected runtime bytes once and returns a reusable
+creator for owned programs from package bytes. It also needs the matching resource
+runtime bundle's generated envelope and independently selected content ID; this
+SDK archive does not include an envelope. See the resource lifecycle guide:
+https://github.com/leanprover/lean-vir/blob/main/docs/guides/RESOURCE_LIFETIME.md
+
 The application resource workflow uses a separately prepared runtime.js loader
 with createProgram; that facade exposes status, call, callWith and dispose.
 Start ordinary applications with the complete resource example:
-https://github.com/ejgallego/lean-vir/blob/main/docs/guides/EMBEDDED_RESOURCES.md
+https://github.com/leanprover/lean-vir/blob/main/docs/guides/EMBEDDED_RESOURCES.md
 
 Official support covers the runtime, packages, object API and minimal JS/Lean
 interop. DOM, React/JSX, widgets, broad generated bindings and automatic conversion
 of records and custom inductives are experimental, including when shipped in this
 archive. Arrays inherit the support status of their element representations.
 See the support scope for details:
-https://github.com/ejgallego/lean-vir/blob/main/docs/SUPPORT.md
+https://github.com/leanprover/lean-vir/blob/main/docs/SUPPORT.md
 
 Generated Lean JSON writers and explicit json-safe-v1 selection through callWith
 are experimental. Their supported domains and limitations are documented here:
-https://github.com/ejgallego/lean-vir/blob/main/docs/design/JSON_SAFE_VALUE_CODEC.md
+https://github.com/leanprover/lean-vir/blob/main/docs/design/JSON_SAFE_VALUE_CODEC.md
 
 The JavaScript files are ES modules. The generic runtime and host-binding
 modules do not import React; js/vir-react-host-bindings.js imports react and
@@ -129,7 +147,7 @@ SDK host code should import the entry modules directly under js/:
   js/vir-host-bindings.js
   js/vir-react-host-bindings.js
 
-Nested js/runtime/, js/host/, and js/react/ modules are shipped so those entry
+Nested js/runtime/, js/resources/, js/host/, and js/react/ modules are shipped so those entry
 modules can resolve relative imports. They remain internal implementation
 modules and may change with the matching lean_vir revision.
 

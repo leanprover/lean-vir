@@ -23,18 +23,18 @@ private def expectUrl (args : List String) (expected : String) : IO Unit := do
   for (version, expected) in [
     ("4.35.0-rc4", "v4.35.0-rc4"), ("4.35.0", "v4.35.0"),
     ("4.35.1", "v4.35.1"), ("4.36.0-rc1", "v4.36.0-rc1")] do
-    unless releaseTagForVersion version == expected do
+    unless Vir.Release.tagForVersion version == expected do
       throw <| IO.userError s!"wrong release tag for {version}"
-  unless sdkReleaseTag == "v4.36.0-rc2" do
-    throw <| IO.userError s!"wrong pinned Lean SDK release: {sdkReleaseTag}"
-  expectUrl [] "https://github.com/ejgallego/lean-vir/releases/download/v4.36.0-rc2/lean-vir-sdk.tar.gz"
-  expectUrl ["--repo", "owner/custom"] "https://github.com/owner/custom/releases/download/v4.36.0-rc2/lean-vir-sdk.tar.gz"
-  expectUrl ["--tag", "selected-release"] "https://github.com/ejgallego/lean-vir/releases/download/selected-release/lean-vir-sdk.tar.gz"
+  unless Vir.Release.tag == "v4.37.0-rc1" do
+    throw <| IO.userError s!"wrong pinned Lean SDK release: {Vir.Release.tag}"
+  expectUrl [] "https://github.com/leanprover/lean-vir/releases/download/v4.37.0-rc1/lean-vir-sdk.tar.gz"
+  expectUrl ["--repo", "owner/custom"] "https://github.com/owner/custom/releases/download/v4.37.0-rc1/lean-vir-sdk.tar.gz"
+  expectUrl ["--tag", "selected-release"] "https://github.com/leanprover/lean-vir/releases/download/selected-release/lean-vir-sdk.tar.gz"
   expectUrl ["--url", "https://example.test/sdk.tar.gz"] "https://example.test/sdk.tar.gz"
   match ← select ["--archive", "/tmp/selected-sdk.tar.gz"] with
   | .archive actual => unless actual == "/tmp/selected-sdk.tar.gz" do throw <| IO.userError "archive override changed"
   | _ => throw <| IO.userError "archive override ignored"
   match ← select ["--commit", "selected-commit"] with
-  | .commit actual => unless actual == "selected-commit" do throw <| IO.userError "commit override changed"
+  | .commit _ actual => unless actual == "selected-commit" do throw <| IO.userError "commit override changed"
   | _ => throw <| IO.userError "commit override ignored"
   IO.println "11 SDK release-tag/source controls passed (no download)"

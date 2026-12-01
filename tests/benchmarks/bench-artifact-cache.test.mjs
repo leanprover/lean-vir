@@ -157,27 +157,36 @@ test("artifact cache identity hashes untracked build-input contents", async (t) 
   assert.equal(initialized.status, 0, initialized.stderr);
 
   await mkdir(join(repo, "Vir"), { recursive: true });
+  await mkdir(join(repo, "scripts"), { recursive: true });
   const source = join(repo, "Vir", "NewExperiment.lean");
+  const helper = "scripts/wasm-compile-common.sh";
   await writeFile(source, "def result := 1\n");
+  await writeFile(join(repo, helper), "# first compiler helper edit\n");
   const before = untrackedBuildInputDigests(repo, repo);
-  assert.deepEqual(Object.keys(before), ["Vir/NewExperiment.lean"]);
+  assert.deepEqual(Object.keys(before), ["Vir/NewExperiment.lean", helper]);
   assert.match(before["Vir/NewExperiment.lean"], /^[0-9a-f]{64}$/);
+  assert.match(before[helper], /^[0-9a-f]{64}$/);
 
   await writeFile(source, "def result := 2\n");
+  await writeFile(join(repo, helper), "# next compiler helper edit\n");
   const after = untrackedBuildInputDigests(repo, repo);
   assert.notEqual(
     before["Vir/NewExperiment.lean"],
     after["Vir/NewExperiment.lean"],
   );
+  assert.notEqual(before[helper], after[helper]);
 });
 
-test("artifact cache invalidates after successive dirty ABI-generator edits", async (t) => {
+test("artifact cache invalidates after successive dirty build-input edits", async (t) => {
   const repo = await mkdtemp(join(tmpdir(), "vir-artifact-cache-dirty-"));
   const leanSource = await mkdtemp(join(tmpdir(), "vir-artifact-cache-lean-source-"));
   t.after(() => rm(repo, { recursive: true, force: true }));
   t.after(() => rm(leanSource, { recursive: true, force: true }));
-  const packageDirectory = join(repo, "scripts", "packages");
-  const input = join(packageDirectory, "check-package-abi.mjs");
+  const inputPaths = [
+    "scripts/packages/check-package-abi.mjs",
+    "scripts/native/object-abi-linker-flags.mjs",
+    "web/src/runtime/object-abi-exports.js",
+  ];
   const output = join(repo, "build", "artifact.txt");
   const pathBin = join(repo, "path-bin");
   const sdkBin = join(repo, ".tools", "wasi-sdk", "bin");
@@ -194,11 +203,11 @@ test("artifact cache invalidates after successive dirty ABI-generator edits", as
   assert.equal(sourceAdded.status, 0, sourceAdded.stderr);
   const sourceCommitted = spawnSync("git", [
     "-c", "user.name=VIR source fixture", "-c", "user.email=source@example.invalid",
-    "commit", "--quiet", "-m", "fixture",
+    "commit", "--no-gpg-sign", "--quiet", "-m", "fixture",
   ], { cwd: leanSource, encoding: "utf8" });
   assert.equal(sourceCommitted.status, 0, sourceCommitted.stderr);
   await Promise.all([
-    mkdir(packageDirectory, { recursive: true }),
+    ...inputPaths.map((path) => mkdir(dirname(join(repo, path)), { recursive: true })),
     mkdir(join(repo, "build"), { recursive: true }),
     writeFile(join(repo, ".gitignore"), "build/\n.tools/\npath-bin/\n"),
     writeFile(join(repo, "lean-toolchain"), "leanprover/lean4:v4.34.0\n"),
@@ -207,7 +216,7 @@ test("artifact cache invalidates after successive dirty ABI-generator edits", as
     writeVersionTool(join(sdkBin, "llvm-nm"), "fake llvm-nm"),
     writeLeanTool(join(pathBin, "lean")),
   ]);
-  await writeFile(input, "// committed generator\n");
+  for (const path of inputPaths) await writeFile(join(repo, path), "// committed build input\n");
   const initialized = spawnSync("git", ["init", "--quiet"], {
     cwd: repo,
     encoding: "utf8",
@@ -217,7 +226,7 @@ test("artifact cache invalidates after successive dirty ABI-generator edits", as
   assert.equal(added.status, 0, added.stderr);
   const committed = spawnSync("git", [
     "-c", "user.name=VIR cache test", "-c", "user.email=cache@example.invalid",
-    "commit", "--quiet", "-m", "fixture",
+    "commit", "--no-gpg-sign", "--quiet", "-m", "fixture",
   ], { cwd: repo, encoding: "utf8" });
   assert.equal(committed.status, 0, committed.stderr);
 
@@ -250,7 +259,7 @@ test("artifact cache invalidates after successive dirty ABI-generator edits", as
     refreshArtifactCache: false,
   };
   let builds = 0;
-  const run = () => prepareBenchArtifacts({
+  const run = (input) => prepareBenchArtifacts({
     root: pathToFileURL(`${repo}/`),
     artifactPaths: ["build/artifact.txt"],
     options,
@@ -260,16 +269,29 @@ test("artifact cache invalidates after successive dirty ABI-generator edits", as
     },
   });
   try {
-    await writeFile(input, "// generator change A\n");
-    const first = await run();
-    await writeFile(input, "// generator change B\n");
-    const second = await run();
+    for (const path of inputPaths) {
+      await t.test(path, async () => {
+        const input = join(repo, path);
+        const previousBuilds = builds;
+        const changed = `// ${path} change B\n`;
+        await writeFile(input, `// ${path} change A\n`);
+        const first = await run(input);
+        await writeFile(input, changed);
+        const second = await run(input);
 
-    assert.notEqual(first.restore.key, second.restore.key);
-    assert.equal(first.restore.status, "miss");
-    assert.equal(second.restore.status, "miss");
-    assert.equal(builds, 2);
-    assert.equal(readFileSync(output, "utf8"), "// generator change B\n");
+        assert.notEqual(first.restore.key, second.restore.key);
+        assert.equal(first.restore.status, "miss");
+        assert.equal(second.restore.status, "miss");
+        assert.equal(builds, previousBuilds + 2);
+        assert.equal(readFileSync(output, "utf8"), changed);
+
+        const warm = await run(input);
+        assert.equal(warm.restore.key, second.restore.key);
+        assert.equal(warm.restore.status, "hit");
+        assert.equal(builds, previousBuilds + 2);
+        assert.equal(readFileSync(output, "utf8"), changed);
+      });
+    }
   } finally {
     if (previousPath === undefined) delete process.env.PATH;
     else process.env.PATH = previousPath;

@@ -6,6 +6,18 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { VirRuntime } from "../../web/src/runtime/core.js";
 
+test("a hole in Expr universe levels rejects and releases the lowered prefix", () => {
+  const released = [];
+  const runtime = Object.create(VirRuntime.prototype);
+  runtime.exports = { vir_obj_dec: obj => released.push(obj) };
+  runtime.makeObjectLevel = () => 42;
+  runtime.makeObjectListFromOwnedElements = () => assert.fail("sparse levels reached the list builder");
+  const levels = [{ kind: "zero" }];
+  levels.length = 2;
+  assert.throws(() => runtime.makeObjectLevelList(levels, "levels"), /levels\[1\] is missing/);
+  assert.deepEqual(released, [42]);
+});
+
 for (const failAt of [0, 1, 2]) {
   test(`specialized level-list scratch preserves transfer on ${failAt ? `failure ${failAt}` : "success and growth"}`, () => {
     const memory = new WebAssembly.Memory({ initial: 1 });

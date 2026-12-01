@@ -43,6 +43,7 @@ function prepareShellLifetimePackage() {
     "--target-module",
     "ShellLifetime",
     "Vir.Fixtures.ShellLifetime.createComponent",
+    "Vir.Fixtures.ShellLifetime.invokeCleanupPure",
   ]);
 }
 async function buildShellLifetime({ withoutRemovalInvalidation = false } = {}) {

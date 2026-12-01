@@ -4,7 +4,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
-export const SDK_PAYLOADS = [
+import { join, relative } from "node:path";
+import { resolveLeanSource } from "../wasm-build-identity.mjs";
+import { leanNoticeNames } from "./lean-notices.mjs";
+
+const SDK_PAYLOADS = [
   ["wasm/vir-upstream.wasm", "web/public/vir-upstream.wasm"],
   ["wasm/vir-upstream.dev.wasm", "web/public/vir-upstream.dev.wasm"],
   ["js/vir-runtime.js", "web/src/vir-runtime.js"],
@@ -18,6 +22,12 @@ export const SDK_PAYLOADS = [
   ["js/runtime/core.js", "web/src/runtime/core.js"],
   ["js/runtime/factory.js", "web/src/runtime/factory.js"],
   ["js/runtime/factory-core.js", "web/src/runtime/factory-core.js"],
+  ["js/resources/owned-program.js", "web/src/resources/owned-program.js"],
+  ["js/resources/prepared-runtime.js", "web/src/resources/prepared-runtime.js"],
+  ["js/resources/descriptor.js", "web/src/resources/descriptor.js"],
+  ["js/resources/compatibility.js", "web/src/resources/compatibility.js"],
+  ["js/resources/program-exports.js", "web/src/resources/program-exports.js"],
+  ["js/runtime/versions.js", "web/src/runtime/versions.js"],
   ["js/runtime/managed-core.js", "web/src/runtime/managed-core.js"],
   ["js/runtime/object-core.js", "web/src/runtime/object-core.js"],
   ["js/runtime/primitive-values.js", "web/src/runtime/primitive-values.js"],
@@ -71,6 +81,16 @@ const SDK_METADATA_ENTRIES = [
   "lean-vir-artifact.json",
 ];
 
+export function sdkPayloads(repositoryRoot, env = process.env) {
+  const { leanSourcePath } = resolveLeanSource(repositoryRoot, env);
+  return [
+    ...leanNoticeNames.map((name) => [
+      `lean-${name}`, relative(repositoryRoot, join(leanSourcePath, name)),
+    ]),
+    ...SDK_PAYLOADS,
+  ];
+}
+
 export const SDK_JS_MODULES = SDK_PAYLOADS.map(([dest]) => dest)
   .filter((dest) => dest.startsWith("js/"))
   .map((dest) => dest.slice("js/".length));
@@ -78,6 +98,7 @@ export const SDK_JS_MODULES = SDK_PAYLOADS.map(([dest]) => dest)
 export function sdkArchiveEntries(root = "lean-vir-sdk") {
   return [
     ...SDK_METADATA_ENTRIES.map((entry) => `${root}/${entry}`),
+    ...leanNoticeNames.map((name) => `${root}/lean-${name}`),
     ...SDK_PAYLOADS.map(([dest]) => `${root}/${dest}`),
   ];
 }
