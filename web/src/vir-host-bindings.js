@@ -43,6 +43,7 @@ export { createInfoviewHostBindings } from "./host/vir-infoview-host-bindings.js
 
 export function createBrowserDocumentHostBindings() {
   return {
+    "browser.document.createElementNS": (document, namespace, name) => document.createElementNS(namespace, name),
     "browser.document.current": () => browserDocument(),
     "browser.document.getTitle": (documentValue) => documentValue.title,
     "browser.document.setTitle": (documentValue, title) => {
@@ -67,8 +68,71 @@ export function createBrowserDocumentHostBindings() {
   };
 }
 
+function drawingArguments(method, args, ...counts) {
+  if (!counts.includes(args.length)) {
+    throw new RangeError(`${method} expects ${counts.join(" or ")} numeric arguments`);
+  }
+  return args;
+}
+
 export function createBrowserCanvasHostBindings() {
   return {
+    "browser.canvas2d.setLineDash": (ctx, segments) => ctx.setLineDash(segments),
+    "browser.canvas2d.fillPath": (ctx, path, rule) => ctx.fill(path, rule),
+    "browser.canvas2d.scale": (ctx, x, y) => ctx.scale(x, y),
+    "browser.canvas2d.resetTransform": (ctx) => ctx.resetTransform(),
+    "browser.canvas2d.clip": (ctx) => ctx.clip(),
+    "browser.canvas2d.quadraticCurveTo": (ctx, cpx, cpy, x, y) => ctx.quadraticCurveTo(cpx, cpy, x, y),
+    "browser.canvas2d.rect": (ctx, x, y, width, height) => ctx.rect(x, y, width, height),
+    "browser.canvas2d.strokeText": (ctx, text, x, y) => ctx.strokeText(text, x, y),
+    "browser.canvas2d.createLinearGradient": (ctx, x0, y0, x1, y1) => ctx.createLinearGradient(x0, y0, x1, y1),
+    "browser.canvas2d.createImageData": (ctx, width, height) => ctx.createImageData(width, height),
+    "browser.canvas2d.getImageData": (ctx, x, y, width, height) => ctx.getImageData(x, y, width, height),
+    "browser.canvas2d.putImageData": (ctx, data, x, y) => ctx.putImageData(data, x, y),
+    "browser.canvas2d.getGlobalAlpha": (ctx) => ctx.globalAlpha,
+    "browser.canvas2d.setGlobalAlpha": (ctx, value) => { ctx.globalAlpha = value; },
+    "browser.canvas2d.getGlobalCompositeOperation": (ctx) => ctx.globalCompositeOperation,
+    "browser.canvas2d.setGlobalCompositeOperation": (ctx, value) => { ctx.globalCompositeOperation = value; },
+    "browser.canvas2d.getLineCap": (ctx) => ctx.lineCap,
+    "browser.canvas2d.setLineCap": (ctx, value) => { ctx.lineCap = value; },
+    "browser.canvas2d.getLineJoin": (ctx) => ctx.lineJoin,
+    "browser.canvas2d.setLineJoin": (ctx, value) => { ctx.lineJoin = value; },
+    "browser.canvas2d.getShadowColor": (ctx) => ctx.shadowColor,
+    "browser.canvas2d.setShadowColor": (ctx, value) => { ctx.shadowColor = value; },
+    "browser.canvas2d.getShadowBlur": (ctx) => ctx.shadowBlur,
+    "browser.canvas2d.setShadowBlur": (ctx, value) => { ctx.shadowBlur = value; },
+    "browser.canvas2d.getShadowOffsetX": (ctx) => ctx.shadowOffsetX,
+    "browser.canvas2d.setShadowOffsetX": (ctx, value) => { ctx.shadowOffsetX = value; },
+    "browser.canvas2d.getShadowOffsetY": (ctx) => ctx.shadowOffsetY,
+    "browser.canvas2d.setShadowOffsetY": (ctx, value) => { ctx.shadowOffsetY = value; },
+    "browser.canvas2d.getTextAlign": (ctx) => ctx.textAlign,
+    "browser.canvas2d.setTextAlign": (ctx, value) => { ctx.textAlign = value; },
+    "browser.canvas2d.getTextBaseline": (ctx) => ctx.textBaseline,
+    "browser.canvas2d.setTextBaseline": (ctx, value) => { ctx.textBaseline = value; },
+    "browser.htmlCanvasElement.toDataURL": (canvas) => canvas.toDataURL(),
+    "browser.canvas2d.setTransform": (ctx, coordinates) => ctx.setTransform(...drawingArguments("setTransform", coordinates, 6)),
+    "browser.canvas2d.bezierCurveTo": (ctx, coordinates) => ctx.bezierCurveTo(...drawingArguments("bezierCurveTo", coordinates, 6)),
+    "browser.canvas2d.createRadialGradient": (ctx, coordinates) => ctx.createRadialGradient(...drawingArguments("createRadialGradient", coordinates, 6)),
+    "browser.canvas2d.ellipse": (ctx, coordinates, counterclockwise) =>
+      ctx.ellipse(...drawingArguments("ellipse", coordinates, 7), counterclockwise),
+    "browser.canvas2d.roundRect": (ctx, rectangle, radius) => ctx.roundRect(...drawingArguments("roundRect", rectangle, 4), radius),
+    "browser.canvas2d.clipPath": (ctx, path, rule) => ctx.clip(path, rule),
+    "browser.canvas2d.strokePath": (ctx, path) => ctx.stroke(path),
+    "browser.canvas2d.drawImage": (ctx, image, coordinates) => ctx.drawImage(image, ...drawingArguments("drawImage", coordinates, 2, 4, 8)),
+    "browser.canvasGradient.addColorStop": (value, offset, color) => value.addColorStop(offset, color),
+    "browser.path2D.moveTo": (value, x, y) => value.moveTo(x, y),
+    "browser.path2D.lineTo": (value, x, y) => value.lineTo(x, y),
+    "browser.path2D.rect": (value, x, y, width, height) => value.rect(x, y, width, height),
+    "browser.path2D.closePath": (value) => value.closePath(),
+    "browser.path2D.create": () => new Path2D(),
+    "browser.path2D.fromString": (path) => new Path2D(path),
+    "browser.imageData.getWidth": (data) => data.width,
+    "browser.imageData.getHeight": (data) => data.height,
+    "browser.imageData.create": (data, width, height) => new ImageData(data, width, height),
+    "browser.imageData.getRGBA8Data": (image) => {
+      const pixels = image.data;
+      return image.pixelFormat === "rgba-float16" ? null : pixels;
+    },
     "js.value.browser.canvasStyle.string": (style) => style,
     "browser.htmlCanvasElement.fromElement": (element) =>
       isCanvasElement(element) ? element : null,

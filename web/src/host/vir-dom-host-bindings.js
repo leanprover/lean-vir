@@ -49,6 +49,15 @@ export function createBrowserEventHostBindings() {
 
 export function createBrowserElementHostBindings() {
   return {
+    "browser.svgSvgElement.getViewBox": (svg) => svg.viewBox,
+    "browser.svgAnimatedRect.getBaseVal": (rect) => rect.baseVal,
+    "browser.svgGraphicsElement.getBBox": (element) => element.getBBox(),
+    "browser.svgElement.fromElementNullable": (element) =>
+      hasNativeGetterBrand(element, globalThis.SVGElement, "ownerSVGElement") ? element : null,
+    "browser.svgSvgElement.fromSVGElementNullable": (element) =>
+      hasNativeGetterBrand(element, globalThis.SVGSVGElement, "viewBox") ? element : null,
+    "browser.svgGraphicsElement.fromSVGElementNullable": (element) =>
+      hasNativeGetterBrand(element, globalThis.SVGGraphicsElement, "transform") ? element : null,
     "browser.element.setPointerCapture": (element, pointerId) => element.setPointerCapture(pointerId),
     "browser.element.releasePointerCapture": (element, pointerId) => element.releasePointerCapture(pointerId),
     "browser.element.fromAny": (value) => (isElement(value) ? value : null),

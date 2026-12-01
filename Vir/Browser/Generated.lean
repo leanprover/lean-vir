@@ -110,6 +110,30 @@ opaque requestAnimationFrame
 
 end Animation
 
+namespace CanvasGradient
+
+/--
+Faithful generated method binding for TypeScript `CanvasGradient.addColorStop`.
+
+The **`CanvasGradient.addColorStop()`** method adds a new color stop, defined by an offset and a color, to a given canvas gradient.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasGradient/addColorStop)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasGradient js-resource/borrowed/call; offset js-resource/borrowed/call; color js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvasGradient.addColorStop"]
+opaque addColorStop
+    (canvasGradient : @& Lean.Vir.Js CanvasGradient)
+    (offset : @& Lean.Vir.Js Float)
+    (color : @& Lean.Vir.Js String) :
+    DomM Unit
+
+end CanvasGradient
+
 namespace CanvasRenderingContext2D
 
 /--
@@ -172,6 +196,24 @@ opaque clearRect
     DomM Unit
 
 /--
+Generated reviewed method call policy for TypeScript `CanvasRenderingContext2D.clip`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/clip)
+
+Call policy: Uses the current path with the default nonzero fill rule.
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.clip"]
+opaque clip
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D) :
+    DomM Unit
+
+/--
 Faithful generated method binding for TypeScript `CanvasRenderingContext2D.closePath`.
 
 [MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/closePath)
@@ -186,6 +228,46 @@ This declaration is generated; edit the TypeScript source or binding configurati
 opaque closePath
     (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D) :
     DomM Unit
+
+/--
+Generated reviewed method call policy for TypeScript `CanvasRenderingContext2D.createImageData`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/createImageData)
+
+Call policy: Creates blank RGBA8 ImageData with the native default settings.
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; sw js-resource/borrowed/call; sh js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.createImageData"]
+opaque createImageData
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (sw : @& Lean.Vir.Js Float)
+    (sh : @& Lean.Vir.Js Float) :
+    DomM (Lean.Vir.Js ImageData)
+
+/--
+Faithful generated method binding for TypeScript `CanvasRenderingContext2D.createLinearGradient`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/createLinearGradient)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; x0 js-resource/borrowed/call; y0 js-resource/borrowed/call; x1 js-resource/borrowed/call; y1 js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.createLinearGradient"]
+opaque createLinearGradient
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (x0 : @& Lean.Vir.Js Float)
+    (y0 : @& Lean.Vir.Js Float)
+    (x1 : @& Lean.Vir.Js Float)
+    (y1 : @& Lean.Vir.Js Float) :
+    DomM (Lean.Vir.Js CanvasGradient)
 
 /--
 Generated reviewed method call policy for TypeScript `CanvasRenderingContext2D.fill`.
@@ -260,6 +342,160 @@ This declaration is generated; edit the TypeScript source or binding configurati
 opaque setFillStyle
     (ctx : @& Lean.Vir.Js CanvasRenderingContext2D)
     (style : @& Lean.Vir.Js CanvasStyle) :
+    DomM Unit
+
+/--
+Generated reviewed method call policy for TypeScript `CanvasRenderingContext2D.getImageData`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/getImageData)
+
+Call policy: Reads RGBA8 pixels with the native default settings.
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; sx js-resource/borrowed/call; sy js-resource/borrowed/call; sw js-resource/borrowed/call; sh js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.getImageData"]
+opaque getImageData
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (sx : @& Lean.Vir.Js Float)
+    (sy : @& Lean.Vir.Js Float)
+    (sw : @& Lean.Vir.Js Float)
+    (sh : @& Lean.Vir.Js Float) :
+    DomM (Lean.Vir.Js ImageData)
+
+/--
+Faithful generated getter binding for TypeScript `CanvasRenderingContext2D.globalAlpha`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/globalAlpha)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.getGlobalAlpha"]
+opaque getGlobalAlpha
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D) :
+    DomM (Lean.Vir.Js Float)
+
+/--
+Faithful generated setter binding for TypeScript `CanvasRenderingContext2D.globalAlpha`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/globalAlpha)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; globalAlpha js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.setGlobalAlpha"]
+opaque setGlobalAlpha
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (globalAlpha : @& Lean.Vir.Js Float) :
+    DomM Unit
+
+/--
+Faithful generated getter binding for TypeScript `CanvasRenderingContext2D.globalCompositeOperation`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/globalCompositeOperation)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.getGlobalCompositeOperation"]
+opaque getGlobalCompositeOperation
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D) :
+    DomM (Lean.Vir.Js String)
+
+/--
+Faithful generated setter binding for TypeScript `CanvasRenderingContext2D.globalCompositeOperation`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/globalCompositeOperation)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; globalCompositeOperation js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.setGlobalCompositeOperation"]
+opaque setGlobalCompositeOperation
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (globalCompositeOperation : @& Lean.Vir.Js String) :
+    DomM Unit
+
+/--
+Faithful generated getter binding for TypeScript `CanvasRenderingContext2D.lineCap`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/lineCap)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.getLineCap"]
+opaque getLineCap
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D) :
+    DomM (Lean.Vir.Js String)
+
+/--
+Faithful generated setter binding for TypeScript `CanvasRenderingContext2D.lineCap`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/lineCap)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; lineCap js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.setLineCap"]
+opaque setLineCap
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (lineCap : @& Lean.Vir.Js String) :
+    DomM Unit
+
+/--
+Faithful generated getter binding for TypeScript `CanvasRenderingContext2D.lineJoin`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/lineJoin)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.getLineJoin"]
+opaque getLineJoin
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D) :
+    DomM (Lean.Vir.Js String)
+
+/--
+Faithful generated setter binding for TypeScript `CanvasRenderingContext2D.lineJoin`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/lineJoin)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; lineJoin js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.setLineJoin"]
+opaque setLineJoin
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (lineJoin : @& Lean.Vir.Js String) :
     DomM Unit
 
 /--
@@ -349,6 +585,83 @@ opaque moveTo
     DomM Unit
 
 /--
+Generated reviewed method call policy for TypeScript `CanvasRenderingContext2D.putImageData`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/putImageData)
+
+Call policy: Writes the full ImageData without a dirty rectangle.
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; imageData js-resource/borrowed/call; dx js-resource/borrowed/call; dy js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.putImageData"]
+opaque putImageData
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (imageData : @& Lean.Vir.Js ImageData)
+    (dx : @& Lean.Vir.Js Float)
+    (dy : @& Lean.Vir.Js Float) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `CanvasRenderingContext2D.quadraticCurveTo`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/quadraticCurveTo)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; cpx js-resource/borrowed/call; cpy js-resource/borrowed/call; x js-resource/borrowed/call; y js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.quadraticCurveTo"]
+opaque quadraticCurveTo
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (cpx : @& Lean.Vir.Js Float)
+    (cpy : @& Lean.Vir.Js Float)
+    (x : @& Lean.Vir.Js Float)
+    (y : @& Lean.Vir.Js Float) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `CanvasRenderingContext2D.rect`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/rect)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; x js-resource/borrowed/call; y js-resource/borrowed/call; w js-resource/borrowed/call; h js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.rect"]
+opaque rect
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (x : @& Lean.Vir.Js Float)
+    (y : @& Lean.Vir.Js Float)
+    (w : @& Lean.Vir.Js Float)
+    (h : @& Lean.Vir.Js Float) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `CanvasRenderingContext2D.resetTransform`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/resetTransform)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.resetTransform"]
+opaque resetTransform
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D) :
+    DomM Unit
+
+/--
 Faithful generated method binding for TypeScript `CanvasRenderingContext2D.restore`.
 
 [MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/restore)
@@ -395,6 +708,156 @@ This declaration is generated; edit the TypeScript source or binding configurati
 @[vir_js "browser.canvas2d.save"]
 opaque save
     (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `CanvasRenderingContext2D.scale`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/scale)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; x js-resource/borrowed/call; y js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.scale"]
+opaque scale
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (x : @& Lean.Vir.Js Float)
+    (y : @& Lean.Vir.Js Float) :
+    DomM Unit
+
+/--
+Faithful generated getter binding for TypeScript `CanvasRenderingContext2D.shadowBlur`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/shadowBlur)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.getShadowBlur"]
+opaque getShadowBlur
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D) :
+    DomM (Lean.Vir.Js Float)
+
+/--
+Faithful generated setter binding for TypeScript `CanvasRenderingContext2D.shadowBlur`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/shadowBlur)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; shadowBlur js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.setShadowBlur"]
+opaque setShadowBlur
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (shadowBlur : @& Lean.Vir.Js Float) :
+    DomM Unit
+
+/--
+Faithful generated getter binding for TypeScript `CanvasRenderingContext2D.shadowColor`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/shadowColor)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.getShadowColor"]
+opaque getShadowColor
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D) :
+    DomM (Lean.Vir.Js String)
+
+/--
+Faithful generated setter binding for TypeScript `CanvasRenderingContext2D.shadowColor`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/shadowColor)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; shadowColor js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.setShadowColor"]
+opaque setShadowColor
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (shadowColor : @& Lean.Vir.Js String) :
+    DomM Unit
+
+/--
+Faithful generated getter binding for TypeScript `CanvasRenderingContext2D.shadowOffsetX`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/shadowOffsetX)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.getShadowOffsetX"]
+opaque getShadowOffsetX
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D) :
+    DomM (Lean.Vir.Js Float)
+
+/--
+Faithful generated setter binding for TypeScript `CanvasRenderingContext2D.shadowOffsetX`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/shadowOffsetX)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; shadowOffsetX js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.setShadowOffsetX"]
+opaque setShadowOffsetX
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (shadowOffsetX : @& Lean.Vir.Js Float) :
+    DomM Unit
+
+/--
+Faithful generated getter binding for TypeScript `CanvasRenderingContext2D.shadowOffsetY`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/shadowOffsetY)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.getShadowOffsetY"]
+opaque getShadowOffsetY
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D) :
+    DomM (Lean.Vir.Js Float)
+
+/--
+Faithful generated setter binding for TypeScript `CanvasRenderingContext2D.shadowOffsetY`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/shadowOffsetY)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; shadowOffsetY js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.setShadowOffsetY"]
+opaque setShadowOffsetY
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (shadowOffsetY : @& Lean.Vir.Js Float) :
     DomM Unit
 
 /--
@@ -473,6 +936,93 @@ opaque setStrokeStyle
     DomM Unit
 
 /--
+Generated reviewed method call policy for TypeScript `CanvasRenderingContext2D.strokeText`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/strokeText)
+
+Call policy: Uses the native implicit text width.
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; text js-resource/borrowed/call; x js-resource/borrowed/call; y js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.strokeText"]
+opaque strokeText
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (text : @& Lean.Vir.Js String)
+    (x : @& Lean.Vir.Js Float)
+    (y : @& Lean.Vir.Js Float) :
+    DomM Unit
+
+/--
+Faithful generated getter binding for TypeScript `CanvasRenderingContext2D.textAlign`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/textAlign)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.getTextAlign"]
+opaque getTextAlign
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D) :
+    DomM (Lean.Vir.Js String)
+
+/--
+Faithful generated setter binding for TypeScript `CanvasRenderingContext2D.textAlign`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/textAlign)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; textAlign js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.setTextAlign"]
+opaque setTextAlign
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (textAlign : @& Lean.Vir.Js String) :
+    DomM Unit
+
+/--
+Faithful generated getter binding for TypeScript `CanvasRenderingContext2D.textBaseline`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/textBaseline)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.getTextBaseline"]
+opaque getTextBaseline
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D) :
+    DomM (Lean.Vir.Js String)
+
+/--
+Faithful generated setter binding for TypeScript `CanvasRenderingContext2D.textBaseline`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/textBaseline)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; textBaseline js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.setTextBaseline"]
+opaque setTextBaseline
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (textBaseline : @& Lean.Vir.Js String) :
+    DomM Unit
+
+/--
 Faithful generated method binding for TypeScript `CanvasRenderingContext2D.translate`.
 
 [MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/translate)
@@ -488,6 +1038,181 @@ opaque translate
     (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
     (x : @& Lean.Vir.Js Float)
     (y : @& Lean.Vir.Js Float) :
+    DomM Unit
+
+/--
+Generated binding for reviewed VIR protocol `browser.canvas2d.roundRect`.
+
+Passes x, y, width and height in a four-number array, with one native radius for all corners.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; context js-resource/borrowed/call; rectangle js-resource/borrowed/call; radius js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.canvas2d.roundRect"]
+opaque roundRect
+    (context : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (rectangle : @& Lean.Vir.Js.Array Float)
+    (radius : @& Lean.Vir.Js Float) :
+    DomM Unit
+
+/--
+Generated binding for reviewed VIR protocol `browser.canvas2d.fillPath`.
+
+Fills a native Path2D with an explicit fill rule.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; context js-resource/borrowed/call; path js-resource/borrowed/call; rule js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.canvas2d.fillPath"]
+opaque fillPath
+    (context : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (path : @& Lean.Vir.Js Path2D)
+    (rule : @& Lean.Vir.Js String) :
+    DomM Unit
+
+/--
+Generated binding for reviewed VIR protocol `browser.canvas2d.setLineDash`.
+
+Passes the native number array directly to setLineDash.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; context js-resource/borrowed/call; segments js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.canvas2d.setLineDash"]
+opaque setLineDash
+    (context : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (segments : @& Lean.Vir.Js.Array Float) :
+    DomM Unit
+
+/--
+Generated binding for reviewed VIR protocol `browser.canvas2d.drawImage`.
+
+Selects the native drawImage overload by coordinate count: 2 for position, 4 for position and size, 8 for source and destination rectangles.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; context js-resource/borrowed/call; image js-resource/borrowed/call; coordinates js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.canvas2d.drawImage"]
+opaque drawImage
+    (context : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (image : @& Lean.Vir.Js CanvasImageSource)
+    (coordinates : @& Lean.Vir.Js.Array Float) :
+    DomM Unit
+
+/--
+Generated binding for reviewed VIR protocol `browser.canvas2d.strokePath`.
+
+Strokes a native Path2D.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; context js-resource/borrowed/call; path js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.canvas2d.strokePath"]
+opaque strokePath
+    (context : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (path : @& Lean.Vir.Js Path2D) :
+    DomM Unit
+
+/--
+Generated binding for reviewed VIR protocol `browser.canvas2d.clipPath`.
+
+Clips to a native Path2D with an explicit fill rule.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; context js-resource/borrowed/call; path js-resource/borrowed/call; rule js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.canvas2d.clipPath"]
+opaque clipPath
+    (context : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (path : @& Lean.Vir.Js Path2D)
+    (rule : @& Lean.Vir.Js String) :
+    DomM Unit
+
+/--
+Generated binding for reviewed VIR protocol `browser.canvas2d.ellipse`.
+
+Passes seven numbers (x, y, radiusX, radiusY, rotation, startAngle, endAngle) and the explicit direction.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; context js-resource/borrowed/call; coordinates js-resource/borrowed/call; counterclockwise js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.canvas2d.ellipse"]
+opaque ellipse
+    (context : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (coordinates : @& Lean.Vir.Js.Array Float)
+    (counterclockwise : @& Lean.Vir.Js Bool) :
+    DomM Unit
+
+/--
+Generated binding for reviewed VIR protocol `browser.canvas2d.createRadialGradient`.
+
+Passes both native gradient circles in argument order. The coordinate array contains exactly 6 numbers (x0, y0, r0, x1, y1, r1).
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; context js-resource/borrowed/call; coordinates js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.canvas2d.createRadialGradient"]
+opaque createRadialGradient
+    (context : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (coordinates : @& Lean.Vir.Js.Array Float) :
+    DomM (Lean.Vir.Js CanvasGradient)
+
+/--
+Generated binding for reviewed VIR protocol `browser.canvas2d.bezierCurveTo`.
+
+Passes the six curve coordinates in native argument order. The coordinate array contains exactly 6 numbers (cp1x, cp1y, cp2x, cp2y, x, y).
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; context js-resource/borrowed/call; coordinates js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.canvas2d.bezierCurveTo"]
+opaque bezierCurveTo
+    (context : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (coordinates : @& Lean.Vir.Js.Array Float) :
+    DomM Unit
+
+/--
+Generated binding for reviewed VIR protocol `browser.canvas2d.setTransform`.
+
+Sets the six affine matrix components in native argument order. The coordinate array contains exactly 6 numbers (a, b, c, d, e, f).
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; context js-resource/borrowed/call; coordinates js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.canvas2d.setTransform"]
+opaque setTransform
+    (context : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (coordinates : @& Lean.Vir.Js.Array Float) :
     DomM Unit
 
 end CanvasRenderingContext2D
@@ -674,6 +1399,28 @@ This declaration is generated; edit the TypeScript source or binding configurati
 opaque createElement
     (document : @& Lean.Vir.Js Document)
     (tagName : @& Lean.Vir.Js String) :
+    DomM (Lean.Vir.Js Element)
+
+/--
+Generated reviewed method call policy for TypeScript `Document.createElementNS`.
+
+Creates an element with the specified namespace URI and qualified name.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/Document/createElementNS)
+
+Call policy: Creates an Element in the specified namespace with native default options.
+
+Upstream declaration: https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12938
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): document js-resource/borrowed/call; namespaceURI js-resource/borrowed/call; qualifiedName js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.document.createElementNS"]
+opaque createElementNS
+    (document : @& Lean.Vir.Js Document)
+    (namespaceURI : @& Lean.Vir.Js.Nullable String)
+    (qualifiedName : @& Lean.Vir.Js String) :
     DomM (Lean.Vir.Js Element)
 
 /--
@@ -1846,6 +2593,26 @@ opaque setHeight
     DomM Unit
 
 /--
+Generated reviewed method call policy for TypeScript `HTMLCanvasElement.toDataURL`.
+
+The **`HTMLCanvasElement.toDataURL()`** method returns a data URL containing a representation of the image in the format specified by the type parameter.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/HTMLCanvasElement/toDataURL)
+
+Call policy: Uses the native default PNG encoding.
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): hTMLCanvasElement js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.htmlCanvasElement.toDataURL"]
+opaque toDataURL
+    (hTMLCanvasElement : @& Lean.Vir.Js HTMLCanvasElement) :
+    DomM (Lean.Vir.Js String)
+
+/--
 Faithful generated getter binding for TypeScript `HTMLCanvasElement.width`.
 
 The **`HTMLCanvasElement.width`** property is a positive integer reflecting the width HTML attribute of the <canvas> element interpreted in CSS pixels. When the attribute is not specified, or if it is set to an invalid value, like a negative, the default value of 300 is used.
@@ -2107,6 +2874,80 @@ opaque fromElementNullable
 
 end HTMLInputElement
 
+namespace ImageData
+
+/--
+Faithful generated getter binding for TypeScript `ImageData.height`.
+
+The readonly **`ImageData.height`** property returns the number of rows in the ImageData object.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/ImageData/height)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): imageData js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.imageData.getHeight"]
+opaque getHeight
+    (imageData : @& Lean.Vir.Js ImageData) :
+    DomM (Lean.Vir.Js Float)
+
+/--
+Faithful generated getter binding for TypeScript `ImageData.width`.
+
+The readonly **`ImageData.width`** property returns the number of pixels per row in the ImageData object.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/ImageData/width)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): imageData js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.imageData.getWidth"]
+opaque getWidth
+    (imageData : @& Lean.Vir.Js ImageData) :
+    DomM (Lean.Vir.Js Float)
+
+/--
+Generated binding for reviewed VIR protocol `browser.imageData.getRGBA8Data`.
+
+Returns the exact RGBA8 pixel view, or null for a different native pixel format.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; data js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.imageData.getRGBA8Data"]
+opaque getRGBA8Data
+    (data : @& Lean.Vir.Js ImageData) :
+    DomM (Lean.Vir.Js.Nullable Lean.Vir.Js.Uint8ClampedArray)
+
+/--
+Generated binding for reviewed VIR protocol `browser.imageData.create`.
+
+Creates native RGBA8 ImageData using the supplied Uint8ClampedArray as storage.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; data js-resource/borrowed/call; width js-resource/borrowed/call; height js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.imageData.create"]
+opaque create
+    (data : @& Lean.Vir.Js Lean.Vir.Js.Uint8ClampedArray)
+    (width : @& Lean.Vir.Js Float)
+    (height : @& Lean.Vir.Js Float) :
+    DomM (Lean.Vir.Js ImageData)
+
+end ImageData
+
 namespace Internal
 
 /--
@@ -2202,6 +3043,112 @@ opaque getHash
     DomM (Lean.Vir.Js String)
 
 end Location
+
+namespace Path2D
+
+/--
+Faithful generated method binding for TypeScript `Path2D.closePath`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/closePath)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): path2D js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.path2D.closePath"]
+opaque closePath
+    (path2D : @& Lean.Vir.Js Path2D) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `Path2D.lineTo`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/lineTo)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): path2D js-resource/borrowed/call; x js-resource/borrowed/call; y js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.path2D.lineTo"]
+opaque lineTo
+    (path2D : @& Lean.Vir.Js Path2D)
+    (x : @& Lean.Vir.Js Float)
+    (y : @& Lean.Vir.Js Float) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `Path2D.moveTo`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/moveTo)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): path2D js-resource/borrowed/call; x js-resource/borrowed/call; y js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.path2D.moveTo"]
+opaque moveTo
+    (path2D : @& Lean.Vir.Js Path2D)
+    (x : @& Lean.Vir.Js Float)
+    (y : @& Lean.Vir.Js Float) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `Path2D.rect`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/rect)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): path2D js-resource/borrowed/call; x js-resource/borrowed/call; y js-resource/borrowed/call; w js-resource/borrowed/call; h js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.path2D.rect"]
+opaque rect
+    (path2D : @& Lean.Vir.Js Path2D)
+    (x : @& Lean.Vir.Js Float)
+    (y : @& Lean.Vir.Js Float)
+    (w : @& Lean.Vir.Js Float)
+    (h : @& Lean.Vir.Js Float) :
+    DomM Unit
+
+/--
+Generated binding for reviewed VIR protocol `browser.path2D.fromString`.
+
+Constructs a native path from SVG path data.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; path js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.path2D.fromString"]
+opaque fromString
+    (path : @& Lean.Vir.Js String) :
+    DomM (Lean.Vir.Js Path2D)
+
+/--
+Generated binding for reviewed VIR protocol `browser.path2D.create`.
+
+Constructs an empty native path.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.path2D.create"]
+opaque create : DomM (Lean.Vir.Js Path2D)
+
+end Path2D
 
 namespace PointerEvent
 
@@ -2429,6 +3376,124 @@ opaque getStatus
     DomM (Lean.Vir.Js Float)
 
 end Response
+
+namespace SVGAnimatedRect
+
+/--
+Faithful generated getter binding for TypeScript `SVGAnimatedRect.baseVal`.
+
+The **`baseVal`** read-only property of the SVGAnimatedRect interface represents the current non-animated value of the viewBox attribute of an SVG element.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/SVGAnimatedRect/baseVal)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): sVGAnimatedRect js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.svgAnimatedRect.getBaseVal"]
+opaque getBaseVal
+    (sVGAnimatedRect : @& Lean.Vir.Js SVGAnimatedRect) :
+    DomM (Lean.Vir.Js DOMRect)
+
+end SVGAnimatedRect
+
+namespace SVGElement
+
+/--
+Generated binding for reviewed VIR protocol `browser.svgElement.fromElementNullable`.
+
+Checks the native SVGElement brand and preserves identity on success.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; element js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.svgElement.fromElementNullable"]
+opaque fromElementNullable
+    (element : @& Lean.Vir.Js Element) :
+    DomM (Lean.Vir.Js.Nullable SVGElement)
+
+end SVGElement
+
+namespace SVGGraphicsElement
+
+/--
+Generated reviewed method call policy for TypeScript `SVGGraphicsElement.getBBox`.
+
+The **`SVGGraphicsElement.getBBox()`** method allows us to determine the coordinates of the smallest rectangle in which the object fits. The coordinates returned are with respect to the current SVG space (after the application of all geometry attributes on all the elements contained in the target element).
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/SVGGraphicsElement/getBBox)
+
+Call policy: Uses the native default fill bounding box options.
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): sVGGraphicsElement js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.svgGraphicsElement.getBBox"]
+opaque getBBox
+    (sVGGraphicsElement : @& Lean.Vir.Js SVGGraphicsElement) :
+    DomM (Lean.Vir.Js DOMRect)
+
+/--
+Generated binding for reviewed VIR protocol `browser.svgGraphicsElement.fromSVGElementNullable`.
+
+Checks the native SVGGraphicsElement brand and preserves identity on success.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; element js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.svgGraphicsElement.fromSVGElementNullable"]
+opaque fromSVGElementNullable
+    (element : @& Lean.Vir.Js SVGElement) :
+    DomM (Lean.Vir.Js.Nullable SVGGraphicsElement)
+
+end SVGGraphicsElement
+
+namespace SVGSVGElement
+
+/--
+Faithful generated getter binding for TypeScript `SVGSVGElement.viewBox`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/SVGMarkerElement/viewBox)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): sVGSVGElement js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.svgSvgElement.getViewBox"]
+opaque getViewBox
+    (sVGSVGElement : @& Lean.Vir.Js SVGSVGElement) :
+    DomM (Lean.Vir.Js SVGAnimatedRect)
+
+/--
+Generated binding for reviewed VIR protocol `browser.svgSvgElement.fromSVGElementNullable`.
+
+Checks the native SVGSVGElement brand and preserves identity on success.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; element js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.svgSvgElement.fromSVGElementNullable"]
+opaque fromSVGElementNullable
+    (element : @& Lean.Vir.Js SVGElement) :
+    DomM (Lean.Vir.Js.Nullable SVGSVGElement)
+
+end SVGSVGElement
 
 namespace TextMetrics
 

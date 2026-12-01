@@ -464,6 +464,28 @@ try {
   })()`);
   assert.deepEqual(drawingInputs, { floats: true, unsigned: true, bytes: true, subview: true, events: true });
   outcomes.push("generated drawing inputs: typed-array copies, view offsets, pointer/wheel brands and DPR PASS");
+  const drawing2D = await evaluate(cdp, `(async () => {
+    const program = await openResourceProgram();
+    const call = (name, ...args) => program.call('Vir.Resources.Test.' + name, ...args);
+    const canvas = document.createElement('canvas');
+    canvas.width = 3;
+    canvas.height = 2;
+    const mount = document.body.appendChild(document.createElement('div'));
+    try {
+      const [pixels, blue, dataUrl] = call('canvasDrawing', canvas);
+      const [svg, rect, ...geometry] = call('svgDrawing', mount);
+      return {
+        canvas: pixels instanceof Uint8ClampedArray &&
+          pixels.join() === [0,255,0,255, 255,0,0,255, 255,0,0,255, 0,0,255,255, 0,0,255,255, 0,0,0,0].join(),
+        image: blue instanceof Uint8ClampedArray && blue.join() === '0,0,255,255' &&
+          dataUrl.startsWith('data:image/png;base64,'),
+        svg: svg instanceof SVGSVGElement && rect instanceof SVGRectElement &&
+          svg === mount.firstChild && rect === svg.firstChild && geometry.join() === '20,30,2,3,5,7',
+      };
+    } finally { mount.remove(); program.dispose(); }
+  })()`);
+  assert.deepEqual(drawing2D, { canvas: true, image: true, svg: true });
+  outcomes.push("generated Canvas and SVG: transform, path clipping, gradients, RGBA8 and geometry PASS");
   const ownedWorker = await evaluate(cdp, `(async () => {
     const readBytes = async url => new Uint8Array(await (await fetch(url)).arrayBuffer());
     const setUrl = new URL('program/set.json', location.href);

@@ -30,6 +30,19 @@
       }
     },
     "resources": {
+      "CanvasGradient": "CanvasGradient",
+      "CanvasImageSource": "CanvasImageSource",
+      "Path2D": "Path2D",
+      "ImageData": "ImageData",
+      "SVGElement": "SVGElement",
+      "SVGSVGElement": "SVGSVGElement",
+      "SVGGraphicsElement": "SVGGraphicsElement",
+      "SVGAnimatedRect": "SVGAnimatedRect",
+      "CanvasLineCap": {"lean": "String", "semantics": "preserving", "reason": "Passes the native string unchanged; the browser handles unsupported setter values."},
+      "CanvasLineJoin": {"lean": "String", "semantics": "preserving", "reason": "Passes the native string unchanged; the browser handles unsupported setter values."},
+      "CanvasTextAlign": {"lean": "String", "semantics": "preserving", "reason": "Passes the native string unchanged; the browser handles unsupported setter values."},
+      "CanvasTextBaseline": {"lean": "String", "semantics": "preserving", "reason": "Passes the native string unchanged; the browser handles unsupported setter values."},
+      "GlobalCompositeOperation": {"lean": "String", "semantics": "preserving", "reason": "Passes the native string unchanged; the browser handles unsupported setter values."},
       "PointerEvent": "PointerEvent",
       "WheelEvent": "WheelEvent",
       "DOMRect": "DOMRect",
@@ -59,6 +72,14 @@
       "TextMetrics": "TextMetrics"
     },
     "methodPolicies": {
+      "CanvasRenderingContext2D.clip": {"semantics": "preserving", "reason": "Uses the current path with the default nonzero fill rule.", "signature": 0, "omittedOptionalParameters": ["fillRule"]},
+      "CanvasRenderingContext2D.strokeText": {"semantics": "preserving", "reason": "Uses the native implicit text width.", "omittedOptionalParameters": ["maxWidth"]},
+      "CanvasRenderingContext2D.createImageData": {"semantics": "preserving", "reason": "Creates blank RGBA8 ImageData with the native default settings.", "signature": 0, "omittedOptionalParameters": ["settings"]},
+      "CanvasRenderingContext2D.getImageData": {"semantics": "preserving", "reason": "Reads RGBA8 pixels with the native default settings.", "omittedOptionalParameters": ["settings"]},
+      "CanvasRenderingContext2D.putImageData": {"semantics": "preserving", "reason": "Writes the full ImageData without a dirty rectangle.", "signature": 0},
+      "HTMLCanvasElement.toDataURL": {"omittedOptionalParameters": ["type", "quality"], "semantics": "preserving", "reason": "Uses the native default PNG encoding."},
+      "Document.createElementNS": {"signature": 5, "omittedOptionalParameters": ["options"], "semantics": "preserving", "reason": "Creates an Element in the specified namespace with native default options."},
+      "SVGGraphicsElement.getBBox": {"omittedOptionalParameters": ["options"], "semantics": "preserving", "reason": "Uses the native default fill bounding box options."},
       "Element.closest": { "signature": 3 },
       "Element.matches": {
         "signature": 3,
@@ -393,6 +414,208 @@
     },
     "protocolOperations": [
       {
+        "id": "browser.canvas2d.roundRect", "group": "canvas-2d", "target": "browser.canvas2d.roundRect",
+        "lean": "Lean.Vir.Browser.CanvasRenderingContext2D.roundRect", "marker": "vir_js",
+        "reason": "Passes x, y, width and height in a four-number array, with one native radius for all corners.",
+        "upstreamRelation": {"kind": "upstream-adapter", "member": "CanvasRenderingContext2D.roundRect", "semantics": "preserving"},
+        "effect": {"id": "dom", "lean": "DomM"},
+        "arguments": [
+          {"name": "context", "type": {"lean": "Lean.Vir.Js CanvasRenderingContext2D", "representation": "js-resource", "resourceInner": "CanvasRenderingContext2D"}},
+          {"name": "rectangle", "type": {"lean": "Lean.Vir.Js.Array Float", "representation": "js-resource", "resourceInner": "(Lean.Vir.Js.Array.Value Float)"}},
+          {"name": "radius", "type": {"lean": "Lean.Vir.Js Float", "representation": "js-resource", "resourceInner": "Float"}}
+        ],
+        "result": {"type": {"lean": "Unit", "representation": "immediate"}}
+      },
+      {
+        "id": "browser.canvas2d.fillPath", "group": "canvas-2d", "target": "browser.canvas2d.fillPath",
+        "lean": "Lean.Vir.Browser.CanvasRenderingContext2D.fillPath", "marker": "vir_js",
+        "reason": "Fills a native Path2D with an explicit fill rule.",
+        "upstreamRelation": {"kind": "upstream-adapter", "member": "CanvasRenderingContext2D.fill", "semantics": "preserving"},
+        "effect": {"id": "dom", "lean": "DomM"},
+        "arguments": [
+          {"name": "context", "type": {"lean": "Lean.Vir.Js CanvasRenderingContext2D", "representation": "js-resource", "resourceInner": "CanvasRenderingContext2D"}},
+          {"name": "path", "type": {"lean": "Lean.Vir.Js Path2D", "representation": "js-resource", "resourceInner": "Path2D"}},
+          {"name": "rule", "type": {"lean": "Lean.Vir.Js String", "representation": "js-resource", "resourceInner": "String"}}
+        ],
+        "result": {"type": {"lean": "Unit", "representation": "immediate"}}
+      },
+      {
+        "id": "browser.canvas2d.setLineDash", "group": "canvas-2d", "target": "browser.canvas2d.setLineDash",
+        "lean": "Lean.Vir.Browser.CanvasRenderingContext2D.setLineDash", "marker": "vir_js",
+        "reason": "Passes the native number array directly to setLineDash.",
+        "upstreamRelation": {"kind": "upstream-adapter", "member": "CanvasRenderingContext2D.setLineDash", "semantics": "preserving"},
+        "effect": {"id": "dom", "lean": "DomM"},
+        "arguments": [
+          {"name": "context", "type": {"lean": "Lean.Vir.Js CanvasRenderingContext2D", "representation": "js-resource", "resourceInner": "CanvasRenderingContext2D"}},
+          {"name": "segments", "type": {"lean": "Lean.Vir.Js.Array Float", "representation": "js-resource", "resourceInner": "(Lean.Vir.Js.Array.Value Float)"}}
+        ],
+        "result": {"type": {"lean": "Unit", "representation": "immediate"}}
+      },
+      {
+        "id": "browser.svgGraphicsElement.fromSVGElementNullable", "group": "svg", "target": "browser.svgGraphicsElement.fromSVGElementNullable",
+        "lean": "Lean.Vir.Browser.SVGGraphicsElement.fromSVGElementNullable", "marker": "vir_js",
+        "reason": "Checks the native SVGGraphicsElement brand and preserves identity on success.",
+        "upstreamRelation": {"kind": "vir-owned"},
+        "effect": {"id": "dom", "lean": "DomM"},
+        "arguments": [
+          {"name": "element", "type": {"lean": "Lean.Vir.Js SVGElement", "representation": "js-resource", "resourceInner": "SVGElement"}}
+        ],
+        "result": {"type": {"lean": "Lean.Vir.Js.Nullable SVGGraphicsElement", "representation": "js-resource", "resourceInner": "SVGGraphicsElement"}}
+      },
+      {
+        "id": "browser.svgSvgElement.fromSVGElementNullable", "group": "svg", "target": "browser.svgSvgElement.fromSVGElementNullable",
+        "lean": "Lean.Vir.Browser.SVGSVGElement.fromSVGElementNullable", "marker": "vir_js",
+        "reason": "Checks the native SVGSVGElement brand and preserves identity on success.",
+        "upstreamRelation": {"kind": "vir-owned"},
+        "effect": {"id": "dom", "lean": "DomM"},
+        "arguments": [
+          {"name": "element", "type": {"lean": "Lean.Vir.Js SVGElement", "representation": "js-resource", "resourceInner": "SVGElement"}}
+        ],
+        "result": {"type": {"lean": "Lean.Vir.Js.Nullable SVGSVGElement", "representation": "js-resource", "resourceInner": "SVGSVGElement"}}
+      },
+      {
+        "id": "browser.svgElement.fromElementNullable", "group": "svg", "target": "browser.svgElement.fromElementNullable",
+        "lean": "Lean.Vir.Browser.SVGElement.fromElementNullable", "marker": "vir_js",
+        "reason": "Checks the native SVGElement brand and preserves identity on success.",
+        "upstreamRelation": {"kind": "vir-owned"},
+        "effect": {"id": "dom", "lean": "DomM"},
+        "arguments": [
+          {"name": "element", "type": {"lean": "Lean.Vir.Js Element", "representation": "js-resource", "resourceInner": "Element"}}
+        ],
+        "result": {"type": {"lean": "Lean.Vir.Js.Nullable SVGElement", "representation": "js-resource", "resourceInner": "SVGElement"}}
+      },
+      {
+        "id": "browser.imageData.getRGBA8Data", "group": "canvas-image-data", "target": "browser.imageData.getRGBA8Data",
+        "lean": "Lean.Vir.Browser.ImageData.getRGBA8Data", "marker": "vir_js",
+        "reason": "Returns the exact RGBA8 pixel view, or null for a different native pixel format.",
+        "upstreamRelation": {"kind": "upstream-adapter", "member": "ImageData.data", "semantics": "preserving"},
+        "effect": {"id": "dom", "lean": "DomM"},
+        "arguments": [
+          {"name": "data", "type": {"lean": "Lean.Vir.Js ImageData", "representation": "js-resource", "resourceInner": "ImageData"}}
+        ],
+        "result": {"type": {"lean": "Lean.Vir.Js.Nullable Lean.Vir.Js.Uint8ClampedArray", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.Uint8ClampedArray"}}
+      },
+      {
+        "id": "browser.imageData.create", "group": "canvas-image-data", "target": "browser.imageData.create",
+        "lean": "Lean.Vir.Browser.ImageData.create", "marker": "vir_js",
+        "reason": "Creates native RGBA8 ImageData using the supplied Uint8ClampedArray as storage.",
+        "upstreamRelation": {"kind": "vir-owned"},
+        "effect": {"id": "dom", "lean": "DomM"},
+        "arguments": [
+          {"name": "data", "type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Uint8ClampedArray", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.Uint8ClampedArray"}},
+          {"name": "width", "type": {"lean": "Lean.Vir.Js Float", "representation": "js-resource", "resourceInner": "Float"}},
+          {"name": "height", "type": {"lean": "Lean.Vir.Js Float", "representation": "js-resource", "resourceInner": "Float"}}
+        ],
+        "result": {"type": {"lean": "Lean.Vir.Js ImageData", "representation": "js-resource", "resourceInner": "ImageData"}}
+      },
+      {
+        "id": "browser.path2D.fromString", "group": "canvas-path", "target": "browser.path2D.fromString",
+        "lean": "Lean.Vir.Browser.Path2D.fromString", "marker": "vir_js",
+        "reason": "Constructs a native path from SVG path data.",
+        "upstreamRelation": {"kind": "vir-owned"},
+        "effect": {"id": "dom", "lean": "DomM"},
+        "arguments": [
+          {"name": "path", "type": {"lean": "Lean.Vir.Js String", "representation": "js-resource", "resourceInner": "String"}}
+        ],
+        "result": {"type": {"lean": "Lean.Vir.Js Path2D", "representation": "js-resource", "resourceInner": "Path2D"}}
+      },
+      {
+        "id": "browser.path2D.create", "group": "canvas-path", "target": "browser.path2D.create",
+        "lean": "Lean.Vir.Browser.Path2D.create", "marker": "vir_js",
+        "reason": "Constructs an empty native path.",
+        "upstreamRelation": {"kind": "vir-owned"},
+        "effect": {"id": "dom", "lean": "DomM"},
+        "arguments": [],
+        "result": {"type": {"lean": "Lean.Vir.Js Path2D", "representation": "js-resource", "resourceInner": "Path2D"}}
+      },
+      {
+        "id": "browser.canvas2d.drawImage", "group": "canvas-2d", "target": "browser.canvas2d.drawImage",
+        "lean": "Lean.Vir.Browser.CanvasRenderingContext2D.drawImage", "marker": "vir_js",
+        "reason": "Selects the native drawImage overload by coordinate count: 2 for position, 4 for position and size, 8 for source and destination rectangles.",
+        "upstreamRelation": {"kind": "upstream-adapter", "member": "CanvasRenderingContext2D.drawImage", "semantics": "preserving"},
+        "effect": {"id": "dom", "lean": "DomM"},
+        "arguments": [
+          {"name": "context", "type": {"lean": "Lean.Vir.Js CanvasRenderingContext2D", "representation": "js-resource", "resourceInner": "CanvasRenderingContext2D"}},
+          {"name": "image", "type": {"lean": "Lean.Vir.Js CanvasImageSource", "representation": "js-resource", "resourceInner": "CanvasImageSource"}},
+          {"name": "coordinates", "type": {"lean": "Lean.Vir.Js.Array Float", "representation": "js-resource", "resourceInner": "(Lean.Vir.Js.Array.Value Float)"}}
+        ],
+        "result": {"type": {"lean": "Unit", "representation": "immediate"}}
+      },
+      {
+        "id": "browser.canvas2d.strokePath", "group": "canvas-2d", "target": "browser.canvas2d.strokePath",
+        "lean": "Lean.Vir.Browser.CanvasRenderingContext2D.strokePath", "marker": "vir_js",
+        "reason": "Strokes a native Path2D.",
+        "upstreamRelation": {"kind": "upstream-adapter", "member": "CanvasRenderingContext2D.stroke", "semantics": "preserving"},
+        "effect": {"id": "dom", "lean": "DomM"},
+        "arguments": [
+          {"name": "context", "type": {"lean": "Lean.Vir.Js CanvasRenderingContext2D", "representation": "js-resource", "resourceInner": "CanvasRenderingContext2D"}},
+          {"name": "path", "type": {"lean": "Lean.Vir.Js Path2D", "representation": "js-resource", "resourceInner": "Path2D"}}
+        ],
+        "result": {"type": {"lean": "Unit", "representation": "immediate"}}
+      },
+      {
+        "id": "browser.canvas2d.clipPath", "group": "canvas-2d", "target": "browser.canvas2d.clipPath",
+        "lean": "Lean.Vir.Browser.CanvasRenderingContext2D.clipPath", "marker": "vir_js",
+        "reason": "Clips to a native Path2D with an explicit fill rule.",
+        "upstreamRelation": {"kind": "upstream-adapter", "member": "CanvasRenderingContext2D.clip", "semantics": "preserving"},
+        "effect": {"id": "dom", "lean": "DomM"},
+        "arguments": [
+          {"name": "context", "type": {"lean": "Lean.Vir.Js CanvasRenderingContext2D", "representation": "js-resource", "resourceInner": "CanvasRenderingContext2D"}},
+          {"name": "path", "type": {"lean": "Lean.Vir.Js Path2D", "representation": "js-resource", "resourceInner": "Path2D"}},
+          {"name": "rule", "type": {"lean": "Lean.Vir.Js String", "representation": "js-resource", "resourceInner": "String"}}
+        ],
+        "result": {"type": {"lean": "Unit", "representation": "immediate"}}
+      },
+      {
+        "id": "browser.canvas2d.ellipse", "group": "canvas-2d", "target": "browser.canvas2d.ellipse",
+        "lean": "Lean.Vir.Browser.CanvasRenderingContext2D.ellipse", "marker": "vir_js",
+        "reason": "Passes seven numbers (x, y, radiusX, radiusY, rotation, startAngle, endAngle) and the explicit direction.",
+        "upstreamRelation": {"kind": "upstream-adapter", "member": "CanvasRenderingContext2D.ellipse", "semantics": "preserving"},
+        "effect": {"id": "dom", "lean": "DomM"},
+        "arguments": [
+          {"name": "context", "type": {"lean": "Lean.Vir.Js CanvasRenderingContext2D", "representation": "js-resource", "resourceInner": "CanvasRenderingContext2D"}},
+          {"name": "coordinates", "type": {"lean": "Lean.Vir.Js.Array Float", "representation": "js-resource", "resourceInner": "(Lean.Vir.Js.Array.Value Float)"}},
+          {"name": "counterclockwise", "type": {"lean": "Lean.Vir.Js Bool", "representation": "js-resource", "resourceInner": "Bool"}}
+        ],
+        "result": {"type": {"lean": "Unit", "representation": "immediate"}}
+      },
+      {
+        "id": "browser.canvas2d.createRadialGradient", "group": "canvas-2d", "target": "browser.canvas2d.createRadialGradient",
+        "lean": "Lean.Vir.Browser.CanvasRenderingContext2D.createRadialGradient", "marker": "vir_js",
+        "reason": "Passes both native gradient circles in argument order. The coordinate array contains exactly 6 numbers (x0, y0, r0, x1, y1, r1).",
+        "upstreamRelation": {"kind": "upstream-adapter", "member": "CanvasRenderingContext2D.createRadialGradient", "semantics": "preserving"},
+        "effect": {"id": "dom", "lean": "DomM"},
+        "arguments": [
+          {"name": "context", "type": {"lean": "Lean.Vir.Js CanvasRenderingContext2D", "representation": "js-resource", "resourceInner": "CanvasRenderingContext2D"}},
+          {"name": "coordinates", "type": {"lean": "Lean.Vir.Js.Array Float", "representation": "js-resource", "resourceInner": "(Lean.Vir.Js.Array.Value Float)"}}
+        ],
+        "result": {"type": {"lean": "Lean.Vir.Js CanvasGradient", "representation": "js-resource", "resourceInner": "CanvasGradient"}}
+      },
+      {
+        "id": "browser.canvas2d.bezierCurveTo", "group": "canvas-2d", "target": "browser.canvas2d.bezierCurveTo",
+        "lean": "Lean.Vir.Browser.CanvasRenderingContext2D.bezierCurveTo", "marker": "vir_js",
+        "reason": "Passes the six curve coordinates in native argument order. The coordinate array contains exactly 6 numbers (cp1x, cp1y, cp2x, cp2y, x, y).",
+        "upstreamRelation": {"kind": "upstream-adapter", "member": "CanvasRenderingContext2D.bezierCurveTo", "semantics": "preserving"},
+        "effect": {"id": "dom", "lean": "DomM"},
+        "arguments": [
+          {"name": "context", "type": {"lean": "Lean.Vir.Js CanvasRenderingContext2D", "representation": "js-resource", "resourceInner": "CanvasRenderingContext2D"}},
+          {"name": "coordinates", "type": {"lean": "Lean.Vir.Js.Array Float", "representation": "js-resource", "resourceInner": "(Lean.Vir.Js.Array.Value Float)"}}
+        ],
+        "result": {"type": {"lean": "Unit", "representation": "immediate"}}
+      },
+      {
+        "id": "browser.canvas2d.setTransform", "group": "canvas-2d", "target": "browser.canvas2d.setTransform",
+        "lean": "Lean.Vir.Browser.CanvasRenderingContext2D.setTransform", "marker": "vir_js",
+        "reason": "Sets the six affine matrix components in native argument order. The coordinate array contains exactly 6 numbers (a, b, c, d, e, f).",
+        "upstreamRelation": {"kind": "upstream-adapter", "member": "CanvasRenderingContext2D.setTransform", "semantics": "preserving"},
+        "effect": {"id": "dom", "lean": "DomM"},
+        "arguments": [
+          {"name": "context", "type": {"lean": "Lean.Vir.Js CanvasRenderingContext2D", "representation": "js-resource", "resourceInner": "CanvasRenderingContext2D"}},
+          {"name": "coordinates", "type": {"lean": "Lean.Vir.Js.Array Float", "representation": "js-resource", "resourceInner": "(Lean.Vir.Js.Array.Value Float)"}}
+        ],
+        "result": {"type": {"lean": "Unit", "representation": "immediate"}}
+      },
+      {
         "id": "browser.wheelEvent.fromEvent", "group": "wheel-event", "target": "browser.wheelEvent.fromEvent",
         "lean": "Lean.Vir.Browser.WheelEvent.fromEventNullable", "marker": "vir_js",
         "reason": "Checks the native WheelEvent brand and preserves identity on success.",
@@ -719,6 +942,52 @@
   },
   "roots": [
     {
+      "id": "svg",
+      "title": "SVG elements and geometry",
+      "targets": ["browser.svgElement.*", "browser.svgSvgElement.*", "browser.svgGraphicsElement.*", "browser.svgAnimatedRect.*"],
+      "lean": {"public": ["Lean.Vir.Browser.SVGElement", "Lean.Vir.Browser.SVGSVGElement", "Lean.Vir.Browser.SVGGraphicsElement", "Lean.Vir.Browser.SVGAnimatedRect"]},
+      "upstream": {"kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "roots": ["SVGElement", "SVGSVGElement", "SVGGraphicsElement", "SVGAnimatedRect"]},
+      "mappings": [
+        {"typescript": "SVGSVGElement.viewBox", "accessors": {"get": {"target": "browser.svgSvgElement.getViewBox", "lean": "Lean.Vir.Browser.SVGSVGElement.getViewBox"}}},
+        {"typescript": "SVGAnimatedRect.baseVal", "accessors": {"get": {"target": "browser.svgAnimatedRect.getBaseVal", "lean": "Lean.Vir.Browser.SVGAnimatedRect.getBaseVal"}}},
+        {"typescript": "SVGGraphicsElement.getBBox", "targets": ["browser.svgGraphicsElement.getBBox"], "lean": ["Lean.Vir.Browser.SVGGraphicsElement.getBBox"]}
+      ]
+    },
+    {
+      "id": "canvas-image-data",
+      "title": "ImageData",
+      "targets": ["browser.imageData.*"],
+      "lean": {"public": ["Lean.Vir.Browser.ImageData", "Lean.Vir.Browser.CanvasImageSource"]},
+      "upstream": {"kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "roots": ["ImageData"]},
+      "mappings": [
+        {"typescript": "ImageData.width", "accessors": {"get": {"target": "browser.imageData.getWidth", "lean": "Lean.Vir.Browser.ImageData.getWidth"}}},
+        {"typescript": "ImageData.height", "accessors": {"get": {"target": "browser.imageData.getHeight", "lean": "Lean.Vir.Browser.ImageData.getHeight"}}}
+      ]
+    },
+    {
+      "id": "canvas-path",
+      "title": "Path2D",
+      "targets": ["browser.path2D.*"],
+      "lean": {"public": ["Lean.Vir.Browser.Path2D"]},
+      "upstream": {"kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "roots": ["Path2D"]},
+      "mappings": [
+        {"typescript": "Path2D.moveTo", "targets": ["browser.path2D.moveTo"], "lean": ["Lean.Vir.Browser.Path2D.moveTo"]},
+        {"typescript": "Path2D.lineTo", "targets": ["browser.path2D.lineTo"], "lean": ["Lean.Vir.Browser.Path2D.lineTo"]},
+        {"typescript": "Path2D.rect", "targets": ["browser.path2D.rect"], "lean": ["Lean.Vir.Browser.Path2D.rect"]},
+        {"typescript": "Path2D.closePath", "targets": ["browser.path2D.closePath"], "lean": ["Lean.Vir.Browser.Path2D.closePath"]}
+      ]
+    },
+    {
+      "id": "canvas-gradient",
+      "title": "CanvasGradient",
+      "targets": ["browser.canvasGradient.*"],
+      "lean": {"public": ["Lean.Vir.Browser.CanvasGradient"]},
+      "upstream": {"kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "roots": ["CanvasGradient"]},
+      "mappings": [
+        {"typescript": "CanvasGradient.addColorStop", "targets": ["browser.canvasGradient.addColorStop"], "lean": ["Lean.Vir.Browser.CanvasGradient.addColorStop"]}
+      ]
+    },
+    {
       "id": "wheel-event",
       "title": "WheelEvent",
       "targets": ["browser.wheelEvent.*"],
@@ -868,6 +1137,26 @@
       "lean": { "public": ["Lean.Vir.Browser.CanvasRenderingContext2D", "Lean.Vir.Browser.CanvasStyle", "Lean.Vir.Browser.TextMetrics"] },
       "upstream": { "kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "roots": ["CanvasRenderingContext2D", "TextMetrics"] },
       "mappings": [
+        {"typescript": "CanvasRenderingContext2D.scale", "targets": ["browser.canvas2d.scale"], "lean": ["Lean.Vir.Browser.CanvasRenderingContext2D.scale"]},
+        {"typescript": "CanvasRenderingContext2D.resetTransform", "targets": ["browser.canvas2d.resetTransform"], "lean": ["Lean.Vir.Browser.CanvasRenderingContext2D.resetTransform"]},
+        {"typescript": "CanvasRenderingContext2D.clip", "targets": ["browser.canvas2d.clip"], "lean": ["Lean.Vir.Browser.CanvasRenderingContext2D.clip"]},
+        {"typescript": "CanvasRenderingContext2D.quadraticCurveTo", "targets": ["browser.canvas2d.quadraticCurveTo"], "lean": ["Lean.Vir.Browser.CanvasRenderingContext2D.quadraticCurveTo"]},
+        {"typescript": "CanvasRenderingContext2D.rect", "targets": ["browser.canvas2d.rect"], "lean": ["Lean.Vir.Browser.CanvasRenderingContext2D.rect"]},
+        {"typescript": "CanvasRenderingContext2D.strokeText", "targets": ["browser.canvas2d.strokeText"], "lean": ["Lean.Vir.Browser.CanvasRenderingContext2D.strokeText"]},
+        {"typescript": "CanvasRenderingContext2D.createLinearGradient", "targets": ["browser.canvas2d.createLinearGradient"], "lean": ["Lean.Vir.Browser.CanvasRenderingContext2D.createLinearGradient"]},
+        {"typescript": "CanvasRenderingContext2D.createImageData", "targets": ["browser.canvas2d.createImageData"], "lean": ["Lean.Vir.Browser.CanvasRenderingContext2D.createImageData"]},
+        {"typescript": "CanvasRenderingContext2D.getImageData", "targets": ["browser.canvas2d.getImageData"], "lean": ["Lean.Vir.Browser.CanvasRenderingContext2D.getImageData"]},
+        {"typescript": "CanvasRenderingContext2D.putImageData", "targets": ["browser.canvas2d.putImageData"], "lean": ["Lean.Vir.Browser.CanvasRenderingContext2D.putImageData"]},
+        {"typescript": "CanvasRenderingContext2D.globalAlpha", "accessors": {"get": {"target": "browser.canvas2d.getGlobalAlpha", "lean": "Lean.Vir.Browser.CanvasRenderingContext2D.getGlobalAlpha"}, "set": {"target": "browser.canvas2d.setGlobalAlpha", "lean": "Lean.Vir.Browser.CanvasRenderingContext2D.setGlobalAlpha"}}},
+        {"typescript": "CanvasRenderingContext2D.globalCompositeOperation", "accessors": {"get": {"target": "browser.canvas2d.getGlobalCompositeOperation", "lean": "Lean.Vir.Browser.CanvasRenderingContext2D.getGlobalCompositeOperation"}, "set": {"target": "browser.canvas2d.setGlobalCompositeOperation", "lean": "Lean.Vir.Browser.CanvasRenderingContext2D.setGlobalCompositeOperation"}}},
+        {"typescript": "CanvasRenderingContext2D.lineCap", "accessors": {"get": {"target": "browser.canvas2d.getLineCap", "lean": "Lean.Vir.Browser.CanvasRenderingContext2D.getLineCap"}, "set": {"target": "browser.canvas2d.setLineCap", "lean": "Lean.Vir.Browser.CanvasRenderingContext2D.setLineCap"}}},
+        {"typescript": "CanvasRenderingContext2D.lineJoin", "accessors": {"get": {"target": "browser.canvas2d.getLineJoin", "lean": "Lean.Vir.Browser.CanvasRenderingContext2D.getLineJoin"}, "set": {"target": "browser.canvas2d.setLineJoin", "lean": "Lean.Vir.Browser.CanvasRenderingContext2D.setLineJoin"}}},
+        {"typescript": "CanvasRenderingContext2D.shadowColor", "accessors": {"get": {"target": "browser.canvas2d.getShadowColor", "lean": "Lean.Vir.Browser.CanvasRenderingContext2D.getShadowColor"}, "set": {"target": "browser.canvas2d.setShadowColor", "lean": "Lean.Vir.Browser.CanvasRenderingContext2D.setShadowColor"}}},
+        {"typescript": "CanvasRenderingContext2D.shadowBlur", "accessors": {"get": {"target": "browser.canvas2d.getShadowBlur", "lean": "Lean.Vir.Browser.CanvasRenderingContext2D.getShadowBlur"}, "set": {"target": "browser.canvas2d.setShadowBlur", "lean": "Lean.Vir.Browser.CanvasRenderingContext2D.setShadowBlur"}}},
+        {"typescript": "CanvasRenderingContext2D.shadowOffsetX", "accessors": {"get": {"target": "browser.canvas2d.getShadowOffsetX", "lean": "Lean.Vir.Browser.CanvasRenderingContext2D.getShadowOffsetX"}, "set": {"target": "browser.canvas2d.setShadowOffsetX", "lean": "Lean.Vir.Browser.CanvasRenderingContext2D.setShadowOffsetX"}}},
+        {"typescript": "CanvasRenderingContext2D.shadowOffsetY", "accessors": {"get": {"target": "browser.canvas2d.getShadowOffsetY", "lean": "Lean.Vir.Browser.CanvasRenderingContext2D.getShadowOffsetY"}, "set": {"target": "browser.canvas2d.setShadowOffsetY", "lean": "Lean.Vir.Browser.CanvasRenderingContext2D.setShadowOffsetY"}}},
+        {"typescript": "CanvasRenderingContext2D.textAlign", "accessors": {"get": {"target": "browser.canvas2d.getTextAlign", "lean": "Lean.Vir.Browser.CanvasRenderingContext2D.getTextAlign"}, "set": {"target": "browser.canvas2d.setTextAlign", "lean": "Lean.Vir.Browser.CanvasRenderingContext2D.setTextAlign"}}},
+        {"typescript": "CanvasRenderingContext2D.textBaseline", "accessors": {"get": {"target": "browser.canvas2d.getTextBaseline", "lean": "Lean.Vir.Browser.CanvasRenderingContext2D.getTextBaseline"}, "set": {"target": "browser.canvas2d.setTextBaseline", "lean": "Lean.Vir.Browser.CanvasRenderingContext2D.setTextBaseline"}}},
         { "typescript": "CanvasRenderingContext2D.arc", "targets": ["browser.canvas2d.arc"], "lean": ["Lean.Vir.Browser.CanvasRenderingContext2D.arc"] },
         { "typescript": "CanvasRenderingContext2D.beginPath", "targets": ["browser.canvas2d.beginPath"], "lean": ["Lean.Vir.Browser.CanvasRenderingContext2D.beginPath"] },
         { "typescript": "CanvasRenderingContext2D.clearRect", "targets": ["browser.canvas2d.clearRect"], "lean": ["Lean.Vir.Browser.CanvasRenderingContext2D.clearRect"] },
@@ -933,6 +1222,7 @@
       "lean": { "public": ["Lean.Vir.Browser.Document"] },
       "upstream": { "kind": "typescript", "package": "typescript", "version": "6.0.3", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "sourceUrl": "https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts", "roots": ["Document", "DocumentOrShadowRoot"], "docs": "https://developer.mozilla.org/docs/Web/API/Document" },
       "mappings": [
+        {"typescript": "Document.createElementNS", "targets": ["browser.document.createElementNS"], "lean": ["Lean.Vir.Browser.Document.createElementNS"]},
         {"typescript": "Document.body", "accessors": {"get": {"target": "browser.document.getBody", "lean": "Lean.Vir.Browser.Document.getBody"}, "set": {"missing": true, "note": "The body setter is outside the selected read surface."}}},
         {"typescript": "Document.documentElement", "accessors": {"get": {"target": "browser.document.getDocumentElement", "lean": "Lean.Vir.Browser.Document.getDocumentElement"}}},
         {"typescript": "DocumentOrShadowRoot.activeElement", "accessors": {"get": {"target": "browser.document.getActiveElement", "lean": "Lean.Vir.Browser.Document.getActiveElement"}}},
@@ -1065,6 +1355,7 @@
       "lean": { "public": ["Lean.Vir.Browser.HTMLCanvasElement"] },
       "upstream": { "kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "roots": ["HTMLCanvasElement"] },
       "mappings": [
+        {"typescript": "HTMLCanvasElement.toDataURL", "targets": ["browser.htmlCanvasElement.toDataURL"], "lean": ["Lean.Vir.Browser.HTMLCanvasElement.toDataURL"]},
         {
           "typescript": "HTMLCanvasElement.getContext",
           "targets": ["browser.htmlCanvasElement.getContext2D"],
