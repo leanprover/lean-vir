@@ -17,6 +17,22 @@ namespace Lean.Vir
 namespace Js.Array
 
 /--
+Generated binding for reviewed VIR protocol `js.array.ofFloats`.
+
+Copies a Lean array of floats to an ordinary JavaScript number array in one call.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; values lean-owned/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js_explicit_conversion "js.array.ofFloats"]
+opaque ofFloats
+    (values : @& _root_.Array Float) :
+    RuntimeM (Lean.Vir.Js.Array Float)
+
+/--
 Generated binding for reviewed VIR protocol `javascript.array.empty`.
 
 Constructs an empty native JavaScript Array.
@@ -218,6 +234,58 @@ opaque get
 
 end Js.Array
 
+namespace Js.ArrayBuffer
+
+/--
+Generated binding for reviewed VIR protocol `js.arrayBuffer.toBytes`.
+
+Copies exactly the visible bytes to Lean.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result lean-owned/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js_explicit_conversion "js.arrayBuffer.toBytes"]
+opaque toBytes
+    (value : @& Lean.Vir.Js Lean.Vir.Js.ArrayBuffer) :
+    RuntimeM (ByteArray)
+
+/--
+Generated binding for reviewed VIR protocol `js.arrayBuffer.ofBytes`.
+
+Copies the bytes into newly owned storage using the native element byte order.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; bytes lean-owned/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js_explicit_conversion "js.arrayBuffer.ofBytes"]
+opaque ofBytes
+    (bytes : @& ByteArray) :
+    RuntimeM (Lean.Vir.Js Lean.Vir.Js.ArrayBuffer)
+
+/--
+Generated binding for reviewed VIR protocol `js.arrayBuffer.create`.
+
+Constructs a zero-initialized native ArrayBuffer with the given length.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; length js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "js.arrayBuffer.create"]
+opaque create
+    (length : @& Lean.Vir.Js Float) :
+    RuntimeM (Lean.Vir.Js Lean.Vir.Js.ArrayBuffer)
+
+end Js.ArrayBuffer
+
 namespace Js.Boolean
 
 /--
@@ -360,6 +428,90 @@ opaque objectFromFields
     RuntimeM (Lean.Vir.Js.Object)
 
 end Js.Construction
+
+namespace Js.Float32Array
+
+/--
+Generated binding for reviewed VIR protocol `js.float32Array.toArray`.
+
+Copies the native elements to a Lean array in one call.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result lean-owned/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js_explicit_conversion "js.float32Array.toArray"]
+opaque toArray
+    (value : @& Lean.Vir.Js Lean.Vir.Js.Float32Array) :
+    RuntimeM (_root_.Array Float)
+
+/--
+Generated binding for reviewed VIR protocol `js.float32Array.ofArray`.
+
+Copies the Lean sequence and applies native typed-array numeric conversion.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; values lean-owned/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js_explicit_conversion "js.float32Array.ofArray"]
+opaque ofArray
+    (values : @& _root_.Array Float) :
+    RuntimeM (Lean.Vir.Js Lean.Vir.Js.Float32Array)
+
+/--
+Generated binding for reviewed VIR protocol `js.float32Array.toBytes`.
+
+Copies exactly the visible bytes to Lean.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result lean-owned/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js_explicit_conversion "js.float32Array.toBytes"]
+opaque toBytes
+    (value : @& Lean.Vir.Js Lean.Vir.Js.Float32Array) :
+    RuntimeM (ByteArray)
+
+/--
+Generated binding for reviewed VIR protocol `js.float32Array.ofBytes`.
+
+Copies the bytes into newly owned storage using the native element byte order.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; bytes lean-owned/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js_explicit_conversion "js.float32Array.ofBytes"]
+opaque ofBytes
+    (bytes : @& ByteArray) :
+    RuntimeM (Lean.Vir.Js Lean.Vir.Js.Float32Array)
+
+/--
+Generated binding for reviewed VIR protocol `js.float32Array.create`.
+
+Constructs a zero-initialized native Float32Array with the given length.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; length js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "js.float32Array.create"]
+opaque create
+    (length : @& Lean.Vir.Js Float) :
+    RuntimeM (Lean.Vir.Js Lean.Vir.Js.Float32Array)
+
+end Js.Float32Array
 
 namespace Js.Function
 
@@ -1577,6 +1729,278 @@ opaque second
     RuntimeM (Lean.Vir.Js β)
 
 end Js.Tuple2
+
+namespace Js.Uint16Array
+
+/--
+Generated binding for reviewed VIR protocol `js.uint16Array.toArray`.
+
+Copies the native elements to a Lean array in one call.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result lean-owned/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js_explicit_conversion "js.uint16Array.toArray"]
+opaque toArray
+    (value : @& Lean.Vir.Js Lean.Vir.Js.Uint16Array) :
+    RuntimeM (_root_.Array UInt16)
+
+/--
+Generated binding for reviewed VIR protocol `js.uint16Array.ofArray`.
+
+Copies the Lean sequence and applies native typed-array numeric conversion.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; values lean-owned/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js_explicit_conversion "js.uint16Array.ofArray"]
+opaque ofArray
+    (values : @& _root_.Array UInt16) :
+    RuntimeM (Lean.Vir.Js Lean.Vir.Js.Uint16Array)
+
+/--
+Generated binding for reviewed VIR protocol `js.uint16Array.toBytes`.
+
+Copies exactly the visible bytes to Lean.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result lean-owned/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js_explicit_conversion "js.uint16Array.toBytes"]
+opaque toBytes
+    (value : @& Lean.Vir.Js Lean.Vir.Js.Uint16Array) :
+    RuntimeM (ByteArray)
+
+/--
+Generated binding for reviewed VIR protocol `js.uint16Array.ofBytes`.
+
+Copies the bytes into newly owned storage using the native element byte order.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; bytes lean-owned/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js_explicit_conversion "js.uint16Array.ofBytes"]
+opaque ofBytes
+    (bytes : @& ByteArray) :
+    RuntimeM (Lean.Vir.Js Lean.Vir.Js.Uint16Array)
+
+/--
+Generated binding for reviewed VIR protocol `js.uint16Array.create`.
+
+Constructs a zero-initialized native Uint16Array with the given length.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; length js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "js.uint16Array.create"]
+opaque create
+    (length : @& Lean.Vir.Js Float) :
+    RuntimeM (Lean.Vir.Js Lean.Vir.Js.Uint16Array)
+
+end Js.Uint16Array
+
+namespace Js.Uint32Array
+
+/--
+Generated binding for reviewed VIR protocol `js.uint32Array.toArray`.
+
+Copies the native elements to a Lean array in one call.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result lean-owned/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js_explicit_conversion "js.uint32Array.toArray"]
+opaque toArray
+    (value : @& Lean.Vir.Js Lean.Vir.Js.Uint32Array) :
+    RuntimeM (_root_.Array UInt32)
+
+/--
+Generated binding for reviewed VIR protocol `js.uint32Array.ofArray`.
+
+Copies the Lean sequence and applies native typed-array numeric conversion.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; values lean-owned/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js_explicit_conversion "js.uint32Array.ofArray"]
+opaque ofArray
+    (values : @& _root_.Array UInt32) :
+    RuntimeM (Lean.Vir.Js Lean.Vir.Js.Uint32Array)
+
+/--
+Generated binding for reviewed VIR protocol `js.uint32Array.toBytes`.
+
+Copies exactly the visible bytes to Lean.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result lean-owned/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js_explicit_conversion "js.uint32Array.toBytes"]
+opaque toBytes
+    (value : @& Lean.Vir.Js Lean.Vir.Js.Uint32Array) :
+    RuntimeM (ByteArray)
+
+/--
+Generated binding for reviewed VIR protocol `js.uint32Array.ofBytes`.
+
+Copies the bytes into newly owned storage using the native element byte order.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; bytes lean-owned/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js_explicit_conversion "js.uint32Array.ofBytes"]
+opaque ofBytes
+    (bytes : @& ByteArray) :
+    RuntimeM (Lean.Vir.Js Lean.Vir.Js.Uint32Array)
+
+/--
+Generated binding for reviewed VIR protocol `js.uint32Array.create`.
+
+Constructs a zero-initialized native Uint32Array with the given length.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; length js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "js.uint32Array.create"]
+opaque create
+    (length : @& Lean.Vir.Js Float) :
+    RuntimeM (Lean.Vir.Js Lean.Vir.Js.Uint32Array)
+
+end Js.Uint32Array
+
+namespace Js.Uint8Array
+
+/--
+Generated binding for reviewed VIR protocol `js.uint8Array.toBytes`.
+
+Copies exactly the visible bytes to Lean.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result lean-owned/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js_explicit_conversion "js.uint8Array.toBytes"]
+opaque toBytes
+    (value : @& Lean.Vir.Js Lean.Vir.Js.Uint8Array) :
+    RuntimeM (ByteArray)
+
+/--
+Generated binding for reviewed VIR protocol `js.uint8Array.ofBytes`.
+
+Copies the bytes into newly owned storage using the native element byte order.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; bytes lean-owned/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js_explicit_conversion "js.uint8Array.ofBytes"]
+opaque ofBytes
+    (bytes : @& ByteArray) :
+    RuntimeM (Lean.Vir.Js Lean.Vir.Js.Uint8Array)
+
+/--
+Generated binding for reviewed VIR protocol `js.uint8Array.create`.
+
+Constructs a zero-initialized native Uint8Array with the given length.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; length js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "js.uint8Array.create"]
+opaque create
+    (length : @& Lean.Vir.Js Float) :
+    RuntimeM (Lean.Vir.Js Lean.Vir.Js.Uint8Array)
+
+end Js.Uint8Array
+
+namespace Js.Uint8ClampedArray
+
+/--
+Generated binding for reviewed VIR protocol `js.uint8ClampedArray.toBytes`.
+
+Copies exactly the visible bytes to Lean.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result lean-owned/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js_explicit_conversion "js.uint8ClampedArray.toBytes"]
+opaque toBytes
+    (value : @& Lean.Vir.Js Lean.Vir.Js.Uint8ClampedArray) :
+    RuntimeM (ByteArray)
+
+/--
+Generated binding for reviewed VIR protocol `js.uint8ClampedArray.ofBytes`.
+
+Copies the bytes into newly owned storage using the native element byte order.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; bytes lean-owned/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js_explicit_conversion "js.uint8ClampedArray.ofBytes"]
+opaque ofBytes
+    (bytes : @& ByteArray) :
+    RuntimeM (Lean.Vir.Js Lean.Vir.Js.Uint8ClampedArray)
+
+/--
+Generated binding for reviewed VIR protocol `js.uint8ClampedArray.create`.
+
+Constructs a zero-initialized native Uint8ClampedArray with the given length.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; length js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "js.uint8ClampedArray.create"]
+opaque create
+    (length : @& Lean.Vir.Js Float) :
+    RuntimeM (Lean.Vir.Js Lean.Vir.Js.Uint8ClampedArray)
+
+end Js.Uint8ClampedArray
 
 namespace Js.UndefinedOr
 

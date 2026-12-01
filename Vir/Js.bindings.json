@@ -27,6 +27,281 @@
     "resources": {},
     "protocolOperations": [
       {
+        "id": "js.array.ofFloats", "group": "array", "target": "js.array.ofFloats",
+        "lean": "Lean.Vir.Js.Array.ofFloats", "marker": "vir_js_explicit_conversion",
+        "reason": "Copies a Lean array of floats to an ordinary JavaScript number array in one call.",
+        "upstreamRelation": {"kind": "vir-owned"},
+        "effect": {"id": "runtime", "lean": "RuntimeM"},
+        "arguments": [
+          {"name": "values", "type": {"lean": "_root_.Array Float", "representation": "lean-owned"}}
+        ],
+        "result": {"type": {"lean": "Lean.Vir.Js.Array Float", "representation": "js-resource", "resourceInner": "(Lean.Vir.Js.Array.Value Float)"}}
+      },
+      {
+        "id": "js.uint8ClampedArray.toBytes", "group": "numeric-buffers", "target": "js.uint8ClampedArray.toBytes",
+        "lean": "Lean.Vir.Js.Uint8ClampedArray.toBytes", "marker": "vir_js_explicit_conversion",
+        "reason": "Copies exactly the visible bytes to Lean.",
+        "upstreamRelation": {"kind": "vir-owned"},
+        "effect": {"id": "runtime", "lean": "RuntimeM"},
+        "arguments": [
+          {"name": "value", "type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Uint8ClampedArray", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.Uint8ClampedArray"}}
+        ],
+        "result": {"type": {"lean": "ByteArray", "representation": "lean-owned"}}
+      },
+      {
+        "id": "js.uint8ClampedArray.ofBytes", "group": "numeric-buffers", "target": "js.uint8ClampedArray.ofBytes",
+        "lean": "Lean.Vir.Js.Uint8ClampedArray.ofBytes", "marker": "vir_js_explicit_conversion",
+        "reason": "Copies the bytes into newly owned storage using the native element byte order.",
+        "upstreamRelation": {"kind": "vir-owned"},
+        "effect": {"id": "runtime", "lean": "RuntimeM"},
+        "arguments": [
+          {"name": "bytes", "type": {"lean": "ByteArray", "representation": "lean-owned"}}
+        ],
+        "result": {"type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Uint8ClampedArray", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.Uint8ClampedArray"}}
+      },
+      {
+        "id": "js.uint8ClampedArray.create", "group": "numeric-buffers", "target": "js.uint8ClampedArray.create",
+        "lean": "Lean.Vir.Js.Uint8ClampedArray.create", "marker": "vir_js",
+        "reason": "Constructs a zero-initialized native Uint8ClampedArray with the given length.",
+        "upstreamRelation": {"kind": "vir-owned"},
+        "effect": {"id": "runtime", "lean": "RuntimeM"},
+        "arguments": [
+          {"name": "length", "type": {"lean": "Lean.Vir.Js Float", "representation": "js-resource", "resourceInner": "Float"}}
+        ],
+        "result": {"type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Uint8ClampedArray", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.Uint8ClampedArray"}}
+      },
+      {
+        "id": "js.uint8Array.toBytes", "group": "numeric-buffers", "target": "js.uint8Array.toBytes",
+        "lean": "Lean.Vir.Js.Uint8Array.toBytes", "marker": "vir_js_explicit_conversion",
+        "reason": "Copies exactly the visible bytes to Lean.",
+        "upstreamRelation": {"kind": "vir-owned"},
+        "effect": {"id": "runtime", "lean": "RuntimeM"},
+        "arguments": [
+          {"name": "value", "type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Uint8Array", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.Uint8Array"}}
+        ],
+        "result": {"type": {"lean": "ByteArray", "representation": "lean-owned"}}
+      },
+      {
+        "id": "js.uint8Array.ofBytes", "group": "numeric-buffers", "target": "js.uint8Array.ofBytes",
+        "lean": "Lean.Vir.Js.Uint8Array.ofBytes", "marker": "vir_js_explicit_conversion",
+        "reason": "Copies the bytes into newly owned storage using the native element byte order.",
+        "upstreamRelation": {"kind": "vir-owned"},
+        "effect": {"id": "runtime", "lean": "RuntimeM"},
+        "arguments": [
+          {"name": "bytes", "type": {"lean": "ByteArray", "representation": "lean-owned"}}
+        ],
+        "result": {"type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Uint8Array", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.Uint8Array"}}
+      },
+      {
+        "id": "js.uint8Array.create", "group": "numeric-buffers", "target": "js.uint8Array.create",
+        "lean": "Lean.Vir.Js.Uint8Array.create", "marker": "vir_js",
+        "reason": "Constructs a zero-initialized native Uint8Array with the given length.",
+        "upstreamRelation": {"kind": "vir-owned"},
+        "effect": {"id": "runtime", "lean": "RuntimeM"},
+        "arguments": [
+          {"name": "length", "type": {"lean": "Lean.Vir.Js Float", "representation": "js-resource", "resourceInner": "Float"}}
+        ],
+        "result": {"type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Uint8Array", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.Uint8Array"}}
+      },
+      {
+        "id": "js.uint32Array.toArray", "group": "numeric-buffers", "target": "js.uint32Array.toArray",
+        "lean": "Lean.Vir.Js.Uint32Array.toArray", "marker": "vir_js_explicit_conversion",
+        "reason": "Copies the native elements to a Lean array in one call.",
+        "upstreamRelation": {"kind": "vir-owned"},
+        "effect": {"id": "runtime", "lean": "RuntimeM"},
+        "arguments": [
+          {"name": "value", "type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Uint32Array", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.Uint32Array"}}
+        ],
+        "result": {"type": {"lean": "_root_.Array UInt32", "representation": "lean-owned"}}
+      },
+      {
+        "id": "js.uint32Array.ofArray", "group": "numeric-buffers", "target": "js.uint32Array.ofArray",
+        "lean": "Lean.Vir.Js.Uint32Array.ofArray", "marker": "vir_js_explicit_conversion",
+        "reason": "Copies the Lean sequence and applies native typed-array numeric conversion.",
+        "upstreamRelation": {"kind": "vir-owned"},
+        "effect": {"id": "runtime", "lean": "RuntimeM"},
+        "arguments": [
+          {"name": "values", "type": {"lean": "_root_.Array UInt32", "representation": "lean-owned"}}
+        ],
+        "result": {"type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Uint32Array", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.Uint32Array"}}
+      },
+      {
+        "id": "js.uint32Array.toBytes", "group": "numeric-buffers", "target": "js.uint32Array.toBytes",
+        "lean": "Lean.Vir.Js.Uint32Array.toBytes", "marker": "vir_js_explicit_conversion",
+        "reason": "Copies exactly the visible bytes to Lean.",
+        "upstreamRelation": {"kind": "vir-owned"},
+        "effect": {"id": "runtime", "lean": "RuntimeM"},
+        "arguments": [
+          {"name": "value", "type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Uint32Array", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.Uint32Array"}}
+        ],
+        "result": {"type": {"lean": "ByteArray", "representation": "lean-owned"}}
+      },
+      {
+        "id": "js.uint32Array.ofBytes", "group": "numeric-buffers", "target": "js.uint32Array.ofBytes",
+        "lean": "Lean.Vir.Js.Uint32Array.ofBytes", "marker": "vir_js_explicit_conversion",
+        "reason": "Copies the bytes into newly owned storage using the native element byte order.",
+        "upstreamRelation": {"kind": "vir-owned"},
+        "effect": {"id": "runtime", "lean": "RuntimeM"},
+        "arguments": [
+          {"name": "bytes", "type": {"lean": "ByteArray", "representation": "lean-owned"}}
+        ],
+        "result": {"type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Uint32Array", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.Uint32Array"}}
+      },
+      {
+        "id": "js.uint32Array.create", "group": "numeric-buffers", "target": "js.uint32Array.create",
+        "lean": "Lean.Vir.Js.Uint32Array.create", "marker": "vir_js",
+        "reason": "Constructs a zero-initialized native Uint32Array with the given length.",
+        "upstreamRelation": {"kind": "vir-owned"},
+        "effect": {"id": "runtime", "lean": "RuntimeM"},
+        "arguments": [
+          {"name": "length", "type": {"lean": "Lean.Vir.Js Float", "representation": "js-resource", "resourceInner": "Float"}}
+        ],
+        "result": {"type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Uint32Array", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.Uint32Array"}}
+      },
+      {
+        "id": "js.uint16Array.toArray", "group": "numeric-buffers", "target": "js.uint16Array.toArray",
+        "lean": "Lean.Vir.Js.Uint16Array.toArray", "marker": "vir_js_explicit_conversion",
+        "reason": "Copies the native elements to a Lean array in one call.",
+        "upstreamRelation": {"kind": "vir-owned"},
+        "effect": {"id": "runtime", "lean": "RuntimeM"},
+        "arguments": [
+          {"name": "value", "type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Uint16Array", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.Uint16Array"}}
+        ],
+        "result": {"type": {"lean": "_root_.Array UInt16", "representation": "lean-owned"}}
+      },
+      {
+        "id": "js.uint16Array.ofArray", "group": "numeric-buffers", "target": "js.uint16Array.ofArray",
+        "lean": "Lean.Vir.Js.Uint16Array.ofArray", "marker": "vir_js_explicit_conversion",
+        "reason": "Copies the Lean sequence and applies native typed-array numeric conversion.",
+        "upstreamRelation": {"kind": "vir-owned"},
+        "effect": {"id": "runtime", "lean": "RuntimeM"},
+        "arguments": [
+          {"name": "values", "type": {"lean": "_root_.Array UInt16", "representation": "lean-owned"}}
+        ],
+        "result": {"type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Uint16Array", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.Uint16Array"}}
+      },
+      {
+        "id": "js.uint16Array.toBytes", "group": "numeric-buffers", "target": "js.uint16Array.toBytes",
+        "lean": "Lean.Vir.Js.Uint16Array.toBytes", "marker": "vir_js_explicit_conversion",
+        "reason": "Copies exactly the visible bytes to Lean.",
+        "upstreamRelation": {"kind": "vir-owned"},
+        "effect": {"id": "runtime", "lean": "RuntimeM"},
+        "arguments": [
+          {"name": "value", "type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Uint16Array", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.Uint16Array"}}
+        ],
+        "result": {"type": {"lean": "ByteArray", "representation": "lean-owned"}}
+      },
+      {
+        "id": "js.uint16Array.ofBytes", "group": "numeric-buffers", "target": "js.uint16Array.ofBytes",
+        "lean": "Lean.Vir.Js.Uint16Array.ofBytes", "marker": "vir_js_explicit_conversion",
+        "reason": "Copies the bytes into newly owned storage using the native element byte order.",
+        "upstreamRelation": {"kind": "vir-owned"},
+        "effect": {"id": "runtime", "lean": "RuntimeM"},
+        "arguments": [
+          {"name": "bytes", "type": {"lean": "ByteArray", "representation": "lean-owned"}}
+        ],
+        "result": {"type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Uint16Array", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.Uint16Array"}}
+      },
+      {
+        "id": "js.uint16Array.create", "group": "numeric-buffers", "target": "js.uint16Array.create",
+        "lean": "Lean.Vir.Js.Uint16Array.create", "marker": "vir_js",
+        "reason": "Constructs a zero-initialized native Uint16Array with the given length.",
+        "upstreamRelation": {"kind": "vir-owned"},
+        "effect": {"id": "runtime", "lean": "RuntimeM"},
+        "arguments": [
+          {"name": "length", "type": {"lean": "Lean.Vir.Js Float", "representation": "js-resource", "resourceInner": "Float"}}
+        ],
+        "result": {"type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Uint16Array", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.Uint16Array"}}
+      },
+      {
+        "id": "js.float32Array.toArray", "group": "numeric-buffers", "target": "js.float32Array.toArray",
+        "lean": "Lean.Vir.Js.Float32Array.toArray", "marker": "vir_js_explicit_conversion",
+        "reason": "Copies the native elements to a Lean array in one call.",
+        "upstreamRelation": {"kind": "vir-owned"},
+        "effect": {"id": "runtime", "lean": "RuntimeM"},
+        "arguments": [
+          {"name": "value", "type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Float32Array", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.Float32Array"}}
+        ],
+        "result": {"type": {"lean": "_root_.Array Float", "representation": "lean-owned"}}
+      },
+      {
+        "id": "js.float32Array.ofArray", "group": "numeric-buffers", "target": "js.float32Array.ofArray",
+        "lean": "Lean.Vir.Js.Float32Array.ofArray", "marker": "vir_js_explicit_conversion",
+        "reason": "Copies the Lean sequence and applies native typed-array numeric conversion.",
+        "upstreamRelation": {"kind": "vir-owned"},
+        "effect": {"id": "runtime", "lean": "RuntimeM"},
+        "arguments": [
+          {"name": "values", "type": {"lean": "_root_.Array Float", "representation": "lean-owned"}}
+        ],
+        "result": {"type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Float32Array", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.Float32Array"}}
+      },
+      {
+        "id": "js.float32Array.toBytes", "group": "numeric-buffers", "target": "js.float32Array.toBytes",
+        "lean": "Lean.Vir.Js.Float32Array.toBytes", "marker": "vir_js_explicit_conversion",
+        "reason": "Copies exactly the visible bytes to Lean.",
+        "upstreamRelation": {"kind": "vir-owned"},
+        "effect": {"id": "runtime", "lean": "RuntimeM"},
+        "arguments": [
+          {"name": "value", "type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Float32Array", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.Float32Array"}}
+        ],
+        "result": {"type": {"lean": "ByteArray", "representation": "lean-owned"}}
+      },
+      {
+        "id": "js.float32Array.ofBytes", "group": "numeric-buffers", "target": "js.float32Array.ofBytes",
+        "lean": "Lean.Vir.Js.Float32Array.ofBytes", "marker": "vir_js_explicit_conversion",
+        "reason": "Copies the bytes into newly owned storage using the native element byte order.",
+        "upstreamRelation": {"kind": "vir-owned"},
+        "effect": {"id": "runtime", "lean": "RuntimeM"},
+        "arguments": [
+          {"name": "bytes", "type": {"lean": "ByteArray", "representation": "lean-owned"}}
+        ],
+        "result": {"type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Float32Array", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.Float32Array"}}
+      },
+      {
+        "id": "js.float32Array.create", "group": "numeric-buffers", "target": "js.float32Array.create",
+        "lean": "Lean.Vir.Js.Float32Array.create", "marker": "vir_js",
+        "reason": "Constructs a zero-initialized native Float32Array with the given length.",
+        "upstreamRelation": {"kind": "vir-owned"},
+        "effect": {"id": "runtime", "lean": "RuntimeM"},
+        "arguments": [
+          {"name": "length", "type": {"lean": "Lean.Vir.Js Float", "representation": "js-resource", "resourceInner": "Float"}}
+        ],
+        "result": {"type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Float32Array", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.Float32Array"}}
+      },
+      {
+        "id": "js.arrayBuffer.toBytes", "group": "numeric-buffers", "target": "js.arrayBuffer.toBytes",
+        "lean": "Lean.Vir.Js.ArrayBuffer.toBytes", "marker": "vir_js_explicit_conversion",
+        "reason": "Copies exactly the visible bytes to Lean.",
+        "upstreamRelation": {"kind": "vir-owned"},
+        "effect": {"id": "runtime", "lean": "RuntimeM"},
+        "arguments": [
+          {"name": "value", "type": {"lean": "Lean.Vir.Js Lean.Vir.Js.ArrayBuffer", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.ArrayBuffer"}}
+        ],
+        "result": {"type": {"lean": "ByteArray", "representation": "lean-owned"}}
+      },
+      {
+        "id": "js.arrayBuffer.ofBytes", "group": "numeric-buffers", "target": "js.arrayBuffer.ofBytes",
+        "lean": "Lean.Vir.Js.ArrayBuffer.ofBytes", "marker": "vir_js_explicit_conversion",
+        "reason": "Copies the bytes into newly owned storage using the native element byte order.",
+        "upstreamRelation": {"kind": "vir-owned"},
+        "effect": {"id": "runtime", "lean": "RuntimeM"},
+        "arguments": [
+          {"name": "bytes", "type": {"lean": "ByteArray", "representation": "lean-owned"}}
+        ],
+        "result": {"type": {"lean": "Lean.Vir.Js Lean.Vir.Js.ArrayBuffer", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.ArrayBuffer"}}
+      },
+      {
+        "id": "js.arrayBuffer.create", "group": "numeric-buffers", "target": "js.arrayBuffer.create",
+        "lean": "Lean.Vir.Js.ArrayBuffer.create", "marker": "vir_js",
+        "reason": "Constructs a zero-initialized native ArrayBuffer with the given length.",
+        "upstreamRelation": {"kind": "vir-owned"},
+        "effect": {"id": "runtime", "lean": "RuntimeM"},
+        "arguments": [
+          {"name": "length", "type": {"lean": "Lean.Vir.Js Float", "representation": "js-resource", "resourceInner": "Float"}}
+        ],
+        "result": {"type": {"lean": "Lean.Vir.Js Lean.Vir.Js.ArrayBuffer", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.ArrayBuffer"}}
+      },
+      {
         "id": "javascript.string.is-string", "group": "primitive-conversions", "target": "js.string.isString",
         "lean": "Lean.Vir.Js.String.isString", "marker": "vir_js",
         "reason": "Native typeof string test without coercion, boxing or schema validation.",
@@ -984,6 +1259,13 @@
     ]
   },
   "roots": [
+    {
+      "id": "numeric-buffers",
+      "title": "ArrayBuffer and typed numeric arrays",
+      "targets": ["js.arrayBuffer.*", "js.float32Array.*", "js.uint16Array.*", "js.uint32Array.*", "js.uint8Array.*", "js.uint8ClampedArray.*"],
+      "lean": {"public": ["Lean.Vir.Js.ArrayBufferView", "Lean.Vir.Js.ArrayBuffer", "Lean.Vir.Js.Float32Array", "Lean.Vir.Js.Uint16Array", "Lean.Vir.Js.Uint32Array", "Lean.Vir.Js.Uint8Array", "Lean.Vir.Js.Uint8ClampedArray"]},
+      "upstream": {"kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.es5.d.ts"], "roots": ["ArrayBuffer", "Float32Array", "Uint16Array", "Uint32Array", "Uint8Array", "Uint8ClampedArray"]}
+    },
     {
       "id": "construction", "title": "Literal compiler primitives",
       "targets": ["js.construction.*"],

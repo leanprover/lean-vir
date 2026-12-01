@@ -1342,6 +1342,25 @@ opaque querySelectorAll
     DomM (Lean.Vir.Js.NodeList (Lean.Vir.Js Element))
 
 /--
+Faithful generated method binding for TypeScript `Element.releasePointerCapture`.
+
+The **`releasePointerCapture()`** method of the Element interface releases (stops) pointer capture that was previously set for a specific (PointerEvent) pointer.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/Element/releasePointerCapture)
+
+Upstream declaration: https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13806
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): element js-resource/borrowed/call; pointerId js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.element.releasePointerCapture"]
+opaque releasePointerCapture
+    (element : @& Lean.Vir.Js Element)
+    (pointerId : @& Lean.Vir.Js Float) :
+    DomM Unit
+
+/--
 Faithful generated method binding for TypeScript `Element.remove`.
 
 Removes node.
@@ -1414,6 +1433,25 @@ opaque setAttribute
     (element : @& Lean.Vir.Js Element)
     (qualifiedName : @& Lean.Vir.Js String)
     (value : @& Lean.Vir.Js String) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `Element.setPointerCapture`.
+
+The **`setPointerCapture()`** method of the Element interface is used to designate a specific element as the capture target of future pointer events. Subsequent events for the pointer will be targeted at the capture element until capture is released (via Element.releasePointerCapture() or the pointerup event is fired).
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/Element/setPointerCapture)
+
+Upstream declaration: https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13899
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): element js-resource/borrowed/call; pointerId js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.element.setPointerCapture"]
+opaque setPointerCapture
+    (element : @& Lean.Vir.Js Element)
+    (pointerId : @& Lean.Vir.Js Float) :
     DomM Unit
 
 /--
@@ -2165,6 +2203,98 @@ opaque getHash
 
 end Location
 
+namespace PointerEvent
+
+/--
+Faithful generated getter binding for TypeScript `PointerEvent.buttons`.
+
+The **`MouseEvent.buttons`** read-only property indicates which buttons are pressed on the mouse (or other input device) when a mouse event is triggered.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/MouseEvent/buttons)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): pointerEvent js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.pointerEvent.getButtons"]
+opaque getButtons
+    (pointerEvent : @& Lean.Vir.Js PointerEvent) :
+    DomM (Lean.Vir.Js Float)
+
+/--
+Faithful generated getter binding for TypeScript `PointerEvent.clientX`.
+
+The **`clientX`** read-only property of the MouseEvent interface provides the horizontal coordinate within the application's viewport at which the event occurred (as opposed to the coordinate within the page).
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/MouseEvent/clientX)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): pointerEvent js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.pointerEvent.getClientX"]
+opaque getClientX
+    (pointerEvent : @& Lean.Vir.Js PointerEvent) :
+    DomM (Lean.Vir.Js Float)
+
+/--
+Faithful generated getter binding for TypeScript `PointerEvent.clientY`.
+
+The **`clientY`** read-only property of the MouseEvent interface provides the vertical coordinate within the application's viewport at which the event occurred (as opposed to the coordinate within the page).
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/MouseEvent/clientY)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): pointerEvent js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.pointerEvent.getClientY"]
+opaque getClientY
+    (pointerEvent : @& Lean.Vir.Js PointerEvent) :
+    DomM (Lean.Vir.Js Float)
+
+/--
+Faithful generated getter binding for TypeScript `PointerEvent.pointerId`.
+
+The **`pointerId`** read-only property of the PointerEvent interface is an identifier assigned to the pointer that triggered the event. The identifier is unique, being different from the identifiers of all other active pointer events.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/PointerEvent/pointerId)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): pointerEvent js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.pointerEvent.getPointerId"]
+opaque getPointerId
+    (pointerEvent : @& Lean.Vir.Js PointerEvent) :
+    DomM (Lean.Vir.Js Float)
+
+/--
+Generated binding for reviewed VIR protocol `browser.pointerEvent.fromEvent`.
+
+Checks the native PointerEvent brand and preserves identity on success.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; event js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.pointerEvent.fromEvent"]
+opaque fromEventNullable
+    (event : @& Lean.Vir.Js Event) :
+    DomM (Lean.Vir.Js.Nullable PointerEvent)
+
+end PointerEvent
+
 namespace ResizeObserver
 
 /--
@@ -2489,6 +2619,80 @@ opaque create
 
 end URL
 
+namespace WheelEvent
+
+/--
+Faithful generated getter binding for TypeScript `WheelEvent.ctrlKey`.
+
+The **`MouseEvent.ctrlKey`** read-only property is a boolean value that indicates whether the ctrl key was pressed or not when a given mouse event occurs.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/MouseEvent/ctrlKey)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): wheelEvent js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.wheelEvent.getCtrlKey"]
+opaque getCtrlKey
+    (wheelEvent : @& Lean.Vir.Js WheelEvent) :
+    DomM (Lean.Vir.Js Bool)
+
+/--
+Faithful generated getter binding for TypeScript `WheelEvent.deltaX`.
+
+The **`WheelEvent.deltaX`** read-only property is a double representing the horizontal scroll amount in the WheelEvent.deltaMode unit.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WheelEvent/deltaX)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): wheelEvent js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.wheelEvent.getDeltaX"]
+opaque getDeltaX
+    (wheelEvent : @& Lean.Vir.Js WheelEvent) :
+    DomM (Lean.Vir.Js Float)
+
+/--
+Faithful generated getter binding for TypeScript `WheelEvent.deltaY`.
+
+The **`WheelEvent.deltaY`** read-only property is a double representing the vertical scroll amount in the WheelEvent.deltaMode unit.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WheelEvent/deltaY)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): wheelEvent js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.wheelEvent.getDeltaY"]
+opaque getDeltaY
+    (wheelEvent : @& Lean.Vir.Js WheelEvent) :
+    DomM (Lean.Vir.Js Float)
+
+/--
+Generated binding for reviewed VIR protocol `browser.wheelEvent.fromEvent`.
+
+Checks the native WheelEvent brand and preserves identity on success.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; event js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.wheelEvent.fromEvent"]
+opaque fromEventNullable
+    (event : @& Lean.Vir.Js Event) :
+    DomM (Lean.Vir.Js.Nullable WheelEvent)
+
+end WheelEvent
+
 namespace Window
 
 /--
@@ -2508,6 +2712,24 @@ opaque addEventListener
     (event : @& Lean.Vir.Js String)
     (listener : @& Lean.Vir.Js EventListener) :
     DomM Unit
+
+/--
+Faithful generated getter binding for TypeScript `Window.devicePixelRatio`.
+
+The **`devicePixelRatio`** of Window interface returns the ratio of the resolution in physical pixels to the resolution in CSS pixels for the current display device.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/Window/devicePixelRatio)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): window js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.window.getDevicePixelRatio"]
+opaque getDevicePixelRatio
+    (window : @& Lean.Vir.Js Window) :
+    DomM (Lean.Vir.Js Float)
 
 /--
 Generated reviewed method call policy for TypeScript `Window.getComputedStyle`.

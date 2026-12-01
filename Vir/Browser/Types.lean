@@ -92,6 +92,12 @@ opaque DOMStringMap : Type
 /-- Exact native `HTMLElement.hidden` value, including the `"until-found"` state. -/
 opaque HiddenState : Type
 
+/-- Exact native JavaScript `PointerEvent`. -/
+opaque PointerEvent : Type
+
+/-- Exact native JavaScript `WheelEvent`. -/
+opaque WheelEvent : Type
+
 /-- Exact current browser window. -/
 opaque Window : Type
 

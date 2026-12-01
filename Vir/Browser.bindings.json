@@ -30,6 +30,8 @@
       }
     },
     "resources": {
+      "PointerEvent": "PointerEvent",
+      "WheelEvent": "WheelEvent",
       "DOMRect": "DOMRect",
       "DOMRectReadOnly": {"lean": "DOMRect", "semantics": "preserving", "reason": "The read-only members operate directly on the native DOMRect returned by layout."},
       "DOMStringMap": "DOMStringMap",
@@ -391,6 +393,28 @@
     },
     "protocolOperations": [
       {
+        "id": "browser.wheelEvent.fromEvent", "group": "wheel-event", "target": "browser.wheelEvent.fromEvent",
+        "lean": "Lean.Vir.Browser.WheelEvent.fromEventNullable", "marker": "vir_js",
+        "reason": "Checks the native WheelEvent brand and preserves identity on success.",
+        "upstreamRelation": {"kind": "vir-owned"},
+        "effect": {"id": "dom", "lean": "DomM"},
+        "arguments": [
+          {"name": "event", "type": {"lean": "Lean.Vir.Js Event", "representation": "js-resource", "resourceInner": "Event"}}
+        ],
+        "result": {"type": {"lean": "Lean.Vir.Js.Nullable WheelEvent", "representation": "js-resource", "resourceInner": "WheelEvent"}}
+      },
+      {
+        "id": "browser.pointerEvent.fromEvent", "group": "pointer-event", "target": "browser.pointerEvent.fromEvent",
+        "lean": "Lean.Vir.Browser.PointerEvent.fromEventNullable", "marker": "vir_js",
+        "reason": "Checks the native PointerEvent brand and preserves identity on success.",
+        "upstreamRelation": {"kind": "vir-owned"},
+        "effect": {"id": "dom", "lean": "DomM"},
+        "arguments": [
+          {"name": "event", "type": {"lean": "Lean.Vir.Js Event", "representation": "js-resource", "resourceInner": "Event"}}
+        ],
+        "result": {"type": {"lean": "Lean.Vir.Js.Nullable PointerEvent", "representation": "js-resource", "resourceInner": "PointerEvent"}}
+      },
+      {
         "id": "browser.htmlElement.fromElement",
         "group": "html-element",
         "target": "browser.htmlElement.fromElement",
@@ -695,6 +719,31 @@
   },
   "roots": [
     {
+      "id": "wheel-event",
+      "title": "WheelEvent",
+      "targets": ["browser.wheelEvent.*"],
+      "lean": {"public": ["Lean.Vir.Browser.WheelEvent"]},
+      "upstream": {"kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "roots": ["WheelEvent"]},
+      "mappings": [
+        {"typescript": "WheelEvent.deltaX", "accessors": {"get": {"target": "browser.wheelEvent.getDeltaX", "lean": "Lean.Vir.Browser.WheelEvent.getDeltaX"}}},
+        {"typescript": "WheelEvent.deltaY", "accessors": {"get": {"target": "browser.wheelEvent.getDeltaY", "lean": "Lean.Vir.Browser.WheelEvent.getDeltaY"}}},
+        {"typescript": "WheelEvent.ctrlKey", "accessors": {"get": {"target": "browser.wheelEvent.getCtrlKey", "lean": "Lean.Vir.Browser.WheelEvent.getCtrlKey"}}}
+      ]
+    },
+    {
+      "id": "pointer-event",
+      "title": "PointerEvent",
+      "targets": ["browser.pointerEvent.*"],
+      "lean": {"public": ["Lean.Vir.Browser.PointerEvent"]},
+      "upstream": {"kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "roots": ["PointerEvent"]},
+      "mappings": [
+        {"typescript": "PointerEvent.clientX", "accessors": {"get": {"target": "browser.pointerEvent.getClientX", "lean": "Lean.Vir.Browser.PointerEvent.getClientX"}}},
+        {"typescript": "PointerEvent.clientY", "accessors": {"get": {"target": "browser.pointerEvent.getClientY", "lean": "Lean.Vir.Browser.PointerEvent.getClientY"}}},
+        {"typescript": "PointerEvent.buttons", "accessors": {"get": {"target": "browser.pointerEvent.getButtons", "lean": "Lean.Vir.Browser.PointerEvent.getButtons"}}},
+        {"typescript": "PointerEvent.pointerId", "accessors": {"get": {"target": "browser.pointerEvent.getPointerId", "lean": "Lean.Vir.Browser.PointerEvent.getPointerId"}}}
+      ]
+    },
+    {
       "id": "dom-rect",
       "title": "Layout rectangle",
       "targets": ["browser.domRect.*"],
@@ -718,6 +767,7 @@
       "lean": {"public": ["Lean.Vir.Browser.Window", "Lean.Vir.Browser.Location"]},
       "upstream": {"kind": "typescript", "package": "typescript", "version": "6.0.3", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "roots": ["Window", "Location"]},
       "mappings": [
+        {"typescript": "Window.devicePixelRatio", "accessors": {"get": {"target": "browser.window.getDevicePixelRatio", "lean": "Lean.Vir.Browser.Window.getDevicePixelRatio"}}},
         {"typescript": "Window.innerWidth", "accessors": {"get": {"target": "browser.window.getInnerWidth", "lean": "Lean.Vir.Browser.Window.getInnerWidth"}}},
         {"typescript": "Window.innerHeight", "accessors": {"get": {"target": "browser.window.getInnerHeight", "lean": "Lean.Vir.Browser.Window.getInnerHeight"}}},
         {"typescript": "Window.scrollX", "accessors": {"get": {"target": "browser.window.getScrollX", "lean": "Lean.Vir.Browser.Window.getScrollX"}}},
@@ -908,6 +958,8 @@
       "lean": { "public": ["Lean.Vir.Browser.Element", "Lean.Vir.Browser.ElementCSSInlineStyle", "Lean.Vir.Browser.CSSStyleDeclaration"] },
       "upstream": { "kind": "typescript", "package": "typescript", "version": "6.0.3", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "sourceUrl": "https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts", "roots": ["Element", "Node", "ParentNode", "DOMTokenList", "ElementCSSInlineStyle", "CSSStyleDeclaration"], "docs": "https://developer.mozilla.org/docs/Web/API/Element" },
       "mappings": [
+        {"typescript": "Element.setPointerCapture", "targets": ["browser.element.setPointerCapture"], "lean": ["Lean.Vir.Browser.Element.setPointerCapture"]},
+        {"typescript": "Element.releasePointerCapture", "targets": ["browser.element.releasePointerCapture"], "lean": ["Lean.Vir.Browser.Element.releasePointerCapture"]},
         {"typescript": "Element.getBoundingClientRect", "targets": ["browser.element.getBoundingClientRect"], "lean": ["Lean.Vir.Browser.Element.getBoundingClientRect"]},
         {"typescript": "Element.removeAttribute", "targets": ["browser.element.removeAttribute"], "lean": ["Lean.Vir.Browser.Element.removeAttribute"]},
         {"typescript": "Element.hasAttribute", "targets": ["browser.element.hasAttribute"], "lean": ["Lean.Vir.Browser.Element.hasAttribute"]},

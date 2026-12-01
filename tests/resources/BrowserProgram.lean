@@ -146,3 +146,41 @@ public def jsonResponse (response : @& Js Response) : DomM (Js.Promise Js.Any.Va
   Response.json response
 
 end Vir.Resources.Test
+
+namespace Vir.Resources.Test
+
+@[vir_export]
+public def numericBuffers (bytes : @& ByteArray) : RuntimeM (Js.Array Js.Any.Value) := do
+  let floats ← Js.Float32Array.ofArray #[1 / 3, -0.0, -2.5]
+  let u16 ← Js.Uint16Array.ofArray #[0, 65535]
+  let u32 ← Js.Uint32Array.ofArray #[0, 4294967295]
+  let data ← Js.Uint8Array.ofBytes bytes
+  let clamped ← Js.Uint8ClampedArray.ofBytes (← Js.Uint8Array.toBytes data)
+  let buffer ← Js.ArrayBuffer.ofBytes (← Js.Uint8ClampedArray.toBytes clamped)
+  let restored ← Js.Uint8Array.ofBytes (← Js.ArrayBuffer.toBytes buffer)
+  let copiedFloats ← Js.Float32Array.ofArray (← Js.Float32Array.toArray floats)
+  let copiedU16 ← Js.Uint16Array.ofArray (← Js.Uint16Array.toArray u16)
+  let copiedU32 ← Js.Uint32Array.ofArray (← Js.Uint32Array.toArray u32)
+  Js.Array.ofArray #[
+    Js.erase copiedFloats, Js.erase copiedU16, Js.erase copiedU32,
+    Js.erase data, Js.erase clamped, Js.erase buffer, Js.erase restored
+  ]
+
+@[vir_export]
+public def bufferViewBytes (value : @& Js Js.Uint16Array) : RuntimeM ByteArray :=
+  Js.Uint16Array.toBytes value
+
+@[vir_export]
+public def inspectDrawingEvents (pointer wheel : @& Js Event) : DomM (Js.Array Js.Any.Value) := do
+  let some pointer ← Js.Nullable.toOption (← PointerEvent.fromEventNullable pointer)
+    | return ← Js.Array.empty
+  let some wheel ← Js.Nullable.toOption (← WheelEvent.fromEventNullable wheel)
+    | return ← Js.Array.empty
+  Js.Array.ofArray #[
+    Js.erase (← PointerEvent.getClientX pointer), Js.erase (← PointerEvent.getClientY pointer),
+    Js.erase (← PointerEvent.getButtons pointer), Js.erase (← PointerEvent.getPointerId pointer),
+    Js.erase (← WheelEvent.getDeltaX wheel), Js.erase (← WheelEvent.getDeltaY wheel),
+    Js.erase (← WheelEvent.getCtrlKey wheel), Js.erase (← Window.getDevicePixelRatio (← Window.current))
+  ]
+
+end Vir.Resources.Test

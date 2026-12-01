@@ -19,6 +19,17 @@ export function createDOMTokenListHostBindings() {
 
 export function createBrowserEventHostBindings() {
   return {
+    "browser.pointerEvent.fromEvent": (event) =>
+      hasNativeGetterBrand(event, globalThis.PointerEvent, "pointerId") ? event : null,
+    "browser.pointerEvent.getClientX": (event) => event.clientX,
+    "browser.pointerEvent.getClientY": (event) => event.clientY,
+    "browser.pointerEvent.getButtons": (event) => event.buttons,
+    "browser.pointerEvent.getPointerId": (event) => event.pointerId,
+    "browser.wheelEvent.fromEvent": (event) =>
+      hasNativeGetterBrand(event, globalThis.WheelEvent, "deltaY") ? event : null,
+    "browser.wheelEvent.getDeltaX": (event) => event.deltaX,
+    "browser.wheelEvent.getDeltaY": (event) => event.deltaY,
+    "browser.wheelEvent.getCtrlKey": (event) => event.ctrlKey,
     "browser.abortController.create": () => new AbortController(),
     "browser.abortController.getSignal": (controller) => controller.signal,
     "browser.abortController.abort": (controller) => controller.abort(),
@@ -38,6 +49,8 @@ export function createBrowserEventHostBindings() {
 
 export function createBrowserElementHostBindings() {
   return {
+    "browser.element.setPointerCapture": (element, pointerId) => element.setPointerCapture(pointerId),
+    "browser.element.releasePointerCapture": (element, pointerId) => element.releasePointerCapture(pointerId),
     "browser.element.fromAny": (value) => (isElement(value) ? value : null),
     "browser.elementCSSInlineStyle.fromElement": (element) =>
       isElementCSSInlineStyle(element) ? element : null,
@@ -108,6 +121,7 @@ export function createBrowserElementHostBindings() {
 
 export function createBrowserViewportHostBindings() {
   return {
+    "browser.window.getDevicePixelRatio": (window) => window.devicePixelRatio,
     "browser.window.current": () => {
       const current = globalThis.window;
       if (current == null)

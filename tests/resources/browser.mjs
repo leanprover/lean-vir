@@ -436,6 +436,34 @@ try {
     resize: true, url: true, fetch: true, nativeBodies: true, signalRetained: true,
   });
   outcomes.push("generated browser bindings: native DOM/layout, listeners, resize, URL, and Fetch PASS");
+  const drawingInputs = await evaluate(cdp, `(async () => {
+    const program = await openResourceProgram();
+    const call = (name, ...args) => program.call('Vir.Resources.Test.' + name, ...args);
+    try {
+      const bytes = new Uint8Array([0, 128, 255]);
+      const [floats, u16, u32, data, clamped, buffer, restored] = call('numericBuffers', bytes);
+      bytes.fill(42);
+      const view = new Uint16Array(new Uint8Array([1, 2, 3, 4, 5, 6]).buffer, 2, 1);
+      const viewBytes = call('bufferViewBytes', view);
+      const pointer = new PointerEvent('pointerdown', {clientX: 12, clientY: 23, buttons: 3, pointerId: 7});
+      const wheel = new WheelEvent('wheel', {deltaX: 0.25, deltaY: -9.5, ctrlKey: true});
+      const events = call('inspectDrawingEvents', pointer, wheel);
+      return {
+        floats: floats instanceof Float32Array && floats[0] === Math.fround(1 / 3) &&
+          Object.is(floats[1], -0) && floats[2] === -2.5,
+        unsigned: u16 instanceof Uint16Array && u16[1] === 65535 &&
+          u32 instanceof Uint32Array && u32[1] === 4294967295,
+        bytes: data instanceof Uint8Array && clamped instanceof Uint8ClampedArray &&
+          buffer instanceof ArrayBuffer && restored instanceof Uint8Array &&
+          [data, clamped, new Uint8Array(buffer), restored].every(value => value.join() === '0,128,255'),
+        subview: viewBytes instanceof Uint8Array && viewBytes.join() === '3,4',
+        events: events.join() === [12, 23, 3, 7, 0.25, -9.5, true, devicePixelRatio].join() &&
+          call('inspectDrawingEvents', wheel, pointer).length === 0,
+      };
+    } finally { program.dispose(); }
+  })()`);
+  assert.deepEqual(drawingInputs, { floats: true, unsigned: true, bytes: true, subview: true, events: true });
+  outcomes.push("generated drawing inputs: typed-array copies, view offsets, pointer/wheel brands and DPR PASS");
   const ownedWorker = await evaluate(cdp, `(async () => {
     const readBytes = async url => new Uint8Array(await (await fetch(url)).arrayBuffer());
     const setUrl = new URL('program/set.json', location.href);
