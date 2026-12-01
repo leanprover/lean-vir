@@ -213,7 +213,6 @@ jobs:
           key: ${{ runner.os }}-${{ runner.arch }}-demo-wasm-v2-${{ steps.cache-keys.outputs.native }}-${{ steps.cache-keys.outputs.wasm-scope }}-${{ steps.cache-keys.outputs.wasm }}
           restore-keys: |
             ${{ runner.os }}-${{ runner.arch }}-demo-wasm-v2-${{ steps.cache-keys.outputs.native }}-${{ steps.cache-keys.outputs.wasm-scope }}-
-            ${{ runner.os }}-${{ runner.arch }}-demo-wasm-v2-${{ steps.cache-keys.outputs.native }}-
       - name: Prepare restored Wasm objects
         env:
           WASM_CACHE_SCOPE: ${{ steps.cache-keys.outputs.wasm-scope }}
