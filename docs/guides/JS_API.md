@@ -179,6 +179,15 @@ A `defaultHostBindings` function transfers ownership of each fresh provider and
 its cleanup scope to VIR. Use a map for shared services and a builder for
 per-runtime providers; the browser and Node entry points accept both forms.
 
+The experimental `Vir.Browser` layout and DOM bindings pass native browser
+objects through the bridge. `ResizeObserver.create` accepts a native callback
+with the entries array and observer as its two arguments. Call
+`ResizeObserver.disconnect` and remove registered event listeners while their
+owner is live. Event registration uses the browser's default options.
+`HTMLElement.getHidden` preserves both booleans and the native `"until-found"`
+string. `Fetch.fetch`, `Response.text`, and `Response.json` return native
+promises. `Response.json` leaves the result shape erased for the caller to check.
+
 To enable browser React roots while keeping non-React imports free
 of React dependencies, compose the React binding group explicitly:
 
