@@ -32,8 +32,10 @@ reusable program creator. It additionally needs a matching resource runtime
 bundle's envelope and independently expected content ID;
 see [in-memory program admission](RESOURCE_LIFETIME.md#owned-programs-from-in-memory-bytes).
 
-The URL loader does not accept custom `hostBindings`. SDK preparation accepts
-host bindings while keeping each owned program's runtime private. Hosts needing
+Both URL-based `createProgram` and SDK `prepareRuntime` accept `hostBindings`,
+`defaultHostBindings`, and `imports` while keeping each owned program's runtime
+private. These options configure instantiation. The URL loader still verifies
+the acquired manifests and bytes before creating the instance. Hosts needing
 the direct runtime/object APIs use the low-level SDK factory with a matching
 Wasm and package set. See
 [SDK acquisition](PACKAGES.md#install-the-browser-sdk) for its prerequisites.

@@ -290,6 +290,47 @@ try {
     path === `/${notice}` || path === `/talk/nested/${notice}`)), false);
   override = null;
   outcomes.push("minimized runtime: callable export retained, no notice startup requests PASS");
+  const hostOptions = await evaluate(cdp, `(async () => {
+    const label = 'Vir.Resources.Test.readHostLabel';
+    const readDocument = 'Vir.Resources.Test.readDocument';
+    const hostBindings = { 'test.resources.hostLabel': () => 'user' };
+    const basic = await openResourceProgram({hostBindings, imports: {}});
+    const withoutDefaults = await openResourceProgram({hostBindings, defaultHostBindings: null});
+    const disposer = Symbol.for('lean-vir.hostDispose');
+    let disposed = 0;
+    const defaultHostBindings = () => ({
+      'test.resources.hostLabel': () => 'default',
+      [disposer]: () => { disposed++; },
+    });
+    const owned = await openResourceProgram({hostBindings, defaultHostBindings});
+    const primary = new Error('test imports factory failed');
+    let startupError, missing;
+    try {
+      try { await openResourceProgram({defaultHostBindings, imports: () => { throw primary; }}); }
+      catch (error) { startupError = error.phase === 'runtime-creation' && error.cause === primary; }
+      try { withoutDefaults.call(readDocument); }
+      catch (error) { missing = /browser.document.current/.test(error.message); }
+      const observed = {
+        browserDefault: basic.call(readDocument) === document,
+        absentDefault: missing,
+        userLabels: [basic.call(label), withoutDefaults.call(label), owned.call(label)],
+        startupError,
+        failureDisposal: disposed,
+      };
+      owned.dispose();
+      owned.dispose();
+      return {...observed, ownedDisposal: disposed};
+    } finally {
+      basic.dispose();
+      withoutDefaults.dispose();
+      owned.dispose();
+    }
+  })()`);
+  assert.deepEqual(hostOptions, {
+    browserDefault: true, absentDefault: true, userLabels: ["user", "user", "user"],
+    startupError: true, failureDisposal: 1, ownedDisposal: 2,
+  });
+  outcomes.push("URL loader: custom host imports, disabled defaults, precedence, failure and ownership PASS");
   const ownedWorker = await evaluate(cdp, `(async () => {
     const readBytes = async url => new Uint8Array(await (await fetch(url)).arrayBuffer());
     const setUrl = new URL('program/set.json', location.href);
