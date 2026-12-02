@@ -236,4 +236,105 @@ object * mk_extern_decl(object * fn, object * params, type result_type) {
     return mk_ctor(1, { fn, params, lean_box(static_cast<unsigned>(result_type)), extern_data });
 }
 
+namespace {
+
+bool host_object_type(type t) {
+    return t == type::Object || t == type::TObject || t == type::Tagged;
+}
+
+bool host_erased_type(type t) {
+    return t == type::Void || t == type::Irrelevant;
+}
+
+struct host_param {
+    size_t var;
+    type ir_type;
+    bool borrow;
+    size_t boxed_var = 0;
+};
+
+} // namespace
+
+lean_obj_res mk_host_dispatch_decl(b_lean_obj_arg dispatcher, size_t value_arity) {
+    std::vector<object *> params{mk_param(1, type::UInt32, false)};
+    for (size_t i = 0; i < value_arity; ++i) {
+        params.push_back(mk_param(i + 2, type::Object, false));
+    }
+    lean_inc(dispatcher);
+    return mk_extern_decl(dispatcher, mk_array(params), type::Object);
+}
+
+lean_obj_res mk_host_import_wrapper(b_lean_obj_arg declaration, b_lean_obj_arg dispatcher,
+    uint32_t slot, size_t erased_prefix, size_t value_arity, bool is_io) {
+    b_lean_obj_arg params_obj = lean_ctor_get(declaration, 1);
+    type result_type = static_cast<type>(lean_unbox(lean_ctor_get(declaration, 2)));
+    size_t argc = lean_array_size(params_obj);
+    if (argc != erased_prefix + value_arity + (is_io ? 1 : 0) ||
+        result_type == type::Struct || result_type == type::Union ||
+        (is_io && !host_object_type(result_type))) return nullptr;
+
+    std::vector<host_param> params;
+    params.reserve(argc);
+    size_t max_var = 0;
+    for (size_t i = 0; i < argc; ++i) {
+        b_lean_obj_arg p = lean_array_get_core(params_obj, i);
+        host_param param{
+            lean_usize_of_nat(lean_ctor_get(p, 0)),
+            static_cast<type>(lean_unbox(lean_ctor_get(p, 1))),
+            lean_ctor_get_uint8(p, 2 * sizeof(void *)) != 0,
+        };
+        if (param.ir_type == type::Struct || param.ir_type == type::Union) return nullptr;
+        if (param.var > max_var) max_var = param.var;
+        params.push_back(param);
+    }
+    if (max_var > SIZE_MAX - value_arity - 3) return nullptr;
+
+    size_t slot_var = ++max_var;
+    std::vector<object *> args{mk_arg_var(slot_var)};
+    size_t end = erased_prefix + value_arity;
+    for (size_t i = erased_prefix; i < end; ++i) {
+        auto & p = params[i];
+        if (host_object_type(p.ir_type)) {
+            args.push_back(mk_arg_var(p.var));
+        } else if (host_erased_type(p.ir_type)) {
+            args.push_back(mk_arg_erased());
+        } else {
+            p.boxed_var = ++max_var;
+            args.push_back(mk_arg_var(p.boxed_var));
+        }
+    }
+
+    size_t result_var = ++max_var;
+    object * cont;
+    if (host_object_type(result_type) || host_erased_type(result_type)) {
+        cont = mk_ret(mk_arg_var(result_var));
+    } else {
+        size_t unboxed_var = ++max_var;
+        cont = mk_vdecl(unboxed_var, result_type, mk_unbox(result_var),
+            mk_dec(result_var, 1, true, false, mk_ret(mk_arg_var(unboxed_var))));
+    }
+    lean_inc(dispatcher);
+    cont = mk_vdecl(result_var, type::Object, mk_fap(dispatcher, mk_array(args)), cont);
+
+    // Dispatch owns its boxed arguments. Preserve borrowed arguments and
+    // release dropped owned object arguments before a pure call can trap.
+    for (size_t i = argc; i-- > 0;) {
+        auto const & p = params[i];
+        if (i < erased_prefix || i >= end) {
+            if (host_object_type(p.ir_type) && !p.borrow) {
+                cont = mk_dec(p.var, 1, true, false, cont);
+            }
+        } else if (p.boxed_var != 0) {
+            cont = mk_vdecl(p.boxed_var, type::Object, mk_box(p.ir_type, p.var), cont);
+        } else if (host_object_type(p.ir_type) && p.borrow) {
+            cont = mk_inc(p.var, 1, true, false, cont);
+        }
+    }
+    cont = mk_vdecl(slot_var, type::UInt32, mk_lit_num(static_cast<size_t>(slot)), cont);
+    object * name = lean_ctor_get(declaration, 0);
+    lean_inc(name);
+    lean_inc(params_obj);
+    return mk_fun_decl(name, params_obj, result_type, cont, 0, max_var);
+}
+
 }

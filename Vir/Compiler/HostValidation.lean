@@ -52,7 +52,7 @@ private def hostBoundaryKind : InterfaceType → String
 
 private def hostBoundaryTypeDiagnostic (type : InterfaceType) : String :=
   s!"{hostBoundaryKind type} `{type.label}` is not a JavaScript boundary type; \
-    use `Unit`, `Lean.Vir.Js ...`, `Lean.Vir.Js.Nullable ...`, top-level callback arguments, \
+    use `Unit`, `Bool`, `Float`, `Lean.Vir.Js ...`, `Lean.Vir.Js.Nullable ...`, top-level callback arguments, \
     or explicit conversion calls"
 
 /-- Preserve a host-boundary policy failure for user-facing diagnostics. -/
@@ -105,10 +105,14 @@ private def isJsBoundaryValueType : InterfaceType → Bool
   | .resource .. => true
   | _ => false
 
+private def isImmediateHostScalar : InterfaceType → Bool
+  | .bool | .float => true
+  | _ => false
+
 private def isJsBoundaryArgType : InterfaceType → Bool
   | .function args result _ =>
       args.all (fun arg => isJsBoundaryValueType arg.type) && isJsBoundaryValueType result
-  | type => isJsBoundaryValueType type
+  | type => isJsBoundaryValueType type || isImmediateHostScalar type
 
 private def isJsValueConversionSignature (signature : ClassifiedSignature) : Bool :=
   if signature.effect != .runtime then
@@ -156,7 +160,7 @@ public def validateHostImportBoundary
               some (.unsupportedArgument arg.name arg.type) with
         | some error => .error error
         | none =>
-            if isJsBoundaryValueType signature.result then
+            if isJsBoundaryValueType signature.result || isImmediateHostScalar signature.result then
               .ok .hostResource
             else
               .error (.unsupportedResult signature.result)

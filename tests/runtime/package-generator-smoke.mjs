@@ -866,7 +866,8 @@ try {
   const lastHostSlot = hostSlotManifest.hostImports.find(
     (entry) => entry.slot === 127,
   );
-  assert.equal(lastHostSlot?.symbol, "vir_js_import_127_1");
+  assert.match(lastHostSlot?.symbol, /^vir_js_import_/);
+  assert.equal(new Set(hostSlotManifest.hostImports.map(entry => entry.symbol)).size, 128);
   assertBoundaryPair(lastHostSlot?.result, "resource", "jsReference");
   assert.equal(lastHostSlot?.arity, 1);
 } finally {

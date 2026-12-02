@@ -18,31 +18,80 @@ const forms = [
   ...Array.from({ length: 6 }, (_, args) => ({ args, io: true, erased: false })),
   { args: 4, io: false, erased: true },
   { args: 3, io: true, erased: true },
+  { args: 9, io: false, erased: true },
+  { args: 15, io: true, erased: true },
+  { args: 1, io: false, erased: false, borrowed: true },
 ];
-while (forms.length < 129) forms.push({ args: 5, io: true, erased: false });
+while (forms.length < 161) forms.push({ args: 5, io: true, erased: false });
 const directory = await mkdtemp(join(tmpdir(), "vir-host-limits-"));
 try {
   const project = await createRuntimeModuleProject(join(directory, "modules"), {
     Nullary: ["module", "meta import Vir.Attributes", "public import Vir.Js", "public section",
       "namespace Nullary", '@[vir_js "test.nullary"]', "opaque host : Unit := ()",
       "@[vir_export] def run : Unit := host", "end Nullary"].join("\n"),
-    HostLimits: moduleSource("HostLimits", forms.slice(0, 128)),
-    HostOverflow: moduleSource("HostOverflow", forms),
+    HostLimits: moduleSource("HostLimits", forms),
     ArityOverflow: moduleSource("ArityOverflow", [
-      { args: 7, io: false, erased: false },
-      { args: 6, io: true, erased: false },
-      { args: 4, io: true, erased: true },
+      { args: 16, io: false, erased: false },
+      { args: 16, io: true, erased: true },
     ]),
+    RawString: `module
+meta import Vir.Attributes
+public import Vir.Js
+public section
+@[vir_js "test.rawString"] opaque rawString (value : String) : String := value
+`,
+    HostScalar: `module
+meta import Vir.Attributes
+public import Vir.Js
+public section
+namespace Lean.Vir.Js.Nullable
+@[extern "vir_resource_is_null"] opaque isNullNative (value : @& Js Unit) : Bool
+end Lean.Vir.Js.Nullable
+namespace HostScalar
+open Lean.Vir
+@[vir_js "test.lossless.bool"] opaque hostBool (a : Bool) : Bool := a
+@[vir_js "test.lossless.float"] opaque hostFloat (a : Float) : Float := a
+@[vir_js "test.lossless.floatIO"] opaque hostFloatIO (a : Float) : RuntimeM Float
+@[vir_export] def callBool (a : Bool) : Bool := hostBool a
+@[vir_export] def callFloat (a : Float) : Float := hostFloat a
+@[vir_export] def callFloatIO (a : Float) : RuntimeM Float := hostFloatIO a
+@[vir_export] def isNull (a : Js Unit) : Bool := Js.Nullable.isNullNative a
+@[vir_export] def floatArray (x : Float) : Float :=
+  let a := (FloatArray.emptyWithCapacity 2).push x |>.push 0.0
+  let a := FloatArray.mk (a.set! 1 (x + 0.5)).data
+  if h : (0 : USize).toNat < a.size then
+    let a := a.uset 0 (x + 1.0) h
+    if h' : (0 : USize).toNat < a.size then
+      a.uget 0 h' + a.get! 1 + a.usize.toNat.toFloat
+    else 0.0
+  else 0.0
+end HostScalar
+`,
+    HostSet: `module
+meta import Vir.Attributes
+public import Vir.Js
+import HostLimits
+import HostScalar
+public section
+open Lean.Vir
+namespace HostSet
+@[vir_export] def many (a b c d e : Js String) : RuntimeM (Js String) :=
+  HostLimits.call160 a b c d e
+@[vir_export] def immediate (a : Float) : Float := HostScalar.callFloat a
+end HostSet
+`,
   });
-  const built = project.build();
+  const built = project.build(["Nullary", "HostLimits", "ArityOverflow", "HostScalar", "HostSet"]);
   assert.equal(built.status, 0, `${built.stderr}\n${built.stdout}`);
   const bytes = await generate("HostLimits");
   const info = readIrPackageInfo(bytes);
-  assert.equal(info.manifest.hostImports.length, 128);
-  assert.equal(info.manifest.hostImports[127].arity, 6);
+  assert.equal(info.manifest.hostImports.length, forms.length);
+  assert.ok(info.manifest.hostImports.some(entry =>
+    entry.args.length === 15 && entry.erasedPrefixArgs === 2 && entry.effect === "runtime"));
+  const wasmBytes = await readFile(process.argv[2] ?? new URL("../../web/public/vir-upstream.wasm", import.meta.url));
   const factory = createVirRuntimeFactory({
-    wasmBytes: await readFile(process.argv[2] ?? new URL("../../web/public/vir-upstream.wasm", import.meta.url)),
-    hostBindings: Object.fromEntries(forms.slice(0, 128).map((form, id) => [
+    wasmBytes,
+    hostBindings: Object.fromEntries(forms.map((form, id) => [
       `test.limits.${id}`, (...args) => {
         assert.equal(args.length, form.args, `host ${id} must omit erased/world arguments`);
         return `${id}:${args.join("/")}`;
@@ -50,10 +99,10 @@ try {
     ])),
   });
 
-  await test("all 128 slots preserve pure/effectful and erased calls", async () => {
+  await test("161 imports preserve wide pure/effectful and erased calls", async () => {
     const runtime = await factory.createRuntime({ irPackageSet: [bytes] });
     try {
-      for (const [id, form] of forms.slice(0, 128).entries()) {
+      for (const [id, form] of forms.entries()) {
         const args = Array.from({ length: form.args }, (_, i) => `arg${i}`);
         assert.equal(runtime.call(`HostLimits.call${pad(id)}`, ...args), `${id}:${args.join("/")}`);
       }
@@ -69,20 +118,101 @@ try {
     } finally { runtime.dispose(); }
   });
 
-  await test("producer rejects slot 128 and IR arity 7 including erased/world arguments", async () => {
+  await test("producer rejects nullary constants, 16 JS args, and raw String", () => {
     for (const [module, pattern] of [
       ["Nullary", /nullary JavaScript host imports are unsupported/],
-      ["HostOverflow", /too many JavaScript imports; current package format supports at most 128/],
-      ["ArityOverflow", /JavaScript import arity 7 exceeds current limit 6/],
+      ["ArityOverflow", /JavaScript import value arity 16 exceeds current limit 15/],
     ]) {
       const result = generateResult(module);
       assert.notEqual(result.status, 0);
-      const diagnostics = `${result.stderr}\n${result.stdout}`;
-      assert.match(diagnostics, pattern);
-      if (module === "ArityOverflow") {
-        for (const id of [0, 1, 2]) assert.match(diagnostics, new RegExp(`host${pad(id)}`));
-      }
+      assert.match(`${result.stderr}
+${result.stdout}`, pattern);
     }
+    const raw = project.build(["RawString"]);
+    assert.notEqual(raw.status, 0);
+    assert.match(`${raw.stderr}
+${raw.stdout}`, /raw Lean type `String` is not a JavaScript boundary type/);
+  });
+
+  await test("load-time dispatch preserves lossless immediate scalar codecs and native providers", async () => {
+    const scalarBytes = await generate("HostScalar");
+    const inspected = readIrPackageInfo(scalarBytes).manifest;
+    assert.equal(inspected.hostImports.length, 3, "FloatArray and null use native providers");
+    const noOverride = Symbol();
+    let override = noOverride;
+    const counters = [];
+    const roundtrip = value => {
+      counters.push(value);
+      return override === noOverride ? value : override;
+    };
+    const scalarFactory = createVirRuntimeFactory({ wasmBytes, hostBindings: {
+      "test.lossless.bool": roundtrip,
+      "test.lossless.float": roundtrip,
+      "test.lossless.floatIO": roundtrip,
+    }});
+    const runtime = await scalarFactory.createRuntime({ irPackageSet: [scalarBytes] });
+    try {
+      for (const value of [true, false]) {
+        assert.equal(runtime.call("HostScalar.callBool", value), value);
+        assert.equal(counters.pop(), value);
+      }
+      for (const value of [0, -0, Infinity, -Infinity, NaN, 13.25]) {
+        for (const name of ["callFloat", "callFloatIO"]) {
+          assert(Object.is(runtime.call(`HostScalar.${name}`, value), value));
+          assert(Object.is(counters.pop(), value));
+        }
+      }
+      assert.equal(runtime.call("HostScalar.floatArray", 2), 7.5);
+      assert.equal(runtime.call("HostScalar.isNull", null), true);
+      for (const value of [undefined, {}, false, 0, ""]) {
+        assert.equal(runtime.call("HostScalar.isNull", value), false);
+      }
+    } finally { runtime.dispose(); }
+    for (const [name, invalid, expected] of [
+      ["callBool", 1, /must be a boolean/],
+      ["callBool", undefined, /must be a boolean/],
+      ["callFloat", "42", /must be a number/],
+      ["callFloatIO", undefined, /must be a number/],
+    ]) {
+      override = invalid;
+      const next = await scalarFactory.createRuntime({ irPackageSet: [scalarBytes] });
+      try {
+        assert.throws(() => next.call(`HostScalar.${name}`, name === "callBool" ? true : 0), expected);
+      } finally { next.dispose(); }
+    }
+  });
+
+  await test("a package set dispatches slots assigned across binary members", async () => {
+    const descriptor = join(directory, "set.json");
+    const rootPackage = join(directory, "root.irpkg");
+    const result = project.runVirIrpkg([rootPackage, join(directory, "set.report.md"),
+      "--module-set-output", descriptor, join(directory, "parts"), "HostSet", "root.irpkg",
+      "parts", "--target-marked-module", "HostSet"]);
+    assert.equal(result.status, 0, `${result.stderr}
+${result.stdout}`);
+    const { packages } = JSON.parse(await readFile(descriptor, "utf8"));
+    const members = await Promise.all(packages.map(member => readFile(join(directory, member.path))));
+    const imports = readIrPackageInfo(members.at(-1)).manifest.hostImports;
+    assert.equal(imports.length, 2);
+    const setFactory = createVirRuntimeFactory({ wasmBytes, hostBindings: {
+      "test.limits.160": (...args) => args.join("/"),
+      "test.lossless.float": value => value * 2,
+    }});
+    async function checkCalls(input) {
+      const runtime = await setFactory.createRuntime({ irPackageSet: input });
+      try {
+        assert.equal(runtime.call("HostSet.many", "a", "b", "c", "d", "e"), "a/b/c/d/e");
+        assert.equal(runtime.call("HostSet.immediate", 2.5), 5);
+      } finally { runtime.dispose(); }
+    }
+    await checkCalls(members);
+    // Keep the aggregate manifest, but place the first binary host record in
+    // a dependency member. The dispatcher must still use global slot order.
+    await checkCalls([
+      replaceSection(members[0], SECTION.HOST_IMPORTS, encodeHosts(imports.slice(0, 1))),
+      ...members.slice(1, -1),
+      replaceSection(members.at(-1), SECTION.HOST_IMPORTS, encodeHosts(imports.slice(1))),
+    ]);
   });
 
   await test("raw loader rejects host and native symbol alias collisions before initialization", async () => {
@@ -128,12 +258,12 @@ try {
 
   {
     const tooMany = structuredClone(info.manifest);
-    tooMany.hostImports.push({ ...tooMany.hostImports[127], slot: 128,
-      name: "HostLimits.extra", nameKey: "s486f73744c696d697473/s6578747261/", symbol: "vir_js_import_128_6" });
+    tooMany.hostImports.push({ ...tooMany.hostImports[127], slot: forms.length,
+      name: "HostLimits.extra", nameKey: "s486f73744c696d697473/s6578747261/", symbol: "unused_host_symbol" });
     const tooWide = structuredClone(info.manifest);
     const entry = tooWide.hostImports.find(entry => entry.arity === 6 && entry.effect === "pure" && entry.erasedPrefixArgs === 0);
-    entry.arity = 7;
-    entry.args.push({ ...entry.args[0], name: "extra" });
+    entry.arity = 16;
+    while (entry.args.length < 16) entry.args.push({ ...entry.args[0], name: `extra${entry.args.length}` });
     const nullary = structuredClone(info.manifest);
     nullary.hostImports[0].arity = 0;
     nullary.hostImports[0].effect = "pure";
@@ -141,8 +271,8 @@ try {
     nullary.hostImports[0].args = [];
     for (const [label, manifest, pattern] of [
       ["nullary native constant", nullary, /nullary JavaScript host import .* is unsupported/],
-      ["slot 128", tooMany, /129 JavaScript host imports; limit is 128/],
-      ["arity 7", tooWide, /has IR arity 7; limit is 6/],
+      ["host entry without IR", tooMany, /has no matching external IR declaration/],
+      ["value arity 16", tooWide, /has value arity 16; limit is 15/],
     ]) await test(`loader rejects ${label} before finalization and permits retry`, async () => {
       const runtime = await factory.createRuntime();
       let finishes = 0;
@@ -205,7 +335,7 @@ function moduleSource(module, entries) {
       const params = args.length ? `(${args.join(" ")} : Js ${entry.erased ? "α" : "String"})` : "";
       const prefix = entry.erased ? "{α : Type} (_proof : True)" : "";
       const result = `${entry.io ? "RuntimeM " : ""}(Js ${entry.erased ? "α" : "String"})`;
-      return [`@[vir_js "test.limits.${id}"]`, `opaque host${pad(id)} ${prefix} ${params} : ${result}${entry.io ? "" : " := a0"}`,
+      return [`@[vir_js "test.limits.${id}"]`, `opaque host${pad(id)} ${prefix} ${entry.borrowed ? params.replace(": Js", ": @& Js") : params} : ${result}${entry.io ? "" : " := a0"}`,
         "@[vir_export]", `def call${pad(id)} ${params.replace("α", "String")} : ${result.replace("α", "String")} :=`,
         `  host${pad(id)} ${entry.erased ? "(α := String) True.intro" : ""} ${args.join(" ")}`];
     }), `end ${module}`, ""].join("\n");
