@@ -3396,11 +3396,13 @@ end Response
 namespace SVGAnimatedRect
 
 /--
-Faithful generated getter binding for TypeScript `SVGAnimatedRect.baseVal`.
+Generated reviewed getter specialization of TypeScript `SVGAnimatedRect.baseVal`.
 
 The **`baseVal`** read-only property of the SVGAnimatedRect interface represents the current non-animated value of the viewBox attribute of an SVG element.
 
 [MDN Reference](https://developer.mozilla.org/docs/Web/API/SVGAnimatedRect/baseVal)
+
+Specialization policy: Preserves the live native SVG rectangle, whose portable surface is x, y, width and height.
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
@@ -3411,7 +3413,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 @[vir_js "browser.svgAnimatedRect.getBaseVal"]
 opaque getBaseVal
     (sVGAnimatedRect : @& Lean.Vir.Js SVGAnimatedRect) :
-    DomM (Lean.Vir.Js DOMRect)
+    DomM (Lean.Vir.Js SVGRect)
 
 end SVGAnimatedRect
 
@@ -3438,13 +3440,13 @@ end SVGElement
 namespace SVGGraphicsElement
 
 /--
-Generated reviewed method call policy for TypeScript `SVGGraphicsElement.getBBox`.
+Generated reviewed method specialization of TypeScript `SVGGraphicsElement.getBBox`.
 
 The **`SVGGraphicsElement.getBBox()`** method allows us to determine the coordinates of the smallest rectangle in which the object fits. The coordinates returned are with respect to the current SVG space (after the application of all geometry attributes on all the elements contained in the target element).
 
 [MDN Reference](https://developer.mozilla.org/docs/Web/API/SVGGraphicsElement/getBBox)
 
-Call policy: Uses the native default fill bounding box options.
+Specialization policy: Returns the native SVG rectangle with the default fill bounding box options.
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
@@ -3455,7 +3457,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 @[vir_js "browser.svgGraphicsElement.getBBox"]
 opaque getBBox
     (sVGGraphicsElement : @& Lean.Vir.Js SVGGraphicsElement) :
-    DomM (Lean.Vir.Js DOMRect)
+    DomM (Lean.Vir.Js SVGRect)
 
 /--
 Generated binding for reviewed VIR protocol `browser.svgGraphicsElement.fromSVGElementNullable`.
@@ -3474,6 +3476,74 @@ opaque fromSVGElementNullable
     DomM (Lean.Vir.Js.Nullable SVGGraphicsElement)
 
 end SVGGraphicsElement
+
+namespace SVGRect
+
+/--
+Generated binding for reviewed VIR protocol `browser.svgRect.getX`.
+
+Reads the native SVG rectangle x. The TypeScript SVGRect alias also describes DOMRect edges that Chromium's SVGRect lacks.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; rectangle js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.svgRect.getX"]
+opaque getX
+    (rectangle : @& Lean.Vir.Js SVGRect) :
+    DomM (Lean.Vir.Js Float)
+
+/--
+Generated binding for reviewed VIR protocol `browser.svgRect.getY`.
+
+Reads the native SVG rectangle y. The TypeScript SVGRect alias also describes DOMRect edges that Chromium's SVGRect lacks.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; rectangle js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.svgRect.getY"]
+opaque getY
+    (rectangle : @& Lean.Vir.Js SVGRect) :
+    DomM (Lean.Vir.Js Float)
+
+/--
+Generated binding for reviewed VIR protocol `browser.svgRect.getWidth`.
+
+Reads the native SVG rectangle width. The TypeScript SVGRect alias also describes DOMRect edges that Chromium's SVGRect lacks.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; rectangle js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.svgRect.getWidth"]
+opaque getWidth
+    (rectangle : @& Lean.Vir.Js SVGRect) :
+    DomM (Lean.Vir.Js Float)
+
+/--
+Generated binding for reviewed VIR protocol `browser.svgRect.getHeight`.
+
+Reads the native SVG rectangle height. The TypeScript SVGRect alias also describes DOMRect edges that Chromium's SVGRect lacks.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; rectangle js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "browser.svgRect.getHeight"]
+opaque getHeight
+    (rectangle : @& Lean.Vir.Js SVGRect) :
+    DomM (Lean.Vir.Js Float)
+
+end SVGRect
 
 namespace SVGSVGElement
 
@@ -4387,7 +4457,7 @@ opaque vertexAttribPointer
 /--
 Generated binding for reviewed VIR protocol `browser.webgl2.getConstant`.
 
-Reads a numeric constant by its exact WebGL name. Unknown names throw a RangeError.
+Reads a numeric constant from the native WebGL context prototype by exact name, including non-square float matrices. Unknown names throw a RangeError.
 
 Binding contract: `generation.protocolOperations`.
 

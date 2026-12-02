@@ -53,6 +53,7 @@
       "SVGSVGElement": "SVGSVGElement",
       "SVGGraphicsElement": "SVGGraphicsElement",
       "SVGAnimatedRect": "SVGAnimatedRect",
+      "SVGRect": "SVGRect",
       "CanvasLineCap": {"lean": "String", "semantics": "preserving", "reason": "Passes the native string unchanged; the browser handles unsupported setter values."},
       "CanvasLineJoin": {"lean": "String", "semantics": "preserving", "reason": "Passes the native string unchanged; the browser handles unsupported setter values."},
       "CanvasTextAlign": {"lean": "String", "semantics": "preserving", "reason": "Passes the native string unchanged; the browser handles unsupported setter values."},
@@ -96,7 +97,7 @@
       "CanvasRenderingContext2D.putImageData": {"semantics": "preserving", "reason": "Writes the full ImageData without a dirty rectangle.", "signature": 0},
       "HTMLCanvasElement.toDataURL": {"omittedOptionalParameters": ["type", "quality"], "semantics": "preserving", "reason": "Uses the native default PNG encoding."},
       "Document.createElementNS": {"signature": 5, "omittedOptionalParameters": ["options"], "semantics": "preserving", "reason": "Creates an Element in the specified namespace with native default options."},
-      "SVGGraphicsElement.getBBox": {"omittedOptionalParameters": ["options"], "semantics": "preserving", "reason": "Uses the native default fill bounding box options."},
+      "SVGGraphicsElement.getBBox": {"omittedOptionalParameters": ["options"]},
       "Element.closest": { "signature": 3 },
       "Element.matches": {
         "signature": 3,
@@ -181,6 +182,8 @@
       }
     },
     "exceptions": {
+      "browser.svgAnimatedRect.getBaseVal": {"reason": "Preserves the live native SVG rectangle, whose portable surface is x, y, width and height.", "semantics": "preserving", "result": {"type": {"lean": "Lean.Vir.Js SVGRect", "representation": "js-resource", "resourceInner": "SVGRect"}}},
+      "browser.svgGraphicsElement.getBBox": {"reason": "Returns the native SVG rectangle with the default fill bounding box options.", "semantics": "preserving", "result": {"type": {"lean": "Lean.Vir.Js SVGRect", "representation": "js-resource", "resourceInner": "SVGRect"}}},
       "browser.webgl2.createProgram": {"reason": "Preserves the null result when the native context cannot allocate the WebGL object.", "semantics": "preserving", "result": {"type": {"lean": "Lean.Vir.Js.Nullable WebGLProgram", "representation": "js-resource", "resourceInner": "WebGLProgram"}}},
       "browser.webgl2.createBuffer": {"reason": "Preserves the null result when the native context cannot allocate the WebGL object.", "semantics": "preserving", "result": {"type": {"lean": "Lean.Vir.Js.Nullable WebGLBuffer", "representation": "js-resource", "resourceInner": "WebGLBuffer"}}},
       "browser.webgl2.createVertexArray": {"reason": "Preserves the null result when the native context cannot allocate the WebGL object.", "semantics": "preserving", "result": {"type": {"lean": "Lean.Vir.Js.Nullable WebGLVertexArrayObject", "representation": "js-resource", "resourceInner": "WebGLVertexArrayObject"}}},
@@ -436,6 +439,50 @@
     },
     "protocolOperations": [
       {
+        "id": "browser.svgRect.getX", "group": "svg", "target": "browser.svgRect.getX",
+        "lean": "Lean.Vir.Browser.SVGRect.getX", "marker": "vir_js",
+        "reason": "Reads the native SVG rectangle x. The TypeScript SVGRect alias also describes DOMRect edges that Chromium's SVGRect lacks.",
+        "upstreamRelation": {"kind": "upstream-adapter", "member": "SVGRect", "semantics": "preserving"},
+        "effect": {"id": "dom", "lean": "DomM"},
+        "arguments": [
+          {"name": "rectangle", "type": {"lean": "Lean.Vir.Js SVGRect", "representation": "js-resource", "resourceInner": "SVGRect"}}
+        ],
+        "result": {"type": {"lean": "Lean.Vir.Js Float", "representation": "js-resource", "resourceInner": "Float"}}
+      },
+      {
+        "id": "browser.svgRect.getY", "group": "svg", "target": "browser.svgRect.getY",
+        "lean": "Lean.Vir.Browser.SVGRect.getY", "marker": "vir_js",
+        "reason": "Reads the native SVG rectangle y. The TypeScript SVGRect alias also describes DOMRect edges that Chromium's SVGRect lacks.",
+        "upstreamRelation": {"kind": "upstream-adapter", "member": "SVGRect", "semantics": "preserving"},
+        "effect": {"id": "dom", "lean": "DomM"},
+        "arguments": [
+          {"name": "rectangle", "type": {"lean": "Lean.Vir.Js SVGRect", "representation": "js-resource", "resourceInner": "SVGRect"}}
+        ],
+        "result": {"type": {"lean": "Lean.Vir.Js Float", "representation": "js-resource", "resourceInner": "Float"}}
+      },
+      {
+        "id": "browser.svgRect.getWidth", "group": "svg", "target": "browser.svgRect.getWidth",
+        "lean": "Lean.Vir.Browser.SVGRect.getWidth", "marker": "vir_js",
+        "reason": "Reads the native SVG rectangle width. The TypeScript SVGRect alias also describes DOMRect edges that Chromium's SVGRect lacks.",
+        "upstreamRelation": {"kind": "upstream-adapter", "member": "SVGRect", "semantics": "preserving"},
+        "effect": {"id": "dom", "lean": "DomM"},
+        "arguments": [
+          {"name": "rectangle", "type": {"lean": "Lean.Vir.Js SVGRect", "representation": "js-resource", "resourceInner": "SVGRect"}}
+        ],
+        "result": {"type": {"lean": "Lean.Vir.Js Float", "representation": "js-resource", "resourceInner": "Float"}}
+      },
+      {
+        "id": "browser.svgRect.getHeight", "group": "svg", "target": "browser.svgRect.getHeight",
+        "lean": "Lean.Vir.Browser.SVGRect.getHeight", "marker": "vir_js",
+        "reason": "Reads the native SVG rectangle height. The TypeScript SVGRect alias also describes DOMRect edges that Chromium's SVGRect lacks.",
+        "upstreamRelation": {"kind": "upstream-adapter", "member": "SVGRect", "semantics": "preserving"},
+        "effect": {"id": "dom", "lean": "DomM"},
+        "arguments": [
+          {"name": "rectangle", "type": {"lean": "Lean.Vir.Js SVGRect", "representation": "js-resource", "resourceInner": "SVGRect"}}
+        ],
+        "result": {"type": {"lean": "Lean.Vir.Js Float", "representation": "js-resource", "resourceInner": "Float"}}
+      },
+      {
         "id": "browser.webgl2.uniform4f", "group": "webgl2", "target": "browser.webgl2.uniform4f",
         "lean": "Lean.Vir.Browser.WebGL2RenderingContext.uniform4f", "marker": "vir_js",
         "reason": "Uploads four native scalar components in order (x, y, z, w).",
@@ -490,7 +537,7 @@
       {
         "id": "browser.webgl2.getConstant", "group": "webgl2", "target": "browser.webgl2.getConstant",
         "lean": "Lean.Vir.Browser.WebGL2RenderingContext.getConstant", "marker": "vir_js",
-        "reason": "Reads a numeric constant by its exact WebGL name. Unknown names throw a RangeError.",
+        "reason": "Reads a numeric constant from the native WebGL context prototype by exact name, including non-square float matrices. Unknown names throw a RangeError.",
         "upstreamRelation": {"kind": "vir-owned"},
         "effect": {"id": "dom", "lean": "DomM"},
         "arguments": [
@@ -1105,9 +1152,9 @@
     {
       "id": "svg",
       "title": "SVG elements and geometry",
-      "targets": ["browser.svgElement.*", "browser.svgSvgElement.*", "browser.svgGraphicsElement.*", "browser.svgAnimatedRect.*"],
-      "lean": {"public": ["Lean.Vir.Browser.SVGElement", "Lean.Vir.Browser.SVGSVGElement", "Lean.Vir.Browser.SVGGraphicsElement", "Lean.Vir.Browser.SVGAnimatedRect"]},
-      "upstream": {"kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "roots": ["SVGElement", "SVGSVGElement", "SVGGraphicsElement", "SVGAnimatedRect"]},
+      "targets": ["browser.svgElement.*", "browser.svgSvgElement.*", "browser.svgGraphicsElement.*", "browser.svgAnimatedRect.*", "browser.svgRect.*"],
+      "lean": {"public": ["Lean.Vir.Browser.SVGElement", "Lean.Vir.Browser.SVGSVGElement", "Lean.Vir.Browser.SVGGraphicsElement", "Lean.Vir.Browser.SVGAnimatedRect", "Lean.Vir.Browser.SVGRect"]},
+      "upstream": {"kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "roots": ["SVGElement", "SVGSVGElement", "SVGGraphicsElement", "SVGAnimatedRect", "SVGRect"]},
       "mappings": [
         {"typescript": "SVGSVGElement.viewBox", "accessors": {"get": {"target": "browser.svgSvgElement.getViewBox", "lean": "Lean.Vir.Browser.SVGSVGElement.getViewBox"}}},
         {"typescript": "SVGAnimatedRect.baseVal", "accessors": {"get": {"target": "browser.svgAnimatedRect.getBaseVal", "lean": "Lean.Vir.Browser.SVGAnimatedRect.getBaseVal"}}},

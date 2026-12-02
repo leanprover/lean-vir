@@ -235,7 +235,8 @@ function createBrowserWebGL2HostBindings() {
     "browser.webgl2.readPixels": (gl, rectangle, format, kind, destination) =>
       gl.readPixels(...drawingArguments("readPixels", rectangle, 4), format, kind, destination),
     "browser.webgl2.getConstant": (gl, name) => {
-      const value = /^[A-Z][A-Z0-9_]*$/.test(name) ? gl[name] : undefined;
+      const constantName = /^(?:[A-Z][A-Z0-9_]*|FLOAT_MAT(?:2x[34]|3x[24]|4x[23]))$/;
+      const value = constantName.test(name) ? Object.getPrototypeOf(gl)[name] : undefined;
       if (typeof value !== "number") throw new RangeError(`unknown WebGL constant ${name}`);
       return value;
     },

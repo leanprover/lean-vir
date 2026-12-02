@@ -17,20 +17,29 @@ private def glConstant (gl : Js WebGL2RenderingContext) (name : String) : DomM (
   do WebGL2RenderingContext.getConstant gl (← JsValue.ofString name)
 
 @[vir_export]
-public def webglTriangle (canvas : @& Js HTMLCanvasElement) : DomM (Js.Array Js.Any.Value) := do
-  let some gl ← Js.Nullable.toOption (← HTMLCanvasElement.getContextWebGL2 canvas)
-    | return ← Js.Array.ofArray #[Js.erase (← JsValue.ofString "WebGL2 unavailable")]
-  let vertexHandle ← WebGL2RenderingContext.createShader gl (← glConstant gl "VERTEX_SHADER")
-  let fragmentHandle ← WebGL2RenderingContext.createShader gl (← glConstant gl "FRAGMENT_SHADER")
-  let programHandle ← WebGL2RenderingContext.createProgram gl
-  let bufferHandle ← WebGL2RenderingContext.createBuffer gl
-  let vaoHandle ← WebGL2RenderingContext.createVertexArray gl
-  let some vertex ← Js.Nullable.toOption vertexHandle
-    | return ← Js.Array.empty
-  let some fragment ← Js.Nullable.toOption fragmentHandle
-    | return ← Js.Array.empty
-  let some program ← Js.Nullable.toOption programHandle
-    | return ← Js.Array.empty
+public def lookupWebGLConstant (gl : @& Js WebGL2RenderingContext) (name : @& Js String) :
+    DomM (Js Float) :=
+  WebGL2RenderingContext.getConstant gl name
+
+private def drawingError (message : String) : DomM (Js.Array Js.Any.Value) :=
+  do Js.Array.ofArray #[Js.erase (← JsValue.ofString message)]
+
+private def withWebGLObject {α : Type} (label : String)
+    (acquire : DomM (Js.Nullable α)) (release : Js.Nullable α → DomM Unit)
+    (use : Js α → DomM (Js.Array Js.Any.Value)) : DomM (Js.Array Js.Any.Value) := do
+  let handle ← acquire
+  let some object ← Js.Nullable.toOption handle
+    | drawingError s!"WebGL allocation failed: {label}"
+  withCleanup (use object) (release handle)
+where
+  withCleanup (action : DomM (Js.Array Js.Any.Value)) (cleanup : DomM Unit) :
+      DomM (Js.Array Js.Any.Value) := by
+    unfold DomM RuntimeM at *
+    exact tryFinally action cleanup
+
+private def drawTriangle (canvas : Js HTMLCanvasElement) (gl : Js WebGL2RenderingContext)
+    (vertex fragment : Js WebGLShader) (program : Js WebGLProgram) (buffer : Js WebGLBuffer)
+    (vao : Js WebGLVertexArrayObject) : DomM (Js.Array Js.Any.Value) := do
   WebGL2RenderingContext.shaderSource gl vertex (← JsValue.ofString
     "#version 300 es\nin vec2 position;\nuniform mat4 transform;\nvoid main() { gl_Position = transform * vec4(position, 0.0, 1.0); }")
   WebGL2RenderingContext.shaderSource gl fragment (← JsValue.ofString
@@ -49,10 +58,10 @@ public def webglTriangle (canvas : @& Js HTMLCanvasElement) : DomM (Js.Array Js.
     ← WebGL2RenderingContext.getShaderInfoLog gl fragment,
     ← WebGL2RenderingContext.getProgramInfoLog gl program
   ]
-  WebGL2RenderingContext.useProgram gl programHandle
+  WebGL2RenderingContext.useProgram gl (← Js.Nullable.ofJs program)
   let target ← glConstant gl "ARRAY_BUFFER"
-  WebGL2RenderingContext.bindVertexArray gl vaoHandle
-  WebGL2RenderingContext.bindBuffer gl target bufferHandle
+  WebGL2RenderingContext.bindVertexArray gl (← Js.Nullable.ofJs vao)
+  WebGL2RenderingContext.bindBuffer gl target (← Js.Nullable.ofJs buffer)
   let points ← Js.Float32Array.ofArray #[-0.8, -0.8, 0.8, -0.8, 0, 0.8]
   WebGL2RenderingContext.bufferData gl target (Js.Float32Array.toView points) (← glConstant gl "STATIC_DRAW")
   let position ← WebGL2RenderingContext.getAttribLocation gl program (← JsValue.ofString "position")
@@ -83,14 +92,27 @@ public def webglTriangle (canvas : @& Js HTMLCanvasElement) : DomM (Js.Array Js.
   WebGL2RenderingContext.useProgram gl (← Js.Nullable.null)
   WebGL2RenderingContext.bindVertexArray gl (← Js.Nullable.null)
   WebGL2RenderingContext.bindBuffer gl target (← Js.Nullable.null)
-  WebGL2RenderingContext.deleteVertexArray gl vaoHandle
-  WebGL2RenderingContext.deleteBuffer gl bufferHandle
-  WebGL2RenderingContext.deleteProgram gl programHandle
-  WebGL2RenderingContext.deleteShader gl vertexHandle
-  WebGL2RenderingContext.deleteShader gl fragmentHandle
   Js.Array.ofArray #[
     vertexCompiled, fragmentCompiled, linked, Js.erase logs, Js.erase error,
     Js.erase center, Js.erase corner
   ]
+
+@[vir_export]
+public def webglTriangle (canvas : @& Js HTMLCanvasElement) : DomM (Js.Array Js.Any.Value) := do
+  let some gl ← Js.Nullable.toOption (← HTMLCanvasElement.getContextWebGL2 canvas)
+    | drawingError "WebGL2 unavailable"
+  let vertexKind ← glConstant gl "VERTEX_SHADER"
+  let fragmentKind ← glConstant gl "FRAGMENT_SHADER"
+  withWebGLObject "vertex shader" (WebGL2RenderingContext.createShader gl vertexKind)
+      (WebGL2RenderingContext.deleteShader gl) fun vertex =>
+    withWebGLObject "fragment shader" (WebGL2RenderingContext.createShader gl fragmentKind)
+        (WebGL2RenderingContext.deleteShader gl) fun fragment =>
+      withWebGLObject "program" (WebGL2RenderingContext.createProgram gl)
+          (WebGL2RenderingContext.deleteProgram gl) fun program =>
+        withWebGLObject "buffer" (WebGL2RenderingContext.createBuffer gl)
+            (WebGL2RenderingContext.deleteBuffer gl) fun buffer =>
+          withWebGLObject "vertex array" (WebGL2RenderingContext.createVertexArray gl)
+              (WebGL2RenderingContext.deleteVertexArray gl) fun vao =>
+            drawTriangle canvas gl vertex fragment program buffer vao
 
 end Vir.Resources.Test

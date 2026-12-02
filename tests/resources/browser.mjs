@@ -73,16 +73,20 @@ async function generateProgram(name, moduleName, extraLeanPath) {
 }
 
 const programDir = await generateProgram("program", "tests.resources.BrowserProgram");
-// Build a separate program so the drawing imports do not compete with the
-// DOM/resource fixture for the runtime's fixed host slots.
-const webglLeanPath = join(output, "webgl-lean");
-const webglModule = "tests.runtime.DrawingWebGL";
-const webglOlean = join(webglLeanPath, "tests/runtime/DrawingWebGL.olean");
-await mkdir(resolve(webglOlean, ".."), { recursive: true });
-execFileSync("lake", ["env", "lean", "-o", webglOlean, "tests/runtime/DrawingWebGL.lean"], {
-  cwd: root, stdio: "inherit",
-});
-const webglDir = await generateProgram("webgl", webglModule, webglLeanPath);
+// Give each drawing fixture its own program so the browser tests fit the
+// runtime's fixed host import slots.
+async function generateDrawingProgram(name, fixture) {
+  const leanPath = join(output, `${name}-lean`);
+  const fixturePath = `tests/runtime/${fixture}`;
+  const olean = join(leanPath, `${fixturePath}.olean`);
+  await mkdir(resolve(olean, ".."), { recursive: true });
+  execFileSync("lake", ["env", "lean", "-o", olean, `${fixturePath}.lean`], {
+    cwd: root, stdio: "inherit",
+  });
+  return generateProgram(name, `tests.runtime.${fixture}`, leanPath);
+}
+const drawing2DDir = await generateDrawingProgram("drawing-2d", "Drawing2D");
+const webglDir = await generateDrawingProgram("webgl", "DrawingWebGL");
 const compiled = await buildRuntimeModule(root);
 const wasm = await readFile(join(root, "web/public/vir-upstream.wasm"));
 const buildIdentity = JSON.parse(
@@ -169,6 +173,7 @@ async function bundleProgram(directory, name) {
   return { set, envelope };
 }
 const { set, envelope: program } = await bundleProgram(programDir, "program");
+const { envelope: drawing2DProgram } = await bundleProgram(drawing2DDir, "drawing-2d");
 const { envelope: webgl } = await bundleProgram(webglDir, "webgl");
 // A real module worker imports the public browser entry, independently of the
 // URL loader bundle. It receives already acquired bytes through structured clone.
@@ -198,6 +203,7 @@ await writeFile(
       wasmSha256: digest(wasm),
       runtime: runtime.contentId,
       program: program.contentId,
+      drawing2D: drawing2DProgram.contentId,
       webgl: webgl.contentId,
       packages: set.packages.length,
     },
@@ -495,7 +501,7 @@ try {
   assert.deepEqual(drawingInputs, { floats: true, unsigned: true, bytes: true, subview: true, events: true });
   outcomes.push("generated drawing inputs: typed-array copies, view offsets, pointer/wheel brands and DPR PASS");
   const drawing2D = await evaluate(cdp, `(async () => {
-    const program = await openResourceProgram();
+    const program = await openResourceProgram({programManifestUrl: new URL("drawing-2d/bundle.json", location.href)});
     const call = (name, ...args) => program.call('Vir.Resources.Test.' + name, ...args);
     const canvas = document.createElement('canvas');
     canvas.width = 3;
@@ -503,18 +509,20 @@ try {
     const mount = document.body.appendChild(document.createElement('div'));
     try {
       const [pixels, blue, dataUrl] = call('canvasDrawing', canvas);
-      const [svg, rect, ...geometry] = call('svgDrawing', mount);
+      const [svg, rect, viewBox, original, bounds, updated] = call('svgDrawing', mount);
       return {
         canvas: pixels instanceof Uint8ClampedArray &&
           pixels.join() === [0,255,0,255, 255,0,0,255, 255,0,0,255, 0,0,255,255, 0,0,255,255, 0,0,0,0].join(),
         image: blue instanceof Uint8ClampedArray && blue.join() === '0,0,255,255' &&
           dataUrl.startsWith('data:image/png;base64,'),
         svg: svg instanceof SVGSVGElement && rect instanceof SVGRectElement &&
-          svg === mount.firstChild && rect === svg.firstChild && geometry.join() === '20,30,2,3,5,7',
+          svg === mount.firstChild && rect === svg.firstChild &&
+          original.join() === '1,4,20,30' && bounds.join() === '2,3,5,7',
+        liveViewBox: viewBox === svg.viewBox.baseVal && updated.join() === '6,8,40,50',
       };
     } finally { mount.remove(); program.dispose(); }
   })()`);
-  assert.deepEqual(drawing2D, { canvas: true, image: true, svg: true });
+  assert.deepEqual(drawing2D, { canvas: true, image: true, svg: true, liveViewBox: true });
   outcomes.push("generated Canvas and SVG: transform, path clipping, gradients, RGBA8 and geometry PASS");
   const drawing3D = await evaluate(cdp, `(async () => {
     const program = await openResourceProgram({programManifestUrl: new URL("webgl/bundle.json", location.href)});
@@ -536,6 +544,74 @@ try {
     center: [255, 0, 0, 255], corner: [0, 0, 255, 255],
   }, `WebGL2 triangle failed: ${JSON.stringify({ ...drawingResult, logs: webglLogs })}`);
   outcomes.push("generated WebGL2: shader/program, typed vertex and matrix upload, triangle and readPixels PASS");
+  const webglConstants = await evaluate(cdp, `(async () => {
+    const program = await openResourceProgram({programManifestUrl: new URL("webgl/bundle.json", location.href)});
+    try {
+      const gl = document.createElement('canvas').getContext('webgl2');
+      const lookup = (name) => program.call('Vir.Resources.Test.lookupWebGLConstant', gl, name);
+      const names = ['FLOAT_MAT2x3', 'FLOAT_MAT2x4', 'FLOAT_MAT3x2',
+        'FLOAT_MAT3x4', 'FLOAT_MAT4x2', 'FLOAT_MAT4x3'];
+      const values = names.map(lookup);
+      const native = names.map(name => gl[name]);
+      gl.INSTANCE_ONLY = 789;
+      const rejected = ['MISSING_CONSTANT', 'drawingBufferWidth', 'INSTANCE_ONLY'].map(name => {
+        try { lookup(name); return false; }
+        catch (error) { return error instanceof RangeError && error.message === 'unknown WebGL constant ' + name; }
+      });
+      return { values, native, rejected, triangles: lookup('TRIANGLES') === gl.TRIANGLES };
+    } finally { program.dispose(); }
+  })()`);
+  const matrixEnums = [35685, 35686, 35687, 35688, 35689, 35690];
+  assert.deepEqual(webglConstants, {
+    values: matrixEnums, native: matrixEnums, rejected: [true, true, true], triangles: true,
+  });
+  outcomes.push("generated WebGL2 constants: six matrix enums match native, unknown and instance properties rejected PASS");
+
+  for (const [failure, label, expectedAttempts] of [
+    ["Program", "program", ["Shader", "Shader", "Program"]],
+    ["VertexArray", "vertex array", ["Shader", "Shader", "Program", "Buffer", "VertexArray"]],
+  ]) {
+    const allocation = await evaluate(cdp, `(async () => {
+      const fail = ${JSON.stringify(failure)};
+      const attempts = [], acquired = [], released = [];
+      const hostBindings = {};
+      for (const kind of ['Shader', 'Program', 'Buffer', 'VertexArray']) {
+        const create = 'create' + kind;
+        const remove = 'delete' + kind;
+        hostBindings['browser.webgl2.' + create] = (gl, ...args) => {
+          attempts.push(kind);
+          if (fail === kind) return null;
+          const object = gl[create](...args);
+          if (object !== null) acquired.push({ kind, object });
+          return object;
+        };
+        hostBindings['browser.webgl2.' + remove] = (gl, object) => {
+          released.push({ kind, object });
+          gl[remove](object);
+        };
+      }
+      const program = await openResourceProgram({
+        programManifestUrl: new URL('webgl/bundle.json', location.href), hostBindings,
+      });
+      try {
+        const canvas = document.createElement('canvas');
+        const result = program.call('Vir.Resources.Test.webglTriangle', canvas);
+        return {
+          result, attempts, acquired: acquired.map(entry => entry.kind),
+          releasedAll: acquired.length === released.length && acquired.every(
+            ({kind, object}, i) => released.at(-i - 1).kind === kind && released.at(-i - 1).object === object,
+          ),
+        };
+      } finally { program.dispose(); }
+    })()`);
+    assert.deepEqual(allocation, {
+      result: [`WebGL allocation failed: ${label}`],
+      attempts: expectedAttempts,
+      acquired: expectedAttempts.slice(0, -1),
+      releasedAll: true,
+    });
+    outcomes.push(`generated WebGL2 allocation: create${failure} null stops drawing and releases acquired objects PASS`);
+  }
   const ownedWorker = await evaluate(cdp, `(async () => {
     const readBytes = async url => new Uint8Array(await (await fetch(url)).arrayBuffer());
     const setUrl = new URL('program/set.json', location.href);

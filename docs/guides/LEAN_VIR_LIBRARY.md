@@ -310,7 +310,9 @@ geometry, and the core WebGL2 drawing operations. Narrow an `Event` with
 `PointerEvent.fromEventNullable` or `WheelEvent.fromEventNullable` to preserve
 the same browser object. For SVG, create elements with
 `Document.createElementNS` and narrow to `SVGSVGElement` or
-`SVGGraphicsElement` before reading the view box or bounding box.
+`SVGGraphicsElement` before reading the view box or bounding box. Both
+rectangle results expose `SVGRect` coordinates `x`, `y`, `width`, and `height`.
+The view box's base value stays live as the element changes.
 
 `Js.Float32Array.ofArray` takes a Lean `Array Float` and applies native
 float32 rounding. `Js.Uint16Array` and `Js.Uint32Array` also accept Lean

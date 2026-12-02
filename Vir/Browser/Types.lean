@@ -219,6 +219,9 @@ opaque SVGGraphicsElement : Type
 /-- Exact native JavaScript `SVGAnimatedRect`. -/
 opaque SVGAnimatedRect : Type
 
+/-- Native SVG geometry with x, y, width and height. An animated rectangle's base value stays live. -/
+opaque SVGRect : Type
+
 /-- Browser-owned dimensions returned by `CanvasRenderingContext2D.measureText`. -/
 opaque TextMetrics : Type
 
