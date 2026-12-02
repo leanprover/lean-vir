@@ -68,7 +68,8 @@ extern "C" lean::object * vir_obj_byte_array(uint8_t const * values, uint32_t le
 }
 
 extern "C" lean_obj_res vir_obj_float_array(double const * values, uint32_t len) {
-    if (len > (SIZE_MAX - sizeof(lean_sarray_object)) / sizeof(double)) return nullptr;
+    if ((values == nullptr && len != 0) ||
+        len > (SIZE_MAX - sizeof(lean_sarray_object)) / sizeof(double)) return nullptr;
     lean_obj_res result = lean_alloc_sarray(sizeof(double), len, len);
     if (len != 0) memcpy(lean_float_array_cptr(result), values, len * sizeof(double));
     return result;

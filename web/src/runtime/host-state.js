@@ -225,6 +225,7 @@ export class VirHostState {
       // Looking up a thenable's `then` can itself enter application code.
       this.requireActiveCall();
       if (unexpectedPromise) {
+        if (value instanceof Promise) void value.catch(() => {});
         throw new Error(
           `Vir host import ${entry.target} returned a Promise where ${formatBoundaryInterface(entry.result)} requires a synchronously lowered value`,
         );

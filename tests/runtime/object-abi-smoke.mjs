@@ -48,6 +48,7 @@ assert.equal(typeof runtime.exports.vir_call_result_size, "undefined");
   values.forEach((value, i) => source.setFloat64(i * 8, value, true));
   const ptr = runtime.allocBytes(bytes);
   const e = runtime.exports;
+  assert.equal(e.vir_obj_float_array(0, 1), 0);
   const array = e.vir_obj_float_array(ptr, values.length);
   runtime.freeBytes(ptr);
   try {

@@ -161,7 +161,9 @@ def DeclIndex.hostImportContext? (index : DeclIndex) (name : Name)
     contextFor (fun env => (capturedHostImport? env name marker).isSome)
 
 def hostImportSymbol (name : Name) : String :=
-  "vir_js_import_" ++ name.mangle ""
+  -- The structural key is injective, and every non-anonymous stem ends in
+  -- an underscore, outside the range of boxed aliases ending in "___boxed".
+  "vir_js_import_" ++ (Vir.nameKey name).replace "/" "_"
 
 def declParamCount : Decl → Nat
   | .fdecl _ params _ _ _ => params.size

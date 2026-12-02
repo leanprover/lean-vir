@@ -6,9 +6,13 @@ Author: Emilio J. Gallego Arias
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { setImmediate } from "node:timers/promises";
+import { registerHostCallRollback } from "../../web/src/host-boundary.js";
 import { VirHostState } from "../../web/src/runtime/host-state.js";
 import { VirRuntime } from "../../web/src/runtime/core.js";
 import { RuntimeCallTiming } from "../../web/src/runtime/call-timing.js";
+import { HOST_IMPORT_BOUNDARY } from "../../web/src/runtime/interface-manifest.js";
+import { booleanBoundary } from "../support/interface-fixtures.mjs";
 
 test("a pending host error forbids dispatch and reentry without clearing the original", () => {
   const hostState = new VirHostState({ defaultHostBindings: {} });
@@ -51,4 +55,33 @@ test("export errors preserve the original host error over secondary traps and ba
     assert.equal(hostState.callTimings.length, 0);
     timing?.finish();
   }
+});
+
+test("a rejected Promise from an immediate Bool import is observed after synchronous rollback", async () => {
+  const results = [
+    () => Promise.reject(new Error("discarded Bool result")),
+    () => ({
+      then() { assert.fail("ordinary thenables must not be awaited"); },
+      get catch() { assert.fail("ordinary thenables must not have catch read"); },
+    }),
+  ];
+  let rollbacks = 0;
+  const hostState = new VirHostState({ hostBindings: {
+    "test.asyncBool"() {
+      registerHostCallRollback(() => rollbacks++);
+      return results.shift()();
+    },
+  } });
+  const runtime = new VirRuntime({ memory: new WebAssembly.Memory({ initial: 1 }) }, { hostState });
+  try {
+    hostState.setManifest({ hostImports: [{
+      target: "test.asyncBool", args: [], result: booleanBoundary(),
+      boundary: HOST_IMPORT_BOUNDARY.HOST_RESOURCE,
+    }] });
+    for (let call = 1; call <= 2; call++) {
+      assert.throws(() => hostState.callObjects(0, 0, 0), /Promise where Bool requires/);
+      assert.equal(rollbacks, call);
+    }
+    await setImmediate();
+  } finally { runtime.dispose(); }
 });

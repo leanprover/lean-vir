@@ -28,7 +28,7 @@ uint32_t package_call_slot_for_export(uint32_t export_index);
 object * package_call_slot_name(uint32_t slot);
 bool package_call_summary(uint32_t slot, package_call_runtime_summary & out);
 uint32_t host_import_value_arity(uint32_t slot);
-char const * host_dispatch_stem(uint32_t value_arity);
+name mk_host_dispatch_name(uint32_t value_arity);
 char const * host_dispatch_stem_for_name(name const & n);
 void * find_host_dispatch_symbol(char const * symbol);
 bool host_import_is_io(uint32_t slot);

@@ -130,18 +130,21 @@ host_dispatch_symbol const symbols[] = {
 #undef VIR_HOST_DISPATCH
 static_assert(sizeof(symbols) / sizeof(*symbols) == max_host_import_arity + 1);
 
+// Name numerals in the package format fit in uint32_t. Larger atomic
+// numerals can name the synthetic declarations without reserving user names.
+constexpr uint64_t dispatch_name_base = uint64_t{UINT32_MAX} + 1;
+
 } // namespace
 
-char const * host_dispatch_stem(uint32_t arity) {
-    return arity <= max_host_import_arity ? symbols[arity].stem : nullptr;
+name mk_host_dispatch_name(uint32_t arity) {
+    return name(name(), nat(lean_uint64_to_nat(dispatch_name_base + arity)));
 }
 
 char const * host_dispatch_stem_for_name(name const & n) {
-    if (!n.is_string() || !n.is_atomic()) return nullptr;
-    for (auto const & symbol : symbols) {
-        if (std::strcmp(n.get_string().data(), symbol.stem) == 0) return symbol.stem;
-    }
-    return nullptr;
+    if (!n.is_numeral() || !n.is_atomic()) return nullptr;
+    uint64_t numeral = lean_uint64_of_nat(n.get_numeral().raw());
+    if (numeral < dispatch_name_base || numeral - dispatch_name_base > max_host_import_arity) return nullptr;
+    return symbols[numeral - dispatch_name_base].stem;
 }
 
 void * find_host_dispatch_symbol(char const * symbol) {

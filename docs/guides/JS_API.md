@@ -723,12 +723,13 @@ Lean sources can call synchronous JavaScript functions through declarations
 marked with `@[vir_js "..."]`. See `docs/guides/LEAN_VIR_LIBRARY.md` for the
 Lean-side API reference. The host-import boundary is deliberately narrower than
 the exported-call boundary: custom `@[vir_js]` declarations should use
-`Unit`, `Lean.Vir.Js α` resources, `Lean.Vir.Js.Nullable α` resources for
+`Unit`, immediate Lean `Bool` and `Float`, `Lean.Vir.Js α` resources,
+`Lean.Vir.Js.Nullable α` resources for
 JavaScript `null`, and callback arguments whose own arguments/results are
-`Unit` or resources. Nested callbacks are rejected. Raw Lean scalars,
-structures, arrays, lists, options, and products are rejected unless the
-declaration is an explicit conversion target such as `js.string.value` or
-`js.nat.value`.
+`Unit` or resources. `Bool` maps to a JavaScript boolean and `Float` to a
+number, including signed zero, infinities and NaN. Use `Js String` for ordinary
+string arguments and results. Explicit conversion targets such as
+`js.string.value` and `js.nat.value` use the corresponding Lean value codecs.
 
 Import one of the provided modules:
 
@@ -954,8 +955,9 @@ exports fail during package generation instead of being omitted silently.
 A failed first installation leaves the deferred runtime without a package;
 failed creation exposes no runtime to the caller. A failed new-generation
 creation leaves an already-owned runtime unchanged.
-JavaScript host imports execute synchronously and
-are limited to 128 imported declarations with IR arity at most 6. Native
+JavaScript host imports execute synchronously. Each import accepts up to 15
+JavaScript value arguments. Erased parameters and the IO world token occupy
+separate IR parameters. Native
 Promises may cross as exact `Js` values and be observed with ordinary Promise
 continuations. Those operations accept exact `Js.Function1` values; turning a
 Lean closure into one is an explicit `Js.Function.ofLean` conversion.

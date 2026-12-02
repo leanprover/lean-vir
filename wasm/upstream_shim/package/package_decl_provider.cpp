@@ -82,12 +82,7 @@ static bool build_decl_indices() {
     for (size_t i = 0; i < g_package.records.entries.size(); i++) {
         decl_entry const & entry = g_package.records.entries[i];
         uint32_t index = static_cast<uint32_t>(i);
-        name decl_name(entry.name, true);
-        if (host_dispatch_stem_for_name(decl_name) != nullptr) {
-            g_package.last_error = "IR declaration uses a reserved host dispatch name";
-            return false;
-        }
-        if (!g_package.decl_index->emplace(decl_name, index).second) {
+        if (!g_package.decl_index->emplace(name(entry.name, true), index).second) {
             g_package.last_error = "duplicate IR declaration `" + lean_name_string(entry.name) +
                 "` while building package index";
             return false;
@@ -152,7 +147,7 @@ static bool build_call_table() {
 
 static bool install_host_import_wrappers() {
     using namespace package_ir;
-    std::array<object_ref, max_host_import_arity + 1> dispatchers;
+    std::array<name, max_host_import_arity + 1> dispatchers;
     for (size_t slot = 0; slot < g_package.records.host_imports.size(); ++slot) {
         host_import_entry const & host = g_package.records.host_imports[slot];
         uint32_t world_args = host.is_io ? 1 : 0;
@@ -180,8 +175,8 @@ static bool install_host_import_wrappers() {
             return false;
         }
         auto & dispatcher = dispatchers[arity];
-        if (lean_is_scalar(dispatcher.raw())) {
-            dispatcher = object_ref(mk_name_str(lean_box(0), host_dispatch_stem(arity)));
+        if (dispatcher.is_anonymous()) {
+            dispatcher = mk_host_dispatch_name(arity);
         }
         auto & decl = g_package.records.entries[found->second];
         if (lean_array_size(lean_ctor_get(decl.decl, 1)) != host.arity) {
@@ -201,10 +196,10 @@ static bool install_host_import_wrappers() {
         decl.is_extern = false;
     }
     for (size_t arity = 0; arity < dispatchers.size(); ++arity) {
-        object_ref const & dispatcher = dispatchers[arity];
-        if (lean_is_scalar(dispatcher.raw())) continue;
+        name const & dispatcher = dispatchers[arity];
+        if (dispatcher.is_anonymous()) continue;
         size_t index = g_package.records.entries.size();
-        g_package.decl_index->emplace(name(dispatcher.raw(), true), index);
+        g_package.decl_index->emplace(dispatcher, index);
         g_package.records.entries.push_back({
             dispatcher.to_obj_arg(), nullptr, mk_host_dispatch_decl(dispatcher.raw(), arity), true
         });

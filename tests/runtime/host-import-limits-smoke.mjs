@@ -45,7 +45,9 @@ meta import Vir.Attributes
 public import Vir.Js
 public section
 namespace Lean.Vir.Js.Nullable
-@[extern "vir_resource_is_null"] opaque isNullNative (value : @& Js Unit) : Bool
+@[extern "vir_resource_is_null"] opaque isNullNative (value : @& JsHandle) : Bool
+@[inline] def isNullHandle {α : Type} (value : @& Js.Nullable α) : Bool :=
+  isNullNative (by unfold Js.Nullable Lean.Vir.Js at value; exact value)
 end Lean.Vir.Js.Nullable
 namespace HostScalar
 open Lean.Vir
@@ -55,7 +57,11 @@ open Lean.Vir
 @[vir_export] def callBool (a : Bool) : Bool := hostBool a
 @[vir_export] def callFloat (a : Float) : Float := hostFloat a
 @[vir_export] def callFloatIO (a : Float) : RuntimeM Float := hostFloatIO a
-@[vir_export] def isNull (a : Js Unit) : Bool := Js.Nullable.isNullNative a
+@[noinline, nospecialize] def countNulls {α : Type} (a b : @& Js.Nullable α) : UInt8 :=
+  (if Js.Nullable.isNullHandle a then 1 else 0) +
+  (if Js.Nullable.isNullHandle b then 1 else 0)
+@[vir_export] def nullsUnit (a : Js.Nullable Unit) : UInt8 := countNulls a a
+@[vir_export] def nullsString (a : Js.Nullable String) : UInt8 := countNulls a a
 @[vir_export] def floatArray (x : Float) : Float :=
   let a := (FloatArray.emptyWithCapacity 2).push x |>.push 0.0
   let a := FloatArray.mk (a.set! 1 (x + 0.5)).data
@@ -66,6 +72,33 @@ open Lean.Vir
     else 0.0
   else 0.0
 end HostScalar
+`,
+    GenericNullExtern: `module
+meta import Vir.Attributes
+public import Vir.Js
+public section
+namespace Lean.Vir.Js.Nullable
+@[extern "vir_resource_is_null"] opaque isNullNative {α : Type} (value : @& Js.Nullable α) : Bool
+end Lean.Vir.Js.Nullable
+open Lean.Vir
+@[vir_export] def badNullConvention (a : Js.Nullable Unit) : Bool := Js.Nullable.isNullNative a
+`,
+    HostNames: `module
+meta import Vir.Attributes
+public import Vir.Js
+public section
+open Lean.Vir
+namespace Names
+@[vir_js "test.first"] opaque hook_ (a : Js Unit) : Js Unit := a
+@[vir_js "test.second"] opaque hook.«__boxed» (a : Js Unit) : Js Unit := a
+@[vir_export] def both (a : Js Unit) : Js Unit := hook_ (hook.«__boxed» a)
+end Names
+@[vir_export] def vir_js_dispatch_1 (n : Nat) : Nat := n + 1
+`,
+    DispatcherName: `module
+meta import Vir.Attributes
+public section
+@[vir_export] def vir_js_dispatch_1 (n : Nat) : Nat := n + 1
 `,
     HostSet: `module
 meta import Vir.Attributes
@@ -81,7 +114,10 @@ namespace HostSet
 end HostSet
 `,
   });
-  const built = project.build(["Nullary", "HostLimits", "ArityOverflow", "HostScalar", "HostSet"]);
+  const built = project.build([
+    "Nullary", "HostLimits", "ArityOverflow", "HostScalar", "GenericNullExtern",
+    "HostNames", "DispatcherName", "HostSet",
+  ]);
   assert.equal(built.status, 0, `${built.stderr}\n${built.stdout}`);
   const bytes = await generate("HostLimits");
   const info = readIrPackageInfo(bytes);
@@ -132,6 +168,9 @@ ${result.stdout}`, pattern);
     assert.notEqual(raw.status, 0);
     assert.match(`${raw.stderr}
 ${raw.stdout}`, /raw Lean type `String` is not a JavaScript boundary type/);
+    const genericNull = generateResult("GenericNullExtern");
+    assert.notEqual(genericNull.status, 0);
+    assert.match(`${genericNull.stderr}\n${genericNull.stdout}`, /must have one borrowed JsHandle argument and return Bool/);
   });
 
   await test("load-time dispatch preserves lossless immediate scalar codecs and native providers", async () => {
@@ -163,9 +202,13 @@ ${raw.stdout}`, /raw Lean type `String` is not a JavaScript boundary type/);
         }
       }
       assert.equal(runtime.call("HostScalar.floatArray", 2), 7.5);
-      assert.equal(runtime.call("HostScalar.isNull", null), true);
-      for (const value of [undefined, {}, false, 0, ""]) {
-        assert.equal(runtime.call("HostScalar.isNull", value), false);
+      for (const name of ["nullsUnit", "nullsString"]) {
+        const roots = runtime.hostState.resourceRootCounts().active;
+        assert.equal(runtime.call(`HostScalar.${name}`, null), 2);
+        for (const value of [undefined, {}, false, 0, ""]) {
+          assert.equal(runtime.call(`HostScalar.${name}`, value), 0);
+        }
+        assert.equal(runtime.hostState.resourceRootCounts().active, roots);
       }
     } finally { runtime.dispose(); }
     for (const [name, invalid, expected] of [
@@ -180,6 +223,26 @@ ${raw.stdout}`, /raw Lean type `String` is not a JavaScript boundary type/);
         assert.throws(() => next.call(`HostScalar.${name}`, name === "callBool" ? true : 0), expected);
       } finally { next.dispose(); }
     }
+  });
+
+  await test("distinct import names have disjoint boxed aliases", async () => {
+    const runtime = await createVirRuntimeFactory({ wasmBytes, hostBindings: {
+      "test.first": value => `first(${value})`,
+      "test.second": value => `second(${value})`,
+    }}).createRuntime({ irPackageSet: [await generate("HostNames")] });
+    try {
+      assert.equal(runtime.call("Names.both", "x"), "first(second(x))");
+      assert.equal(runtime.call("vir_js_dispatch_1", 6n), 7n);
+    } finally { runtime.dispose(); }
+  });
+
+  await test("an ordinary dispatcher-named export loads with zero imports", async () => {
+    const bytes = await generate("DispatcherName");
+    assert.equal(readIrPackageInfo(bytes).manifest.hostImports.length, 0);
+    const runtime = await factory.createRuntime({ irPackageSet: [bytes] });
+    try {
+      assert.equal(runtime.call("vir_js_dispatch_1", 6n), 7n);
+    } finally { runtime.dispose(); }
   });
 
   await test("a package set dispatches slots assigned across binary members", async () => {

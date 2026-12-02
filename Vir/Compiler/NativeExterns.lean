@@ -44,11 +44,19 @@ def nativeIRTypeLabel : IRType → String
   | .tagged => "tagged"
   | .void => "void"
 
+private def resourceNullNativeName : Name := `Lean.Vir.Js.Nullable.isNullNative
+
 def NativeExternSpec.resolve (env : Environment) (spec : NativeExternSpec) : Except String NativeExtern := do
   let some decl := findEnvDecl env spec.name |
     throw s!"{spec.name}: no Lean IR declaration found"
   let some symbol := spec.symbolOverride? <|> getExternNameFor env `c spec.name |
     throw s!"{spec.name}: no standard C extern symbol found and no VIR override was provided"
+  if spec.name == resourceNullNativeName then
+    -- A generic extern adds an erased type parameter to its boxed entry.
+    unless symbol == "vir_resource_is_null" && decl.params.size == 1 &&
+        decl.params.all (fun param => param.borrow && param.ty.isPossibleRef) &&
+        decl.resultType == .uint8 do
+      throw s!"{spec.name}: vir_resource_is_null must have one borrowed JsHandle argument and return Bool"
   return {
     toNativeExternSpec := spec
     params := decl.params
@@ -1197,7 +1205,7 @@ def resolveNativeExternsWithExtras
 def nativeExternSpec? (n : Name) : Option NativeExternSpec :=
   -- Runtime-owned primitive. The typed declaration lives with the JS bindings
   -- and may be absent from the standalone compiler catalog's environment.
-  if n == `Lean.Vir.Js.Nullable.isNullNative then some { name := n }
+  if n == resourceNullNativeName then some { name := n }
   else nativeExternSpecs.find? fun spec => spec.name == n
 
 def isUnsupportedInitGlobal : Decl -> Bool

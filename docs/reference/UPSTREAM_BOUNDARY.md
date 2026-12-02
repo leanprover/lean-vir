@@ -340,6 +340,8 @@ The erased parameter prefix and the IO world token occupy IR parameters
 outside that limit. Preparation checks arity, the matching extern declaration,
 and package symbol alias conflicts before initialization. Structural name keys
 identify declarations and the stored display names appear in diagnostics.
+Synthetic dispatch externs use numeric Lean names above the largest numeral
+encodable in the package format. The fixed C symbols remain allowlisted.
 
 The wrapper boxes scalar arguments and passes owned references to the
 dispatcher. The dispatcher lends them to `env.vir_js_call_objects` and releases
@@ -353,6 +355,21 @@ for effectful calls. The package record layout stays the same.
 The native `vir_resource_is_null` checks a live JS resource root with
 `table.get` and `ref.is_null`. It returns true for JS `null` and false for JS
 `undefined` or any other live value, without entering JavaScript.
+Its boxed native entry has exactly one argument. The binding layer gives the
+registered extern a monomorphic borrowed `JsHandle` parameter, and puts the
+phantom type parameter on a Lean wrapper:
+
+```lean
+namespace Lean.Vir.Js.Nullable
+@[extern "vir_resource_is_null"] opaque isNullNative (value : @& JsHandle) : Bool
+
+@[inline] def isNullHandle {α : Type} (value : @& Js.Nullable α) : Bool :=
+  isNullNative (by unfold Js.Nullable Lean.Vir.Js at value; exact value)
+end Lean.Vir.Js.Nullable
+```
+
+Inlining leaves a unary call to the extern. An erased binder on the extern
+itself would still occupy a boxed argument slot.
 
 Package generation and preparation reject nullary pure host declarations: upstream native lookup treats
 zero-arity declarations as addresses of constant storage, not callable function
