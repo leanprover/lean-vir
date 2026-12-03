@@ -484,14 +484,11 @@ The experimental [JSON-safe codecs](../design/JSON_SAFE_VALUE_CODEC.md) provide
 an explicitly selected representation through `callWith` and generated Lean
 writers. Ordinary calls retain their native value representations.
 
-This surface is the descriptor-guided object lowering
-surface for JavaScript-to-Lean export calls. Host imports are narrower than exports:
-low-level JavaScript imports use `Unit`, `Lean.Vir.Js α` resources,
-`Lean.Vir.Js.Nullable α` resources for JavaScript `null`, callback arguments
-whose own arguments/results are `Unit` or resources, or explicit conversion targets such as
-`js.nat.value`; concrete Lean-owned values can also opt into the
-`js.leanRef`/`js.leanRef.value` object-handle boundary, which stores the Lean
-object behind a `Lean.Vir.JSL α` resource instead of decoding it to JavaScript.
+Export calls from JavaScript use descriptor-guided object lowering.
+See [Lean to JavaScript host imports](#lean-to-javascript-host-imports) for
+supported host signatures and explicit conversions. Lean-owned values can
+cross as opaque `Lean.Vir.JSL α` resources through the
+`js.leanRef`/`js.leanRef.value` object-handle boundary.
 The JSL payload is an ordinary self-owning JavaScript object.
 Ordinary Lean references and JavaScript references use their respective native
 reachability rules; VIR does not expose a separate JSL retain/release protocol.
@@ -503,8 +500,6 @@ host with finalization support, or synchronously when the package/runtime is
 disposed. Host imports may additionally receive Lean function values as
 callbacks, including event handlers retained by `Lean.Vir.React.Node` resources
 created through `react.node.createElement`.
-Other raw Lean scalar, structure, array, list, option, and product imports are
-rejected by package generation.
 Exported Lean entrypoints and host imports may be pure or use a
 recognized synchronous effect. JavaScript resource/runtime APIs use
 `Lean.Vir.RuntimeM α`; DOM and React-root imports use
