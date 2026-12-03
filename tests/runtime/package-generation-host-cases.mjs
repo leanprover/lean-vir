@@ -216,12 +216,7 @@ export async function runHostPackageSmoke({ freshDir, wasmBytes }) {
   assert.equal(fixtureEchoImport?.effect, "runtime");
   assertBoundaryPair(fixtureEchoImport?.args[0]?.type, "resource", "jsReference");
   assertBoundaryPair(fixtureEchoImport?.result, "resource", "jsReference");
-  const nullableOfImport = hostRuntime.interfaceManifest.hostImports.find(
-    (entry) => entry.target === "js.nullable.of",
-  );
-  assert.equal(nullableOfImport?.effect, "runtime");
-  assertBoundaryPair(nullableOfImport?.args[0]?.type, "resource", "jsReference");
-  assertBoundaryPair(nullableOfImport?.result, "resource", "jsReference");
+  assert.ok(!hostRuntime.interfaceManifest.hostImports.some((entry) => entry.target === "js.nullable.of"));
   assert.equal(hostRuntime.call("freshEchoBang", "ok"), "ok!");
   assert.equal(hostRuntime.call("freshTitleRoundtrip", "Lean.Vir"), "Lean.Vir");
   assert.equal(hostRuntime.call("freshReactValue"), 7n);

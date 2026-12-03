@@ -202,7 +202,7 @@ def toOption {α : Type} (value : @& Lean.Vir.Js.Nullable α) : RuntimeM (Option
 def ofOption {α : Type} (value : Option (Lean.Vir.Js α)) : RuntimeM (Lean.Vir.Js.Nullable α) :=
   match value with
   | none => null
-  | some value => ofJs value
+  | some value => pure (ofJs value)
 
 end Nullable
 

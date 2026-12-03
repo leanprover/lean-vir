@@ -9,6 +9,7 @@
     "output": "Vir/Browser/Generated.lean",
     "imports": ["Vir.Browser.Types"],
     "namespace": "Lean.Vir.Browser",
+    "numericConstantInterfaces": ["WebGL2RenderingContext"],
     "abiProfile": {
       "id": "browser-dom-faithful-v1",
       "effect": { "id": "dom", "lean": "DomM" },
@@ -533,18 +534,6 @@
           {"name": "canvas", "type": {"lean": "Lean.Vir.Js HTMLCanvasElement", "representation": "js-resource", "resourceInner": "HTMLCanvasElement"}}
         ],
         "result": {"type": {"lean": "Lean.Vir.Js.Nullable WebGL2RenderingContext", "representation": "js-resource", "resourceInner": "WebGL2RenderingContext"}}
-      },
-      {
-        "id": "browser.webgl2.getConstant", "group": "webgl2", "target": "browser.webgl2.getConstant",
-        "lean": "Lean.Vir.Browser.WebGL2RenderingContext.getConstant", "marker": "vir_js",
-        "reason": "Reads a numeric constant from the native WebGL context prototype by exact name, including non-square float matrices. Unknown names throw a RangeError.",
-        "upstreamRelation": {"kind": "vir-owned"},
-        "effect": {"id": "dom", "lean": "DomM"},
-        "arguments": [
-          {"name": "context", "type": {"lean": "Lean.Vir.Js WebGL2RenderingContext", "representation": "js-resource", "resourceInner": "WebGL2RenderingContext"}},
-          {"name": "name", "type": {"lean": "Lean.Vir.Js String", "representation": "js-resource", "resourceInner": "String"}}
-        ],
-        "result": {"type": {"lean": "Lean.Vir.Js Float", "representation": "js-resource", "resourceInner": "Float"}}
       },
       {
         "id": "browser.webgl2.readPixels", "group": "webgl2", "target": "browser.webgl2.readPixels",

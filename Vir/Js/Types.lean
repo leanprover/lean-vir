@@ -223,6 +223,15 @@ end Nullable
 abbrev Nullable (α : Type) : Type :=
   Lean.Vir.Js (Nullable.Value α)
 
+namespace Nullable
+
+/-- Widens the phantom type without changing the value, root, or lifetime. -/
+@[inline] def ofJs {α : Type} (value : Lean.Vir.Js α) : Nullable α := by
+  unfold Nullable Lean.Vir.Js at *
+  exact value
+
+end Nullable
+
 namespace Array
 
 /-- Phantom shape for a JavaScript `Array` whose entries have JavaScript shape `α`. -/

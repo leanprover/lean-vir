@@ -701,15 +701,6 @@
         "result": { "type": { "lean": "Lean.Vir.Js.Nullable α", "representation": "js-resource", "resourceInner": "α" } }
       },
       {
-        "id": "javascript.nullable.of", "group": "nullable", "target": "js.nullable.of",
-        "lean": "Lean.Vir.Js.Nullable.ofJs", "marker": "vir_js",
-        "reason": "Injects a JavaScript resource into VIR's JavaScript nullable representation.",
-        "upstreamRelation": { "kind": "vir-owned" },
-        "typeParameters": ["α"], "effect": { "id": "runtime", "lean": "RuntimeM" },
-        "arguments": [{ "name": "value", "type": { "lean": "Lean.Vir.Js α", "representation": "js-resource", "resourceInner": "α" } }],
-        "result": { "type": { "lean": "Lean.Vir.Js.Nullable α", "representation": "js-resource", "resourceInner": "α" } }
-      },
-      {
         "id": "javascript.nullable.is-null", "group": "nullable", "target": "js.nullable.isNull",
         "lean": "Lean.Vir.Js.Nullable.isNull", "marker": "vir_js",
         "reason": "Tests a JavaScript nullable resource without decoding its payload.",

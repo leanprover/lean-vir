@@ -29,7 +29,7 @@ Documentation is separately checked by `Js.String.fromAny` before display. -/
 private def popupField {α : Type} (value : Js.UndefinedOr α) : RuntimeM (Option (Js α)) := do
   match ← Js.UndefinedOr.toOption value with
   | none => pure none
-  | some value => Js.Nullable.toOption (← Js.Nullable.ofJs value)
+  | some value => Js.Nullable.toOption (Js.Nullable.ofJs value)
 
 private def malformed : RuntimeM (Js Node) := by
   unfold RuntimeM

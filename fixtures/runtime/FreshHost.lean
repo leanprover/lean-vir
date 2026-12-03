@@ -24,7 +24,7 @@ def freshElementRoundtrip (s : String) : Lean.Vir.Browser.DomM (String × Option
   | none => pure ("", none)
   | some fresh =>
       let jsText ← Lean.Vir.JsValue.ofString s
-      Lean.Vir.Browser.Element.setTextContent fresh (← Lean.Vir.Js.Nullable.ofJs jsText)
+      Lean.Vir.Browser.Element.setTextContent fresh (Lean.Vir.Js.Nullable.ofJs jsText)
       let attrName ← Lean.Vir.JsValue.ofString "data-fresh"
       Lean.Vir.Browser.Element.setAttribute fresh attrName
         (← Lean.Vir.JsValue.ofString (s ++ "!"))

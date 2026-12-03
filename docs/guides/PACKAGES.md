@@ -55,7 +55,7 @@ def mount : DomM Unit := do
   let selector ← Lean.Vir.JsValue.ofString "#vir-slide-root"
   let some root ← Lean.Vir.Js.Nullable.toOption (← Document.querySelector document selector) | pure ()
   let text ← Lean.Vir.JsValue.ofString "This DOM was updated from Lean"
-  Element.setTextContent root (← Lean.Vir.Js.Nullable.ofJs text)
+  Element.setTextContent root (Lean.Vir.Js.Nullable.ofJs text)
 
 end MySlides.Runtime
 ```

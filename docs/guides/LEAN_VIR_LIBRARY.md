@@ -69,7 +69,8 @@ Choose the effect according to the operation:
 | `React.ReactM` | Transparent `RuntimeM` alias naming React construction and hooks. |
 
 `RuntimeM` (also spelled `ReactM`) lifts into `DomM`. Use `RuntimeM.run` or
-`DomM.run` at an explicit exported `IO` boundary. The source-level `react`
+`DomM.run` at an explicit exported `IO` boundary. Both effects support Lean
+`try`, `catch` and `finally` with `IO.Error`. The source-level `react`
 classification remains available to tooling; it does not enforce purity or
 hook ordering, and requires no separate monad implementation.
 
@@ -323,8 +324,10 @@ elements. The current host ABI has no direct packed Lean `FloatArray`
 conversion.
 
 For WebGL2, `HTMLCanvasElement.getContextWebGL2` returns the native context
-or null. Use `getConstant` with a WebGL constant name, and widen a typed
-array with its `toView` helper for `bufferData` and `readPixels`. Readback
+or null. Constants such as `WebGL2RenderingContext.TRIANGLES` are generated
+as Lean `Float` values from TypeScript's DOM declarations. Pass them to the
+current browser bindings with `JsValue.ofFloat`. Widen a typed array with
+its `toView` helper for `bufferData` and `readPixels`. Readback
 mutates the destination view. Use `toBytes` to copy those pixels into Lean.
 Release the GPU objects you create with the corresponding WebGL deletion
 operations. Dropping Lean handles releases VIR's references.

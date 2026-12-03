@@ -992,23 +992,6 @@ opaque null
     RuntimeM (Lean.Vir.Js.Nullable α)
 
 /--
-Generated binding for reviewed VIR protocol `javascript.nullable.of`.
-
-Injects a JavaScript resource into VIR's JavaScript nullable representation.
-
-Binding contract: `generation.protocolOperations`.
-
-ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result js-resource/owned.
-
-This declaration is generated; edit the binding configuration.
--/
-@[vir_js "js.nullable.of"]
-opaque ofJs
-    {α : Type}
-    (value : @& Lean.Vir.Js α) :
-    RuntimeM (Lean.Vir.Js.Nullable α)
-
-/--
 Generated binding for reviewed VIR protocol `javascript.nullable.is-null`.
 
 Tests a JavaScript nullable resource without decoding its payload.

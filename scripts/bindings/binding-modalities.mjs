@@ -10,6 +10,10 @@ import {
 } from "./lean-syntax.mjs";
 import { validateJsValueTypeRelationships } from "./js-value-type-relationships.mjs";
 
+const immediateTypeScriptScalars = new Map([
+  ["boolean", "Bool"], ["number", "Float"], ["void", "Unit"],
+]);
+
 function nonemptyString(value) {
   return typeof value === "string" && value.length !== 0;
 }
@@ -241,6 +245,9 @@ export function validateGenerationProfile(generation, context = "generation") {
     if (!object(type) || !nonemptyString(type.lean) ||
         !["immediate", "js-resource"].includes(type.representation)) {
       throw new Error(`${context} ABI profile type ${name} is invalid`);
+    }
+    if (type.representation === "immediate" && immediateTypeScriptScalars.get(name) !== type.lean) {
+      throw new Error(`${context} ABI profile type ${name} cannot use immediate ${type.lean}`);
     }
   }
   validatePassing(profile.resource.argument.passing, `${context} resource argument`);
@@ -598,7 +605,7 @@ function modalityArgument(
   if (resource) {
     validatePassing(passing, `${name} argument`);
     validateRetention(retention, `${name} argument`);
-  } else if (override !== null) {
+  } else if (override?.passing !== undefined || override?.retention !== undefined) {
     throw new Error(`${name} is immediate and cannot override resource passing or retention`);
   }
   if (passing === "borrowed" && retention !== "call") {
@@ -702,7 +709,7 @@ function resultFor(type, profile, exception, overrideSource = "generation.except
   if (resource && !["owned", "borrowed"].includes(ownership)) {
     throw new Error(`resource result ownership must be owned or borrowed`);
   }
-  if (!resource && exception?.result !== undefined) {
+  if (!resource && exception?.result?.ownership !== undefined) {
     throw new Error(`immediate result cannot override resource ownership`);
   }
   return {

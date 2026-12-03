@@ -262,8 +262,6 @@ import {
   const lifecycle = createHostLifecycle();
   const bindings = createJsValueHostBindings();
   const object = { exact: true };
-  assert.equal(bindings["js.nullable.of"](object), object);
-  assert.equal(bindings["js.nullable.of"](undefined), undefined);
   assert.equal(bindings["js.nullable.null"](), null);
   assert.equal(bindings["js.nullable.isNull"](null), true);
   assert.equal(bindings["js.nullable.isNull"](object), false);

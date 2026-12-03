@@ -49,6 +49,14 @@ instance : MonadLift Lean.Vir.RuntimeM DomM where
       unfold DomM
       exact action
 
+instance : MonadExceptOf IO.Error DomM := by
+  unfold DomM
+  infer_instance
+
+instance : MonadFinally DomM := by
+  unfold DomM
+  infer_instance
+
 instance : Nonempty (DomM α) :=
   by
     unfold DomM

@@ -63,7 +63,7 @@ private def svgCoordinates (rect : Js SVGRect) : DomM (Js.Array Float) :=
 @[vir_export]
 public def svgDrawing (mount : @& Js Element) : DomM (Js.Array Js.Any.Value) := do
   let doc ← Document.current
-  let ns ← Js.Nullable.ofJs (← JsValue.ofString "http://www.w3.org/2000/svg")
+  let ns := Js.Nullable.ofJs (← JsValue.ofString "http://www.w3.org/2000/svg")
   let svgElement ← Document.createElementNS doc ns (← JsValue.ofString "svg")
   let rectElement ← Document.createElementNS doc ns (← JsValue.ofString "rect")
   let some svg ← Js.Nullable.toOption (← SVGElement.fromElementNullable svgElement)

@@ -146,7 +146,7 @@ def setInlineStyleProperty
           let jsName ← Lean.Vir.JsValue.ofString name
           let jsValue ← Lean.Vir.JsValue.ofString value
           Lean.Vir.Browser.CSSStyleDeclaration.setProperty declaration jsName
-            (← Lean.Vir.Js.Nullable.ofJs jsValue)
+            (Lean.Vir.Js.Nullable.ofJs jsValue)
           pure true
 
 def setElementClassList (selector classes : String) : DomM Bool := do
@@ -215,7 +215,7 @@ def mountCallbackText (selector : String) : DomM Nat := do
       let event ← Lean.Vir.JsValue.ofString "click"
       let listener ← Lean.Vir.Browser.EventListener.ofLean fun _ => do
         let text ← Lean.Vir.JsValue.ofString "callback:clicked"
-        Lean.Vir.Browser.Element.setTextContent element (← Lean.Vir.Js.Nullable.ofJs text)
+        Lean.Vir.Browser.Element.setTextContent element (Lean.Vir.Js.Nullable.ofJs text)
       Lean.Vir.Browser.Element.addEventListener element event listener
       pure 1
   | none => pure 0
@@ -227,7 +227,7 @@ def mountAndRemoveCallbackText (selector : String) : DomM Nat := do
       let event ← Lean.Vir.JsValue.ofString "click"
       let listener ← Lean.Vir.Browser.EventListener.ofLean fun _ => do
         let text ← Lean.Vir.JsValue.ofString "callback:removed-fired"
-        Lean.Vir.Browser.Element.setTextContent element (← Lean.Vir.Js.Nullable.ofJs text)
+        Lean.Vir.Browser.Element.setTextContent element (Lean.Vir.Js.Nullable.ofJs text)
       Lean.Vir.Browser.Element.addEventListener element event listener
       Lean.Vir.Browser.Element.removeEventListener element event listener
       pure 1

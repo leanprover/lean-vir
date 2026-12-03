@@ -134,7 +134,7 @@ private def renderView (child : FunctionComponent (Props.WithData (Js Reply))) (
     | none => Js.Nullable.null
     | some reply => do
         let props ← Props.WithData.make (← LeanRef.toJSL reply)
-        Js.Nullable.ofJs (← Node.functionComponent child props (← Js.Array.empty))
+        pure (Js.Nullable.ofJs (← Node.functionComponent child props (← Js.Array.empty)))
   jsx%{<section aria-busy={← JsValue.ofBool (state.status == "loading")}>
     <p role={← JsValue.ofString (if state.status == "error" then "alert" else "status")}
         data-rpc-status={← JsValue.ofString state.status}>

@@ -202,7 +202,7 @@ def withElement
 def setText (selector text : String) : DomM Unit := do
   withElement selector fun element => do
     let jsText ← Lean.Vir.JsValue.ofString text
-    Lean.Vir.Browser.Element.setTextContent element (← Lean.Vir.Js.Nullable.ofJs jsText)
+    Lean.Vir.Browser.Element.setTextContent element (Lean.Vir.Js.Nullable.ofJs jsText)
 
 def getAttribute (selector name : String) : DomM (Option String) := do
   match ← Lean.Vir.Js.Nullable.toOption (← Lean.Vir.Browser.Document.querySelector

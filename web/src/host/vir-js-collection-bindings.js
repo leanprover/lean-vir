@@ -39,7 +39,12 @@ function typedArrayFromBytes(Constructor, bytes) {
   if (bytes.byteLength % Constructor.BYTES_PER_ELEMENT !== 0) {
     throw new RangeError("byte length must be a multiple of the typed-array element size");
   }
-  return new Constructor(bytes.slice().buffer);
+  // ByteArray lifting already supplies a private copy. A subview needs a
+  // buffer containing exactly the visible bytes.
+  const buffer = bytes.byteOffset === 0 && bytes.byteLength === bytes.buffer.byteLength
+    ? bytes.buffer
+    : bytes.slice().buffer;
+  return new Constructor(buffer);
 }
 
 function typedArrayBytes(value) {

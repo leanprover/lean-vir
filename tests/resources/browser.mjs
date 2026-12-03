@@ -548,24 +548,19 @@ try {
     const program = await openResourceProgram({programManifestUrl: new URL("webgl/bundle.json", location.href)});
     try {
       const gl = document.createElement('canvas').getContext('webgl2');
-      const lookup = (name) => program.call('Vir.Resources.Test.lookupWebGLConstant', gl, name);
       const names = ['FLOAT_MAT2x3', 'FLOAT_MAT2x4', 'FLOAT_MAT3x2',
         'FLOAT_MAT3x4', 'FLOAT_MAT4x2', 'FLOAT_MAT4x3'];
-      const values = names.map(lookup);
-      const native = names.map(name => gl[name]);
-      gl.INSTANCE_ONLY = 789;
-      const rejected = ['MISSING_CONSTANT', 'drawingBufferWidth', 'INSTANCE_ONLY'].map(name => {
-        try { lookup(name); return false; }
-        catch (error) { return error instanceof RangeError && error.message === 'unknown WebGL constant ' + name; }
-      });
-      return { values, native, rejected, triangles: lookup('TRIANGLES') === gl.TRIANGLES };
+      return {
+        values: program.call('Vir.Resources.Test.webglMatrixEnums'),
+        native: names.map(name => gl[name]),
+      };
     } finally { program.dispose(); }
   })()`);
   const matrixEnums = [35685, 35686, 35687, 35688, 35689, 35690];
   assert.deepEqual(webglConstants, {
-    values: matrixEnums, native: matrixEnums, rejected: [true, true, true], triangles: true,
+    values: matrixEnums, native: matrixEnums,
   });
-  outcomes.push("generated WebGL2 constants: six matrix enums match native, unknown and instance properties rejected PASS");
+  outcomes.push("generated WebGL2 constants: six generated matrix enums match native PASS");
 
   for (const [failure, label, expectedAttempts] of [
     ["Program", "program", ["Shader", "Shader", "Program"]],

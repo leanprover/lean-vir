@@ -71,7 +71,6 @@ export const demoHostImportTargets = [
   "js.nodeList.length",
   "js.nodeList.toArray",
   "js.nullable.isNull",
-  "js.nullable.of",
   "js.nullable.value",
   "js.number.equal",
   "js.object.empty",

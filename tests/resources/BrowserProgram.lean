@@ -68,7 +68,7 @@ public def inspectDOM (parent : @& Js HTMLElement) (child : @& Js HTMLElement) :
     | none => JsValue.ofString ""
   let matched ← Element.matchesSelector element selector
   let closest ← Element.closest childElement selector
-  let contains ← Element.contains element (← Js.Nullable.ofJs (Element.toNode childElement))
+  let contains ← Element.contains element (Js.Nullable.ofJs (Element.toNode childElement))
   let clone ← Element.cloneNode element (← JsValue.ofBool true)
   let found ← Document.getElementById doc id
   let hadAttribute ← Element.hasAttribute element marker

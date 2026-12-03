@@ -70,7 +70,6 @@ export function createJsValueHostBindings() {
     return value;
   };
   bindings["js.nullable.null"] = () => null;
-  bindings["js.nullable.of"] = (value) => value;
   bindings["js.nullable.isNull"] = (value) => value === null;
   bindings["js.nullable.value"] = (value) => {
     if (value === null) {
