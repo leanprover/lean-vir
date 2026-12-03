@@ -121,14 +121,14 @@ The **`CanvasGradient.addColorStop()`** method adds a new color stop, defined by
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasGradient js-resource/borrowed/call; offset js-resource/borrowed/call; color js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasGradient js-resource/borrowed/call; offset immediate/value/call; color js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.canvasGradient.addColorStop"]
 opaque addColorStop
     (canvasGradient : @& Lean.Vir.Js CanvasGradient)
-    (offset : @& Lean.Vir.Js Float)
+    (offset : Float)
     (color : @& Lean.Vir.Js String) :
     DomM Unit
 
@@ -145,18 +145,18 @@ Call policy: Omitting counterclockwise preserves the TypeScript default value fa
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; x js-resource/borrowed/call; y js-resource/borrowed/call; radius js-resource/borrowed/call; startAngle js-resource/borrowed/call; endAngle js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; x immediate/value/call; y immediate/value/call; radius immediate/value/call; startAngle immediate/value/call; endAngle immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.canvas2d.arc"]
 opaque arc
     (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
-    (x : @& Lean.Vir.Js Float)
-    (y : @& Lean.Vir.Js Float)
-    (radius : @& Lean.Vir.Js Float)
-    (startAngle : @& Lean.Vir.Js Float)
-    (endAngle : @& Lean.Vir.Js Float) :
+    (x : Float)
+    (y : Float)
+    (radius : Float)
+    (startAngle : Float)
+    (endAngle : Float) :
     DomM Unit
 
 /--
@@ -176,23 +176,45 @@ opaque beginPath
     DomM Unit
 
 /--
+Faithful generated method binding for TypeScript `CanvasRenderingContext2D.bezierCurveTo`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/bezierCurveTo)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; cp1x immediate/value/call; cp1y immediate/value/call; cp2x immediate/value/call; cp2y immediate/value/call; x immediate/value/call; y immediate/value/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.bezierCurveTo"]
+opaque bezierCurveTo
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (cp1x : Float)
+    (cp1y : Float)
+    (cp2x : Float)
+    (cp2y : Float)
+    (x : Float)
+    (y : Float) :
+    DomM Unit
+
+/--
 Faithful generated method binding for TypeScript `CanvasRenderingContext2D.clearRect`.
 
 [MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/clearRect)
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; x js-resource/borrowed/call; y js-resource/borrowed/call; w js-resource/borrowed/call; h js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; x immediate/value/call; y immediate/value/call; w immediate/value/call; h immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.canvas2d.clearRect"]
 opaque clearRect
     (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
-    (x : @& Lean.Vir.Js Float)
-    (y : @& Lean.Vir.Js Float)
-    (w : @& Lean.Vir.Js Float)
-    (h : @& Lean.Vir.Js Float) :
+    (x : Float)
+    (y : Float)
+    (w : Float)
+    (h : Float) :
     DomM Unit
 
 /--
@@ -238,15 +260,15 @@ Call policy: Creates blank RGBA8 ImageData with the native default settings.
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; sw js-resource/borrowed/call; sh js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; sw immediate/value/call; sh immediate/value/call; result js-resource/owned.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.canvas2d.createImageData"]
 opaque createImageData
     (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
-    (sw : @& Lean.Vir.Js Float)
-    (sh : @& Lean.Vir.Js Float) :
+    (sw : Float)
+    (sh : Float) :
     DomM (Lean.Vir.Js ImageData)
 
 /--
@@ -256,18 +278,131 @@ Faithful generated method binding for TypeScript `CanvasRenderingContext2D.creat
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; x0 js-resource/borrowed/call; y0 js-resource/borrowed/call; x1 js-resource/borrowed/call; y1 js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; x0 immediate/value/call; y0 immediate/value/call; x1 immediate/value/call; y1 immediate/value/call; result js-resource/owned.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.canvas2d.createLinearGradient"]
 opaque createLinearGradient
     (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
-    (x0 : @& Lean.Vir.Js Float)
-    (y0 : @& Lean.Vir.Js Float)
-    (x1 : @& Lean.Vir.Js Float)
-    (y1 : @& Lean.Vir.Js Float) :
+    (x0 : Float)
+    (y0 : Float)
+    (x1 : Float)
+    (y1 : Float) :
     DomM (Lean.Vir.Js CanvasGradient)
+
+/--
+Faithful generated method binding for TypeScript `CanvasRenderingContext2D.createRadialGradient`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/createRadialGradient)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; x0 immediate/value/call; y0 immediate/value/call; r0 immediate/value/call; x1 immediate/value/call; y1 immediate/value/call; r1 immediate/value/call; result js-resource/owned.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.createRadialGradient"]
+opaque createRadialGradient
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (x0 : Float)
+    (y0 : Float)
+    (r0 : Float)
+    (x1 : Float)
+    (y1 : Float)
+    (r1 : Float) :
+    DomM (Lean.Vir.Js CanvasGradient)
+
+/--
+Faithful generated method binding for TypeScript `CanvasRenderingContext2D.drawImage`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/drawImage)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; image js-resource/borrowed/call; dx immediate/value/call; dy immediate/value/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.drawImage"]
+opaque drawImage
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (image : @& Lean.Vir.Js CanvasImageSource)
+    (dx : Float)
+    (dy : Float) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `CanvasRenderingContext2D.drawImage`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/drawImage)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; image js-resource/borrowed/call; dx immediate/value/call; dy immediate/value/call; dw immediate/value/call; dh immediate/value/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.drawImageScaled"]
+opaque drawImageScaled
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (image : @& Lean.Vir.Js CanvasImageSource)
+    (dx : Float)
+    (dy : Float)
+    (dw : Float)
+    (dh : Float) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `CanvasRenderingContext2D.drawImage`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/drawImage)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; image js-resource/borrowed/call; sx immediate/value/call; sy immediate/value/call; sw immediate/value/call; sh immediate/value/call; dx immediate/value/call; dy immediate/value/call; dw immediate/value/call; dh immediate/value/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.drawImageRegion"]
+opaque drawImageRegion
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (image : @& Lean.Vir.Js CanvasImageSource)
+    (sx : Float)
+    (sy : Float)
+    (sw : Float)
+    (sh : Float)
+    (dx : Float)
+    (dy : Float)
+    (dw : Float)
+    (dh : Float) :
+    DomM Unit
+
+/--
+Generated reviewed method specialization of TypeScript `CanvasRenderingContext2D.ellipse`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/ellipse)
+
+Specialization policy: Passes an explicit counterclockwise flag directly to the browser.
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; x immediate/value/call; y immediate/value/call; radiusX immediate/value/call; radiusY immediate/value/call; rotation immediate/value/call; startAngle immediate/value/call; endAngle immediate/value/call; counterclockwise immediate/value/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.ellipse"]
+opaque ellipse
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (x : Float)
+    (y : Float)
+    (radiusX : Float)
+    (radiusY : Float)
+    (rotation : Float)
+    (startAngle : Float)
+    (endAngle : Float)
+    (counterclockwise : Bool) :
+    DomM Unit
 
 /--
 Generated reviewed method call policy for TypeScript `CanvasRenderingContext2D.fill`.
@@ -294,17 +429,17 @@ Faithful generated method binding for TypeScript `CanvasRenderingContext2D.fillR
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; x js-resource/borrowed/call; y js-resource/borrowed/call; w js-resource/borrowed/call; h js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; x immediate/value/call; y immediate/value/call; w immediate/value/call; h immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.canvas2d.fillRect"]
 opaque fillRect
     (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
-    (x : @& Lean.Vir.Js Float)
-    (y : @& Lean.Vir.Js Float)
-    (w : @& Lean.Vir.Js Float)
-    (h : @& Lean.Vir.Js Float) :
+    (x : Float)
+    (y : Float)
+    (w : Float)
+    (h : Float) :
     DomM Unit
 
 /--
@@ -353,17 +488,17 @@ Call policy: Reads RGBA8 pixels with the native default settings.
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; sx js-resource/borrowed/call; sy js-resource/borrowed/call; sw js-resource/borrowed/call; sh js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; sx immediate/value/call; sy immediate/value/call; sw immediate/value/call; sh immediate/value/call; result js-resource/owned.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.canvas2d.getImageData"]
 opaque getImageData
     (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
-    (sx : @& Lean.Vir.Js Float)
-    (sy : @& Lean.Vir.Js Float)
-    (sw : @& Lean.Vir.Js Float)
-    (sh : @& Lean.Vir.Js Float) :
+    (sx : Float)
+    (sy : Float)
+    (sw : Float)
+    (sh : Float) :
     DomM (Lean.Vir.Js ImageData)
 
 /--
@@ -373,14 +508,14 @@ Faithful generated getter binding for TypeScript `CanvasRenderingContext2D.globa
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.canvas2d.getGlobalAlpha"]
 opaque getGlobalAlpha
     (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 /--
 Faithful generated setter binding for TypeScript `CanvasRenderingContext2D.globalAlpha`.
@@ -389,14 +524,14 @@ Faithful generated setter binding for TypeScript `CanvasRenderingContext2D.globa
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; globalAlpha js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; globalAlpha immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.canvas2d.setGlobalAlpha"]
 opaque setGlobalAlpha
     (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
-    (globalAlpha : @& Lean.Vir.Js Float) :
+    (globalAlpha : Float) :
     DomM Unit
 
 /--
@@ -505,15 +640,15 @@ Faithful generated method binding for TypeScript `CanvasRenderingContext2D.lineT
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; x js-resource/borrowed/call; y js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; x immediate/value/call; y immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.canvas2d.lineTo"]
 opaque lineTo
     (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
-    (x : @& Lean.Vir.Js Float)
-    (y : @& Lean.Vir.Js Float) :
+    (x : Float)
+    (y : Float) :
     DomM Unit
 
 /--
@@ -523,14 +658,14 @@ Faithful generated getter binding for TypeScript `CanvasRenderingContext2D.lineW
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): ctx js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): ctx js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.canvas2d.getLineWidth"]
 opaque getLineWidth
     (ctx : @& Lean.Vir.Js CanvasRenderingContext2D) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 /--
 Faithful generated setter binding for TypeScript `CanvasRenderingContext2D.lineWidth`.
@@ -539,14 +674,14 @@ Faithful generated setter binding for TypeScript `CanvasRenderingContext2D.lineW
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): ctx js-resource/borrowed/call; width js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): ctx js-resource/borrowed/call; width immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.canvas2d.setLineWidth"]
 opaque setLineWidth
     (ctx : @& Lean.Vir.Js CanvasRenderingContext2D)
-    (width : @& Lean.Vir.Js Float) :
+    (width : Float) :
     DomM Unit
 
 /--
@@ -573,15 +708,15 @@ Faithful generated method binding for TypeScript `CanvasRenderingContext2D.moveT
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; x js-resource/borrowed/call; y js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; x immediate/value/call; y immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.canvas2d.moveTo"]
 opaque moveTo
     (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
-    (x : @& Lean.Vir.Js Float)
-    (y : @& Lean.Vir.Js Float) :
+    (x : Float)
+    (y : Float) :
     DomM Unit
 
 /--
@@ -593,7 +728,7 @@ Call policy: Writes the full ImageData without a dirty rectangle.
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; imageData js-resource/borrowed/call; dx js-resource/borrowed/call; dy js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; imageData js-resource/borrowed/call; dx immediate/value/call; dy immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
@@ -601,8 +736,8 @@ This declaration is generated; edit the TypeScript source or binding configurati
 opaque putImageData
     (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
     (imageData : @& Lean.Vir.Js ImageData)
-    (dx : @& Lean.Vir.Js Float)
-    (dy : @& Lean.Vir.Js Float) :
+    (dx : Float)
+    (dy : Float) :
     DomM Unit
 
 /--
@@ -612,17 +747,17 @@ Faithful generated method binding for TypeScript `CanvasRenderingContext2D.quadr
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; cpx js-resource/borrowed/call; cpy js-resource/borrowed/call; x js-resource/borrowed/call; y js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; cpx immediate/value/call; cpy immediate/value/call; x immediate/value/call; y immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.canvas2d.quadraticCurveTo"]
 opaque quadraticCurveTo
     (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
-    (cpx : @& Lean.Vir.Js Float)
-    (cpy : @& Lean.Vir.Js Float)
-    (x : @& Lean.Vir.Js Float)
-    (y : @& Lean.Vir.Js Float) :
+    (cpx : Float)
+    (cpy : Float)
+    (x : Float)
+    (y : Float) :
     DomM Unit
 
 /--
@@ -632,17 +767,17 @@ Faithful generated method binding for TypeScript `CanvasRenderingContext2D.rect`
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; x js-resource/borrowed/call; y js-resource/borrowed/call; w js-resource/borrowed/call; h js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; x immediate/value/call; y immediate/value/call; w immediate/value/call; h immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.canvas2d.rect"]
 opaque rect
     (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
-    (x : @& Lean.Vir.Js Float)
-    (y : @& Lean.Vir.Js Float)
-    (w : @& Lean.Vir.Js Float)
-    (h : @& Lean.Vir.Js Float) :
+    (x : Float)
+    (y : Float)
+    (w : Float)
+    (h : Float) :
     DomM Unit
 
 /--
@@ -684,14 +819,37 @@ Faithful generated method binding for TypeScript `CanvasRenderingContext2D.rotat
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; angle js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; angle immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.canvas2d.rotate"]
 opaque rotate
     (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
-    (angle : @& Lean.Vir.Js Float) :
+    (angle : Float) :
+    DomM Unit
+
+/--
+Generated reviewed method specialization of TypeScript `CanvasRenderingContext2D.roundRect`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/roundRect)
+
+Specialization policy: Selects the overload with an explicit scalar radius.
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; x immediate/value/call; y immediate/value/call; w immediate/value/call; h immediate/value/call; radii immediate/value/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.roundRect"]
+opaque roundRect
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (x : Float)
+    (y : Float)
+    (w : Float)
+    (h : Float)
+    (radii : Float) :
     DomM Unit
 
 /--
@@ -717,15 +875,39 @@ Faithful generated method binding for TypeScript `CanvasRenderingContext2D.scale
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; x js-resource/borrowed/call; y js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; x immediate/value/call; y immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.canvas2d.scale"]
 opaque scale
     (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
-    (x : @& Lean.Vir.Js Float)
-    (y : @& Lean.Vir.Js Float) :
+    (x : Float)
+    (y : Float) :
+    DomM Unit
+
+/--
+Generated reviewed method call policy for TypeScript `CanvasRenderingContext2D.setTransform`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/CanvasRenderingContext2D/setTransform)
+
+Call policy: Passes the six affine matrix coefficients directly to the numeric overload.
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; a immediate/value/call; b immediate/value/call; c immediate/value/call; d immediate/value/call; e immediate/value/call; f immediate/value/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.canvas2d.setTransform"]
+opaque setTransform
+    (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
+    (a : Float)
+    (b : Float)
+    (c : Float)
+    (d : Float)
+    (e : Float)
+    (f : Float) :
     DomM Unit
 
 /--
@@ -735,14 +917,14 @@ Faithful generated getter binding for TypeScript `CanvasRenderingContext2D.shado
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.canvas2d.getShadowBlur"]
 opaque getShadowBlur
     (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 /--
 Faithful generated setter binding for TypeScript `CanvasRenderingContext2D.shadowBlur`.
@@ -751,14 +933,14 @@ Faithful generated setter binding for TypeScript `CanvasRenderingContext2D.shado
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; shadowBlur js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; shadowBlur immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.canvas2d.setShadowBlur"]
 opaque setShadowBlur
     (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
-    (shadowBlur : @& Lean.Vir.Js Float) :
+    (shadowBlur : Float) :
     DomM Unit
 
 /--
@@ -801,14 +983,14 @@ Faithful generated getter binding for TypeScript `CanvasRenderingContext2D.shado
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.canvas2d.getShadowOffsetX"]
 opaque getShadowOffsetX
     (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 /--
 Faithful generated setter binding for TypeScript `CanvasRenderingContext2D.shadowOffsetX`.
@@ -817,14 +999,14 @@ Faithful generated setter binding for TypeScript `CanvasRenderingContext2D.shado
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; shadowOffsetX js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; shadowOffsetX immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.canvas2d.setShadowOffsetX"]
 opaque setShadowOffsetX
     (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
-    (shadowOffsetX : @& Lean.Vir.Js Float) :
+    (shadowOffsetX : Float) :
     DomM Unit
 
 /--
@@ -834,14 +1016,14 @@ Faithful generated getter binding for TypeScript `CanvasRenderingContext2D.shado
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.canvas2d.getShadowOffsetY"]
 opaque getShadowOffsetY
     (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 /--
 Faithful generated setter binding for TypeScript `CanvasRenderingContext2D.shadowOffsetY`.
@@ -850,14 +1032,14 @@ Faithful generated setter binding for TypeScript `CanvasRenderingContext2D.shado
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; shadowOffsetY js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; shadowOffsetY immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.canvas2d.setShadowOffsetY"]
 opaque setShadowOffsetY
     (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
-    (shadowOffsetY : @& Lean.Vir.Js Float) :
+    (shadowOffsetY : Float) :
     DomM Unit
 
 /--
@@ -885,17 +1067,17 @@ Faithful generated method binding for TypeScript `CanvasRenderingContext2D.strok
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; x js-resource/borrowed/call; y js-resource/borrowed/call; w js-resource/borrowed/call; h js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; x immediate/value/call; y immediate/value/call; w immediate/value/call; h immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.canvas2d.strokeRect"]
 opaque strokeRect
     (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
-    (x : @& Lean.Vir.Js Float)
-    (y : @& Lean.Vir.Js Float)
-    (w : @& Lean.Vir.Js Float)
-    (h : @& Lean.Vir.Js Float) :
+    (x : Float)
+    (y : Float)
+    (w : Float)
+    (h : Float) :
     DomM Unit
 
 /--
@@ -944,7 +1126,7 @@ Call policy: Uses the native implicit text width.
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; text js-resource/borrowed/call; x js-resource/borrowed/call; y js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; text js-resource/borrowed/call; x immediate/value/call; y immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
@@ -952,8 +1134,8 @@ This declaration is generated; edit the TypeScript source or binding configurati
 opaque strokeText
     (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
     (text : @& Lean.Vir.Js String)
-    (x : @& Lean.Vir.Js Float)
-    (y : @& Lean.Vir.Js Float) :
+    (x : Float)
+    (y : Float) :
     DomM Unit
 
 /--
@@ -1029,33 +1211,15 @@ Faithful generated method binding for TypeScript `CanvasRenderingContext2D.trans
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; x js-resource/borrowed/call; y js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): canvasRenderingContext2D js-resource/borrowed/call; x immediate/value/call; y immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.canvas2d.translate"]
 opaque translate
     (canvasRenderingContext2D : @& Lean.Vir.Js CanvasRenderingContext2D)
-    (x : @& Lean.Vir.Js Float)
-    (y : @& Lean.Vir.Js Float) :
-    DomM Unit
-
-/--
-Generated binding for reviewed VIR protocol `browser.canvas2d.roundRect`.
-
-Passes x, y, width and height in a four-number array, with one native radius for all corners.
-
-Binding contract: `generation.protocolOperations`.
-
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; context js-resource/borrowed/call; rectangle js-resource/borrowed/call; radius js-resource/borrowed/call; result immediate/value.
-
-This declaration is generated; edit the binding configuration.
--/
-@[vir_js "browser.canvas2d.roundRect"]
-opaque roundRect
-    (context : @& Lean.Vir.Js CanvasRenderingContext2D)
-    (rectangle : @& Lean.Vir.Js.Array Float)
-    (radius : @& Lean.Vir.Js Float) :
+    (x : Float)
+    (y : Float) :
     DomM Unit
 
 /--
@@ -1094,24 +1258,6 @@ opaque setLineDash
     DomM Unit
 
 /--
-Generated binding for reviewed VIR protocol `browser.canvas2d.drawImage`.
-
-Selects the native drawImage overload by coordinate count: 2 for position, 4 for position and size, 8 for source and destination rectangles.
-
-Binding contract: `generation.protocolOperations`.
-
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; context js-resource/borrowed/call; image js-resource/borrowed/call; coordinates js-resource/borrowed/call; result immediate/value.
-
-This declaration is generated; edit the binding configuration.
--/
-@[vir_js "browser.canvas2d.drawImage"]
-opaque drawImage
-    (context : @& Lean.Vir.Js CanvasRenderingContext2D)
-    (image : @& Lean.Vir.Js CanvasImageSource)
-    (coordinates : @& Lean.Vir.Js.Array Float) :
-    DomM Unit
-
-/--
 Generated binding for reviewed VIR protocol `browser.canvas2d.strokePath`.
 
 Strokes a native Path2D.
@@ -1144,75 +1290,6 @@ opaque clipPath
     (context : @& Lean.Vir.Js CanvasRenderingContext2D)
     (path : @& Lean.Vir.Js Path2D)
     (rule : @& Lean.Vir.Js String) :
-    DomM Unit
-
-/--
-Generated binding for reviewed VIR protocol `browser.canvas2d.ellipse`.
-
-Passes seven numbers (x, y, radiusX, radiusY, rotation, startAngle, endAngle) and the explicit direction.
-
-Binding contract: `generation.protocolOperations`.
-
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; context js-resource/borrowed/call; coordinates js-resource/borrowed/call; counterclockwise js-resource/borrowed/call; result immediate/value.
-
-This declaration is generated; edit the binding configuration.
--/
-@[vir_js "browser.canvas2d.ellipse"]
-opaque ellipse
-    (context : @& Lean.Vir.Js CanvasRenderingContext2D)
-    (coordinates : @& Lean.Vir.Js.Array Float)
-    (counterclockwise : @& Lean.Vir.Js Bool) :
-    DomM Unit
-
-/--
-Generated binding for reviewed VIR protocol `browser.canvas2d.createRadialGradient`.
-
-Passes both native gradient circles in argument order. The coordinate array contains exactly 6 numbers (x0, y0, r0, x1, y1, r1).
-
-Binding contract: `generation.protocolOperations`.
-
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; context js-resource/borrowed/call; coordinates js-resource/borrowed/call; result js-resource/owned.
-
-This declaration is generated; edit the binding configuration.
--/
-@[vir_js "browser.canvas2d.createRadialGradient"]
-opaque createRadialGradient
-    (context : @& Lean.Vir.Js CanvasRenderingContext2D)
-    (coordinates : @& Lean.Vir.Js.Array Float) :
-    DomM (Lean.Vir.Js CanvasGradient)
-
-/--
-Generated binding for reviewed VIR protocol `browser.canvas2d.bezierCurveTo`.
-
-Passes the six curve coordinates in native argument order. The coordinate array contains exactly 6 numbers (cp1x, cp1y, cp2x, cp2y, x, y).
-
-Binding contract: `generation.protocolOperations`.
-
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; context js-resource/borrowed/call; coordinates js-resource/borrowed/call; result immediate/value.
-
-This declaration is generated; edit the binding configuration.
--/
-@[vir_js "browser.canvas2d.bezierCurveTo"]
-opaque bezierCurveTo
-    (context : @& Lean.Vir.Js CanvasRenderingContext2D)
-    (coordinates : @& Lean.Vir.Js.Array Float) :
-    DomM Unit
-
-/--
-Generated binding for reviewed VIR protocol `browser.canvas2d.setTransform`.
-
-Sets the six affine matrix components in native argument order. The coordinate array contains exactly 6 numbers (a, b, c, d, e, f).
-
-Binding contract: `generation.protocolOperations`.
-
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; context js-resource/borrowed/call; coordinates js-resource/borrowed/call; result immediate/value.
-
-This declaration is generated; edit the binding configuration.
--/
-@[vir_js "browser.canvas2d.setTransform"]
-opaque setTransform
-    (context : @& Lean.Vir.Js CanvasRenderingContext2D)
-    (coordinates : @& Lean.Vir.Js.Array Float) :
     DomM Unit
 
 end CanvasRenderingContext2D
@@ -1610,14 +1687,14 @@ The **`bottom`** read-only property of the DOMRectReadOnly interface returns the
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): dOMRectReadOnly js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): dOMRectReadOnly js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.domRect.getBottom"]
 opaque getBottom
     (dOMRectReadOnly : @& Lean.Vir.Js DOMRect) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 /--
 Faithful generated getter binding for TypeScript `DOMRectReadOnly.height`.
@@ -1628,14 +1705,14 @@ The **`height`** read-only property of the DOMRectReadOnly interface represents 
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): dOMRectReadOnly js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): dOMRectReadOnly js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.domRect.getHeight"]
 opaque getHeight
     (dOMRectReadOnly : @& Lean.Vir.Js DOMRect) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 /--
 Faithful generated getter binding for TypeScript `DOMRectReadOnly.left`.
@@ -1646,14 +1723,14 @@ The **`left`** read-only property of the DOMRectReadOnly interface returns the l
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): dOMRectReadOnly js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): dOMRectReadOnly js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.domRect.getLeft"]
 opaque getLeft
     (dOMRectReadOnly : @& Lean.Vir.Js DOMRect) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 /--
 Faithful generated getter binding for TypeScript `DOMRectReadOnly.right`.
@@ -1664,14 +1741,14 @@ The **`right`** read-only property of the DOMRectReadOnly interface returns the 
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): dOMRectReadOnly js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): dOMRectReadOnly js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.domRect.getRight"]
 opaque getRight
     (dOMRectReadOnly : @& Lean.Vir.Js DOMRect) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 /--
 Faithful generated getter binding for TypeScript `DOMRectReadOnly.top`.
@@ -1682,14 +1759,14 @@ The **`top`** read-only property of the DOMRectReadOnly interface returns the to
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): dOMRectReadOnly js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): dOMRectReadOnly js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.domRect.getTop"]
 opaque getTop
     (dOMRectReadOnly : @& Lean.Vir.Js DOMRect) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 /--
 Faithful generated getter binding for TypeScript `DOMRectReadOnly.width`.
@@ -1700,14 +1777,14 @@ The **`width`** read-only property of the DOMRectReadOnly interface represents t
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): dOMRectReadOnly js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): dOMRectReadOnly js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.domRect.getWidth"]
 opaque getWidth
     (dOMRectReadOnly : @& Lean.Vir.Js DOMRect) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 /--
 Faithful generated getter binding for TypeScript `DOMRectReadOnly.x`.
@@ -1718,14 +1795,14 @@ The **`x`** read-only property of the DOMRectReadOnly interface represents the x
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): dOMRectReadOnly js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): dOMRectReadOnly js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.domRect.getX"]
 opaque getX
     (dOMRectReadOnly : @& Lean.Vir.Js DOMRect) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 /--
 Faithful generated getter binding for TypeScript `DOMRectReadOnly.y`.
@@ -1736,14 +1813,14 @@ The **`y`** read-only property of the DOMRectReadOnly interface represents the y
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): dOMRectReadOnly js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): dOMRectReadOnly js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.domRect.getY"]
 opaque getY
     (dOMRectReadOnly : @& Lean.Vir.Js DOMRect) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 end DOMRect
 
@@ -1779,7 +1856,7 @@ The **`contains()`** method of the DOMTokenList interface returns a boolean valu
 
 Upstream declaration: https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12171
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): dOMTokenList js-resource/borrowed/call; token js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): dOMTokenList js-resource/borrowed/call; token js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
@@ -1787,7 +1864,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 opaque contains
     (dOMTokenList : @& Lean.Vir.Js DOMTokenList)
     (token : @& Lean.Vir.Js String) :
-    DomM (Lean.Vir.Js Bool)
+    DomM (Bool)
 
 /--
 Generated reviewed method call policy for TypeScript `DOMTokenList.remove`.
@@ -1821,7 +1898,7 @@ Call policy: Omitting force selects DOMTokenList.toggle's standard toggle behavi
 
 Upstream declaration: https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12201
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): tokenList js-resource/borrowed/call; token js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): tokenList js-resource/borrowed/call; token js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
@@ -1829,7 +1906,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 opaque toggle
     (tokenList : @& Lean.Vir.Js DOMTokenList)
     (token : @& Lean.Vir.Js String) :
-    DomM (Lean.Vir.Js Bool)
+    DomM (Bool)
 
 end DOMTokenList
 
@@ -1978,7 +2055,7 @@ The **`Element.hasAttribute()`** method returns a Boolean value indicating wheth
 
 Upstream declaration: https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13755
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): element js-resource/borrowed/call; qualifiedName js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): element js-resource/borrowed/call; qualifiedName js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
@@ -1986,7 +2063,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 opaque hasAttribute
     (element : @& Lean.Vir.Js Element)
     (qualifiedName : @& Lean.Vir.Js String) :
-    DomM (Lean.Vir.Js Bool)
+    DomM (Bool)
 
 /--
 Faithful generated getter binding for TypeScript `Element.innerHTML`.
@@ -2036,7 +2113,7 @@ Call policy: The general string selector overload preserves the native boolean r
 
 Upstream declaration: https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13797
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): element js-resource/borrowed/call; selectors js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): element js-resource/borrowed/call; selectors js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
@@ -2044,7 +2121,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 opaque matchesSelector
     (element : @& Lean.Vir.Js Element)
     (selectors : @& Lean.Vir.Js String) :
-    DomM (Lean.Vir.Js Bool)
+    DomM (Bool)
 
 /--
 Generated reviewed method specialization of TypeScript `Element.querySelector`.
@@ -2097,14 +2174,14 @@ The **`releasePointerCapture()`** method of the Element interface releases (stop
 
 Upstream declaration: https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13806
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): element js-resource/borrowed/call; pointerId js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): element js-resource/borrowed/call; pointerId immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.element.releasePointerCapture"]
 opaque releasePointerCapture
     (element : @& Lean.Vir.Js Element)
-    (pointerId : @& Lean.Vir.Js Float) :
+    (pointerId : Float) :
     DomM Unit
 
 /--
@@ -2191,14 +2268,14 @@ The **`setPointerCapture()`** method of the Element interface is used to designa
 
 Upstream declaration: https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13899
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): element js-resource/borrowed/call; pointerId js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): element js-resource/borrowed/call; pointerId immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.element.setPointerCapture"]
 opaque setPointerCapture
     (element : @& Lean.Vir.Js Element)
-    (pointerId : @& Lean.Vir.Js Float) :
+    (pointerId : Float) :
     DomM Unit
 
 /--
@@ -2245,7 +2322,7 @@ Specialization policy: Uses Node.contains on an Element receiver. The nullable N
 
 Upstream declaration: https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L26143
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): element js-resource/borrowed/call; other js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): element js-resource/borrowed/call; other js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
@@ -2253,7 +2330,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 opaque contains
     (element : @& Lean.Vir.Js Element)
     (other : @& Lean.Vir.Js.Nullable DOMNode) :
-    DomM (Lean.Vir.Js Bool)
+    DomM (Bool)
 
 /--
 Generated reviewed getter specialization of TypeScript `Node.parentElement`.
@@ -2282,14 +2359,14 @@ Calls native Node.cloneNode on an Element and forwards the explicit depth flag. 
 
 Binding contract: `generation.protocolOperations`.
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; element js-resource/borrowed/call; deep js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; element js-resource/borrowed/call; deep immediate/value/call; result js-resource/owned.
 
 This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "browser.element.cloneNode"]
 opaque cloneNode
     (element : @& Lean.Vir.Js Element)
-    (deep : @& Lean.Vir.Js Bool) :
+    (deep : Bool) :
     DomM (Lean.Vir.Js Element)
 
 /--
@@ -2564,14 +2641,14 @@ The **`HTMLCanvasElement.height`** property is a positive integer reflecting the
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): hTMLCanvasElement js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): hTMLCanvasElement js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.htmlCanvasElement.getHeight"]
 opaque getHeight
     (hTMLCanvasElement : @& Lean.Vir.Js HTMLCanvasElement) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 /--
 Faithful generated setter binding for TypeScript `HTMLCanvasElement.height`.
@@ -2582,14 +2659,14 @@ The **`HTMLCanvasElement.height`** property is a positive integer reflecting the
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): hTMLCanvasElement js-resource/borrowed/call; height js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): hTMLCanvasElement js-resource/borrowed/call; height immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.htmlCanvasElement.setHeight"]
 opaque setHeight
     (hTMLCanvasElement : @& Lean.Vir.Js HTMLCanvasElement)
-    (height : @& Lean.Vir.Js Float) :
+    (height : Float) :
     DomM Unit
 
 /--
@@ -2621,14 +2698,14 @@ The **`HTMLCanvasElement.width`** property is a positive integer reflecting the 
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): hTMLCanvasElement js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): hTMLCanvasElement js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.htmlCanvasElement.getWidth"]
 opaque getWidth
     (hTMLCanvasElement : @& Lean.Vir.Js HTMLCanvasElement) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 /--
 Faithful generated setter binding for TypeScript `HTMLCanvasElement.width`.
@@ -2639,14 +2716,14 @@ The **`HTMLCanvasElement.width`** property is a positive integer reflecting the 
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): hTMLCanvasElement js-resource/borrowed/call; width js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): hTMLCanvasElement js-resource/borrowed/call; width immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.htmlCanvasElement.setWidth"]
 opaque setWidth
     (hTMLCanvasElement : @& Lean.Vir.Js HTMLCanvasElement)
-    (width : @& Lean.Vir.Js Float) :
+    (width : Float) :
     DomM Unit
 
 /--
@@ -2807,14 +2884,14 @@ The **`checked`** property of the HTMLInputElement interface specifies the curre
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): hTMLInputElement js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): hTMLInputElement js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.htmlInputElement.getChecked"]
 opaque getChecked
     (hTMLInputElement : @& Lean.Vir.Js HTMLInputElement) :
-    DomM (Lean.Vir.Js Bool)
+    DomM (Bool)
 
 /--
 Faithful generated setter binding for TypeScript `HTMLInputElement.checked`.
@@ -2825,14 +2902,14 @@ The **`checked`** property of the HTMLInputElement interface specifies the curre
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): hTMLInputElement js-resource/borrowed/call; checked js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): hTMLInputElement js-resource/borrowed/call; checked immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.htmlInputElement.setChecked"]
 opaque setChecked
     (hTMLInputElement : @& Lean.Vir.Js HTMLInputElement)
-    (checked : @& Lean.Vir.Js Bool) :
+    (checked : Bool) :
     DomM Unit
 
 /--
@@ -2901,14 +2978,14 @@ The readonly **`ImageData.height`** property returns the number of rows in the I
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): imageData js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): imageData js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.imageData.getHeight"]
 opaque getHeight
     (imageData : @& Lean.Vir.Js ImageData) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 /--
 Faithful generated getter binding for TypeScript `ImageData.width`.
@@ -2919,14 +2996,14 @@ The readonly **`ImageData.width`** property returns the number of pixels per row
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): imageData js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): imageData js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.imageData.getWidth"]
 opaque getWidth
     (imageData : @& Lean.Vir.Js ImageData) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 /--
 Generated binding for reviewed VIR protocol `browser.imageData.getRGBA8Data`.
@@ -2951,15 +3028,15 @@ Creates native RGBA8 ImageData using the supplied Uint8ClampedArray as storage.
 
 Binding contract: `generation.protocolOperations`.
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; data js-resource/borrowed/call; width js-resource/borrowed/call; height js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; data js-resource/borrowed/call; width immediate/value/call; height immediate/value/call; result js-resource/owned.
 
 This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "browser.imageData.create"]
 opaque create
     (data : @& Lean.Vir.Js Lean.Vir.Js.Uint8ClampedArray)
-    (width : @& Lean.Vir.Js Float)
-    (height : @& Lean.Vir.Js Float) :
+    (width : Float)
+    (height : Float) :
     DomM (Lean.Vir.Js ImageData)
 
 end ImageData
@@ -2981,22 +3058,6 @@ This declaration is generated; edit the binding configuration.
 opaque ownedString
     (value : @& String) :
     Lean.Vir.RuntimeM (Lean.Vir.Js String)
-
-/--
-Generated binding for reviewed VIR protocol `browser.internal.ownedFloat`.
-
-This explicit convenience conversion creates a JavaScript number value for the lower-level canvas binding.
-
-Binding contract: `generation.protocolOperations`.
-
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; value immediate/value/call; result js-resource/owned.
-
-This declaration is generated; edit the binding configuration.
--/
-@[vir_js_explicit_conversion "js.float.owned"]
-opaque ownedFloat
-    (value : Float) :
-    Lean.Vir.RuntimeM (Lean.Vir.Js Float)
 
 end Internal
 
@@ -3085,15 +3146,15 @@ Faithful generated method binding for TypeScript `Path2D.lineTo`.
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): path2D js-resource/borrowed/call; x js-resource/borrowed/call; y js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): path2D js-resource/borrowed/call; x immediate/value/call; y immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.path2D.lineTo"]
 opaque lineTo
     (path2D : @& Lean.Vir.Js Path2D)
-    (x : @& Lean.Vir.Js Float)
-    (y : @& Lean.Vir.Js Float) :
+    (x : Float)
+    (y : Float) :
     DomM Unit
 
 /--
@@ -3103,15 +3164,15 @@ Faithful generated method binding for TypeScript `Path2D.moveTo`.
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): path2D js-resource/borrowed/call; x js-resource/borrowed/call; y js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): path2D js-resource/borrowed/call; x immediate/value/call; y immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.path2D.moveTo"]
 opaque moveTo
     (path2D : @& Lean.Vir.Js Path2D)
-    (x : @& Lean.Vir.Js Float)
-    (y : @& Lean.Vir.Js Float) :
+    (x : Float)
+    (y : Float) :
     DomM Unit
 
 /--
@@ -3121,17 +3182,17 @@ Faithful generated method binding for TypeScript `Path2D.rect`.
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): path2D js-resource/borrowed/call; x js-resource/borrowed/call; y js-resource/borrowed/call; w js-resource/borrowed/call; h js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): path2D js-resource/borrowed/call; x immediate/value/call; y immediate/value/call; w immediate/value/call; h immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.path2D.rect"]
 opaque rect
     (path2D : @& Lean.Vir.Js Path2D)
-    (x : @& Lean.Vir.Js Float)
-    (y : @& Lean.Vir.Js Float)
-    (w : @& Lean.Vir.Js Float)
-    (h : @& Lean.Vir.Js Float) :
+    (x : Float)
+    (y : Float)
+    (w : Float)
+    (h : Float) :
     DomM Unit
 
 /--
@@ -3177,14 +3238,14 @@ The **`MouseEvent.buttons`** read-only property indicates which buttons are pres
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): pointerEvent js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): pointerEvent js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.pointerEvent.getButtons"]
 opaque getButtons
     (pointerEvent : @& Lean.Vir.Js PointerEvent) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 /--
 Faithful generated getter binding for TypeScript `PointerEvent.clientX`.
@@ -3195,14 +3256,14 @@ The **`clientX`** read-only property of the MouseEvent interface provides the ho
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): pointerEvent js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): pointerEvent js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.pointerEvent.getClientX"]
 opaque getClientX
     (pointerEvent : @& Lean.Vir.Js PointerEvent) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 /--
 Faithful generated getter binding for TypeScript `PointerEvent.clientY`.
@@ -3213,14 +3274,14 @@ The **`clientY`** read-only property of the MouseEvent interface provides the ve
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): pointerEvent js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): pointerEvent js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.pointerEvent.getClientY"]
 opaque getClientY
     (pointerEvent : @& Lean.Vir.Js PointerEvent) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 /--
 Faithful generated getter binding for TypeScript `PointerEvent.pointerId`.
@@ -3231,14 +3292,14 @@ The **`pointerId`** read-only property of the PointerEvent interface is an ident
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): pointerEvent js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): pointerEvent js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.pointerEvent.getPointerId"]
 opaque getPointerId
     (pointerEvent : @& Lean.Vir.Js PointerEvent) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 /--
 Generated binding for reviewed VIR protocol `browser.pointerEvent.fromEvent`.
@@ -3364,14 +3425,14 @@ The **`ok`** read-only property of the Response interface contains a Boolean sta
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): response js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): response js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.response.getOk"]
 opaque getOk
     (response : @& Lean.Vir.Js Response) :
-    DomM (Lean.Vir.Js Bool)
+    DomM (Bool)
 
 /--
 Faithful generated getter binding for TypeScript `Response.status`.
@@ -3382,14 +3443,14 @@ The **`status`** read-only property of the Response interface contains the HTTP 
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): response js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): response js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.response.getStatus"]
 opaque getStatus
     (response : @& Lean.Vir.Js Response) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 end Response
 
@@ -3486,14 +3547,14 @@ Reads the native SVG rectangle x. The TypeScript SVGRect alias also describes DO
 
 Binding contract: `generation.protocolOperations`.
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; rectangle js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; rectangle js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "browser.svgRect.getX"]
 opaque getX
     (rectangle : @& Lean.Vir.Js SVGRect) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 /--
 Generated binding for reviewed VIR protocol `browser.svgRect.getY`.
@@ -3502,14 +3563,14 @@ Reads the native SVG rectangle y. The TypeScript SVGRect alias also describes DO
 
 Binding contract: `generation.protocolOperations`.
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; rectangle js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; rectangle js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "browser.svgRect.getY"]
 opaque getY
     (rectangle : @& Lean.Vir.Js SVGRect) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 /--
 Generated binding for reviewed VIR protocol `browser.svgRect.getWidth`.
@@ -3518,14 +3579,14 @@ Reads the native SVG rectangle width. The TypeScript SVGRect alias also describe
 
 Binding contract: `generation.protocolOperations`.
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; rectangle js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; rectangle js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "browser.svgRect.getWidth"]
 opaque getWidth
     (rectangle : @& Lean.Vir.Js SVGRect) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 /--
 Generated binding for reviewed VIR protocol `browser.svgRect.getHeight`.
@@ -3534,14 +3595,14 @@ Reads the native SVG rectangle height. The TypeScript SVGRect alias also describ
 
 Binding contract: `generation.protocolOperations`.
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; rectangle js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; rectangle js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "browser.svgRect.getHeight"]
 opaque getHeight
     (rectangle : @& Lean.Vir.Js SVGRect) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 end SVGRect
 
@@ -3592,14 +3653,14 @@ The read-only **`width`** property of the TextMetrics interface contains the tex
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): metrics js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): metrics js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.canvas2d.textMetrics.getWidth"]
 opaque getWidth
     (metrics : @& Lean.Vir.Js TextMetrics) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 end TextMetrics
 
@@ -3648,14 +3709,14 @@ VIR selects the function callback arm, passes the callback and numeric delay in 
 
 Binding contract: `generation.protocolOperations`.
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; callback callback/owned/until-release; delayMs js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; callback callback/owned/until-release; delayMs immediate/value/call; result js-resource/owned.
 
 This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "browser.timer.setTimeout"]
 opaque setTimeout
     (callback : DomM Unit)
-    (delayMs : @& Lean.Vir.Js Float) :
+    (delayMs : Float) :
     DomM (Lean.Vir.Js Timeout)
 
 /--
@@ -3665,14 +3726,14 @@ VIR selects the function callback arm, passes the callback and numeric delay in 
 
 Binding contract: `generation.protocolOperations`.
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; callback callback/owned/until-release; delayMs js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; callback callback/owned/until-release; delayMs immediate/value/call; result js-resource/owned.
 
 This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "browser.timer.setInterval"]
 opaque setInterval
     (callback : DomM Unit)
-    (delayMs : @& Lean.Vir.Js Float) :
+    (delayMs : Float) :
     DomM (Lean.Vir.Js Interval)
 
 end Timer
@@ -4916,14 +4977,14 @@ Faithful generated method binding for TypeScript `WebGL2RenderingContext.bindBuf
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; target js-resource/borrowed/call; buffer js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; target immediate/value/call; buffer js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.webgl2.bindBuffer"]
 opaque bindBuffer
     (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
-    (target : @& Lean.Vir.Js Float)
+    (target : Float)
     (buffer : @& Lean.Vir.Js.Nullable WebGLBuffer) :
     DomM Unit
 
@@ -4951,15 +5012,15 @@ Faithful generated method binding for TypeScript `WebGL2RenderingContext.blendFu
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; sfactor js-resource/borrowed/call; dfactor js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; sfactor immediate/value/call; dfactor immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.webgl2.blendFunc"]
 opaque blendFunc
     (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
-    (sfactor : @& Lean.Vir.Js Float)
-    (dfactor : @& Lean.Vir.Js Float) :
+    (sfactor : Float)
+    (dfactor : Float) :
     DomM Unit
 
 /--
@@ -4969,14 +5030,14 @@ Faithful generated method binding for TypeScript `WebGL2RenderingContext.clear`.
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; mask js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; mask immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.webgl2.clear"]
 opaque clear
     (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
-    (mask : @& Lean.Vir.Js Float) :
+    (mask : Float) :
     DomM Unit
 
 /--
@@ -4986,17 +5047,17 @@ Faithful generated method binding for TypeScript `WebGL2RenderingContext.clearCo
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; red js-resource/borrowed/call; green js-resource/borrowed/call; blue js-resource/borrowed/call; alpha js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; red immediate/value/call; green immediate/value/call; blue immediate/value/call; alpha immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.webgl2.clearColor"]
 opaque clearColor
     (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
-    (red : @& Lean.Vir.Js Float)
-    (green : @& Lean.Vir.Js Float)
-    (blue : @& Lean.Vir.Js Float)
-    (alpha : @& Lean.Vir.Js Float) :
+    (red : Float)
+    (green : Float)
+    (blue : Float)
+    (alpha : Float) :
     DomM Unit
 
 /--
@@ -5059,14 +5120,14 @@ Faithful generated method binding for TypeScript `WebGL2RenderingContext.createS
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; kind js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; kind immediate/value/call; result js-resource/owned.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.webgl2.createShader"]
 opaque createShader
     (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
-    (kind : @& Lean.Vir.Js Float) :
+    (kind : Float) :
     DomM (Lean.Vir.Js.Nullable WebGLShader)
 
 /--
@@ -5162,14 +5223,14 @@ Faithful generated method binding for TypeScript `WebGL2RenderingContext.depthFu
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; func js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; func immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.webgl2.depthFunc"]
 opaque depthFunc
     (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
-    (func : @& Lean.Vir.Js Float) :
+    (func : Float) :
     DomM Unit
 
 /--
@@ -5179,14 +5240,14 @@ Faithful generated method binding for TypeScript `WebGL2RenderingContext.disable
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; cap js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; cap immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.webgl2.disable"]
 opaque disable
     (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
-    (cap : @& Lean.Vir.Js Float) :
+    (cap : Float) :
     DomM Unit
 
 /--
@@ -5196,16 +5257,16 @@ Faithful generated method binding for TypeScript `WebGL2RenderingContext.drawArr
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; mode js-resource/borrowed/call; first js-resource/borrowed/call; count js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; mode immediate/value/call; first immediate/value/call; count immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.webgl2.drawArrays"]
 opaque drawArrays
     (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
-    (mode : @& Lean.Vir.Js Float)
-    (first : @& Lean.Vir.Js Float)
-    (count : @& Lean.Vir.Js Float) :
+    (mode : Float)
+    (first : Float)
+    (count : Float) :
     DomM Unit
 
 /--
@@ -5215,17 +5276,17 @@ Faithful generated method binding for TypeScript `WebGL2RenderingContext.drawEle
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; mode js-resource/borrowed/call; count js-resource/borrowed/call; kind js-resource/borrowed/call; offset js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; mode immediate/value/call; count immediate/value/call; kind immediate/value/call; offset immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.webgl2.drawElements"]
 opaque drawElements
     (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
-    (mode : @& Lean.Vir.Js Float)
-    (count : @& Lean.Vir.Js Float)
-    (kind : @& Lean.Vir.Js Float)
-    (offset : @& Lean.Vir.Js Float) :
+    (mode : Float)
+    (count : Float)
+    (kind : Float)
+    (offset : Float) :
     DomM Unit
 
 /--
@@ -5235,14 +5296,14 @@ Faithful generated method binding for TypeScript `WebGL2RenderingContext.enable`
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; cap js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; cap immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.webgl2.enable"]
 opaque enable
     (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
-    (cap : @& Lean.Vir.Js Float) :
+    (cap : Float) :
     DomM Unit
 
 /--
@@ -5252,14 +5313,14 @@ Faithful generated method binding for TypeScript `WebGL2RenderingContext.enableV
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; index js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; index immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.webgl2.enableVertexAttribArray"]
 opaque enableVertexAttribArray
     (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
-    (index : @& Lean.Vir.Js Float) :
+    (index : Float) :
     DomM Unit
 
 /--
@@ -5269,7 +5330,7 @@ Faithful generated method binding for TypeScript `WebGL2RenderingContext.getAttr
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; program js-resource/borrowed/call; name js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; program js-resource/borrowed/call; name js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
@@ -5278,7 +5339,7 @@ opaque getAttribLocation
     (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
     (program : @& Lean.Vir.Js WebGLProgram)
     (name : @& Lean.Vir.Js String) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 /--
 Faithful generated method binding for TypeScript `WebGL2RenderingContext.getError`.
@@ -5287,14 +5348,14 @@ Faithful generated method binding for TypeScript `WebGL2RenderingContext.getErro
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.webgl2.getError"]
 opaque getError
     (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 /--
 Faithful generated method binding for TypeScript `WebGL2RenderingContext.getProgramInfoLog`.
@@ -5322,7 +5383,7 @@ Specialization policy: WebGL selects the native result type by parameter; it is 
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; program js-resource/borrowed/call; pname js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; program js-resource/borrowed/call; pname immediate/value/call; result js-resource/owned.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
@@ -5330,7 +5391,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 opaque getProgramParameter
     (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
     (program : @& Lean.Vir.Js WebGLProgram)
-    (pname : @& Lean.Vir.Js Float) :
+    (pname : Float) :
     DomM (Lean.Vir.Js.Any)
 
 /--
@@ -5359,7 +5420,7 @@ Specialization policy: WebGL selects the native result type by parameter; it is 
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; shader js-resource/borrowed/call; pname js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; shader js-resource/borrowed/call; pname immediate/value/call; result js-resource/owned.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
@@ -5367,7 +5428,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 opaque getShaderParameter
     (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
     (shader : @& Lean.Vir.Js WebGLShader)
-    (pname : @& Lean.Vir.Js Float) :
+    (pname : Float) :
     DomM (Lean.Vir.Js.Any)
 
 /--
@@ -5406,6 +5467,31 @@ opaque linkProgram
     DomM Unit
 
 /--
+Generated reviewed method specialization of TypeScript `WebGL2RenderingContext.readPixels`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/readPixels)
+
+Specialization policy: Passes a native ArrayBufferView destination for the selected overload.
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; x immediate/value/call; y immediate/value/call; width immediate/value/call; height immediate/value/call; format immediate/value/call; kind immediate/value/call; dstData js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.readPixels"]
+opaque readPixels
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (x : Float)
+    (y : Float)
+    (width : Float)
+    (height : Float)
+    (format : Float)
+    (kind : Float)
+    (dstData : @& Lean.Vir.Js Lean.Vir.Js.ArrayBufferView) :
+    DomM Unit
+
+/--
 Faithful generated method binding for TypeScript `WebGL2RenderingContext.shaderSource`.
 
 [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/shaderSource)
@@ -5430,7 +5516,7 @@ Faithful generated method binding for TypeScript `WebGL2RenderingContext.uniform
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; location js-resource/borrowed/call; x js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; location js-resource/borrowed/call; x immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
@@ -5438,7 +5524,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 opaque uniform1f
     (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
     (location : @& Lean.Vir.Js.Nullable WebGLUniformLocation)
-    (x : @& Lean.Vir.Js Float) :
+    (x : Float) :
     DomM Unit
 
 /--
@@ -5448,7 +5534,7 @@ Faithful generated method binding for TypeScript `WebGL2RenderingContext.uniform
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; location js-resource/borrowed/call; x js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; location js-resource/borrowed/call; x immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
@@ -5456,7 +5542,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 opaque uniform1i
     (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
     (location : @& Lean.Vir.Js.Nullable WebGLUniformLocation)
-    (x : @& Lean.Vir.Js Float) :
+    (x : Float) :
     DomM Unit
 
 /--
@@ -5466,7 +5552,7 @@ Faithful generated method binding for TypeScript `WebGL2RenderingContext.uniform
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; location js-resource/borrowed/call; x js-resource/borrowed/call; y js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; location js-resource/borrowed/call; x immediate/value/call; y immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
@@ -5474,8 +5560,8 @@ This declaration is generated; edit the TypeScript source or binding configurati
 opaque uniform2f
     (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
     (location : @& Lean.Vir.Js.Nullable WebGLUniformLocation)
-    (x : @& Lean.Vir.Js Float)
-    (y : @& Lean.Vir.Js Float) :
+    (x : Float)
+    (y : Float) :
     DomM Unit
 
 /--
@@ -5485,7 +5571,7 @@ Faithful generated method binding for TypeScript `WebGL2RenderingContext.uniform
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; location js-resource/borrowed/call; x js-resource/borrowed/call; y js-resource/borrowed/call; z js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; location js-resource/borrowed/call; x immediate/value/call; y immediate/value/call; z immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
@@ -5493,9 +5579,30 @@ This declaration is generated; edit the TypeScript source or binding configurati
 opaque uniform3f
     (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
     (location : @& Lean.Vir.Js.Nullable WebGLUniformLocation)
-    (x : @& Lean.Vir.Js Float)
-    (y : @& Lean.Vir.Js Float)
-    (z : @& Lean.Vir.Js Float) :
+    (x : Float)
+    (y : Float)
+    (z : Float) :
+    DomM Unit
+
+/--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.uniform4f`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/uniform)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; location js-resource/borrowed/call; x immediate/value/call; y immediate/value/call; z immediate/value/call; w immediate/value/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.uniform4f"]
+opaque uniform4f
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (location : @& Lean.Vir.Js.Nullable WebGLUniformLocation)
+    (x : Float)
+    (y : Float)
+    (z : Float)
+    (w : Float) :
     DomM Unit
 
 /--
@@ -5516,81 +5623,45 @@ opaque useProgram
     DomM Unit
 
 /--
+Faithful generated method binding for TypeScript `WebGL2RenderingContext.vertexAttribPointer`.
+
+[MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/vertexAttribPointer)
+
+Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
+
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; index immediate/value/call; size immediate/value/call; kind immediate/value/call; normalized immediate/value/call; stride immediate/value/call; offset immediate/value/call; result immediate/value.
+
+This declaration is generated; edit the TypeScript source or binding configuration.
+-/
+@[vir_js "browser.webgl2.vertexAttribPointer"]
+opaque vertexAttribPointer
+    (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
+    (index : Float)
+    (size : Float)
+    (kind : Float)
+    (normalized : Bool)
+    (stride : Float)
+    (offset : Float) :
+    DomM Unit
+
+/--
 Faithful generated method binding for TypeScript `WebGL2RenderingContext.viewport`.
 
 [MDN Reference](https://developer.mozilla.org/docs/Web/API/WebGLRenderingContext/viewport)
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; x js-resource/borrowed/call; y js-resource/borrowed/call; width js-resource/borrowed/call; height js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): webGL2RenderingContext js-resource/borrowed/call; x immediate/value/call; y immediate/value/call; width immediate/value/call; height immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.webgl2.viewport"]
 opaque viewport
     (webGL2RenderingContext : @& Lean.Vir.Js WebGL2RenderingContext)
-    (x : @& Lean.Vir.Js Float)
-    (y : @& Lean.Vir.Js Float)
-    (width : @& Lean.Vir.Js Float)
-    (height : @& Lean.Vir.Js Float) :
-    DomM Unit
-
-/--
-Generated binding for reviewed VIR protocol `browser.webgl2.uniform4f`.
-
-Uploads four native scalar components in order (x, y, z, w).
-
-Binding contract: `generation.protocolOperations`.
-
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; context js-resource/borrowed/call; location js-resource/borrowed/call; components js-resource/borrowed/call; result immediate/value.
-
-This declaration is generated; edit the binding configuration.
--/
-@[vir_js "browser.webgl2.uniform4f"]
-opaque uniform4f
-    (context : @& Lean.Vir.Js WebGL2RenderingContext)
-    (location : @& Lean.Vir.Js.Nullable WebGLUniformLocation)
-    (components : @& Lean.Vir.Js.Array Float) :
-    DomM Unit
-
-/--
-Generated binding for reviewed VIR protocol `browser.webgl2.vertexAttribPointer`.
-
-Passes the native attribute parameters with a three-number array for component count, byte stride and byte offset.
-
-Binding contract: `generation.protocolOperations`.
-
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; context js-resource/borrowed/call; index js-resource/borrowed/call; kind js-resource/borrowed/call; normalized js-resource/borrowed/call; layout js-resource/borrowed/call; result immediate/value.
-
-This declaration is generated; edit the binding configuration.
--/
-@[vir_js "browser.webgl2.vertexAttribPointer"]
-opaque vertexAttribPointer
-    (context : @& Lean.Vir.Js WebGL2RenderingContext)
-    (index : @& Lean.Vir.Js Float)
-    (kind : @& Lean.Vir.Js Float)
-    (normalized : @& Lean.Vir.Js Bool)
-    (layout : @& Lean.Vir.Js.Array Float) :
-    DomM Unit
-
-/--
-Generated binding for reviewed VIR protocol `browser.webgl2.readPixels`.
-
-The four-number rectangle gives x, y, width and height in framebuffer coordinates. Writes to the exact destination view.
-
-Binding contract: `generation.protocolOperations`.
-
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; context js-resource/borrowed/call; rectangle js-resource/borrowed/call; format js-resource/borrowed/call; kind js-resource/borrowed/call; destination js-resource/borrowed/call; result immediate/value.
-
-This declaration is generated; edit the binding configuration.
--/
-@[vir_js "browser.webgl2.readPixels"]
-opaque readPixels
-    (context : @& Lean.Vir.Js WebGL2RenderingContext)
-    (rectangle : @& Lean.Vir.Js.Array Float)
-    (format : @& Lean.Vir.Js Float)
-    (kind : @& Lean.Vir.Js Float)
-    (destination : @& Lean.Vir.Js Lean.Vir.Js.ArrayBufferView) :
+    (x : Float)
+    (y : Float)
+    (width : Float)
+    (height : Float) :
     DomM Unit
 
 /--
@@ -5600,7 +5671,7 @@ Uploads the complete native Float32Array with the explicit transpose flag.
 
 Binding contract: `generation.protocolOperations`.
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; context js-resource/borrowed/call; location js-resource/borrowed/call; transpose js-resource/borrowed/call; matrix js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; context js-resource/borrowed/call; location js-resource/borrowed/call; transpose immediate/value/call; matrix js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the binding configuration.
 -/
@@ -5608,7 +5679,7 @@ This declaration is generated; edit the binding configuration.
 opaque uniformMatrix4fv
     (context : @& Lean.Vir.Js WebGL2RenderingContext)
     (location : @& Lean.Vir.Js.Nullable WebGLUniformLocation)
-    (transpose : @& Lean.Vir.Js Bool)
+    (transpose : Bool)
     (matrix : @& Lean.Vir.Js Lean.Vir.Js.Float32Array) :
     DomM Unit
 
@@ -5619,16 +5690,16 @@ Uploads exactly the visible byte range of the typed-array view.
 
 Binding contract: `generation.protocolOperations`.
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; context js-resource/borrowed/call; target js-resource/borrowed/call; source js-resource/borrowed/call; usage js-resource/borrowed/call; result immediate/value.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): receiver none; context js-resource/borrowed/call; target immediate/value/call; source js-resource/borrowed/call; usage immediate/value/call; result immediate/value.
 
 This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "browser.webgl2.bufferData"]
 opaque bufferData
     (context : @& Lean.Vir.Js WebGL2RenderingContext)
-    (target : @& Lean.Vir.Js Float)
+    (target : Float)
     (source : @& Lean.Vir.Js Lean.Vir.Js.ArrayBufferView)
-    (usage : @& Lean.Vir.Js Float) :
+    (usage : Float) :
     DomM Unit
 
 end WebGL2RenderingContext
@@ -5644,14 +5715,14 @@ The **`MouseEvent.ctrlKey`** read-only property is a boolean value that indicate
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): wheelEvent js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): wheelEvent js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.wheelEvent.getCtrlKey"]
 opaque getCtrlKey
     (wheelEvent : @& Lean.Vir.Js WheelEvent) :
-    DomM (Lean.Vir.Js Bool)
+    DomM (Bool)
 
 /--
 Faithful generated getter binding for TypeScript `WheelEvent.deltaX`.
@@ -5662,14 +5733,14 @@ The **`WheelEvent.deltaX`** read-only property is a double representing the hori
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): wheelEvent js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): wheelEvent js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.wheelEvent.getDeltaX"]
 opaque getDeltaX
     (wheelEvent : @& Lean.Vir.Js WheelEvent) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 /--
 Faithful generated getter binding for TypeScript `WheelEvent.deltaY`.
@@ -5680,14 +5751,14 @@ The **`WheelEvent.deltaY`** read-only property is a double representing the vert
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): wheelEvent js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): wheelEvent js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.wheelEvent.getDeltaY"]
 opaque getDeltaY
     (wheelEvent : @& Lean.Vir.Js WheelEvent) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 /--
 Generated binding for reviewed VIR protocol `browser.wheelEvent.fromEvent`.
@@ -5736,14 +5807,14 @@ The **`devicePixelRatio`** of Window interface returns the ratio of the resoluti
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): window js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): window js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.window.getDevicePixelRatio"]
 opaque getDevicePixelRatio
     (window : @& Lean.Vir.Js Window) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 /--
 Generated reviewed method call policy for TypeScript `Window.getComputedStyle`.
@@ -5775,14 +5846,14 @@ The read-only **`innerHeight`** property of the Window interface returns the int
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): window js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): window js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.window.getInnerHeight"]
 opaque getInnerHeight
     (window : @& Lean.Vir.Js Window) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 /--
 Faithful generated getter binding for TypeScript `Window.innerWidth`.
@@ -5793,14 +5864,14 @@ The read-only Window property **`innerWidth`** returns the interior width of the
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): window js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): window js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.window.getInnerWidth"]
 opaque getInnerWidth
     (window : @& Lean.Vir.Js Window) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 /--
 Faithful generated getter binding for TypeScript `Window.location`.
@@ -5847,14 +5918,14 @@ The read-only **`scrollX`** property of the Window interface returns the number 
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): window js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): window js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.window.getScrollX"]
 opaque getScrollX
     (window : @& Lean.Vir.Js Window) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 /--
 Faithful generated getter binding for TypeScript `Window.scrollY`.
@@ -5865,14 +5936,14 @@ The read-only **`scrollY`** property of the Window interface returns the number 
 
 Upstream declaration: node_modules/typescript/lib/lib.dom.d.ts
 
-ABI profile `browser-dom-faithful-v1` (bridge-handle retention): window js-resource/borrowed/call; result js-resource/owned.
+ABI profile `browser-dom-faithful-v1` (bridge-handle retention): window js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "browser.window.getScrollY"]
 opaque getScrollY
     (window : @& Lean.Vir.Js Window) :
-    DomM (Lean.Vir.Js Float)
+    DomM (Float)
 
 /--
 Generated binding for reviewed VIR protocol `browser.window.current`.

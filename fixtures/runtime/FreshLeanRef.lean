@@ -21,7 +21,8 @@ def roundtripName (name : String) : Lean.Vir.RuntimeM String := do
 def nullablePreservesValue : Lean.Vir.RuntimeM String := do
   let action ← Lean.Vir.LeanRef.toJSL (Action.rename "nullable")
   let nullable := Lean.Vir.Js.Nullable.ofJs action
-  let stored ← Lean.Vir.Js.Nullable.get nullable
+  let some stored := Lean.Vir.Js.Nullable.toOption nullable
+    | return "unexpected null"
   let result ←
     match ← Lean.Vir.LeanRef.fromJSL stored with
     | .rename value => pure value

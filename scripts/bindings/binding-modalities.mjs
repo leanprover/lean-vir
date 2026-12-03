@@ -118,7 +118,11 @@ function resourceMapping(generation, id, context = `generation resource ${id}`) 
   if (!object(mapping) || !nonemptyString(mapping.lean)) {
     throw new Error(`${context} must define a Lean marker`);
   }
-  validateSemanticPolicy(mapping, context, ["lean"]);
+  validateSemanticPolicy(mapping, context, ["lean", "representation"]);
+  if (mapping.representation !== undefined &&
+      (mapping.representation !== "immediate" || !["Bool", "Float"].includes(mapping.lean))) {
+    throw new Error(`${context} only supports immediate Bool or Float aliases`);
+  }
   return { ...mapping, explicit: true };
 }
 
@@ -442,6 +446,11 @@ function translateType(shape, generation, profile, context) {
       throw new Error(`${context} has unsupported faithful translation ${JSON.stringify(shape)}`);
     }
     const marker = mapping.lean;
+    if (mapping.representation === "immediate") {
+      return translatedType(marker, "immediate", [
+        typeProvenance(`generation.resources.${shape.id}`, mapping.reason),
+      ]);
+    }
     return translatedType(
       `${profile.resource.constructor} ${marker}`,
       "js-resource",
@@ -868,11 +877,10 @@ function propertyOperation(
   };
 }
 
-function selectedMethodShape(member, symbol, policy) {
-  const signature = policy?.signature;
+function selectedMethodShape(member, symbol, signature, source) {
   if (signature === undefined) {
     if (symbol.shape?.kind !== "function") {
-      throw new Error(`${member} is overloaded and requires an explicit generation.methodPolicies signature`);
+      throw new Error(`${member} is overloaded and requires explicit overload selection`);
     }
     return {
       shape: symbol.shape,
@@ -886,18 +894,24 @@ function selectedMethodShape(member, symbol, policy) {
   if (shape?.kind !== "function") {
     throw new Error(`${member} policy selects missing or non-function overload ${signature}`);
   }
-  return { shape, provenance: `generation.methodPolicies.signature=${signature}` };
+  return { shape, provenance: `${source}=${signature}` };
 }
 
-function methodOperation(config, root, mapping, symbol, generation, profile, { free = false } = {}) {
+function methodOperation(config, root, mapping, symbol, generation, profile, { free = false, signature } = {}) {
   const member = mapping.typescript;
   if (mapping.targets?.length !== 1 || mapping.lean?.length !== 1) {
     throw new Error(`${member} generation requires exactly one host target and one Lean declaration`);
   }
   const target = mapping.targets[0];
   const operationId = target;
-  const policy = generation.methodPolicies?.[member] ?? {};
-  const { shape, provenance: signatureProvenance } = selectedMethodShape(member, symbol, policy);
+  const memberPolicy = generation.methodPolicies?.[member] ?? {};
+  if (signature !== undefined && memberPolicy.signature !== undefined) {
+    throw new Error(`${member} selects overloads in both its mapping and method policy`);
+  }
+  const policy = memberPolicy;
+  const selectedSignature = signature ?? policy.signature;
+  const signatureSource = signature === undefined ? "generation.methodPolicies.signature" : "roots.mappings.signatures";
+  const { shape, provenance: signatureProvenance } = selectedMethodShape(member, symbol, selectedSignature, signatureSource);
   const omitted = new Set(policy.omittedOptionalParameters ?? []);
   const forwarded = new Set(policy.forwardedOptionalParameters ?? []);
   const omittedRequired = new Set(policy.omittedRequiredParameters ?? []);
@@ -1088,7 +1102,7 @@ function methodOperation(config, root, mapping, symbol, generation, profile, { f
       display: symbol.display,
       documentation: symbol.hover,
       signaturePolicy: {
-        selection: policy.signature ?? "unique",
+        selection: selectedSignature ?? "unique",
         omittedOptionalParameters: [...omitted],
         forwardedOptionalParameters: [...forwarded],
         omittedRequiredParameters: [...omittedRequired],
@@ -1169,6 +1183,20 @@ export function buildGeneratedOperations(config, generation, descriptorsByRoot) 
     }
     const symbol = symbolsByRoot.get(entry.root.id).get(member);
     if (entry.mapping.accessors === undefined) {
+      const { mapping } = entry;
+      if (mapping.signatures !== undefined) {
+        if (symbol?.kind !== "method" || symbol.optional === true ||
+            mapping.signatures.length !== mapping.targets.length ||
+            mapping.signatures.length !== mapping.lean?.length) {
+          throw new Error(`${member} needs one method target and Lean declaration per mapped signature`);
+        }
+        for (const [index, signature] of mapping.signatures.entries()) {
+          operations.push(methodOperation(config, entry.root, {
+            ...mapping, targets: [mapping.targets[index]], lean: [mapping.lean[index]],
+          }, symbol, generation, profile, { signature }));
+        }
+        continue;
+      }
       if (symbol?.kind === "method") {
         if (symbol.optional === true) {
           throw new Error(`${member} is optional; optional method generation is not supported yet`);

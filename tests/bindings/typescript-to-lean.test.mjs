@@ -631,7 +631,7 @@ test("method generation defaults only unique signatures and fails closed on over
   method.shape = { kind: "union", options: [method.shape, method.shape] };
   assert.throws(
     () => renderLeanBindings(config, generation, overloadedDescriptors),
-    /is overloaded and requires an explicit generation\.methodPolicies signature/u,
+    /is overloaded and requires explicit overload selection/u,
   );
 });
 

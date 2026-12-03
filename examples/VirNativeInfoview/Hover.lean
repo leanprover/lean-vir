@@ -49,7 +49,7 @@ def later (control : Control) (delay : Float) (f : State → State) : Browser.Do
   cancel control
   let timer ← Browser.Timer.setTimeout (do
     control.timer.set none
-    change control f) (← JsValue.ofFloat delay)
+    change control f) delay
   control.timer.set (some timer)
 
 def hideLater (control : Control) : Browser.DomM Unit :=
@@ -124,7 +124,7 @@ def useControl (parent : Parent) : ReactM (Control × State) := do
 
 private def byId (id : Js String) : Browser.DomM (Option (Js Browser.Element)) := do
   let document ← Browser.Document.current
-  Js.Nullable.toOption (← Browser.Document.querySelector document
+  return Js.Nullable.toOption (← Browser.Document.querySelector document
     (← JsValue.ofString ("[id=\"" ++ (← JsValue.toString id) ++ "\"]")))
 
 /-- Fixed portal placement avoids reflow. Prefer above, flip below if needed,

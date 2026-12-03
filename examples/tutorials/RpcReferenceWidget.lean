@@ -84,7 +84,7 @@ private def renderView (child : FunctionComponent (Props.WithData (Js Reply))) (
   let changed ← Js.Function.ofLeanVoid fun (params : Js.Any) => do
     let document ← Js.Object.get params (← js#"textDocument")
     let uri ← Js.String.fromAny (← Js.Object.get document (← js#"uri"))
-    if ← JsValue.toBool (← Js.String.equal uri input.uri) then
+    if ← Js.String.equal uri input.uri then
       let update ← Js.Function.ofLean fun previous => Js.Nat.add previous one
       Js.Function.callVoid revisionSetter (React.SetStateAction.ofUpdater update)
   -- Undefined dependencies also follow replacement of the upstream editor context.

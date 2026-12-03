@@ -19,7 +19,7 @@ def freshTitleRoundtrip (s : String) : Lean.Vir.Browser.DomM String := do
   Lean.Vir.JsValue.toString (← Lean.Vir.Browser.Document.getTitle document)
 
 def freshElementRoundtrip (s : String) : Lean.Vir.Browser.DomM (String × Option String) := do
-  match ← Lean.Vir.Js.Nullable.toOption (← Lean.Vir.Browser.Document.querySelector
+  match Lean.Vir.Js.Nullable.toOption (← Lean.Vir.Browser.Document.querySelector
       (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString "#fresh")) with
   | none => pure ("", none)
   | some fresh =>
@@ -29,7 +29,7 @@ def freshElementRoundtrip (s : String) : Lean.Vir.Browser.DomM (String × Option
       Lean.Vir.Browser.Element.setAttribute fresh attrName
         (← Lean.Vir.JsValue.ofString (s ++ "!"))
       let text ← Lean.Vir.JsValue.toString (← Lean.Vir.Browser.Element.getTextContent fresh)
-      let attr ← match ← Lean.Vir.Js.Nullable.toOption
+      let attr ← match Lean.Vir.Js.Nullable.toOption
           (← Lean.Vir.Browser.Element.getAttribute fresh attrName) with
         | none => pure none
         | some value => some <$> Lean.Vir.JsValue.toString value

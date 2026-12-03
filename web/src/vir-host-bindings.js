@@ -68,13 +68,6 @@ export function createBrowserDocumentHostBindings() {
   };
 }
 
-function drawingArguments(method, args, ...counts) {
-  if (!counts.includes(args.length)) {
-    throw new RangeError(`${method} expects ${counts.join(" or ")} numeric arguments`);
-  }
-  return args;
-}
-
 export function createBrowserCanvasHostBindings() {
   return {
     "browser.canvas2d.setLineDash": (ctx, segments) => ctx.setLineDash(segments),
@@ -110,15 +103,18 @@ export function createBrowserCanvasHostBindings() {
     "browser.canvas2d.getTextBaseline": (ctx) => ctx.textBaseline,
     "browser.canvas2d.setTextBaseline": (ctx, value) => { ctx.textBaseline = value; },
     "browser.htmlCanvasElement.toDataURL": (canvas) => canvas.toDataURL(),
-    "browser.canvas2d.setTransform": (ctx, coordinates) => ctx.setTransform(...drawingArguments("setTransform", coordinates, 6)),
-    "browser.canvas2d.bezierCurveTo": (ctx, coordinates) => ctx.bezierCurveTo(...drawingArguments("bezierCurveTo", coordinates, 6)),
-    "browser.canvas2d.createRadialGradient": (ctx, coordinates) => ctx.createRadialGradient(...drawingArguments("createRadialGradient", coordinates, 6)),
-    "browser.canvas2d.ellipse": (ctx, coordinates, counterclockwise) =>
-      ctx.ellipse(...drawingArguments("ellipse", coordinates, 7), counterclockwise),
-    "browser.canvas2d.roundRect": (ctx, rectangle, radius) => ctx.roundRect(...drawingArguments("roundRect", rectangle, 4), radius),
+    "browser.canvas2d.setTransform": (ctx, a, b, c, d, e, f) => ctx.setTransform(a, b, c, d, e, f),
+    "browser.canvas2d.bezierCurveTo": (ctx, cp1x, cp1y, cp2x, cp2y, x, y) => ctx.bezierCurveTo(cp1x, cp1y, cp2x, cp2y, x, y),
+    "browser.canvas2d.createRadialGradient": (ctx, x0, y0, r0, x1, y1, r1) => ctx.createRadialGradient(x0, y0, r0, x1, y1, r1),
+    "browser.canvas2d.ellipse": (ctx, x, y, radiusX, radiusY, rotation, startAngle, endAngle, counterclockwise) =>
+      ctx.ellipse(x, y, radiusX, radiusY, rotation, startAngle, endAngle, counterclockwise),
+    "browser.canvas2d.roundRect": (ctx, x, y, width, height, radius) => ctx.roundRect(x, y, width, height, radius),
     "browser.canvas2d.clipPath": (ctx, path, rule) => ctx.clip(path, rule),
     "browser.canvas2d.strokePath": (ctx, path) => ctx.stroke(path),
-    "browser.canvas2d.drawImage": (ctx, image, coordinates) => ctx.drawImage(image, ...drawingArguments("drawImage", coordinates, 2, 4, 8)),
+    "browser.canvas2d.drawImage": (ctx, image, dx, dy) => ctx.drawImage(image, dx, dy),
+    "browser.canvas2d.drawImageScaled": (ctx, image, dx, dy, dw, dh) => ctx.drawImage(image, dx, dy, dw, dh),
+    "browser.canvas2d.drawImageRegion": (ctx, image, sx, sy, sw, sh, dx, dy, dw, dh) =>
+      ctx.drawImage(image, sx, sy, sw, sh, dx, dy, dw, dh),
     "browser.canvasGradient.addColorStop": (value, offset, color) => value.addColorStop(offset, color),
     "browser.path2D.moveTo": (value, x, y) => value.moveTo(x, y),
     "browser.path2D.lineTo": (value, x, y) => value.lineTo(x, y),
@@ -214,7 +210,7 @@ function createBrowserWebGL2HostBindings() {
     "browser.webgl2.uniform1f": (gl, location, x) => gl.uniform1f(location, x),
     "browser.webgl2.uniform2f": (gl, location, x, y) => gl.uniform2f(location, x, y),
     "browser.webgl2.uniform3f": (gl, location, x, y, z) => gl.uniform3f(location, x, y, z),
-    "browser.webgl2.uniform4f": (gl, location, components) => gl.uniform4f(location, ...drawingArguments("uniform4f", components, 4)),
+    "browser.webgl2.uniform4f": (gl, location, x, y, z, w) => gl.uniform4f(location, x, y, z, w),
     "browser.webgl2.uniform1i": (gl, location, x) => gl.uniform1i(location, x),
     "browser.webgl2.viewport": (gl, x, y, width, height) => gl.viewport(x, y, width, height),
     "browser.webgl2.clearColor": (gl, red, green, blue, alpha) => gl.clearColor(red, green, blue, alpha),
@@ -227,13 +223,11 @@ function createBrowserWebGL2HostBindings() {
     "browser.webgl2.drawElements": (gl, mode, count, type, offset) => gl.drawElements(mode, count, type, offset),
     "browser.webgl2.getError": (gl) => gl.getError(),
     "browser.webgl2.bufferData": (gl, target, source, usage) => gl.bufferData(target, source, usage),
-    "browser.webgl2.vertexAttribPointer": (gl, index, kind, normalized, layout) => {
-      const [size, stride, offset] = drawingArguments("vertexAttribPointer", layout, 3);
-      gl.vertexAttribPointer(index, size, kind, normalized, stride, offset);
-    },
+    "browser.webgl2.vertexAttribPointer": (gl, index, size, kind, normalized, stride, offset) =>
+      gl.vertexAttribPointer(index, size, kind, normalized, stride, offset),
     "browser.webgl2.uniformMatrix4fv": (gl, location, transpose, matrix) => gl.uniformMatrix4fv(location, transpose, matrix),
-    "browser.webgl2.readPixels": (gl, rectangle, format, kind, destination) =>
-      gl.readPixels(...drawingArguments("readPixels", rectangle, 4), format, kind, destination),
+    "browser.webgl2.readPixels": (gl, x, y, width, height, format, kind, destination) =>
+      gl.readPixels(x, y, width, height, format, kind, destination),
   };
 }
 

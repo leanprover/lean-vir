@@ -31,14 +31,13 @@ partial def drawFrame
     (origin : Float)
     (timestamp : Float) : DomM Unit := do
   let x := bounceX (timestamp - origin)
-  let zero ← Lean.Vir.JsValue.ofFloat 0.0
+  let zero : Float := 0.0
   CanvasRenderingContext2D.clearRect ctx zero zero
-    (← Lean.Vir.JsValue.ofFloat 640.0) (← Lean.Vir.JsValue.ofFloat 360.0)
-  let jsX ← Lean.Vir.JsValue.ofFloat x
-  let jsY ← Lean.Vir.JsValue.ofFloat 124.0
-  let size ← Lean.Vir.JsValue.ofFloat 72.0
-  CanvasRenderingContext2D.fillRect ctx jsX jsY size size
-  CanvasRenderingContext2D.strokeRect ctx jsX jsY size size
+    640.0 360.0
+  let y : Float := 124.0
+  let size : Float := 72.0
+  CanvasRenderingContext2D.fillRect ctx x y size size
+  CanvasRenderingContext2D.strokeRect ctx x y size size
   let text ← Lean.Vir.JsValue.ofString s!"Lean animation frame: {frame}"
   Element.setTextContent status (Lean.Vir.Js.Nullable.ofJs text)
   let _ ← Animation.requestAnimationFrame fun nextTimestamp => do
@@ -49,7 +48,7 @@ partial def drawFrame
 @[vir_startup]
 def mount : DomM Unit := do
   let document ← Document.current
-  match ← Lean.Vir.Js.Nullable.toOption
+  match Lean.Vir.Js.Nullable.toOption
       (← Document.querySelector document (← Lean.Vir.JsValue.ofString "#vir-slide-root")) with
   | none => pure ()
   | some root =>
@@ -72,19 +71,19 @@ def mount : DomM Unit := do
           let text ← Lean.Vir.JsValue.ofString "Lean could not initialize the canvas element"
           Element.setTextContent status (Lean.Vir.Js.Nullable.ofJs text)
       | some canvas =>
-          HTMLCanvasElement.setWidth canvas (← Lean.Vir.JsValue.ofFloat 640.0)
-          HTMLCanvasElement.setHeight canvas (← Lean.Vir.JsValue.ofFloat 360.0)
-          match ← Lean.Vir.Js.Nullable.toOption (← HTMLCanvasElement.getContext2D canvas) with
+          HTMLCanvasElement.setWidth canvas 640.0
+          HTMLCanvasElement.setHeight canvas 360.0
+          match Lean.Vir.Js.Nullable.toOption (← HTMLCanvasElement.getContext2D canvas) with
           | none =>
               let text ← Lean.Vir.JsValue.ofString "CanvasRenderingContext2D is unavailable"
               Element.setTextContent status (Lean.Vir.Js.Nullable.ofJs text)
           | some ctx =>
               CanvasRenderingContext2D.setFillStyle ctx (← CanvasStyle.ofString "#2563eb")
               CanvasRenderingContext2D.setStrokeStyle ctx (← CanvasStyle.ofString "#0f172a")
-              CanvasRenderingContext2D.setLineWidth ctx (← Lean.Vir.JsValue.ofFloat 3.0)
+              CanvasRenderingContext2D.setLineWidth ctx 3.0
               let text ← Lean.Vir.JsValue.ofString "Lean VIR"
               let metrics ← CanvasRenderingContext2D.measureText ctx text
-              let textWidth ← Lean.Vir.JsValue.toFloat (← TextMetrics.getWidth metrics)
+              let textWidth ← TextMetrics.getWidth metrics
               let widthText ← Lean.Vir.JsValue.ofString s!"Lean text width: {textWidth.toUInt64.toNat}"
               Element.setTextContent status (Lean.Vir.Js.Nullable.ofJs widthText)
               let _ ← Animation.requestAnimationFrame fun jsTimestamp => do

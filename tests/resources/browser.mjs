@@ -12,9 +12,10 @@ import { createHash } from "node:crypto";
 import { readFile, writeFile, mkdir, mkdtemp } from "node:fs/promises";
 import { createServer } from "node:http";
 import { gzipSync } from "node:zlib";
-import { delimiter, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
+import { readIrPackageInfo } from "../../scripts/packages/irpkg-format.mjs";
 import { buildRuntimeModule } from "../../scripts/resources/runtime-module.mjs";
 import { measureResourceRetention } from "./retention.mjs";
 import {
@@ -39,21 +40,13 @@ const digest = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const outputRoot = join(root, "build/resources-browser");
 await mkdir(outputRoot, { recursive: true });
 const output = await mkdtemp(join(outputRoot, "run-"));
-async function generateProgram(name, moduleName, extraLeanPath) {
-  // Lean resolves a module via the first matching root directory, so the
-  // separately compiled fixture must precede Lake's regular test modules.
-  const pathOverride = extraLeanPath ? [
-    "env", `LEAN_PATH=${extraLeanPath}${delimiter}${execFileSync(
-      "lake", ["env", "printenv", "LEAN_PATH"], { cwd: root, encoding: "utf8" },
-    ).trim()}`,
-  ] : [];
+async function generateProgram(name, moduleName) {
   const programDir = join(output, name);
   await mkdir(programDir);
   const generated = execFileSync(
     "lake",
     [
       "env",
-      ...pathOverride,
       join(root, ".lake/build/bin/vir_irpkg"),
       join(programDir, "root.irpkg"),
       join(programDir, "program.report.md"),
@@ -73,20 +66,6 @@ async function generateProgram(name, moduleName, extraLeanPath) {
 }
 
 const programDir = await generateProgram("program", "tests.resources.BrowserProgram");
-// Give each drawing fixture its own program so the browser tests fit the
-// runtime's fixed host import slots.
-async function generateDrawingProgram(name, fixture) {
-  const leanPath = join(output, `${name}-lean`);
-  const fixturePath = `tests/runtime/${fixture}`;
-  const olean = join(leanPath, `${fixturePath}.olean`);
-  await mkdir(resolve(olean, ".."), { recursive: true });
-  execFileSync("lake", ["env", "lean", "-o", olean, `${fixturePath}.lean`], {
-    cwd: root, stdio: "inherit",
-  });
-  return generateProgram(name, `tests.runtime.${fixture}`, leanPath);
-}
-const drawing2DDir = await generateDrawingProgram("drawing-2d", "Drawing2D");
-const webglDir = await generateDrawingProgram("webgl", "DrawingWebGL");
 const compiled = await buildRuntimeModule(root);
 const wasm = await readFile(join(root, "web/public/vir-upstream.wasm"));
 const buildIdentity = JSON.parse(
@@ -173,8 +152,10 @@ async function bundleProgram(directory, name) {
   return { set, envelope };
 }
 const { set, envelope: program } = await bundleProgram(programDir, "program");
-const { envelope: drawing2DProgram } = await bundleProgram(drawing2DDir, "drawing-2d");
-const { envelope: webgl } = await bundleProgram(webglDir, "webgl");
+const hostImports = (await Promise.all(set.packages.map(async ({ path }) =>
+  readIrPackageInfo(await readFile(join(programDir, path))).manifest.hostImports.length
+))).reduce((total, count) => total + count, 0);
+assert(hostImports > 128, 'the combined browser program must exercise more than 128 host imports');
 // A real module worker imports the public browser entry, independently of the
 // URL loader bundle. It receives already acquired bytes through structured clone.
 const worker = await build({
@@ -203,9 +184,8 @@ await writeFile(
       wasmSha256: digest(wasm),
       runtime: runtime.contentId,
       program: program.contentId,
-      drawing2D: drawing2DProgram.contentId,
-      webgl: webgl.contentId,
       packages: set.packages.length,
+      hostImports,
     },
     null,
     2,
@@ -477,7 +457,7 @@ try {
     const call = (name, ...args) => program.call('Vir.Resources.Test.' + name, ...args);
     try {
       const bytes = new Uint8Array([0, 128, 255]);
-      const [floats, u16, u32, data, clamped, buffer, restored] = call('numericBuffers', bytes);
+      const [floats, u16, u32, data, clamped, buffer, restored, allocated] = call('numericBuffers', bytes);
       bytes.fill(42);
       const view = new Uint16Array(new Uint8Array([1, 2, 3, 4, 5, 6]).buffer, 2, 1);
       const viewBytes = call('bufferViewBytes', view);
@@ -486,7 +466,8 @@ try {
       const events = call('inspectDrawingEvents', pointer, wheel);
       return {
         floats: floats instanceof Float32Array && floats[0] === Math.fround(1 / 3) &&
-          Object.is(floats[1], -0) && floats[2] === -2.5,
+          Object.is(floats[1], -0) && floats[2] === -2.5 &&
+          allocated instanceof Float32Array && allocated.join() === "0,0,0",
         unsigned: u16 instanceof Uint16Array && u16[1] === 65535 &&
           u32 instanceof Uint32Array && u32[1] === 4294967295,
         bytes: data instanceof Uint8Array && clamped instanceof Uint8ClampedArray &&
@@ -501,20 +482,31 @@ try {
   assert.deepEqual(drawingInputs, { floats: true, unsigned: true, bytes: true, subview: true, events: true });
   outcomes.push("generated drawing inputs: typed-array copies, view offsets, pointer/wheel brands and DPR PASS");
   const drawing2D = await evaluate(cdp, `(async () => {
-    const program = await openResourceProgram({programManifestUrl: new URL("drawing-2d/bundle.json", location.href)});
+    const program = await openResourceProgram();
     const call = (name, ...args) => program.call('Vir.Resources.Test.' + name, ...args);
     const canvas = document.createElement('canvas');
     canvas.width = 3;
     canvas.height = 2;
+    const stamp = document.createElement('canvas');
+    stamp.width = stamp.height = 1;
+    const stampContext = stamp.getContext('2d');
+    stampContext.fillStyle = '#010203';
+    stampContext.fillRect(0, 0, 1, 1);
+    const destination = document.createElement('canvas');
+    destination.width = 4;
+    destination.height = 1;
     const mount = document.body.appendChild(document.createElement('div'));
     try {
-      const [pixels, blue, dataUrl] = call('canvasDrawing', canvas);
+      const [pixels, blue, dataUrl, curves] = call('canvasDrawing', canvas);
+      const imageOverloads = call('canvasImageOverloads', destination, stamp);
       const [svg, rect, viewBox, original, bounds, updated] = call('svgDrawing', mount);
       return {
         canvas: pixels instanceof Uint8ClampedArray &&
           pixels.join() === [0,255,0,255, 255,0,0,255, 255,0,0,255, 0,0,255,255, 0,0,255,255, 0,0,0,0].join(),
         image: blue instanceof Uint8ClampedArray && blue.join() === '0,0,255,255' &&
-          dataUrl.startsWith('data:image/png;base64,'),
+          dataUrl.startsWith('data:image/png;base64,') &&
+          imageOverloads.join() === [1,2,3,255, 1,2,3,255, 1,2,3,255, 1,2,3,255].join(),
+        curves: curves[0] === 255 && curves[1] === 0 && curves[4] === 255 && curves[5] > 0,
         svg: svg instanceof SVGSVGElement && rect instanceof SVGRectElement &&
           svg === mount.firstChild && rect === svg.firstChild &&
           original.join() === '1,4,20,30' && bounds.join() === '2,3,5,7',
@@ -522,10 +514,10 @@ try {
       };
     } finally { mount.remove(); program.dispose(); }
   })()`);
-  assert.deepEqual(drawing2D, { canvas: true, image: true, svg: true, liveViewBox: true });
+  assert.deepEqual(drawing2D, { canvas: true, image: true, curves: true, svg: true, liveViewBox: true });
   outcomes.push("generated Canvas and SVG: transform, path clipping, gradients, RGBA8 and geometry PASS");
   const drawing3D = await evaluate(cdp, `(async () => {
-    const program = await openResourceProgram({programManifestUrl: new URL("webgl/bundle.json", location.href)});
+    const program = await openResourceProgram();
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 32;
     try {
@@ -545,7 +537,7 @@ try {
   }, `WebGL2 triangle failed: ${JSON.stringify({ ...drawingResult, logs: webglLogs })}`);
   outcomes.push("generated WebGL2: shader/program, typed vertex and matrix upload, triangle and readPixels PASS");
   const webglConstants = await evaluate(cdp, `(async () => {
-    const program = await openResourceProgram({programManifestUrl: new URL("webgl/bundle.json", location.href)});
+    const program = await openResourceProgram();
     try {
       const gl = document.createElement('canvas').getContext('webgl2');
       const names = ['FLOAT_MAT2x3', 'FLOAT_MAT2x4', 'FLOAT_MAT3x2',
@@ -586,7 +578,7 @@ try {
         };
       }
       const program = await openResourceProgram({
-        programManifestUrl: new URL('webgl/bundle.json', location.href), hostBindings,
+        hostBindings,
       });
       try {
         const canvas = document.createElement('canvas');

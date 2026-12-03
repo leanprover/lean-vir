@@ -14,8 +14,8 @@
       "id": "browser-dom-faithful-v1",
       "effect": { "id": "dom", "lean": "DomM" },
       "types": {
-        "boolean": { "lean": "Bool", "representation": "js-resource" },
-        "number": { "lean": "Float", "representation": "js-resource" },
+        "boolean": { "lean": "Bool", "representation": "immediate" },
+        "number": { "lean": "Float", "representation": "immediate" },
         "string": { "lean": "String", "representation": "js-resource" },
         "void": { "lean": "Unit", "representation": "immediate" }
       },
@@ -37,15 +37,15 @@
       "WebGLBuffer": "WebGLBuffer",
       "WebGLVertexArrayObject": "WebGLVertexArrayObject",
       "WebGLUniformLocation": "WebGLUniformLocation",
-      "GLenum": {"lean": "Float", "semantics": "preserving", "reason": "Uses the exact JavaScript number expected by WebGL."},
-      "GLint": {"lean": "Float", "semantics": "preserving", "reason": "Uses the exact JavaScript number expected by WebGL."},
-      "GLuint": {"lean": "Float", "semantics": "preserving", "reason": "Uses the exact JavaScript number expected by WebGL."},
-      "GLsizei": {"lean": "Float", "semantics": "preserving", "reason": "Uses the exact JavaScript number expected by WebGL."},
-      "GLintptr": {"lean": "Float", "semantics": "preserving", "reason": "Uses the exact JavaScript number expected by WebGL."},
-      "GLfloat": {"lean": "Float", "semantics": "preserving", "reason": "Uses the exact JavaScript number expected by WebGL."},
-      "GLclampf": {"lean": "Float", "semantics": "preserving", "reason": "Uses the exact JavaScript number expected by WebGL."},
-      "GLbitfield": {"lean": "Float", "semantics": "preserving", "reason": "Uses the exact JavaScript number expected by WebGL."},
-      "GLboolean": {"lean": "Bool", "semantics": "preserving", "reason": "Uses the exact JavaScript boolean expected by WebGL."},
+      "GLenum": {"lean": "Float", "representation": "immediate", "semantics": "preserving", "reason": "Uses the exact JavaScript number expected by WebGL."},
+      "GLint": {"lean": "Float", "representation": "immediate", "semantics": "preserving", "reason": "Uses the exact JavaScript number expected by WebGL."},
+      "GLuint": {"lean": "Float", "representation": "immediate", "semantics": "preserving", "reason": "Uses the exact JavaScript number expected by WebGL."},
+      "GLsizei": {"lean": "Float", "representation": "immediate", "semantics": "preserving", "reason": "Uses the exact JavaScript number expected by WebGL."},
+      "GLintptr": {"lean": "Float", "representation": "immediate", "semantics": "preserving", "reason": "Uses the exact JavaScript number expected by WebGL."},
+      "GLfloat": {"lean": "Float", "representation": "immediate", "semantics": "preserving", "reason": "Uses the exact JavaScript number expected by WebGL."},
+      "GLclampf": {"lean": "Float", "representation": "immediate", "semantics": "preserving", "reason": "Uses the exact JavaScript number expected by WebGL."},
+      "GLbitfield": {"lean": "Float", "representation": "immediate", "semantics": "preserving", "reason": "Uses the exact JavaScript number expected by WebGL."},
+      "GLboolean": {"lean": "Bool", "representation": "immediate", "semantics": "preserving", "reason": "Uses the exact JavaScript boolean expected by WebGL."},
       "CanvasGradient": "CanvasGradient",
       "CanvasImageSource": "CanvasImageSource",
       "Path2D": "Path2D",
@@ -89,6 +89,11 @@
       "TextMetrics": "TextMetrics"
     },
     "methodPolicies": {
+      "CanvasRenderingContext2D.ellipse": {"forwardedOptionalParameters": ["counterclockwise"]},
+      "CanvasRenderingContext2D.roundRect": {"signature": 0, "forwardedOptionalParameters": ["radii"]},
+      "CanvasRenderingContext2D.setTransform": {"signature": 0, "semantics": "preserving", "reason": "Passes the six affine matrix coefficients directly to the numeric overload."},
+      "WebGL2RenderingContext.readPixels": {"signature": 0, "parameterRenames": {"type": "kind"}},
+      "WebGL2RenderingContext.vertexAttribPointer": {"parameterRenames": {"type": "kind"}},
       "WebGL2RenderingContext.createShader": {"parameterRenames": {"type": "kind"}},
       "WebGL2RenderingContext.drawElements": {"parameterRenames": {"type": "kind"}},
       "CanvasRenderingContext2D.clip": {"semantics": "preserving", "reason": "Uses the current path with the default nonzero fill rule.", "signature": 0, "omittedOptionalParameters": ["fillRule"]},
@@ -183,6 +188,9 @@
       }
     },
     "exceptions": {
+      "browser.canvas2d.ellipse": {"reason": "Passes an explicit counterclockwise flag directly to the browser.", "semantics": "preserving", "arguments": {"counterclockwise": {"type": {"lean": "Bool", "representation": "immediate"}}}},
+      "browser.canvas2d.roundRect": {"reason": "Selects the overload with an explicit scalar radius.", "semantics": "preserving", "arguments": {"radii": {"type": {"lean": "Float", "representation": "immediate"}}}},
+      "browser.webgl2.readPixels": {"reason": "Passes a native ArrayBufferView destination for the selected overload.", "semantics": "preserving", "arguments": {"dstData": {"type": {"lean": "Lean.Vir.Js Lean.Vir.Js.ArrayBufferView", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.ArrayBufferView"}}}},
       "browser.svgAnimatedRect.getBaseVal": {"reason": "Preserves the live native SVG rectangle, whose portable surface is x, y, width and height.", "semantics": "preserving", "result": {"type": {"lean": "Lean.Vir.Js SVGRect", "representation": "js-resource", "resourceInner": "SVGRect"}}},
       "browser.svgGraphicsElement.getBBox": {"reason": "Returns the native SVG rectangle with the default fill bounding box options.", "semantics": "preserving", "result": {"type": {"lean": "Lean.Vir.Js SVGRect", "representation": "js-resource", "resourceInner": "SVGRect"}}},
       "browser.webgl2.createProgram": {"reason": "Preserves the null result when the native context cannot allocate the WebGL object.", "semantics": "preserving", "result": {"type": {"lean": "Lean.Vir.Js.Nullable WebGLProgram", "representation": "js-resource", "resourceInner": "WebGLProgram"}}},
@@ -448,7 +456,7 @@
         "arguments": [
           {"name": "rectangle", "type": {"lean": "Lean.Vir.Js SVGRect", "representation": "js-resource", "resourceInner": "SVGRect"}}
         ],
-        "result": {"type": {"lean": "Lean.Vir.Js Float", "representation": "js-resource", "resourceInner": "Float"}}
+        "result": {"type": { "lean": "Float", "representation": "immediate" }}
       },
       {
         "id": "browser.svgRect.getY", "group": "svg", "target": "browser.svgRect.getY",
@@ -459,7 +467,7 @@
         "arguments": [
           {"name": "rectangle", "type": {"lean": "Lean.Vir.Js SVGRect", "representation": "js-resource", "resourceInner": "SVGRect"}}
         ],
-        "result": {"type": {"lean": "Lean.Vir.Js Float", "representation": "js-resource", "resourceInner": "Float"}}
+        "result": {"type": { "lean": "Float", "representation": "immediate" }}
       },
       {
         "id": "browser.svgRect.getWidth", "group": "svg", "target": "browser.svgRect.getWidth",
@@ -470,7 +478,7 @@
         "arguments": [
           {"name": "rectangle", "type": {"lean": "Lean.Vir.Js SVGRect", "representation": "js-resource", "resourceInner": "SVGRect"}}
         ],
-        "result": {"type": {"lean": "Lean.Vir.Js Float", "representation": "js-resource", "resourceInner": "Float"}}
+        "result": {"type": { "lean": "Float", "representation": "immediate" }}
       },
       {
         "id": "browser.svgRect.getHeight", "group": "svg", "target": "browser.svgRect.getHeight",
@@ -481,48 +489,7 @@
         "arguments": [
           {"name": "rectangle", "type": {"lean": "Lean.Vir.Js SVGRect", "representation": "js-resource", "resourceInner": "SVGRect"}}
         ],
-        "result": {"type": {"lean": "Lean.Vir.Js Float", "representation": "js-resource", "resourceInner": "Float"}}
-      },
-      {
-        "id": "browser.webgl2.uniform4f", "group": "webgl2", "target": "browser.webgl2.uniform4f",
-        "lean": "Lean.Vir.Browser.WebGL2RenderingContext.uniform4f", "marker": "vir_js",
-        "reason": "Uploads four native scalar components in order (x, y, z, w).",
-        "upstreamRelation": {"kind": "upstream-adapter", "member": "WebGL2RenderingContext.uniform4f", "semantics": "preserving"},
-        "effect": {"id": "dom", "lean": "DomM"},
-        "arguments": [
-          {"name": "context", "type": {"lean": "Lean.Vir.Js WebGL2RenderingContext", "representation": "js-resource", "resourceInner": "WebGL2RenderingContext"}},
-          {"name": "location", "type": {"lean": "Lean.Vir.Js.Nullable WebGLUniformLocation", "representation": "js-resource", "resourceInner": "WebGLUniformLocation"}},
-          {"name": "components", "type": {"lean": "Lean.Vir.Js.Array Float", "representation": "js-resource", "resourceInner": "(Lean.Vir.Js.Array.Value Float)"}}
-        ],
-        "result": {"type": {"lean": "Unit", "representation": "immediate"}}
-      },
-      {
-        "id": "browser.webgl2.vertexAttribPointer", "group": "webgl2", "target": "browser.webgl2.vertexAttribPointer",
-        "lean": "Lean.Vir.Browser.WebGL2RenderingContext.vertexAttribPointer", "marker": "vir_js",
-        "reason": "Passes the native attribute parameters with a three-number array for component count, byte stride and byte offset.",
-        "upstreamRelation": {"kind": "upstream-adapter", "member": "WebGL2RenderingContext.vertexAttribPointer", "semantics": "preserving"},
-        "effect": {"id": "dom", "lean": "DomM"},
-        "arguments": [
-          {"name": "context", "type": {"lean": "Lean.Vir.Js WebGL2RenderingContext", "representation": "js-resource", "resourceInner": "WebGL2RenderingContext"}},
-          {"name": "index", "type": {"lean": "Lean.Vir.Js Float", "representation": "js-resource", "resourceInner": "Float"}},
-          {"name": "kind", "type": {"lean": "Lean.Vir.Js Float", "representation": "js-resource", "resourceInner": "Float"}},
-          {"name": "normalized", "type": {"lean": "Lean.Vir.Js Bool", "representation": "js-resource", "resourceInner": "Bool"}},
-          {"name": "layout", "type": {"lean": "Lean.Vir.Js.Array Float", "representation": "js-resource", "resourceInner": "(Lean.Vir.Js.Array.Value Float)"}}
-        ],
-        "result": {"type": {"lean": "Unit", "representation": "immediate"}}
-      },
-      {
-        "id": "browser.canvas2d.roundRect", "group": "canvas-2d", "target": "browser.canvas2d.roundRect",
-        "lean": "Lean.Vir.Browser.CanvasRenderingContext2D.roundRect", "marker": "vir_js",
-        "reason": "Passes x, y, width and height in a four-number array, with one native radius for all corners.",
-        "upstreamRelation": {"kind": "upstream-adapter", "member": "CanvasRenderingContext2D.roundRect", "semantics": "preserving"},
-        "effect": {"id": "dom", "lean": "DomM"},
-        "arguments": [
-          {"name": "context", "type": {"lean": "Lean.Vir.Js CanvasRenderingContext2D", "representation": "js-resource", "resourceInner": "CanvasRenderingContext2D"}},
-          {"name": "rectangle", "type": {"lean": "Lean.Vir.Js.Array Float", "representation": "js-resource", "resourceInner": "(Lean.Vir.Js.Array.Value Float)"}},
-          {"name": "radius", "type": {"lean": "Lean.Vir.Js Float", "representation": "js-resource", "resourceInner": "Float"}}
-        ],
-        "result": {"type": {"lean": "Unit", "representation": "immediate"}}
+        "result": {"type": { "lean": "Float", "representation": "immediate" }}
       },
       {
         "id": "browser.htmlCanvasElement.getContextWebGL2", "group": "canvas-element", "target": "browser.htmlCanvasElement.getContextWebGL2",
@@ -536,21 +503,6 @@
         "result": {"type": {"lean": "Lean.Vir.Js.Nullable WebGL2RenderingContext", "representation": "js-resource", "resourceInner": "WebGL2RenderingContext"}}
       },
       {
-        "id": "browser.webgl2.readPixels", "group": "webgl2", "target": "browser.webgl2.readPixels",
-        "lean": "Lean.Vir.Browser.WebGL2RenderingContext.readPixels", "marker": "vir_js",
-        "reason": "The four-number rectangle gives x, y, width and height in framebuffer coordinates. Writes to the exact destination view.",
-        "upstreamRelation": {"kind": "upstream-adapter", "member": "WebGL2RenderingContext.readPixels", "semantics": "preserving"},
-        "effect": {"id": "dom", "lean": "DomM"},
-        "arguments": [
-          {"name": "context", "type": {"lean": "Lean.Vir.Js WebGL2RenderingContext", "representation": "js-resource", "resourceInner": "WebGL2RenderingContext"}},
-          {"name": "rectangle", "type": {"lean": "Lean.Vir.Js.Array Float", "representation": "js-resource", "resourceInner": "(Lean.Vir.Js.Array.Value Float)"}},
-          {"name": "format", "type": {"lean": "Lean.Vir.Js Float", "representation": "js-resource", "resourceInner": "Float"}},
-          {"name": "kind", "type": {"lean": "Lean.Vir.Js Float", "representation": "js-resource", "resourceInner": "Float"}},
-          {"name": "destination", "type": {"lean": "Lean.Vir.Js Lean.Vir.Js.ArrayBufferView", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.ArrayBufferView"}}
-        ],
-        "result": {"type": {"lean": "Unit", "representation": "immediate"}}
-      },
-      {
         "id": "browser.webgl2.uniformMatrix4fv", "group": "webgl2", "target": "browser.webgl2.uniformMatrix4fv",
         "lean": "Lean.Vir.Browser.WebGL2RenderingContext.uniformMatrix4fv", "marker": "vir_js",
         "reason": "Uploads the complete native Float32Array with the explicit transpose flag.",
@@ -559,7 +511,7 @@
         "arguments": [
           {"name": "context", "type": {"lean": "Lean.Vir.Js WebGL2RenderingContext", "representation": "js-resource", "resourceInner": "WebGL2RenderingContext"}},
           {"name": "location", "type": {"lean": "Lean.Vir.Js.Nullable WebGLUniformLocation", "representation": "js-resource", "resourceInner": "WebGLUniformLocation"}},
-          {"name": "transpose", "type": {"lean": "Lean.Vir.Js Bool", "representation": "js-resource", "resourceInner": "Bool"}},
+          {"name": "transpose", "type": { "lean": "Bool", "representation": "immediate" }},
           {"name": "matrix", "type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Float32Array", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.Float32Array"}}
         ],
         "result": {"type": {"lean": "Unit", "representation": "immediate"}}
@@ -572,9 +524,9 @@
         "effect": {"id": "dom", "lean": "DomM"},
         "arguments": [
           {"name": "context", "type": {"lean": "Lean.Vir.Js WebGL2RenderingContext", "representation": "js-resource", "resourceInner": "WebGL2RenderingContext"}},
-          {"name": "target", "type": {"lean": "Lean.Vir.Js Float", "representation": "js-resource", "resourceInner": "Float"}},
+          {"name": "target", "type": { "lean": "Float", "representation": "immediate" }},
           {"name": "source", "type": {"lean": "Lean.Vir.Js Lean.Vir.Js.ArrayBufferView", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.ArrayBufferView"}},
-          {"name": "usage", "type": {"lean": "Lean.Vir.Js Float", "representation": "js-resource", "resourceInner": "Float"}}
+          {"name": "usage", "type": { "lean": "Float", "representation": "immediate" }}
         ],
         "result": {"type": {"lean": "Unit", "representation": "immediate"}}
       },
@@ -655,8 +607,8 @@
         "effect": {"id": "dom", "lean": "DomM"},
         "arguments": [
           {"name": "data", "type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Uint8ClampedArray", "representation": "js-resource", "resourceInner": "Lean.Vir.Js.Uint8ClampedArray"}},
-          {"name": "width", "type": {"lean": "Lean.Vir.Js Float", "representation": "js-resource", "resourceInner": "Float"}},
-          {"name": "height", "type": {"lean": "Lean.Vir.Js Float", "representation": "js-resource", "resourceInner": "Float"}}
+          {"name": "width", "type": { "lean": "Float", "representation": "immediate" }},
+          {"name": "height", "type": { "lean": "Float", "representation": "immediate" }}
         ],
         "result": {"type": {"lean": "Lean.Vir.Js ImageData", "representation": "js-resource", "resourceInner": "ImageData"}}
       },
@@ -681,19 +633,6 @@
         "result": {"type": {"lean": "Lean.Vir.Js Path2D", "representation": "js-resource", "resourceInner": "Path2D"}}
       },
       {
-        "id": "browser.canvas2d.drawImage", "group": "canvas-2d", "target": "browser.canvas2d.drawImage",
-        "lean": "Lean.Vir.Browser.CanvasRenderingContext2D.drawImage", "marker": "vir_js",
-        "reason": "Selects the native drawImage overload by coordinate count: 2 for position, 4 for position and size, 8 for source and destination rectangles.",
-        "upstreamRelation": {"kind": "upstream-adapter", "member": "CanvasRenderingContext2D.drawImage", "semantics": "preserving"},
-        "effect": {"id": "dom", "lean": "DomM"},
-        "arguments": [
-          {"name": "context", "type": {"lean": "Lean.Vir.Js CanvasRenderingContext2D", "representation": "js-resource", "resourceInner": "CanvasRenderingContext2D"}},
-          {"name": "image", "type": {"lean": "Lean.Vir.Js CanvasImageSource", "representation": "js-resource", "resourceInner": "CanvasImageSource"}},
-          {"name": "coordinates", "type": {"lean": "Lean.Vir.Js.Array Float", "representation": "js-resource", "resourceInner": "(Lean.Vir.Js.Array.Value Float)"}}
-        ],
-        "result": {"type": {"lean": "Unit", "representation": "immediate"}}
-      },
-      {
         "id": "browser.canvas2d.strokePath", "group": "canvas-2d", "target": "browser.canvas2d.strokePath",
         "lean": "Lean.Vir.Browser.CanvasRenderingContext2D.strokePath", "marker": "vir_js",
         "reason": "Strokes a native Path2D.",
@@ -715,55 +654,6 @@
           {"name": "context", "type": {"lean": "Lean.Vir.Js CanvasRenderingContext2D", "representation": "js-resource", "resourceInner": "CanvasRenderingContext2D"}},
           {"name": "path", "type": {"lean": "Lean.Vir.Js Path2D", "representation": "js-resource", "resourceInner": "Path2D"}},
           {"name": "rule", "type": {"lean": "Lean.Vir.Js String", "representation": "js-resource", "resourceInner": "String"}}
-        ],
-        "result": {"type": {"lean": "Unit", "representation": "immediate"}}
-      },
-      {
-        "id": "browser.canvas2d.ellipse", "group": "canvas-2d", "target": "browser.canvas2d.ellipse",
-        "lean": "Lean.Vir.Browser.CanvasRenderingContext2D.ellipse", "marker": "vir_js",
-        "reason": "Passes seven numbers (x, y, radiusX, radiusY, rotation, startAngle, endAngle) and the explicit direction.",
-        "upstreamRelation": {"kind": "upstream-adapter", "member": "CanvasRenderingContext2D.ellipse", "semantics": "preserving"},
-        "effect": {"id": "dom", "lean": "DomM"},
-        "arguments": [
-          {"name": "context", "type": {"lean": "Lean.Vir.Js CanvasRenderingContext2D", "representation": "js-resource", "resourceInner": "CanvasRenderingContext2D"}},
-          {"name": "coordinates", "type": {"lean": "Lean.Vir.Js.Array Float", "representation": "js-resource", "resourceInner": "(Lean.Vir.Js.Array.Value Float)"}},
-          {"name": "counterclockwise", "type": {"lean": "Lean.Vir.Js Bool", "representation": "js-resource", "resourceInner": "Bool"}}
-        ],
-        "result": {"type": {"lean": "Unit", "representation": "immediate"}}
-      },
-      {
-        "id": "browser.canvas2d.createRadialGradient", "group": "canvas-2d", "target": "browser.canvas2d.createRadialGradient",
-        "lean": "Lean.Vir.Browser.CanvasRenderingContext2D.createRadialGradient", "marker": "vir_js",
-        "reason": "Passes both native gradient circles in argument order. The coordinate array contains exactly 6 numbers (x0, y0, r0, x1, y1, r1).",
-        "upstreamRelation": {"kind": "upstream-adapter", "member": "CanvasRenderingContext2D.createRadialGradient", "semantics": "preserving"},
-        "effect": {"id": "dom", "lean": "DomM"},
-        "arguments": [
-          {"name": "context", "type": {"lean": "Lean.Vir.Js CanvasRenderingContext2D", "representation": "js-resource", "resourceInner": "CanvasRenderingContext2D"}},
-          {"name": "coordinates", "type": {"lean": "Lean.Vir.Js.Array Float", "representation": "js-resource", "resourceInner": "(Lean.Vir.Js.Array.Value Float)"}}
-        ],
-        "result": {"type": {"lean": "Lean.Vir.Js CanvasGradient", "representation": "js-resource", "resourceInner": "CanvasGradient"}}
-      },
-      {
-        "id": "browser.canvas2d.bezierCurveTo", "group": "canvas-2d", "target": "browser.canvas2d.bezierCurveTo",
-        "lean": "Lean.Vir.Browser.CanvasRenderingContext2D.bezierCurveTo", "marker": "vir_js",
-        "reason": "Passes the six curve coordinates in native argument order. The coordinate array contains exactly 6 numbers (cp1x, cp1y, cp2x, cp2y, x, y).",
-        "upstreamRelation": {"kind": "upstream-adapter", "member": "CanvasRenderingContext2D.bezierCurveTo", "semantics": "preserving"},
-        "effect": {"id": "dom", "lean": "DomM"},
-        "arguments": [
-          {"name": "context", "type": {"lean": "Lean.Vir.Js CanvasRenderingContext2D", "representation": "js-resource", "resourceInner": "CanvasRenderingContext2D"}},
-          {"name": "coordinates", "type": {"lean": "Lean.Vir.Js.Array Float", "representation": "js-resource", "resourceInner": "(Lean.Vir.Js.Array.Value Float)"}}
-        ],
-        "result": {"type": {"lean": "Unit", "representation": "immediate"}}
-      },
-      {
-        "id": "browser.canvas2d.setTransform", "group": "canvas-2d", "target": "browser.canvas2d.setTransform",
-        "lean": "Lean.Vir.Browser.CanvasRenderingContext2D.setTransform", "marker": "vir_js",
-        "reason": "Sets the six affine matrix components in native argument order. The coordinate array contains exactly 6 numbers (a, b, c, d, e, f).",
-        "upstreamRelation": {"kind": "upstream-adapter", "member": "CanvasRenderingContext2D.setTransform", "semantics": "preserving"},
-        "effect": {"id": "dom", "lean": "DomM"},
-        "arguments": [
-          {"name": "context", "type": {"lean": "Lean.Vir.Js CanvasRenderingContext2D", "representation": "js-resource", "resourceInner": "CanvasRenderingContext2D"}},
-          {"name": "coordinates", "type": {"lean": "Lean.Vir.Js.Array Float", "representation": "js-resource", "resourceInner": "(Lean.Vir.Js.Array.Value Float)"}}
         ],
         "result": {"type": {"lean": "Unit", "representation": "immediate"}}
       },
@@ -826,7 +716,7 @@
         "effect": {"id": "dom", "lean": "DomM"},
         "arguments": [
           {"name": "element", "type": {"lean": "Lean.Vir.Js Element", "representation": "js-resource", "resourceInner": "Element"}},
-          {"name": "deep", "type": {"lean": "Lean.Vir.Js Bool", "representation": "js-resource", "resourceInner": "Bool"}}
+          {"name": "deep", "type": { "lean": "Bool", "representation": "immediate" }}
         ],
         "result": {"type": {"lean": "Lean.Vir.Js Element", "representation": "js-resource", "resourceInner": "Element"}}
       },
@@ -964,20 +854,6 @@
         "result": { "type": { "lean": "Lean.Vir.Js String", "representation": "js-resource", "resourceInner": "String" } }
       },
       {
-        "id": "browser.internal.ownedFloat",
-        "group": "owned-primitives",
-        "target": "js.float.owned",
-        "lean": "Lean.Vir.Browser.Internal.ownedFloat",
-        "marker": "vir_js_explicit_conversion",
-        "reason": "This explicit convenience conversion creates a JavaScript number value for the lower-level canvas binding.",
-        "upstreamRelation": { "kind": "vir-owned" },
-        "effect": { "id": "runtime", "lean": "Lean.Vir.RuntimeM" },
-        "arguments": [
-          { "name": "value", "type": { "lean": "Float", "representation": "immediate" } }
-        ],
-        "result": { "type": { "lean": "Lean.Vir.Js Float", "representation": "js-resource", "resourceInner": "Float" } }
-      },
-      {
         "id": "browser.canvas-style.of-string", "group": "canvas-2d", "target": "js.value.browser.canvasStyle.string",
         "lean": "Lean.Vir.Browser.CanvasStyle.ofString", "marker": "vir_js_explicit_conversion",
         "reason": "Explicitly injects a Lean-owned string into the string arm of the exact JavaScript CanvasStyle union without changing its value.",
@@ -1070,7 +946,7 @@
         "effect": { "id": "dom", "lean": "DomM" },
         "arguments": [
           { "name": "callback", "role": "callback", "passing": "owned", "retention": "until-release", "type": { "lean": "DomM Unit", "representation": "callback" } },
-          { "name": "delayMs", "type": { "lean": "Lean.Vir.Js Float", "representation": "js-resource", "resourceInner": "Float" } }
+          { "name": "delayMs", "type": { "lean": "Float", "representation": "immediate" } }
         ],
         "result": { "type": { "lean": "Lean.Vir.Js Timeout", "representation": "js-resource", "resourceInner": "Timeout" } }
       },
@@ -1086,7 +962,7 @@
         "effect": { "id": "dom", "lean": "DomM" },
         "arguments": [
           { "name": "callback", "role": "callback", "passing": "owned", "retention": "until-release", "type": { "lean": "DomM Unit", "representation": "callback" } },
-          { "name": "delayMs", "type": { "lean": "Lean.Vir.Js Float", "representation": "js-resource", "resourceInner": "Float" } }
+          { "name": "delayMs", "type": { "lean": "Float", "representation": "immediate" } }
         ],
         "result": { "type": { "lean": "Lean.Vir.Js Interval", "representation": "js-resource", "resourceInner": "Interval" } }
       }
@@ -1100,6 +976,9 @@
       "lean": {"public": ["Lean.Vir.Browser.WebGL2RenderingContext", "Lean.Vir.Browser.WebGLShader", "Lean.Vir.Browser.WebGLProgram", "Lean.Vir.Browser.WebGLBuffer", "Lean.Vir.Browser.WebGLVertexArrayObject", "Lean.Vir.Browser.WebGLUniformLocation"]},
       "upstream": {"kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "roots": ["WebGL2RenderingContext"]},
       "mappings": [
+        {"typescript": "WebGL2RenderingContext.readPixels", "targets": ["browser.webgl2.readPixels"], "lean": ["Lean.Vir.Browser.WebGL2RenderingContext.readPixels"]},
+        {"typescript": "WebGL2RenderingContext.uniform4f", "targets": ["browser.webgl2.uniform4f"], "lean": ["Lean.Vir.Browser.WebGL2RenderingContext.uniform4f"]},
+        {"typescript": "WebGL2RenderingContext.vertexAttribPointer", "targets": ["browser.webgl2.vertexAttribPointer"], "lean": ["Lean.Vir.Browser.WebGL2RenderingContext.vertexAttribPointer"]},
         {"typescript": "WebGL2RenderingContext.createShader", "targets": ["browser.webgl2.createShader"], "lean": ["Lean.Vir.Browser.WebGL2RenderingContext.createShader"]},
         {"typescript": "WebGL2RenderingContext.shaderSource", "targets": ["browser.webgl2.shaderSource"], "lean": ["Lean.Vir.Browser.WebGL2RenderingContext.shaderSource"]},
         {"typescript": "WebGL2RenderingContext.compileShader", "targets": ["browser.webgl2.compileShader"], "lean": ["Lean.Vir.Browser.WebGL2RenderingContext.compileShader"]},
@@ -1334,6 +1213,12 @@
       "lean": { "public": ["Lean.Vir.Browser.CanvasRenderingContext2D", "Lean.Vir.Browser.CanvasStyle", "Lean.Vir.Browser.TextMetrics"] },
       "upstream": { "kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "roots": ["CanvasRenderingContext2D", "TextMetrics"] },
       "mappings": [
+        {"typescript": "CanvasRenderingContext2D.bezierCurveTo", "targets": ["browser.canvas2d.bezierCurveTo"], "lean": ["Lean.Vir.Browser.CanvasRenderingContext2D.bezierCurveTo"]},
+        {"typescript": "CanvasRenderingContext2D.createRadialGradient", "targets": ["browser.canvas2d.createRadialGradient"], "lean": ["Lean.Vir.Browser.CanvasRenderingContext2D.createRadialGradient"]},
+        {"typescript": "CanvasRenderingContext2D.drawImage", "targets": ["browser.canvas2d.drawImage", "browser.canvas2d.drawImageScaled", "browser.canvas2d.drawImageRegion"], "lean": ["Lean.Vir.Browser.CanvasRenderingContext2D.drawImage", "Lean.Vir.Browser.CanvasRenderingContext2D.drawImageScaled", "Lean.Vir.Browser.CanvasRenderingContext2D.drawImageRegion"], "signatures": [0, 1, 2]},
+        {"typescript": "CanvasRenderingContext2D.ellipse", "targets": ["browser.canvas2d.ellipse"], "lean": ["Lean.Vir.Browser.CanvasRenderingContext2D.ellipse"]},
+        {"typescript": "CanvasRenderingContext2D.roundRect", "targets": ["browser.canvas2d.roundRect"], "lean": ["Lean.Vir.Browser.CanvasRenderingContext2D.roundRect"]},
+        {"typescript": "CanvasRenderingContext2D.setTransform", "targets": ["browser.canvas2d.setTransform"], "lean": ["Lean.Vir.Browser.CanvasRenderingContext2D.setTransform"]},
         {"typescript": "CanvasRenderingContext2D.scale", "targets": ["browser.canvas2d.scale"], "lean": ["Lean.Vir.Browser.CanvasRenderingContext2D.scale"]},
         {"typescript": "CanvasRenderingContext2D.resetTransform", "targets": ["browser.canvas2d.resetTransform"], "lean": ["Lean.Vir.Browser.CanvasRenderingContext2D.resetTransform"]},
         {"typescript": "CanvasRenderingContext2D.clip", "targets": ["browser.canvas2d.clip"], "lean": ["Lean.Vir.Browser.CanvasRenderingContext2D.clip"]},
@@ -1635,8 +1520,8 @@
     {
       "id": "owned-primitives",
       "title": "Browser-owned primitives",
-      "targets": ["js.float.owned", "js.string.owned"],
-      "lean": { "public": ["Lean.Vir.Browser.ownedFloat", "Lean.Vir.Browser.ownedString"] },
+      "targets": ["js.string.owned"],
+      "lean": { "public": ["Lean.Vir.Browser.ownedString"] },
       "upstream": { "kind": "internal" }
     }
   ]
