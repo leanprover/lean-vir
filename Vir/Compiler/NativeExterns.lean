@@ -44,11 +44,19 @@ def nativeIRTypeLabel : IRType → String
   | .tagged => "tagged"
   | .void => "void"
 
+private def resourceNullNativeName : Name := `Lean.Vir.Js.Nullable.isNullNative
+
 def NativeExternSpec.resolve (env : Environment) (spec : NativeExternSpec) : Except String NativeExtern := do
   let some decl := findEnvDecl env spec.name |
     throw s!"{spec.name}: no Lean IR declaration found"
   let some symbol := spec.symbolOverride? <|> getExternNameFor env `c spec.name |
     throw s!"{spec.name}: no standard C extern symbol found and no VIR override was provided"
+  if spec.name == resourceNullNativeName then
+    -- A generic extern adds an erased type parameter to its boxed entry.
+    unless symbol == "vir_resource_is_null" && decl.params.size == 1 &&
+        decl.params.all (fun param => param.borrow && param.ty.isPossibleRef) &&
+        decl.resultType == .uint8 do
+      throw s!"{spec.name}: vir_resource_is_null must have one borrowed JsHandle argument and return Bool"
   return {
     toNativeExternSpec := spec
     params := decl.params
@@ -1177,6 +1185,8 @@ def nativeExternSpecs : Array NativeExternSpec := #[
   floatFormattingExternSpecs ++ floatBasicCompletionExternSpecs ++
   floatGeometryMathExternSpecs ++ floatLogExternSpecs ++ floatMathCompletionExternSpecs ++
   stringByteAccessorExternSpecs ++
+  boxedExternSpecs `FloatArray #["mk", "data", "size", "usize", "get!", "uget", "set!",
+    "uset", "push", "emptyWithCapacity"] ++
   byteArrayCopySliceExternSpecs ++ byteArrayRuntimeFrontierExternSpecs ++ leanUiPrimitiveExternSpecs
 
 def resolveNativeExterns (env : Environment) : Except String (Array NativeExtern) :=
@@ -1193,7 +1203,10 @@ def resolveNativeExternsWithExtras
   return externs
 
 def nativeExternSpec? (n : Name) : Option NativeExternSpec :=
-  nativeExternSpecs.find? fun spec => spec.name == n
+  -- Runtime-owned primitive. The typed declaration lives with the JS bindings
+  -- and may be absent from the standalone compiler catalog's environment.
+  if n == resourceNullNativeName then some { name := n }
+  else nativeExternSpecs.find? fun spec => spec.name == n
 
 def isUnsupportedInitGlobal : Decl -> Bool
   | .fdecl _ params _ .unreachable _ => params.isEmpty
@@ -1201,7 +1214,7 @@ def isUnsupportedInitGlobal : Decl -> Bool
 
 def primitiveNamespaces : List String :=
   [
-    "Array", "Bool", "ByteArray", "Char", "Float", "Float32", "IO", "ISize", "Int",
+    "Array", "Bool", "ByteArray", "Char", "Float", "Float32", "FloatArray", "IO", "ISize", "Int",
     "Int8", "Int16", "Int32", "Int64", "Lean", "Nat", "Ptr", "ST", "String",
     "Substring", "UInt8", "UInt16", "UInt32", "UInt64", "USize"
   ]

@@ -170,9 +170,11 @@ export class VirHostState {
       throw new Error("Vir host import called before runtime was attached");
     }
     const runtime = this.runtime;
-    const entry = this.hostImports[slot] ?? null;
+    // WebAssembly presents i32 imports as signed JS numbers.
+    const index = slot >>> 0;
+    const entry = this.hostImports[index] ?? null;
     if (entry === null) {
-      throw new Error(`Vir host import slot ${slot} is not registered`);
+      throw new Error(`Vir host import slot ${index} is not registered`);
     }
     if (entry.boundary === HOST_IMPORT_BOUNDARY.OBJECT_HANDLE) {
       return this.callObjectHandle(entry, argvPtr, argc);
@@ -188,6 +190,10 @@ export class VirHostState {
 
     const explicitConversionTarget =
       entry.boundary === HOST_IMPORT_BOUNDARY.EXPLICIT_CONVERSION;
+    const useObjectCodec = (type) =>
+      explicitConversionTarget ||
+      type.value.tag === "boolean" ||
+      (type.native.type.tag === "float" && type.native.type.width === 64);
     const argObjects = this.readObjectArgv(argvPtr, argc);
     if (argObjects.length !== entry.args.length) {
       throw new Error(
@@ -197,7 +203,7 @@ export class VirHostState {
     // Lifted callbacks own their closure roots through JS reachability, even if
     // this call fails. Explicit host effects still use transactional rollback.
     const args = entry.args.map((arg, index) =>
-      explicitConversionTarget
+      useObjectCodec(arg.type)
         ? runtime.liftObjectValue(
             arg.type,
             argObjects[index],
@@ -219,12 +225,18 @@ export class VirHostState {
       // Looking up a thenable's `then` can itself enter application code.
       this.requireActiveCall();
       if (unexpectedPromise) {
+        try {
+          // The intrinsic checks the Promise brand across realms.
+          void Promise.prototype.then.call(value, undefined, () => {});
+        } catch {
+          // Preserve the synchronous boundary error if observation fails.
+        }
         throw new Error(
           `Vir host import ${entry.target} returned a Promise where ${formatBoundaryInterface(entry.result)} requires a synchronously lowered value`,
         );
       }
       const resultLabel = `${entry.target} result`;
-      const resultObject = explicitConversionTarget
+      const resultObject = useObjectCodec(entry.result)
         ? runtime.makeObjectValue(entry.result, value, resultLabel)
         : runtime.makeJsObjectValue(entry.result, value, resultLabel);
       this.requireActiveCall();

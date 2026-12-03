@@ -183,7 +183,7 @@ The generator embeds the manifest and its complete interface-pair table in secti
 | Metadata | `generator`, `packageFormatVersion`, `manifestVersion`, `leanVersion`, `leanToolchain`, `leanGithash`, `targets`, optional `packageSetMember: { module, role }`. |
 | Target | Exactly one origin field: compiled `module` or live-snapshot `source`; plus `mode`, `roots`, `resolvedRoots`. Source is document provenance, not a source-loading request. |
 | Export | full Lean call key `entry`, structural `nameKey`, diagnostic `source`, `args`, `result` interface index, `effect`, Boolean `startup`. Each argument is `{ name, type: <interface index> }`. |
-| Host import | `slot`, display `name`, structural `nameKey`, `source`, JS `target`, `boundary`, generated Wasm `symbol`, IR `arity`, `erasedPrefixArgs`, `args: [{ name, type: <interface index> }]`, `result` interface index, `effect`. |
+| Host import | `slot`, display `name`, structural `nameKey`, `source`, JS `target`, `boundary`, generated host alias `symbol`, IR `arity`, `erasedPrefixArgs`, `args: [{ name, type: <interface index> }]`, `result` interface index, `effect`. |
 | Diagnostic | `name`, `source`, `reason`. |
 
 Interface indices are package-local u32 positions in `interfaces`. Admission
@@ -240,25 +240,25 @@ source-level classification for tooling. Binary export/host summaries carry
 only pure versus effectful. These are synchronous effects (`RuntimeM`, `IO`,
 `DomM`, `ReactM`), not an asynchronous interpreter protocol.
 
-Host slots are zero-based array indices; an assembled package set supports at
-most 128 host imports with IR arity at most 6. The producer owns both limits in
-`Vir/GeneratePackage/Basic.lean`; the Wasm build generates the C++ constants from
-those definitions. Preparation checks the aggregate slot count and each import's
-arity and erased/world counts before initializers can run. Nullary pure host
-imports are rejected because upstream treats native constants as storage, not
-functions; use an explicit `Unit` argument or an effectful result. IR arity includes
-leading erased type/proof arguments and the final world argument for effectful
-imports. `erasedPrefixArgs` records the leading erased arguments, skipped before
-JavaScript-visible arguments (supported since package format 6). Boundary labels are:
+Host slots are zero-based u32 indices in package-member append order. Each
+import supports up to 15 JavaScript value arguments. IR arity also counts
+leading erased type and proof arguments and the final IO world argument.
+`erasedPrefixArgs` records the leading erased arguments. During preparation,
+the loader checks these counts and replaces each host extern with an IR wrapper
+that calls a fixed dispatcher with the global slot and the value arguments.
+The host `symbol` encodes the structural Lean name. Its spelling and the
+corresponding `___boxed` alias must be unique within the set.
+Use an explicit `Unit` argument or an effectful result for a declaration
+that would otherwise have zero IR parameters. Boundary labels are:
 
 | Boundary | Accepted interface |
 | --- | --- |
-| `hostResource` | `Unit`, `Js`/nullable resources and callbacks whose own arguments/results are `Unit` or resources. Raw Lean scalars and structural containers are rejected. |
+| `hostResource` | Top-level `Unit`, `Bool`, `Float` and `Js`/nullable resources. Callback arguments may use `Unit` or resources as their own arguments and results. |
 | `explicitConversion` | A named `@[vir_js_explicit_conversion]` operation between exactly one `Js` resource and one ordinary supported Lean value. |
 | `objectHandle` | The `js.leanRef` / `js.leanRef.value` boundary for opaque retained Lean objects. |
 
 Host attributes and generation share typed signature/boundary validation;
-generation adds package-only arity and slot checks. See
+generation checks each host import's value and IR arity. See
 [the generator](GENERATE_PACKAGE.md#shared-interface-analysis) for that split
 and [host bindings](HOST_BINDINGS.md) for authoring and lifetime rules.
 
@@ -269,7 +269,7 @@ This is the authoritative current manifest contract. The compact
 [design rationale](../design/NATIVE_VALUE_INTERFACES.md) explains the representation
 and sharing decisions without defining another format.
 
-Manifest 12 stores complete `{ native, value }` pairs once in the required
+The manifest stores complete `{ native, value }` pairs once in the required
 `interfaces` array. Exported and imported arguments retain their parameter names
 as `{ name, type: <index> }`; an entry result is an index. Indices are package-local
 nonnegative u32 positions in that array. A package with no callable surface can

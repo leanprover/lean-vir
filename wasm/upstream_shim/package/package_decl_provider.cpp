@@ -9,6 +9,7 @@ Author: Emilio J. Gallego Arias
 #include "interpreter/interpreter_bridge.h"
 #include "package_binary_reader.h"
 #include "package_decl_provider_types.h"
+#include "package_ir_builders.h"
 #include "runtime/name_identity.h"
 #include "runtime/name_utils.h"
 #include "runtime/io_error.h"
@@ -17,6 +18,7 @@ Author: Emilio J. Gallego Arias
 #include <stddef.h>
 #include <stdint.h>
 
+#include <array>
 #include <memory>
 #include <string>
 #include <utility>
@@ -41,11 +43,11 @@ struct package_state {
     std::unique_ptr<name_hash_map<uint32_t>> boxed_decl_index;
     // One declaration index per public export; slots are 1-based indices here.
     std::vector<uint32_t> call_decl_indices;
-    // dlsym accepts both each host symbol and its boxed spelling. Keep this
-    // index in the package state so validation and lookup share one authority.
+    // Validate manifest symbol identities and their reserved boxed spellings.
     std::unique_ptr<host_symbol_index> host_import_slots_by_symbol;
     package_phase phase = package_phase::idle;
     size_t member_count = 0;
+    size_t dispatch_decl_count = 0;
     std::string last_error;
 
     void clear() {
@@ -59,6 +61,7 @@ struct package_state {
         host_import_slots_by_symbol.reset();
         records.clear();
         member_count = 0;
+        dispatch_decl_count = 0;
         phase = package_phase::idle;
     }
 };
@@ -142,32 +145,65 @@ static bool build_call_table() {
     return true;
 }
 
-static bool validate_host_import_limits() {
-    if (g_package.records.host_imports.size() > max_host_import_slots) {
-        g_package.last_error = "IR package set has " +
-            std::to_string(g_package.records.host_imports.size()) +
-            " JavaScript host imports; limit is " + std::to_string(max_host_import_slots);
-        return false;
-    }
-    for (host_import_entry const & entry : g_package.records.host_imports) {
-        if (entry.arity > max_host_import_arity) {
-            g_package.last_error = "JavaScript host import `" + lean_name_string(entry.name) +
-                "` has IR arity " + std::to_string(entry.arity) +
-                "; limit is " + std::to_string(max_host_import_arity);
-            return false;
-        }
-        uint32_t world_args = entry.is_io ? 1 : 0;
-        if (entry.erased_prefix_args > entry.arity ||
-            entry.arity - entry.erased_prefix_args < world_args) {
-            g_package.last_error = "JavaScript host import `" + lean_name_string(entry.name) +
+static bool install_host_import_wrappers() {
+    using namespace package_ir;
+    std::array<name, max_host_import_arity + 1> dispatchers;
+    for (size_t slot = 0; slot < g_package.records.host_imports.size(); ++slot) {
+        host_import_entry const & host = g_package.records.host_imports[slot];
+        uint32_t world_args = host.is_io ? 1 : 0;
+        if (host.erased_prefix_args > host.arity || host.arity - host.erased_prefix_args < world_args) {
+            g_package.last_error = "JavaScript host import `" + lean_name_string(host.name) +
                 "` has invalid erased-prefix/world argument counts";
             return false;
         }
-        if (entry.arity == 0) {
-            g_package.last_error = "nullary JavaScript host import `" + lean_name_string(entry.name) +
-                "` is unsupported: native constants require storage; use an explicit Unit argument or RuntimeM result";
+        uint32_t arity = host.arity - host.erased_prefix_args - world_args;
+        if (arity > max_host_import_arity) {
+            g_package.last_error = "JavaScript host import `" + lean_name_string(host.name) +
+                "` has value arity " + std::to_string(arity) +
+                "; limit is " + std::to_string(max_host_import_arity);
             return false;
         }
+        if (host.arity == 0) {
+            g_package.last_error = "nullary JavaScript host import `" + lean_name_string(host.name) +
+                "` is unsupported; use an explicit Unit argument or RuntimeM result";
+            return false;
+        }
+        auto found = g_package.decl_index->find(name(host.name, true));
+        if (found == g_package.decl_index->end() || !g_package.records.entries[found->second].is_extern) {
+            g_package.last_error = "JavaScript host import `" + lean_name_string(host.name) +
+                "` has no matching external IR declaration";
+            return false;
+        }
+        auto & dispatcher = dispatchers[arity];
+        if (dispatcher.is_anonymous()) {
+            dispatcher = mk_host_dispatch_name(arity);
+        }
+        auto & decl = g_package.records.entries[found->second];
+        if (lean_array_size(lean_ctor_get(decl.decl, 1)) != host.arity) {
+            g_package.last_error = "JavaScript host import `" + lean_name_string(host.name) +
+                "` does not match the external IR arity";
+            return false;
+        }
+        object * wrapper = mk_host_import_wrapper(decl.decl, dispatcher.raw(), static_cast<uint32_t>(slot),
+            host.erased_prefix_args, arity, host.is_io);
+        if (wrapper == nullptr) {
+            g_package.last_error = "JavaScript host import `" + lean_name_string(host.name) +
+                "` has unsupported external IR types";
+            return false;
+        }
+        lean_dec(decl.decl);
+        decl.decl = wrapper;
+        decl.is_extern = false;
+    }
+    for (size_t arity = 0; arity < dispatchers.size(); ++arity) {
+        name const & dispatcher = dispatchers[arity];
+        if (dispatcher.is_anonymous()) continue;
+        size_t index = g_package.records.entries.size();
+        g_package.decl_index->emplace(dispatcher, index);
+        g_package.records.entries.push_back({
+            dispatcher.to_obj_arg(), nullptr, mk_host_dispatch_decl(dispatcher.raw(), arity), true
+        });
+        ++g_package.dispatch_decl_count;
     }
     return true;
 }
@@ -235,6 +271,10 @@ static bool validate_decoded_package(
         return false;
     }
 
+    if (decoded.host_imports.size() > UINT32_MAX - g_package.records.host_imports.size()) {
+        g_package.last_error = "IR package set exceeds the uint32 JavaScript slot range";
+        return false;
+    }
     for (size_t i = 0; i < decoded.host_imports.size(); ++i) {
         host_import_entry const & entry = decoded.host_imports[i];
         uint32_t slot = static_cast<uint32_t>(g_package.records.host_imports.size() + i);
@@ -401,7 +441,7 @@ bool prepare_package_set() {
         return false;
     }
     g_package.phase = package_phase::failed;
-    if (!validate_host_import_limits() || !build_decl_indices() ||
+    if (!build_decl_indices() || !install_host_import_wrappers() ||
         !validate_extern_implementations() || !build_call_table()) {
         return false;
     }
@@ -540,37 +580,10 @@ bool package_call_summary(uint32_t slot, package_call_runtime_summary & out) {
     return true;
 }
 
-char const * find_host_import_symbol(object * n) {
-    for (host_import_entry const & entry : g_package.records.host_imports) {
-        if (lean_name_eq(n, entry.name)) {
-            return entry.symbol.c_str();
-        }
-    }
-    return nullptr;
-}
-
-int32_t host_import_slot_for_symbol(char const * symbol) {
-    if (symbol == nullptr || !g_package.host_import_slots_by_symbol) {
-        return -1;
-    }
-    auto found = g_package.host_import_slots_by_symbol->find(symbol);
-    return found == g_package.host_import_slots_by_symbol->end()
-        ? -1
-        : static_cast<int32_t>(found->second);
-}
-
-uint32_t host_import_arity(uint32_t slot) {
-    if (slot >= g_package.records.host_imports.size()) {
-        return 0;
-    }
-    return g_package.records.host_imports[slot].arity;
-}
-
-uint32_t host_import_erased_prefix_args(uint32_t slot) {
-    if (slot >= g_package.records.host_imports.size()) {
-        return 0;
-    }
-    return g_package.records.host_imports[slot].erased_prefix_args;
+uint32_t host_import_value_arity(uint32_t slot) {
+    if (slot >= g_package.records.host_imports.size()) return UINT32_MAX;
+    auto const & host = g_package.records.host_imports[slot];
+    return host.arity - host.erased_prefix_args - (host.is_io ? 1 : 0);
 }
 
 bool host_import_is_io(uint32_t slot) {
@@ -581,7 +594,7 @@ bool host_import_is_io(uint32_t slot) {
 }
 
 uint32_t package_decl_count() {
-    return g_package.records.entries.size();
+    return g_package.records.entries.size() - g_package.dispatch_decl_count;
 }
 
 bool package_ready() {

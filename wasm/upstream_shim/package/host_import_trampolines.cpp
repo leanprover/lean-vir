@@ -7,118 +7,151 @@ Author: Emilio J. Gallego Arias
 #include "decl_provider.h"
 #include "host_import_limits.h"
 
-#include <stdint.h>
 #include <array>
-#include <utility>
+#include <cstring>
 
 #include "runtime/io.h"
 #include "runtime/object.h"
+#include "util/name.h"
 
-extern "C" {
-lean::object * vir_js_call_objects(uint32_t slot, lean::object ** argv, uint32_t argc);
-}
+extern "C" lean_obj_res vir_js_call_objects(uint32_t slot, lean_object ** argv, uint32_t argc);
 
-namespace lean {
 namespace {
 
-static void cleanup_object_args(uint32_t argc, object ** args) {
-    if (args == nullptr) {
-        return;
-    }
-    for (uint32_t i = 0; i < argc; i++) {
-        lean_dec(args[i]);
-    }
-}
-
-static object * default_host_import_result(bool is_io) {
-    // A pure call has no error carrier: a placeholder would allow invalid Lean
-    // continuation. The JS boundary retires this instance after the trap; the
-    // pinned Wasm interpreter does not unwind its C++ frames.
+lean_obj_res failed_dispatch(bool is_io) {
+    // A pure call cannot continue with a placeholder. The JS boundary retires
+    // the instance. IO must report an error so Lean bind stops the continuation.
     if (!is_io) __builtin_trap();
     return lean_io_result_mk_error(lean_mk_io_user_error(lean_mk_string("JavaScript host import failed")));
 }
 
-static object * call_js_import(uint32_t slot, uint32_t argc, object ** args) {
-    bool is_io = vir::host_import_is_io(slot);
-    uint32_t arity = vir::host_import_arity(slot);
-    uint32_t erased_prefix_args = vir::host_import_erased_prefix_args(slot);
-    uint32_t effect_args = is_io ? 1 : 0;
-    if (arity < erased_prefix_args || arity - erased_prefix_args < effect_args || argc != arity) {
-        cleanup_object_args(argc, args);
-        return default_host_import_result(is_io);
+template <typename... Args>
+lean_obj_res dispatch(lean_obj_arg boxed_slot, Args... args) {
+    uint32_t slot = lean_unbox_uint32(boxed_slot);
+    lean_dec(boxed_slot);
+    std::array<lean_object *, sizeof...(Args)> argv{{args...}};
+    bool is_io = lean::vir::host_import_is_io(slot);
+    lean_obj_res result = nullptr;
+    if (lean::vir::host_import_value_arity(slot) == argv.size()) {
+        result = vir_js_call_objects(slot, argv.data(), argv.size());
     }
-    uint32_t js_argc = arity - erased_prefix_args - effect_args;
-    object * value = vir_js_call_objects(
-        slot,
-        args == nullptr ? nullptr : args + erased_prefix_args,
-        js_argc);
-    cleanup_object_args(argc, args);
-    // The original JavaScript exception is reported at the owning call boundary.
-    // Propagate an IO failure here so Lean bind does not execute its continuation.
-    if (value == nullptr) {
-        return default_host_import_result(is_io);
-    }
-    if (is_io) {
-        return lean_io_result_mk_ok(value);
-    }
-    return value;
-}
-
-// Each instantiation has the actual fixed Wasm function signature for its
-// arity. Only the returned function address is erased for upstream lookup.
-template <size_t> using object_arg = object *;
-
-template <size_t Slot, size_t... Args>
-static object * host_import_entry(object_arg<Args>... args) {
-    std::array<object *, sizeof...(Args)> argv{{args...}};
-    return call_js_import(Slot, sizeof...(Args), argv.data());
-}
-
-template <size_t... Args, size_t... Slots>
-static void * trampoline_for_arity(
-    uint32_t slot, std::index_sequence<Args...>, std::index_sequence<Slots...>) {
-    using function = object * (*)(object_arg<Args>...);
-    static constexpr std::array<function, sizeof...(Slots)> table{{
-        &host_import_entry<Slots, Args...>...
-    }};
-    return reinterpret_cast<void *>(table[slot]);
-}
-
-template <size_t Arity>
-static void * trampoline_for_arity(uint32_t slot) {
-    return trampoline_for_arity(slot, std::make_index_sequence<Arity>{},
-        std::make_index_sequence<vir::max_host_import_slots>{});
-}
-
-template <size_t... Arities>
-static constexpr auto arity_dispatch(std::index_sequence<Arities...>) {
-    return std::array<void * (*)(uint32_t), sizeof...(Arities)>{{
-        &trampoline_for_arity<Arities + 1>...
-    }};
-}
-
-static void * host_import_trampoline_for(uint32_t slot, uint32_t arity) {
-    if (slot >= vir::max_host_import_slots || arity == 0 || arity > vir::max_host_import_arity) {
-        return nullptr;
-    }
-    static constexpr auto table = arity_dispatch(
-        std::make_index_sequence<vir::max_host_import_arity>{});
-    return table[arity - 1](slot);
+    for (lean_obj_arg arg : argv) lean_dec(arg);
+    if (result == nullptr) return failed_dispatch(is_io);
+    return is_io ? lean_io_result_mk_ok(result) : result;
 }
 
 } // namespace
 
-namespace vir {
-
-void * host_import_trampoline(char const * symbol) {
-    int32_t slot = host_import_slot_for_symbol(symbol);
-    if (slot < 0) {
-        return nullptr;
-    }
-    return host_import_trampoline_for(
-        static_cast<uint32_t>(slot),
-        host_import_arity(static_cast<uint32_t>(slot)));
+// The interpreter's native entry points are boxed. These are the only dispatch
+// addresses exposed to its symbol resolver, independent of package slot count.
+extern "C" lean_obj_res vir_js_dispatch_0(lean_obj_arg slot) {
+    return dispatch(slot);
+}
+extern "C" lean_obj_res vir_js_dispatch_1(lean_obj_arg slot, lean_obj_arg a1) {
+    return dispatch(slot, a1);
+}
+extern "C" lean_obj_res vir_js_dispatch_2(lean_obj_arg slot, lean_obj_arg a1, lean_obj_arg a2) {
+    return dispatch(slot, a1, a2);
+}
+extern "C" lean_obj_res vir_js_dispatch_3(lean_obj_arg slot, lean_obj_arg a1, lean_obj_arg a2, lean_obj_arg a3) {
+    return dispatch(slot, a1, a2, a3);
+}
+extern "C" lean_obj_res vir_js_dispatch_4(lean_obj_arg slot, lean_obj_arg a1, lean_obj_arg a2, lean_obj_arg a3, lean_obj_arg a4) {
+    return dispatch(slot, a1, a2, a3, a4);
+}
+extern "C" lean_obj_res vir_js_dispatch_5(lean_obj_arg slot, lean_obj_arg a1, lean_obj_arg a2, lean_obj_arg a3, lean_obj_arg a4, lean_obj_arg a5) {
+    return dispatch(slot, a1, a2, a3, a4, a5);
+}
+extern "C" lean_obj_res vir_js_dispatch_6(lean_obj_arg slot, lean_obj_arg a1, lean_obj_arg a2, lean_obj_arg a3, lean_obj_arg a4,
+    lean_obj_arg a5, lean_obj_arg a6) {
+    return dispatch(slot, a1, a2, a3, a4, a5, a6);
+}
+extern "C" lean_obj_res vir_js_dispatch_7(lean_obj_arg slot, lean_obj_arg a1, lean_obj_arg a2, lean_obj_arg a3, lean_obj_arg a4,
+    lean_obj_arg a5, lean_obj_arg a6, lean_obj_arg a7) {
+    return dispatch(slot, a1, a2, a3, a4, a5, a6, a7);
+}
+extern "C" lean_obj_res vir_js_dispatch_8(lean_obj_arg slot, lean_obj_arg a1, lean_obj_arg a2, lean_obj_arg a3, lean_obj_arg a4,
+    lean_obj_arg a5, lean_obj_arg a6, lean_obj_arg a7, lean_obj_arg a8) {
+    return dispatch(slot, a1, a2, a3, a4, a5, a6, a7, a8);
+}
+extern "C" lean_obj_res vir_js_dispatch_9(lean_obj_arg slot, lean_obj_arg a1, lean_obj_arg a2, lean_obj_arg a3, lean_obj_arg a4,
+    lean_obj_arg a5, lean_obj_arg a6, lean_obj_arg a7, lean_obj_arg a8, lean_obj_arg a9) {
+    return dispatch(slot, a1, a2, a3, a4, a5, a6, a7, a8, a9);
+}
+extern "C" lean_obj_res vir_js_dispatch_10(lean_obj_arg slot, lean_obj_arg a1, lean_obj_arg a2, lean_obj_arg a3, lean_obj_arg a4,
+    lean_obj_arg a5, lean_obj_arg a6, lean_obj_arg a7, lean_obj_arg a8, lean_obj_arg a9,
+    lean_obj_arg a10) {
+    return dispatch(slot, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10);
+}
+extern "C" lean_obj_res vir_js_dispatch_11(lean_obj_arg slot, lean_obj_arg a1, lean_obj_arg a2, lean_obj_arg a3, lean_obj_arg a4,
+    lean_obj_arg a5, lean_obj_arg a6, lean_obj_arg a7, lean_obj_arg a8, lean_obj_arg a9,
+    lean_obj_arg a10, lean_obj_arg a11) {
+    return dispatch(slot, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11);
+}
+extern "C" lean_obj_res vir_js_dispatch_12(lean_obj_arg slot, lean_obj_arg a1, lean_obj_arg a2, lean_obj_arg a3, lean_obj_arg a4,
+    lean_obj_arg a5, lean_obj_arg a6, lean_obj_arg a7, lean_obj_arg a8, lean_obj_arg a9,
+    lean_obj_arg a10, lean_obj_arg a11, lean_obj_arg a12) {
+    return dispatch(slot, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12);
+}
+extern "C" lean_obj_res vir_js_dispatch_13(lean_obj_arg slot, lean_obj_arg a1, lean_obj_arg a2, lean_obj_arg a3, lean_obj_arg a4,
+    lean_obj_arg a5, lean_obj_arg a6, lean_obj_arg a7, lean_obj_arg a8, lean_obj_arg a9,
+    lean_obj_arg a10, lean_obj_arg a11, lean_obj_arg a12, lean_obj_arg a13) {
+    return dispatch(slot, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13);
+}
+extern "C" lean_obj_res vir_js_dispatch_14(lean_obj_arg slot, lean_obj_arg a1, lean_obj_arg a2, lean_obj_arg a3, lean_obj_arg a4,
+    lean_obj_arg a5, lean_obj_arg a6, lean_obj_arg a7, lean_obj_arg a8, lean_obj_arg a9,
+    lean_obj_arg a10, lean_obj_arg a11, lean_obj_arg a12, lean_obj_arg a13, lean_obj_arg a14) {
+    return dispatch(slot, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14);
+}
+extern "C" lean_obj_res vir_js_dispatch_15(lean_obj_arg slot, lean_obj_arg a1, lean_obj_arg a2, lean_obj_arg a3, lean_obj_arg a4,
+    lean_obj_arg a5, lean_obj_arg a6, lean_obj_arg a7, lean_obj_arg a8, lean_obj_arg a9,
+    lean_obj_arg a10, lean_obj_arg a11, lean_obj_arg a12, lean_obj_arg a13, lean_obj_arg a14,
+    lean_obj_arg a15) {
+    return dispatch(slot, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15);
 }
 
-} // namespace vir
-} // namespace lean
+namespace lean::vir {
+namespace {
+
+struct host_dispatch_symbol {
+    char const * stem;
+    char const * boxed;
+    void * address;
+};
+
+#define VIR_HOST_DISPATCH(n) \
+    { "vir_js_dispatch_" #n, "vir_js_dispatch_" #n "___boxed", reinterpret_cast<void *>(vir_js_dispatch_##n) }
+host_dispatch_symbol const symbols[] = {
+    VIR_HOST_DISPATCH(0), VIR_HOST_DISPATCH(1), VIR_HOST_DISPATCH(2), VIR_HOST_DISPATCH(3),
+    VIR_HOST_DISPATCH(4), VIR_HOST_DISPATCH(5), VIR_HOST_DISPATCH(6), VIR_HOST_DISPATCH(7),
+    VIR_HOST_DISPATCH(8), VIR_HOST_DISPATCH(9), VIR_HOST_DISPATCH(10), VIR_HOST_DISPATCH(11),
+    VIR_HOST_DISPATCH(12), VIR_HOST_DISPATCH(13), VIR_HOST_DISPATCH(14), VIR_HOST_DISPATCH(15),
+};
+#undef VIR_HOST_DISPATCH
+static_assert(sizeof(symbols) / sizeof(*symbols) == max_host_import_arity + 1);
+
+// Name numerals in the package format fit in uint32_t. Larger atomic
+// numerals can name the synthetic declarations without reserving user names.
+constexpr uint64_t dispatch_name_base = uint64_t{UINT32_MAX} + 1;
+
+} // namespace
+
+name mk_host_dispatch_name(uint32_t arity) {
+    return name(name(), nat(lean_uint64_to_nat(dispatch_name_base + arity)));
+}
+
+char const * host_dispatch_stem_for_name(name const & n) {
+    if (!n.is_numeral() || !n.is_atomic()) return nullptr;
+    uint64_t numeral = lean_uint64_of_nat(n.get_numeral().raw());
+    if (numeral < dispatch_name_base || numeral - dispatch_name_base > max_host_import_arity) return nullptr;
+    return symbols[numeral - dispatch_name_base].stem;
+}
+
+void * find_host_dispatch_symbol(char const * symbol) {
+    for (auto const & entry : symbols) {
+        if (std::strcmp(symbol, entry.boxed) == 0) return entry.address;
+    }
+    return nullptr;
+}
+
+} // namespace lean::vir

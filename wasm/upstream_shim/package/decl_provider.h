@@ -11,6 +11,8 @@ Author: Emilio J. Gallego Arias
 
 #include "runtime/object.h"
 
+namespace lean { class name; }
+
 namespace lean::vir {
 
 struct package_call_runtime_summary {
@@ -25,11 +27,10 @@ b_lean_obj_res find_package_init_name(b_lean_obj_arg name);
 uint32_t package_call_slot_for_export(uint32_t export_index);
 object * package_call_slot_name(uint32_t slot);
 bool package_call_summary(uint32_t slot, package_call_runtime_summary & out);
-char const * find_host_import_symbol(object * name);
-int32_t host_import_slot_for_symbol(char const * symbol);
-uint32_t host_import_arity(uint32_t slot);
-uint32_t host_import_erased_prefix_args(uint32_t slot);
-void * host_import_trampoline(char const * symbol);
+uint32_t host_import_value_arity(uint32_t slot);
+name mk_host_dispatch_name(uint32_t value_arity);
+char const * host_dispatch_stem_for_name(name const & n);
+void * find_host_dispatch_symbol(char const * symbol);
 bool host_import_is_io(uint32_t slot);
 uint32_t package_decl_count();
 bool package_ready();
