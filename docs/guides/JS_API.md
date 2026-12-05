@@ -721,7 +721,7 @@ the exported-call boundary: custom `@[vir_js]` declarations should use
 `Unit`, immediate Lean `Bool` and `Float`, `Lean.Vir.Js α` resources,
 `Lean.Vir.Js.Nullable α` resources for
 JavaScript `null`, and callback arguments whose own arguments/results are
-`Unit` or resources. `Bool` maps to a JavaScript boolean and `Float` to a
+`Unit`, `Bool`, `Float` or resources. `Bool` maps to a JavaScript boolean and `Float` to a
 number, including signed zero, infinities and NaN. Use `Js String` for ordinary
 string arguments and results. Explicit conversion targets such as
 `js.string.value` and `js.nat.value` use the corresponding Lean value codecs.
@@ -943,7 +943,7 @@ runtime-owned `exports` facade intact; replacing it bypasses these guards.
 
 ## Current Limits
 
-The browser loads descriptor-ordered sets of format-11 `.irpkg` members. A
+The browser loads descriptor-ordered sets of format-12 `.irpkg` members. A
 focused package is represented as a one-member set. It does not load `.olean` or
 Lean's raw `.ir` format in the browser. Unsupported requested
 exports fail during package generation instead of being omitted silently.

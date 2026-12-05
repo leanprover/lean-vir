@@ -13,7 +13,7 @@ Author: Emilio J. Gallego Arias
 #include <vector>
 
 #include "library/ir_types.h"
-#include "runtime/object.h"
+#include "runtime/object_ref.h"
 
 namespace lean::vir::package_ir {
 
@@ -62,9 +62,9 @@ object * mk_fun_decl(object * fn, object * params, type result_type, object * bo
                     size_t max_jp, size_t max_var);
 object * mk_extern_decl(object * fn, object * params, type result_type);
 
-// Synthesize a wrapper for a validated extern. Borrow both inputs.
-lean_obj_res mk_host_import_wrapper(b_lean_obj_arg declaration, b_lean_obj_arg dispatcher,
+// Borrow the host and dispatch externs. Box zero denotes an invalid IR shape.
+object_ref mk_host_import_wrapper(object_ref const & declaration, object_ref const & dispatcher,
     uint32_t slot, size_t erased_prefix, size_t value_arity, bool is_io);
-lean_obj_res mk_host_dispatch_decl(b_lean_obj_arg dispatcher, size_t value_arity);
+object_ref mk_host_dispatch_decl(object_ref const & dispatcher_name, size_t value_arity);
 
 }

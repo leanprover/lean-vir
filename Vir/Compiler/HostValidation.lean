@@ -101,18 +101,13 @@ private def isExplicitConversionArgument : InterfaceType → Bool
   | _ => true
 
 private def isJsBoundaryValueType : InterfaceType → Bool
-  | .unit => true
-  | .resource .. => true
-  | _ => false
-
-private def isImmediateHostScalar : InterfaceType → Bool
-  | .bool | .float => true
+  | .unit | .bool | .float | .resource .. => true
   | _ => false
 
 private def isJsBoundaryArgType : InterfaceType → Bool
   | .function args result _ =>
       args.all (fun arg => isJsBoundaryValueType arg.type) && isJsBoundaryValueType result
-  | type => isJsBoundaryValueType type || isImmediateHostScalar type
+  | type => isJsBoundaryValueType type
 
 private def isJsValueConversionSignature (signature : ClassifiedSignature) : Bool :=
   if signature.effect != .runtime then
@@ -160,7 +155,7 @@ public def validateHostImportBoundary
               some (.unsupportedArgument arg.name arg.type) with
         | some error => .error error
         | none =>
-            if isJsBoundaryValueType signature.result || isImmediateHostScalar signature.result then
+            if isJsBoundaryValueType signature.result then
               .ok .hostResource
             else
               .error (.unsupportedResult signature.result)

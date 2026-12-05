@@ -191,7 +191,7 @@ assertEqual(
   "package magic mismatch in C++ decoder",
 );
 assertEqual(
-  Number(matchedValue(packageDecoderSource, /return\s+version\s*==\s*(\d+)/, "C++ package format version")),
+  cppNatConstant(await readRepoText("wasm/upstream_shim/package/package_binary_reader.h"), "supported_package_format_version"),
   PACKAGE_FORMAT_VERSION,
   "package format version mismatch in C++ decoder",
 );

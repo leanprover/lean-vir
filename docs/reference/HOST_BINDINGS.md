@@ -83,8 +83,10 @@ instances must be proposition-valued.
 | `Bool`                   | `true` or `false`                                                 | Immediate scalar argument or result.      |
 | `Float`                  | A number, including signed zero, infinities and NaN              | Immediate scalar argument or result.      |
 
-Callback arguments still use `Unit` or resources for their own arguments and
-results. Ordinary string and array values cross as `Js` resources. Named
+Callback parameters and results accept `Unit`, `Bool`, `Float` and resources.
+A callback can take a timestamp as `Float` and return `RuntimeM Unit`. The
+runtime uses the same lossless scalar codecs for callback values. Ordinary
+string and array values cross as `Js` resources. Named
 `@[vir_js_explicit_conversion "..."]` declarations can use Lean value codecs,
 as in `js.string.value`. Exported Lean functions called from JavaScript use
 the structural interface codec.

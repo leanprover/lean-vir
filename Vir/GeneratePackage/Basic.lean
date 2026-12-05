@@ -160,7 +160,6 @@ structure HostImport where
   source : String
   target : String
   boundary : HostImportBoundary
-  symbol : String
   arity : Nat
   erasedPrefixArgs : Nat := 0
   args : Array InterfaceArg

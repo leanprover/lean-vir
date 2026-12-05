@@ -22,8 +22,6 @@ Author: Emilio J. Gallego Arias
 #include <memory>
 #include <string>
 #include <utility>
-#include <unordered_map>
-#include <unordered_set>
 #include <vector>
 
 #include "util/name.h"
@@ -32,7 +30,7 @@ Author: Emilio J. Gallego Arias
 namespace lean::vir {
 namespace {
 
-using host_symbol_index = std::unordered_map<std::string, uint32_t>;
+using host_dispatch_decls = std::array<object_ref, max_host_import_arity + 1>;
 
 enum class package_phase { idle, appending, prepared, initializing, ready, failed, retired };
 
@@ -43,11 +41,9 @@ struct package_state {
     std::unique_ptr<name_hash_map<uint32_t>> boxed_decl_index;
     // One declaration index per public export; slots are 1-based indices here.
     std::vector<uint32_t> call_decl_indices;
-    // Validate manifest symbol identities and their reserved boxed spellings.
-    std::unique_ptr<host_symbol_index> host_import_slots_by_symbol;
+    host_dispatch_decls dispatchers;
     package_phase phase = package_phase::idle;
     size_t member_count = 0;
-    size_t dispatch_decl_count = 0;
     std::string last_error;
 
     void clear() {
@@ -58,10 +54,9 @@ struct package_state {
         decl_index.reset();
         boxed_decl_index.reset();
         call_decl_indices.clear();
-        host_import_slots_by_symbol.reset();
+        dispatchers = {};
         records.clear();
         member_count = 0;
-        dispatch_decl_count = 0;
         phase = package_phase::idle;
     }
 };
@@ -82,15 +77,15 @@ static bool build_decl_indices() {
     for (size_t i = 0; i < g_package.records.entries.size(); i++) {
         decl_entry const & entry = g_package.records.entries[i];
         uint32_t index = static_cast<uint32_t>(i);
-        if (!g_package.decl_index->emplace(name(entry.name, true), index).second) {
-            g_package.last_error = "duplicate IR declaration `" + lean_name_string(entry.name) +
+        if (!g_package.decl_index->emplace(name(entry.name.raw(), true), index).second) {
+            g_package.last_error = "duplicate IR declaration `" + lean_name_string(entry.name.raw()) +
                 "` while building package index";
             return false;
         }
-        if (entry.boxed_base != nullptr &&
-            !g_package.boxed_decl_index->emplace(name(entry.boxed_base, true), index).second) {
+        if (entry.boxed_base &&
+            !g_package.boxed_decl_index->emplace(name(entry.boxed_base->raw(), true), index).second) {
             g_package.last_error = "duplicate boxed IR declaration base `" +
-                lean_name_string(entry.boxed_base) + "` while building package index";
+                lean_name_string(entry.boxed_base->raw()) + "` while building package index";
             return false;
         }
     }
@@ -101,8 +96,8 @@ static bool build_decl_indices() {
 // when the interpreter first calls it, by trapping the instance.
 static bool validate_extern_implementations() {
     for (decl_entry const & entry : g_package.records.entries) {
-        if (entry.is_extern && !has_native_implementation(name(entry.name, true))) {
-            g_package.last_error = "IR declaration `" + lean_name_string(entry.name) +
+        if (entry.is_extern && !has_native_implementation(name(entry.name.raw(), true))) {
+            g_package.last_error = "IR declaration `" + lean_name_string(entry.name.raw()) +
                 "` is an extern with no native implementation in this runtime";
             return false;
         }
@@ -125,16 +120,16 @@ static bool build_call_table() {
     std::vector<uint32_t> indices;
     indices.reserve(g_package.records.export_summaries.size());
     for (export_call_summary_entry const & summary : g_package.records.export_summaries) {
-        decl_entry const * entry = find_indexed_decl(g_package.boxed_decl_index.get(), summary.name);
+        decl_entry const * entry = find_indexed_decl(g_package.boxed_decl_index.get(), summary.name.raw());
         if (entry == nullptr) {
-            entry = find_indexed_decl(g_package.decl_index.get(), summary.name);
-            if (entry == nullptr || entry->boxed_base != nullptr) {
-                g_package.last_error = "interface export `" + lean_name_string(summary.name) +
+            entry = find_indexed_decl(g_package.decl_index.get(), summary.name.raw());
+            if (entry == nullptr || entry->boxed_base) {
+                g_package.last_error = "interface export `" + lean_name_string(summary.name.raw()) +
                     "` has no IR declaration";
                 return false;
             }
             if (summary.needs_boxed_wasm32_boundary) {
-                g_package.last_error = "interface export `" + lean_name_string(summary.name) +
+                g_package.last_error = "interface export `" + lean_name_string(summary.name.raw()) +
                     "` requires a boxed IR declaration";
                 return false;
             }
@@ -147,64 +142,60 @@ static bool build_call_table() {
 
 static bool install_host_import_wrappers() {
     using namespace package_ir;
-    std::array<name, max_host_import_arity + 1> dispatchers;
+    host_dispatch_decls dispatchers;
+    std::vector<std::pair<uint32_t, object_ref>> wrappers;
+    wrappers.reserve(g_package.records.host_imports.size());
     for (size_t slot = 0; slot < g_package.records.host_imports.size(); ++slot) {
         host_import_entry const & host = g_package.records.host_imports[slot];
         uint32_t world_args = host.is_io ? 1 : 0;
         if (host.erased_prefix_args > host.arity || host.arity - host.erased_prefix_args < world_args) {
-            g_package.last_error = "JavaScript host import `" + lean_name_string(host.name) +
+            g_package.last_error = "JavaScript host import `" + lean_name_string(host.name.raw()) +
                 "` has invalid erased-prefix/world argument counts";
             return false;
         }
         uint32_t arity = host.arity - host.erased_prefix_args - world_args;
         if (arity > max_host_import_arity) {
-            g_package.last_error = "JavaScript host import `" + lean_name_string(host.name) +
+            g_package.last_error = "JavaScript host import `" + lean_name_string(host.name.raw()) +
                 "` has value arity " + std::to_string(arity) +
                 "; limit is " + std::to_string(max_host_import_arity);
             return false;
         }
         if (host.arity == 0) {
-            g_package.last_error = "nullary JavaScript host import `" + lean_name_string(host.name) +
+            g_package.last_error = "nullary JavaScript host import `" + lean_name_string(host.name.raw()) +
                 "` is unsupported; use an explicit Unit argument or RuntimeM result";
             return false;
         }
-        auto found = g_package.decl_index->find(name(host.name, true));
+        auto found = g_package.decl_index->find(name(host.name.raw(), true));
         if (found == g_package.decl_index->end() || !g_package.records.entries[found->second].is_extern) {
-            g_package.last_error = "JavaScript host import `" + lean_name_string(host.name) +
+            g_package.last_error = "JavaScript host import `" + lean_name_string(host.name.raw()) +
                 "` has no matching external IR declaration";
             return false;
         }
         auto & dispatcher = dispatchers[arity];
-        if (dispatcher.is_anonymous()) {
-            dispatcher = mk_host_dispatch_name(arity);
+        if (lean_is_scalar(dispatcher.raw())) {
+            dispatcher = mk_host_dispatch_decl(mk_host_dispatch_name(arity), arity);
         }
-        auto & decl = g_package.records.entries[found->second];
-        if (lean_array_size(lean_ctor_get(decl.decl, 1)) != host.arity) {
-            g_package.last_error = "JavaScript host import `" + lean_name_string(host.name) +
+        auto const & decl = g_package.records.entries[found->second];
+        if (lean_array_size(lean_ctor_get(decl.decl.raw(), 1)) != host.arity) {
+            g_package.last_error = "JavaScript host import `" + lean_name_string(host.name.raw()) +
                 "` does not match the external IR arity";
             return false;
         }
-        object * wrapper = mk_host_import_wrapper(decl.decl, dispatcher.raw(), static_cast<uint32_t>(slot),
+        object_ref wrapper = mk_host_import_wrapper(decl.decl, dispatcher, static_cast<uint32_t>(slot),
             host.erased_prefix_args, arity, host.is_io);
-        if (wrapper == nullptr) {
-            g_package.last_error = "JavaScript host import `" + lean_name_string(host.name) +
+        if (lean_is_scalar(wrapper.raw())) {
+            g_package.last_error = "JavaScript host import `" + lean_name_string(host.name.raw()) +
                 "` has unsupported external IR types";
             return false;
         }
-        lean_dec(decl.decl);
-        decl.decl = wrapper;
+        wrappers.emplace_back(found->second, std::move(wrapper));
+    }
+    for (auto & [index, wrapper] : wrappers) {
+        auto & decl = g_package.records.entries[index];
+        decl.decl = std::move(wrapper);
         decl.is_extern = false;
     }
-    for (size_t arity = 0; arity < dispatchers.size(); ++arity) {
-        name const & dispatcher = dispatchers[arity];
-        if (dispatcher.is_anonymous()) continue;
-        size_t index = g_package.records.entries.size();
-        g_package.decl_index->emplace(dispatcher, index);
-        g_package.records.entries.push_back({
-            dispatcher.to_obj_arg(), nullptr, mk_host_dispatch_decl(dispatcher.raw(), arity), true
-        });
-        ++g_package.dispatch_decl_count;
-    }
+    g_package.dispatchers = std::move(dispatchers);
     return true;
 }
 
@@ -216,13 +207,13 @@ static bool validate_named_entries(
     name_hash_map<bool> names;
     names.reserve(existing.size() + decoded.size());
     for (T const & entry : existing) {
-        names.emplace(name(entry.name, true), false);
+        names.emplace(name(entry.name.raw(), true), false);
     }
     for (T const & entry : decoded) {
-        auto inserted = names.emplace(name(entry.name, true), true);
+        auto inserted = names.emplace(name(entry.name.raw(), true), true);
         if (!inserted.second) {
             g_package.last_error = std::string("duplicate ") + label + " `" +
-                lean_name_string(entry.name) + "`" +
+                lean_name_string(entry.name.raw()) + "`" +
                 (inserted.first->second ? " in one package-set member" :
                                           " across package-set members");
             return false;
@@ -231,31 +222,7 @@ static bool validate_named_entries(
     return true;
 }
 
-static bool register_host_import_symbol_alias(
-    host_symbol_index const & accepted_slots,
-    host_symbol_index & staged_slots,
-    std::string const & alias,
-    uint32_t slot) {
-    if (is_registered_native_symbol(alias.c_str())) {
-        g_package.last_error = "JavaScript host import symbol alias `" + alias +
-            "` conflicts with the native symbol registry";
-        return false;
-    }
-    auto accepted = accepted_slots.find(alias);
-    auto staged = staged_slots.find(alias);
-    if ((accepted != accepted_slots.end() && accepted->second != slot) ||
-        (staged != staged_slots.end() && staged->second != slot)) {
-        g_package.last_error = "ambiguous JavaScript host import symbol alias `" + alias +
-            "` belongs to more than one host import";
-        return false;
-    }
-    staged_slots.emplace(alias, slot);
-    return true;
-}
-
-static bool validate_decoded_package(
-    decoded_ir_package const & decoded,
-    host_symbol_index & staged_host_import_slots) {
+static bool validate_decoded_package(decoded_ir_package const & decoded) {
     if (g_package.member_count != 0 && decoded.format_version != g_package.records.format_version) {
         g_package.last_error =
             "IR package set mixes format versions " + std::to_string(g_package.records.format_version) +
@@ -275,17 +242,6 @@ static bool validate_decoded_package(
         g_package.last_error = "IR package set exceeds the uint32 JavaScript slot range";
         return false;
     }
-    for (size_t i = 0; i < decoded.host_imports.size(); ++i) {
-        host_import_entry const & entry = decoded.host_imports[i];
-        uint32_t slot = static_cast<uint32_t>(g_package.records.host_imports.size() + i);
-        if (!register_host_import_symbol_alias(
-                *g_package.host_import_slots_by_symbol, staged_host_import_slots, entry.symbol, slot) ||
-            !register_host_import_symbol_alias(
-                *g_package.host_import_slots_by_symbol, staged_host_import_slots,
-                entry.symbol + "___boxed", slot)) {
-            return false;
-        }
-    }
     return true;
 }
 
@@ -298,8 +254,7 @@ static void append_owned_entries(std::vector<T> & target, std::vector<T> & sourc
 }
 
 static bool append_decoded_package(decoded_ir_package & decoded) {
-    host_symbol_index staged_host_import_slots;
-    if (!validate_decoded_package(decoded, staged_host_import_slots)) {
+    if (!validate_decoded_package(decoded)) {
         return false;
     }
 
@@ -307,7 +262,6 @@ static bool append_decoded_package(decoded_ir_package & decoded) {
     append_owned_entries(g_package.records.init_entries, decoded.init_entries);
     append_owned_entries(g_package.records.host_imports, decoded.host_imports);
     append_owned_entries(g_package.records.export_summaries, decoded.export_summaries);
-    g_package.host_import_slots_by_symbol->merge(staged_host_import_slots);
     g_package.records.interface_manifest = std::move(decoded.interface_manifest);
     ++g_package.member_count;
     g_package.records.format_version = decoded.format_version;
@@ -338,14 +292,14 @@ public:
 };
 
 static bool run_init_global(init_global_entry const & entry) {
-    object * result = run_package_interpreter_initializer(entry.name, entry.init_name);
+    object * result = run_package_interpreter_initializer(entry.name.raw(), entry.init_name.raw());
     if (lean_io_result_is_ok(result)) {
         lean_dec(result);
         return true;
     }
 
-    name global_name(entry.name, true);
-    name init_name(entry.init_name, true);
+    name global_name(entry.name.raw(), true);
+    name init_name(entry.init_name.raw(), true);
     std::string detail = io_result_error_message(result);
     g_package.last_error =
         "initializer failed for `" + lean::name_to_string(global_name) +
@@ -381,7 +335,7 @@ static decl_entry const * package_entry_for_call_slot(uint32_t slot) {
 }
 
 static object * package_entry_call_name(decl_entry const & entry) {
-    return entry.boxed_base ? entry.boxed_base : entry.name;
+    return entry.boxed_base ? entry.boxed_base->raw() : entry.name.raw();
 }
 
 static export_call_summary_entry const * package_call_summary_entry(uint32_t slot) {
@@ -417,7 +371,6 @@ bool begin_package_set() {
     g_package.clear();
     // This WASI boundary does not rely on global C++ constructors. Hash maps
     // need their constructor (not just zeroed storage) for max_load_factor.
-    g_package.host_import_slots_by_symbol = std::make_unique<host_symbol_index>();
     g_package.phase = package_phase::appending;
     return true;
 }
@@ -499,7 +452,7 @@ bool validate_package_contract(uint8_t const * data, size_t size) {
         uint32_t arg_count = r.u32();
         bool is_io = r.boolean();
         bool boxed = r.boolean();
-        if (!matches(entry == name_key(lean::name(actual.name, true)), field + "entry") ||
+        if (!matches(entry == name_key(lean::name(actual.name.raw(), true)), field + "entry") ||
             !matches(arg_count == actual.arg_count, field + "argument count") ||
             !matches(is_io == actual.is_io, field + "effect") ||
             !matches(boxed == actual.needs_boxed_wasm32_boundary, field + "boxed boundary")) {
@@ -516,13 +469,11 @@ bool validate_package_contract(uint8_t const * data, size_t size) {
         std::string field = "host import " + std::to_string(i) + " ";
         std::string name = r.string();
         std::string target = r.string();
-        std::string symbol = r.string();
         uint32_t arity = r.u32();
         uint32_t erased_prefix_args = r.u32();
         bool is_io = r.boolean();
-        if (!matches(name == name_key(lean::name(actual.name, true)), field + "name") ||
+        if (!matches(name == name_key(lean::name(actual.name.raw(), true)), field + "name") ||
             !matches(target == actual.target, field + "target") ||
-            !matches(symbol == actual.symbol, field + "symbol") ||
             !matches(arity == actual.arity, field + "arity") ||
             !matches(erased_prefix_args == actual.erased_prefix_args, field + "erased prefix arguments") ||
             !matches(is_io == actual.is_io, field + "effect")) {
@@ -537,19 +488,23 @@ bool validate_package_contract(uint8_t const * data, size_t size) {
 }
 
 b_lean_obj_res find_package_decl(b_lean_obj_arg n) {
+    if (auto arity = host_dispatch_arity(name(n, true))) {
+        object * dispatcher = g_package.dispatchers[*arity].raw();
+        return lean_is_scalar(dispatcher) ? nullptr : dispatcher;
+    }
     decl_entry const * entry = find_indexed_decl(g_package.decl_index.get(), n);
-    return entry == nullptr ? nullptr : entry->decl;
+    return entry == nullptr ? nullptr : entry->decl.raw();
 }
 
 b_lean_obj_res find_package_boxed_decl(b_lean_obj_arg n) {
     decl_entry const * entry = find_indexed_decl(g_package.boxed_decl_index.get(), n);
-    return entry == nullptr ? nullptr : entry->decl;
+    return entry == nullptr ? nullptr : entry->decl.raw();
 }
 
 b_lean_obj_res find_package_init_name(b_lean_obj_arg n) {
     for (init_global_entry const & entry : g_package.records.init_entries) {
-        if (lean_name_eq(n, entry.name)) {
-            return entry.init_name;
+        if (lean_name_eq(n, entry.name.raw())) {
+            return entry.init_name.raw();
         }
     }
     return nullptr;
@@ -594,7 +549,7 @@ bool host_import_is_io(uint32_t slot) {
 }
 
 uint32_t package_decl_count() {
-    return g_package.records.entries.size() - g_package.dispatch_decl_count;
+    return g_package.records.entries.size();
 }
 
 bool package_ready() {

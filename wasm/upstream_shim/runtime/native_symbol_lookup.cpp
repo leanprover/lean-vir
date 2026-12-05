@@ -28,7 +28,6 @@ Author: Emilio J. Gallego Arias
     VIR_COMPILER_NATIVE_SYMBOLS(X)
 
 extern "C" lean_object * l_ByteArray_empty;
-extern "C" lean_obj_res vir_resource_is_null___boxed(lean_obj_arg handle);
 
 #define VIR_DECLARE_NATIVE_BOXED(lean_name, stem, fn) extern "C" lean_object * fn(...);
 #define VIR_DECLARE_NATIVE_CONST(lean_name, stem, ptr)
@@ -47,9 +46,6 @@ struct NativeSymbol {
 };
 
 static NativeSymbol const g_native_symbols[] = {
-    // Lean.Vir.Js.Nullable.isNullNative is supplied by the binding layer.
-    { "s4c65616e/s566972/s4a73/s4e756c6c61626c65/s69734e756c6c4e6174697665/", "vir_resource_is_null", "vir_resource_is_null___boxed",
-      reinterpret_cast<void *>(vir_resource_is_null___boxed) },
 #define VIR_NATIVE_BOXED_ENTRY(lean_name, stem, fn) \
     { lean_name, stem, stem "___boxed", reinterpret_cast<void *>(fn) },
 #define VIR_NATIVE_CONST_ENTRY(lean_name, stem, ptr) \
@@ -85,10 +81,6 @@ static NativeSymbol const * find_native_symbol(char const * symbol) {
 #undef VIR_ALL_NATIVE_SYMBOLS
 #undef VIR_COMPILER_NATIVE_SYMBOLS
 #undef VIR_NATIVE_SYMBOLS
-
-bool lean::vir::is_registered_native_symbol(char const * symbol) {
-    return find_native_symbol(symbol) != nullptr || find_host_dispatch_symbol(symbol) != nullptr;
-}
 
 bool lean::vir::has_native_implementation(lean::name const & declaration) {
     return known_symbol_stem(declaration) != nullptr;

@@ -211,8 +211,8 @@ and [cleanup rules](HOST_BINDINGS.md#ui-cleanup-versus-runtime-disposal).
 The package-set transaction inside the fresh instance is:
 
 1. `vir_begin_ir_package_set` clears candidate state.
-2. `vir_append_ir_package` decodes each format-11 member transactionally.
-   Duplicate declarations, initializer globals, host imports/symbols and export
+2. `vir_append_ir_package` decodes each format-12 member transactionally.
+   Duplicate declarations, initializer globals, host imports and export
    summaries are rejected before append.
 3. `vir_prepare_ir_package_set` builds aggregate indices and resolves each public
    export against all appended declarations without running user initializers.
@@ -337,8 +337,8 @@ The function calls a fixed dispatcher, `vir_js_dispatch_0` through
 `vir_js_dispatch_15`, with its unsigned 32-bit slot and up to 15 JavaScript
 value arguments. Slots follow the aggregate load order across package members.
 The erased parameter prefix and the IO world token occupy IR parameters
-outside that limit. Preparation checks arity, the matching extern declaration,
-and package symbol alias conflicts before initialization. Structural name keys
+outside that limit. Preparation checks arity and the matching extern declaration
+before initialization. Structural name keys
 identify declarations and the stored display names appear in diagnostics.
 Synthetic dispatch externs use numeric Lean names above the largest numeral
 encodable in the package format. The fixed C symbols remain allowlisted.
@@ -356,13 +356,12 @@ The native `vir_resource_is_null` checks a live JS resource root with
 `table.get` and `ref.is_null`. It returns true for JS `null` and false for JS
 `undefined` or any other live value, without entering JavaScript.
 Its boxed native entry has exactly one argument. The binding layer gives the
-registered extern a monomorphic borrowed `JsHandle` parameter, and puts the
+registered extern a monomorphic borrowed `JsHandle` parameter in
+`Vir.Js.Types`. The catalog uses Lean's generated boxed adapter. Put the
 phantom type parameter on a Lean wrapper:
 
 ```lean
 namespace Lean.Vir.Js.Nullable
-@[extern "vir_resource_is_null"] opaque isNullNative (value : @& JsHandle) : Bool
-
 @[inline] def isNullHandle {α : Type} (value : @& Js.Nullable α) : Bool :=
   isNullNative (by unfold Js.Nullable Lean.Vir.Js at value; exact value)
 end Lean.Vir.Js.Nullable
@@ -370,6 +369,8 @@ end Lean.Vir.Js.Nullable
 
 Inlining leaves a unary call to the extern. An erased binder on the extern
 itself would still occupy a boxed argument slot.
+Native Lake linking uses a host stub that reports the Wasm requirement if the
+primitive is called. The Wasm link supplies the resource-table implementation.
 
 Package generation and preparation reject nullary pure host declarations: upstream native lookup treats
 zero-arity declarations as addresses of constant storage, not callable function

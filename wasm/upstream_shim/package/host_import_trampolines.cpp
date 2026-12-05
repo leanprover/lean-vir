@@ -8,7 +8,8 @@ Author: Emilio J. Gallego Arias
 #include "host_import_limits.h"
 
 #include <array>
-#include <cstring>
+#include <string>
+#include <utility>
 
 #include "runtime/io.h"
 #include "runtime/object.h"
@@ -40,116 +41,71 @@ lean_obj_res dispatch(lean_obj_arg boxed_slot, Args... args) {
     return is_io ? lean_io_result_mk_ok(result) : result;
 }
 
-} // namespace
+// Expand one boxed argument per JS value, in addition to the boxed slot.
+template <size_t>
+using dispatch_arg = lean_obj_arg;
 
-// The interpreter's native entry points are boxed. These are the only dispatch
-// addresses exposed to its symbol resolver, independent of package slot count.
-extern "C" lean_obj_res vir_js_dispatch_0(lean_obj_arg slot) {
-    return dispatch(slot);
-}
-extern "C" lean_obj_res vir_js_dispatch_1(lean_obj_arg slot, lean_obj_arg a1) {
-    return dispatch(slot, a1);
-}
-extern "C" lean_obj_res vir_js_dispatch_2(lean_obj_arg slot, lean_obj_arg a1, lean_obj_arg a2) {
-    return dispatch(slot, a1, a2);
-}
-extern "C" lean_obj_res vir_js_dispatch_3(lean_obj_arg slot, lean_obj_arg a1, lean_obj_arg a2, lean_obj_arg a3) {
-    return dispatch(slot, a1, a2, a3);
-}
-extern "C" lean_obj_res vir_js_dispatch_4(lean_obj_arg slot, lean_obj_arg a1, lean_obj_arg a2, lean_obj_arg a3, lean_obj_arg a4) {
-    return dispatch(slot, a1, a2, a3, a4);
-}
-extern "C" lean_obj_res vir_js_dispatch_5(lean_obj_arg slot, lean_obj_arg a1, lean_obj_arg a2, lean_obj_arg a3, lean_obj_arg a4, lean_obj_arg a5) {
-    return dispatch(slot, a1, a2, a3, a4, a5);
-}
-extern "C" lean_obj_res vir_js_dispatch_6(lean_obj_arg slot, lean_obj_arg a1, lean_obj_arg a2, lean_obj_arg a3, lean_obj_arg a4,
-    lean_obj_arg a5, lean_obj_arg a6) {
-    return dispatch(slot, a1, a2, a3, a4, a5, a6);
-}
-extern "C" lean_obj_res vir_js_dispatch_7(lean_obj_arg slot, lean_obj_arg a1, lean_obj_arg a2, lean_obj_arg a3, lean_obj_arg a4,
-    lean_obj_arg a5, lean_obj_arg a6, lean_obj_arg a7) {
-    return dispatch(slot, a1, a2, a3, a4, a5, a6, a7);
-}
-extern "C" lean_obj_res vir_js_dispatch_8(lean_obj_arg slot, lean_obj_arg a1, lean_obj_arg a2, lean_obj_arg a3, lean_obj_arg a4,
-    lean_obj_arg a5, lean_obj_arg a6, lean_obj_arg a7, lean_obj_arg a8) {
-    return dispatch(slot, a1, a2, a3, a4, a5, a6, a7, a8);
-}
-extern "C" lean_obj_res vir_js_dispatch_9(lean_obj_arg slot, lean_obj_arg a1, lean_obj_arg a2, lean_obj_arg a3, lean_obj_arg a4,
-    lean_obj_arg a5, lean_obj_arg a6, lean_obj_arg a7, lean_obj_arg a8, lean_obj_arg a9) {
-    return dispatch(slot, a1, a2, a3, a4, a5, a6, a7, a8, a9);
-}
-extern "C" lean_obj_res vir_js_dispatch_10(lean_obj_arg slot, lean_obj_arg a1, lean_obj_arg a2, lean_obj_arg a3, lean_obj_arg a4,
-    lean_obj_arg a5, lean_obj_arg a6, lean_obj_arg a7, lean_obj_arg a8, lean_obj_arg a9,
-    lean_obj_arg a10) {
-    return dispatch(slot, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10);
-}
-extern "C" lean_obj_res vir_js_dispatch_11(lean_obj_arg slot, lean_obj_arg a1, lean_obj_arg a2, lean_obj_arg a3, lean_obj_arg a4,
-    lean_obj_arg a5, lean_obj_arg a6, lean_obj_arg a7, lean_obj_arg a8, lean_obj_arg a9,
-    lean_obj_arg a10, lean_obj_arg a11) {
-    return dispatch(slot, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11);
-}
-extern "C" lean_obj_res vir_js_dispatch_12(lean_obj_arg slot, lean_obj_arg a1, lean_obj_arg a2, lean_obj_arg a3, lean_obj_arg a4,
-    lean_obj_arg a5, lean_obj_arg a6, lean_obj_arg a7, lean_obj_arg a8, lean_obj_arg a9,
-    lean_obj_arg a10, lean_obj_arg a11, lean_obj_arg a12) {
-    return dispatch(slot, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12);
-}
-extern "C" lean_obj_res vir_js_dispatch_13(lean_obj_arg slot, lean_obj_arg a1, lean_obj_arg a2, lean_obj_arg a3, lean_obj_arg a4,
-    lean_obj_arg a5, lean_obj_arg a6, lean_obj_arg a7, lean_obj_arg a8, lean_obj_arg a9,
-    lean_obj_arg a10, lean_obj_arg a11, lean_obj_arg a12, lean_obj_arg a13) {
-    return dispatch(slot, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13);
-}
-extern "C" lean_obj_res vir_js_dispatch_14(lean_obj_arg slot, lean_obj_arg a1, lean_obj_arg a2, lean_obj_arg a3, lean_obj_arg a4,
-    lean_obj_arg a5, lean_obj_arg a6, lean_obj_arg a7, lean_obj_arg a8, lean_obj_arg a9,
-    lean_obj_arg a10, lean_obj_arg a11, lean_obj_arg a12, lean_obj_arg a13, lean_obj_arg a14) {
-    return dispatch(slot, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14);
-}
-extern "C" lean_obj_res vir_js_dispatch_15(lean_obj_arg slot, lean_obj_arg a1, lean_obj_arg a2, lean_obj_arg a3, lean_obj_arg a4,
-    lean_obj_arg a5, lean_obj_arg a6, lean_obj_arg a7, lean_obj_arg a8, lean_obj_arg a9,
-    lean_obj_arg a10, lean_obj_arg a11, lean_obj_arg a12, lean_obj_arg a13, lean_obj_arg a14,
-    lean_obj_arg a15) {
-    return dispatch(slot, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15);
+template <size_t... Indices>
+lean_obj_res dispatch_entry(lean_obj_arg slot, dispatch_arg<Indices>... args) {
+    return dispatch(slot, args...);
 }
 
-namespace lean::vir {
-namespace {
+template <size_t... Indices>
+void * dispatch_address(std::index_sequence<Indices...>) {
+    return reinterpret_cast<void *>(dispatch_entry<Indices...>);
+}
 
 struct host_dispatch_symbol {
-    char const * stem;
-    char const * boxed;
+    std::string stem;
+    std::string boxed;
     void * address;
 };
 
-#define VIR_HOST_DISPATCH(n) \
-    { "vir_js_dispatch_" #n, "vir_js_dispatch_" #n "___boxed", reinterpret_cast<void *>(vir_js_dispatch_##n) }
-host_dispatch_symbol const symbols[] = {
-    VIR_HOST_DISPATCH(0), VIR_HOST_DISPATCH(1), VIR_HOST_DISPATCH(2), VIR_HOST_DISPATCH(3),
-    VIR_HOST_DISPATCH(4), VIR_HOST_DISPATCH(5), VIR_HOST_DISPATCH(6), VIR_HOST_DISPATCH(7),
-    VIR_HOST_DISPATCH(8), VIR_HOST_DISPATCH(9), VIR_HOST_DISPATCH(10), VIR_HOST_DISPATCH(11),
-    VIR_HOST_DISPATCH(12), VIR_HOST_DISPATCH(13), VIR_HOST_DISPATCH(14), VIR_HOST_DISPATCH(15),
-};
-#undef VIR_HOST_DISPATCH
-static_assert(sizeof(symbols) / sizeof(*symbols) == max_host_import_arity + 1);
+template <size_t Arity>
+host_dispatch_symbol make_dispatch_symbol() {
+    std::string stem = "vir_js_dispatch_" + std::to_string(Arity);
+    return {stem, stem + "___boxed", dispatch_address(std::make_index_sequence<Arity>{})};
+}
 
-// Name numerals in the package format fit in uint32_t. Larger atomic
-// numerals can name the synthetic declarations without reserving user names.
-constexpr uint64_t dispatch_name_base = uint64_t{UINT32_MAX} + 1;
+template <size_t... Arities>
+auto make_dispatch_symbols(std::index_sequence<Arities...>) {
+    return std::array{make_dispatch_symbol<Arities>()...};
+}
+
+auto const & dispatch_symbols() {
+    static auto const symbols =
+        make_dispatch_symbols(std::make_index_sequence<lean::vir::max_host_import_arity + 1>{});
+    return symbols;
+}
+
+// The wire format caps each name numeral at UINT32_MAX.
+constexpr unsigned long long dispatch_name_base = static_cast<unsigned long long>(UINT32_MAX) + 1;
 
 } // namespace
 
+namespace lean::vir {
+
 name mk_host_dispatch_name(uint32_t arity) {
-    return name(name(), nat(lean_uint64_to_nat(dispatch_name_base + arity)));
+    return name(name(), nat(dispatch_name_base + arity));
+}
+
+std::optional<size_t> host_dispatch_arity(name const & n) {
+    if (!n.is_numeral() || !n.is_atomic()) return std::nullopt;
+    static nat const first(dispatch_name_base);
+    static nat const last(dispatch_name_base + max_host_import_arity);
+    nat const & numeral = n.get_numeral();
+    if (numeral < first || numeral > last) return std::nullopt;
+    return (numeral - first).get_small_value();
 }
 
 char const * host_dispatch_stem_for_name(name const & n) {
-    if (!n.is_numeral() || !n.is_atomic()) return nullptr;
-    uint64_t numeral = lean_uint64_of_nat(n.get_numeral().raw());
-    if (numeral < dispatch_name_base || numeral - dispatch_name_base > max_host_import_arity) return nullptr;
-    return symbols[numeral - dispatch_name_base].stem;
+    auto arity = host_dispatch_arity(n);
+    return arity ? dispatch_symbols()[*arity].stem.c_str() : nullptr;
 }
 
 void * find_host_dispatch_symbol(char const * symbol) {
-    for (auto const & entry : symbols) {
-        if (std::strcmp(symbol, entry.boxed) == 0) return entry.address;
+    for (auto const & entry : dispatch_symbols()) {
+        if (entry.boxed == symbol) return entry.address;
     }
     return nullptr;
 }
