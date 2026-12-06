@@ -320,12 +320,12 @@ def animationLoop : Nat → Float → DomM Unit
   | n + 1, _ => do
       recordNat (n + 1)
       let _ ← Lean.Vir.Browser.Animation.requestAnimationFrame fun timestamp => do
-        animationLoop n (← Lean.Vir.JsValue.toFloat timestamp)
+        animationLoop n timestamp
       pure ()
 
 def startAnimationLoop (count : Nat) : DomM Nat := do
   let _ ← Lean.Vir.Browser.Animation.requestAnimationFrame fun timestamp => do
-    animationLoop count (← Lean.Vir.JsValue.toFloat timestamp)
+    animationLoop count timestamp
   pure 1
 
 end HostInterop

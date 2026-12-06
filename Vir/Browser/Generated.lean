@@ -105,7 +105,7 @@ This declaration is generated; edit the TypeScript source or binding configurati
 -/
 @[vir_js "browser.animation.requestAnimationFrame"]
 opaque requestAnimationFrame
-    (callback : Lean.Vir.Js Float → DomM Unit) :
+    (callback : Float → DomM Unit) :
     DomM (Lean.Vir.Js AnimationFrame)
 
 end Animation

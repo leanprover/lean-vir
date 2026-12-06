@@ -266,7 +266,8 @@ Automatic conversion of records and custom inductives remains experimental as
 described above; arrays inherit the support status of their elements.
 Ordinary `@[vir_js "target.name"]` host imports have a narrower boundary:
 `Unit`, `Bool`, `Float`, exact `Js`/nullable values, and top-level Lean callback arguments
-whose own arguments and result are `Unit` or JS values. Nested callbacks
+whose arguments and result can use the same immediate scalars and JS resources.
+Nested callbacks
 and polymorphic callback signatures are unsupported. Conversion operations are
 separately marked with `@[vir_js_explicit_conversion]`; ordinary bindings
 require an explicit conversion for other Lean scalars and structures.
@@ -284,6 +285,9 @@ key. Follow [custom host targets](../reference/HOST_BINDINGS.md#custom-targets) 
 [HostInterop](../../examples/HostInterop.lean) supplies executable Lean examples.
 
 ## Browser And Widget Workflows
+
+`Animation.requestAnimationFrame` passes the browser timestamp to its Lean
+callback as a `Float` and returns the native animation frame token.
 
 Browser methods take explicit JS receivers. `Document.current` and
 `Console.current` separately obtain host-global objects; helpers ending in

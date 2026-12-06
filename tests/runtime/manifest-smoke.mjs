@@ -445,7 +445,7 @@ const animationFrameImport = hostRuntime.interfaceManifest.hostImports.find(
   (entry) => entry.target === "browser.animation.requestAnimationFrame",
 );
 assert.equal(animationFrameImport?.args[0]?.type?.value?.tag, "function");
-assert.equal(animationFrameImport?.args[0]?.type?.value?.args[0]?.tag, "jsReference");
+assert.equal(animationFrameImport?.args[0]?.type?.value?.args[0]?.tag, "number");
 const testCallNatCallbackImport =
   hostRuntime.interfaceManifest.hostImports.find(
     (entry) => entry.target === "test.callNatCallback",

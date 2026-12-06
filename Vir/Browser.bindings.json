@@ -264,7 +264,7 @@
             "passing": "owned",
             "retention": "until-release",
             "type": {
-              "lean": "Lean.Vir.Js Float → DomM Unit",
+              "lean": "Float → DomM Unit",
               "representation": "callback"
             }
           }

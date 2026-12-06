@@ -41,7 +41,7 @@ partial def drawFrame
   let text ← Lean.Vir.JsValue.ofString s!"Lean animation frame: {frame}"
   Element.setTextContent status (Lean.Vir.Js.Nullable.ofJs text)
   let _ ← Animation.requestAnimationFrame fun nextTimestamp => do
-    drawFrame ctx status (frame + 1) origin (← Lean.Vir.JsValue.toFloat nextTimestamp)
+    drawFrame ctx status (frame + 1) origin nextTimestamp
   pure ()
 
 /-- Builds and starts the slide's DOM and canvas animation entirely from Lean. -/
@@ -86,8 +86,7 @@ def mount : DomM Unit := do
               let textWidth ← TextMetrics.getWidth metrics
               let widthText ← Lean.Vir.JsValue.ofString s!"Lean text width: {textWidth.toUInt64.toNat}"
               Element.setTextContent status (Lean.Vir.Js.Nullable.ofJs widthText)
-              let _ ← Animation.requestAnimationFrame fun jsTimestamp => do
-                let timestamp ← Lean.Vir.JsValue.toFloat jsTimestamp
+              let _ ← Animation.requestAnimationFrame fun timestamp => do
                 drawFrame ctx status 0 timestamp timestamp
               pure ()
 

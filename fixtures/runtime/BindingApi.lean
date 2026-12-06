@@ -545,6 +545,9 @@ example (ctx : Js CanvasRenderingContext2D) (x y width height : Float) : DomM Un
 example (callback : DomM Unit) (delay : Float) : DomM (Js Timeout) :=
   Timer.setTimeout callback delay
 
+example (callback : Float → DomM Unit) : DomM (Js AnimationFrame) :=
+  Animation.requestAnimationFrame callback
+
 example (array : Js.Array α) (index : Float) : RuntimeM (Js α) :=
   Js.Array.get array index
 
