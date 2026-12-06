@@ -462,7 +462,7 @@ assert.equal(generatedMeasureText?.receiver.argument.name, "ctx");
 assert.equal(generatedMeasureText?.arguments[0].type, "Lean.Vir.Js String");
 assert.equal(generatedMeasureText?.result.lean, "Lean.Vir.Js TextMetrics");
 assert.equal(generatedTextMetricsWidth?.receiver.argument.name, "metrics");
-assert.equal(generatedTextMetricsWidth?.result.lean, "Lean.Vir.Js Float");
+assert.equal(generatedTextMetricsWidth?.result.lean, "Float");
 assert.equal(
   publicEntries.get("Lean.Vir.Browser.CanvasRenderingContext2D.measureText")?.type,
   "Lean.Vir.Js Lean.Vir.Browser.CanvasRenderingContext2D → Lean.Vir.Js String → " +
@@ -470,7 +470,7 @@ assert.equal(
 );
 assert.equal(
   publicEntries.get("Lean.Vir.Browser.TextMetrics.getWidth")?.type,
-  "Lean.Vir.Js Lean.Vir.Browser.TextMetrics → Lean.Vir.Browser.DomM (Lean.Vir.Js Float)",
+  "Lean.Vir.Js Lean.Vir.Browser.TextMetrics → Lean.Vir.Browser.DomM Float",
 );
 
 const canvasElementRoot = roots.find((root) =>
