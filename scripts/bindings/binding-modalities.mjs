@@ -377,13 +377,13 @@ function overriddenType(override, context, source = "generation.exceptions") {
   );
 }
 
-function operationType(shape, override, generation, profile, context) {
+function operationType(shape, override, translate, context) {
   return override?.type === undefined
-    ? translateType(shape, generation, profile, context)
+    ? translate(shape, context)
     : overriddenType(override.type, `${context} override`);
 }
 
-function nullableResource(shape, generation, profile, context) {
+function nullableResource(shape, generation, profile, context, symbols) {
   const absence = shape.absence;
   if (absence === undefined) {
     throw new Error(`${context} option is missing TypeScript absence provenance`);
@@ -395,7 +395,7 @@ function nullableResource(shape, generation, profile, context) {
       `${context} uses TypeScript ${absence} absence without a matching native resource constructor`,
     );
   }
-  const element = translateType(shape.element, generation, profile, context);
+  const element = translateType(shape.element, generation, profile, context, symbols);
   if (element.representation !== "js-resource" || element.resourceInner === null) {
     throw new Error(`${context} nullable values require a JavaScript resource element`);
   }
@@ -413,7 +413,7 @@ function nullableResource(shape, generation, profile, context) {
   );
 }
 
-function translateType(shape, generation, profile, context) {
+function translateType(shape, generation, profile, context, symbols) {
   if (shape?.kind === "primitive") {
     const type = profile.types[shape.name];
     if (type !== undefined) {
@@ -439,7 +439,7 @@ function translateType(shape, generation, profile, context) {
       );
     }
   }
-  if (shape?.kind === "option") return nullableResource(shape, generation, profile, context);
+  if (shape?.kind === "option") return nullableResource(shape, generation, profile, context, symbols);
   if (shape?.kind === "ref") {
     const mapping = resourceMapping(generation, shape.id, `${context} resource ${shape.id}`);
     if (mapping === null) {
@@ -447,6 +447,14 @@ function translateType(shape, generation, profile, context) {
     }
     const marker = mapping.lean;
     if (mapping.representation === "immediate") {
+      const expected = marker === "Float" ? "number" : "boolean";
+      const declaration = symbols?.get(shape.id);
+      if (declaration?.kind !== "type" || declaration.shape?.kind !== "primitive" ||
+          declaration.shape.name !== expected || (shape.args?.length ?? 0) !== 0) {
+        throw new Error(
+          `${context} immediate ${marker} mapping for ${shape.id} requires an upstream TypeScript type alias for ${expected}`,
+        );
+      }
       return translatedType(marker, "immediate", [
         typeProvenance(`generation.resources.${shape.id}`, mapping.reason),
       ]);
@@ -683,9 +691,13 @@ function receiverFor(member, identity, generation, profile, exception, defaultNa
     exception?.receiver?.name ?? defaultName ?? ownerName[0].toLowerCase() + ownerName.slice(1),
     `${identity.id} receiver name`,
   );
-  const marker = resourceMapping(generation, owner, `${identity.id} receiver resource ${owner}`)?.lean;
+  const mapping = resourceMapping(generation, owner, `${identity.id} receiver resource ${owner}`);
+  const marker = mapping?.lean;
   const type = exception?.receiver?.type === undefined
     ? (() => {
+      if (mapping?.representation === "immediate") {
+        throw new Error(`${member} requires a resource mapping for receiver ${owner}`);
+      }
       if (!nonemptyString(marker)) {
         throw new Error(`${identity.id} has no Lean resource mapping for receiver ${owner}`);
       }
@@ -771,6 +783,7 @@ function propertyOperation(
   operation,
   generation,
   profile,
+  translate,
 ) {
   const member = mapping.typescript;
   const identity = { id: operation.target };
@@ -801,7 +814,7 @@ function propertyOperation(
   let result;
   if (accessor === "get") {
     result = resultFor(
-      operationType(shape, exception?.result, generation, profile, `${member} getter`),
+      operationType(shape, exception?.result, translate, `${member} getter`),
       profile,
       exception,
     );
@@ -809,8 +822,7 @@ function propertyOperation(
     const value = operationType(
       shape,
       exception?.arguments?.[propertyParameterName],
-      generation,
-      profile,
+      translate,
       `${member} setter`,
     );
     arguments_.push(modalityArgument(
@@ -822,10 +834,8 @@ function propertyOperation(
       exception?.arguments?.[propertyParameterName] ?? null,
     ));
     result = resultFor(
-      translateType(
+      translate(
         { kind: "primitive", name: "void" },
-        generation,
-        profile,
         `${member} setter result`,
       ),
       profile,
@@ -897,7 +907,7 @@ function selectedMethodShape(member, symbol, signature, source) {
   return { shape, provenance: `${source}=${signature}` };
 }
 
-function methodOperation(config, root, mapping, symbol, generation, profile, { free = false, signature } = {}) {
+function methodOperation(config, root, mapping, symbol, generation, profile, translate, { free = false, signature } = {}) {
   const member = mapping.typescript;
   if (mapping.targets?.length !== 1 || mapping.lean?.length !== 1) {
     throw new Error(`${member} generation requires exactly one host target and one Lean declaration`);
@@ -1013,8 +1023,7 @@ function methodOperation(config, root, mapping, symbol, generation, profile, { f
       operationType(
         typeShape,
         exception?.arguments?.[name],
-        generation,
-        profile,
+        translate,
         `${member} parameter ${name}`,
       ),
       profile.resource.argument,
@@ -1080,7 +1089,7 @@ function methodOperation(config, root, mapping, symbol, generation, profile, { f
     );
   const leanName = operationName({ lean: mapping.lean[0] }, generation.namespace);
   const result = resultFor(
-    operationType(shape.result, exception?.result, generation, profile, `${member} result`),
+    operationType(shape.result, exception?.result, translate, `${member} result`),
     profile,
     exception,
   );
@@ -1140,7 +1149,7 @@ function methodOperation(config, root, mapping, symbol, generation, profile, { f
   };
 }
 
-function functionOperation(config, root, mapping, symbol, generation, profile) {
+function functionOperation(config, root, mapping, symbol, generation, profile, translate) {
   const operation = methodOperation(
     config,
     root,
@@ -1148,6 +1157,7 @@ function functionOperation(config, root, mapping, symbol, generation, profile) {
     symbol,
     generation,
     profile,
+    translate,
     { free: true },
   );
   return {
@@ -1181,7 +1191,9 @@ export function buildGeneratedOperations(config, generation, descriptorsByRoot) 
     if (descriptor === undefined) {
       throw new Error(`generated member ${member} has no TypeScript descriptor`);
     }
-    const symbol = symbolsByRoot.get(entry.root.id).get(member);
+    const symbols = symbolsByRoot.get(entry.root.id);
+    const symbol = symbols.get(member);
+    const translate = (shape, context) => translateType(shape, generation, profile, context, symbols);
     if (entry.mapping.accessors === undefined) {
       const { mapping } = entry;
       if (mapping.signatures !== undefined) {
@@ -1193,7 +1205,7 @@ export function buildGeneratedOperations(config, generation, descriptorsByRoot) 
         for (const [index, signature] of mapping.signatures.entries()) {
           operations.push(methodOperation(config, entry.root, {
             ...mapping, targets: [mapping.targets[index]], lean: [mapping.lean[index]],
-          }, symbol, generation, profile, { signature }));
+          }, symbol, generation, profile, translate, { signature }));
         }
         continue;
       }
@@ -1208,6 +1220,7 @@ export function buildGeneratedOperations(config, generation, descriptorsByRoot) 
           symbol,
           generation,
           profile,
+          translate,
         ));
       } else if (symbol?.kind === "function") {
         operations.push(functionOperation(
@@ -1217,6 +1230,7 @@ export function buildGeneratedOperations(config, generation, descriptorsByRoot) 
           symbol,
           generation,
           profile,
+          translate,
         ));
       } else {
         throw new Error(`${member} is not a TypeScript method or function`);
@@ -1249,6 +1263,7 @@ export function buildGeneratedOperations(config, generation, descriptorsByRoot) 
         operation,
         generation,
         profile,
+        translate,
       ));
     }
   }

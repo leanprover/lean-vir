@@ -229,6 +229,50 @@ test("the immediate profile emits Bool and Float values alongside borrowed strin
     /type string cannot use immediate String/u);
 });
 
+test("immediate scalar mappings require TypeScript aliases to the matching primitives", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "lean-vir-ts-scalar-aliases-"));
+  try {
+    const declarations = join(directory, "scalar-aliases.d.ts");
+    await writeFile(declarations, `
+type GLboolean = boolean;
+type GLfloat = number;
+type WrongKind = string;
+interface DOMRect { width: number; }
+interface Widget { getAttribute(enabled: GLboolean, value: GLfloat): GLfloat; }
+`);
+    const upstream = await generateDescriptorFile({
+      files: [declarations],
+      symbols: new Set(["Widget", "WrongKind", "DOMRect"]), symbolFiles: [],
+      anchors: null, anchorsData: { version: 1, anchors: [] }, sourceUrl: null,
+      dependencyDepth: 1, dependencyPolicy: null, dependencyPolicyData: null,
+    });
+    const policy = {
+      ...generation,
+      members: ["Widget.getAttribute"],
+      resources: {
+        Widget: "Widget",
+        GLboolean: { lean: "Bool", representation: "immediate", semantics: "preserving", reason: "Native boolean." },
+        GLfloat: { lean: "Float", representation: "immediate", semantics: "preserving", reason: "Native number." },
+        DOMRect: { lean: "Float", representation: "immediate", semantics: "preserving", reason: "Deliberately incorrect mapping." },
+      },
+    };
+    const render = (descriptor) => renderLeanBindings(config, policy, new Map([["widget", descriptor]]));
+    assert.match(render(upstream), /\(enabled : Bool\)\s+\(value : Float\) :\s+DomM \(Float\)/u);
+
+    const wrongAlias = structuredClone(upstream);
+    wrongAlias.symbols.find((symbol) => symbol.id === "GLboolean").shape =
+      wrongAlias.symbols.find((symbol) => symbol.id === "WrongKind").shape;
+    assert.throws(() => render(wrongAlias), /immediate Bool mapping for GLboolean requires an upstream TypeScript type alias for boolean/u);
+
+    const objectResult = structuredClone(upstream);
+    objectResult.symbols.find((symbol) => symbol.id === "Widget.getAttribute").shape.result =
+      { kind: "ref", id: "DOMRect" };
+    assert.throws(() => render(objectResult), /immediate Float mapping for DOMRect requires an upstream TypeScript type alias for number/u);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
 test("type-only scalar specializations use value modalities", () => {
   const changed = structuredClone(generation);
   const float = { lean: "Float", representation: "immediate" };

@@ -974,7 +974,7 @@
       "title": "WebGL 2 drawing",
       "targets": ["browser.webgl2.*"],
       "lean": {"public": ["Lean.Vir.Browser.WebGL2RenderingContext", "Lean.Vir.Browser.WebGLShader", "Lean.Vir.Browser.WebGLProgram", "Lean.Vir.Browser.WebGLBuffer", "Lean.Vir.Browser.WebGLVertexArrayObject", "Lean.Vir.Browser.WebGLUniformLocation"]},
-      "upstream": {"kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "roots": ["WebGL2RenderingContext"]},
+      "upstream": {"kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "roots": ["WebGL2RenderingContext"], "dependencyDepth": 1},
       "mappings": [
         {"typescript": "WebGL2RenderingContext.readPixels", "targets": ["browser.webgl2.readPixels"], "lean": ["Lean.Vir.Browser.WebGL2RenderingContext.readPixels"]},
         {"typescript": "WebGL2RenderingContext.uniform4f", "targets": ["browser.webgl2.uniform4f"], "lean": ["Lean.Vir.Browser.WebGL2RenderingContext.uniform4f"]},
