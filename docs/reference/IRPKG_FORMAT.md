@@ -242,6 +242,8 @@ source-level classification for tooling. Binary export/host summaries carry
 only pure versus effectful. These are synchronous effects (`RuntimeM`, `IO`,
 `DomM`, `ReactM`), not an asynchronous interpreter protocol.
 
+### Host import boundaries
+
 Host slots are zero-based u32 indices in package-member append order. Each
 import supports up to 15 JavaScript value arguments. IR arity also counts
 leading erased type and proof arguments and the final IO world argument.

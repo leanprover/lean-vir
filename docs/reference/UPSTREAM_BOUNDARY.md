@@ -350,7 +350,7 @@ them when the call returns. Ordinary host imports can use immediate Lean
 uses the existing object codecs for those scalars and returns an owned Lean
 object. The float codec preserves signed zero, infinities and NaN. Invalid
 returns and binding failures trap for pure calls and propagate an IO error
-for effectful calls. The package record layout stays the same.
+for effectful calls.
 
 The native `vir_resource_is_null` checks a live JS resource root with
 `table.get` and `ref.is_null`. It returns true for JS `null` and false for JS

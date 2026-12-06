@@ -61,7 +61,7 @@ export class VirHostState {
   }
 
   setManifest(manifest) {
-    this.manifest = manifest;
+    if (manifest === this.manifest) return;
     this.hostImportPlans = (manifest?.hostImports ?? []).map(entry => {
       const explicitConversion = entry.boundary === HOST_IMPORT_BOUNDARY.EXPLICIT_CONVERSION;
       return {
@@ -71,6 +71,7 @@ export class VirHostState {
         allowsPromise: isGenericJsResourceDescriptor(entry.result),
       };
     });
+    this.manifest = manifest;
   }
 
   clearCallError() {

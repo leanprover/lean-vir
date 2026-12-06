@@ -15,6 +15,27 @@ import { RuntimeCallTiming } from "../../web/src/runtime/call-timing.js";
 import { HOST_IMPORT_BOUNDARY } from "../../web/src/runtime/interface-manifest.js";
 import { booleanBoundary, resourceBoundary } from "../support/interface-fixtures.mjs";
 
+test("finalizing the same manifest reuses host plans and reset clears them", () => {
+  const state = new VirHostState();
+  const manifest = Object.freeze({ hostImports: [{
+    target: "test.bool", args: [], result: booleanBoundary(),
+    boundary: HOST_IMPORT_BOUNDARY.HOST_RESOURCE,
+  }] });
+  state.setManifest(manifest);
+  const plans = state.hostImportPlans;
+  assert.equal(plans.length, 1);
+  state.setManifest(manifest);
+  assert.equal(state.hostImportPlans, plans);
+
+  state.setManifest(null);
+  assert.deepEqual(state.hostImportPlans, []);
+  state.setManifest(manifest);
+  assert.notEqual(state.hostImportPlans, plans);
+  assert.equal(state.hostImportPlans.length, 1);
+  state.setManifest(Object.freeze({ hostImports: [] }));
+  assert.deepEqual(state.hostImportPlans, []);
+});
+
 test("a pending host error forbids dispatch and reentry without clearing the original", () => {
   const hostState = new VirHostState({ defaultHostBindings: {} });
   const failure = new Error("first failure");
