@@ -35,7 +35,10 @@ def jsInterfaceForType? (env : Environment) (type : Expr) : Option (Name × JsIn
   return (name, info)
 
 /-- Check the compiled representation and the source fields independently.
-The compiler can erase proofs, but arbitrary host handles cannot establish them. -/
+The compiler can erase proofs, but arbitrary host handles cannot establish them.
+Constructor parameters are erased. The sole stored field is either a raw handle
+or a validated view, whose type arguments are themselves phantom. This also
+admits standalone views of values such as JavaScript tokens and unions. -/
 def validateJsInterfaceLayout (name : Name) : CoreM Nat := withoutExporting do
   let env ← getEnv
   let some (.inductInfo info) := env.find? name
@@ -52,6 +55,8 @@ def validateJsInterfaceLayout (name : Name) : CoreM Nat := withoutExporting do
     throwError "expected exactly one runtime-relevant object field"
   let some trivial ← Lean.Compiler.LCNF.hasTrivialImpureStructure? name
     | throwError "the compiled structure must use its single field as its runtime representation"
+  let some (.object ..) := layout.fieldInfo[trivial.fieldIdx]?
+    | throwError "the compiled structure must use its object field as its runtime representation"
   let ctorInfo ← getConstInfoCtor ctor
   Meta.MetaM.run' <| Meta.forallTelescopeReducing ctorInfo.type fun binders _ => do
     let fields := binders[ctorInfo.numParams...*]
@@ -62,7 +67,7 @@ def validateJsInterfaceLayout (name : Name) : CoreM Nat := withoutExporting do
       | throwError "the compiled structure field is missing from the constructor"
     let fieldType ← Vir.InterfaceValidation.reduceTypeAliases (fun head =>
       head == `Lean.Vir.JsHandle || (jsInterfaceInfo? env head).isSome) (← Meta.inferType field)
-    unless fieldType.constName? == some `Lean.Vir.JsHandle ||
+    unless fieldType.isConstOf `Lean.Vir.JsHandle ||
         (jsInterfaceForType? env fieldType).isSome do
       throwError "the runtime field must have type Lean.Vir.JsHandle or a registered @[vir_js_interface] type"
   return info.numParams

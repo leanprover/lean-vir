@@ -23,23 +23,23 @@ class JsHandleView (α : Type) where
   toHandle : α → JsHandle
   unsafeFromHandle : JsHandle → α
 
-/-- Common parent for nominal JavaScript object interfaces. -/
-@[vir_js_interface]
-structure JsObject where
-  private mk ::
-  handle : JsHandle
-
-/-- Internal reconstruction for bindings that already know the handle is an object. -/
-@[inline] def JsObject.unsafeFromHandle (handle : JsHandle) : JsObject := ⟨handle⟩
-
-instance : JsHandleView JsObject where
-  toHandle := JsObject.handle
-  unsafeFromHandle := JsObject.unsafeFromHandle
-
 /-- A JavaScript handle with an explicit phantom shape. Unfold only at a reviewed cast. -/
 @[expose, irreducible] def Js (_α : Type) : Type := JsHandle
 
 namespace Js
+
+/-- Common parent for nominal JavaScript object interfaces. -/
+@[vir_js_interface]
+structure ObjectRef where
+  private mk ::
+  handle : JsHandle
+
+/-- Internal reconstruction for bindings that already know the handle is an object. -/
+@[inline] def ObjectRef.unsafeFromHandle (handle : JsHandle) : ObjectRef := ⟨handle⟩
+
+instance : JsHandleView ObjectRef where
+  toHandle := ObjectRef.handle
+  unsafeFromHandle := ObjectRef.unsafeFromHandle
 
 /-- Exact native JavaScript `ArrayBufferView`. -/
 opaque ArrayBufferView : Type

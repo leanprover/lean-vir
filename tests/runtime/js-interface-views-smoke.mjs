@@ -18,7 +18,7 @@ meta import Vir.Host
 public section
 namespace Views
 open Lean.Vir
-@[vir_js_interface] structure Left extends JsObject where
+@[vir_js_interface] structure Left extends Js.ObjectRef where
   private mk ::
 @[vir_js "views.left"] opaque Left.echo (value : @& Left) : RuntimeM Left
 end Views
@@ -29,7 +29,7 @@ meta import Vir.Host
 public section
 namespace Views
 open Lean.Vir
-@[vir_js_interface] structure Right extends JsObject where
+@[vir_js_interface] structure Right extends Js.ObjectRef where
   private mk ::
 end Views
 `,
@@ -51,7 +51,10 @@ abbrev Canvas := Child
 @[vir_js_interface] structure Phantom (_α : Type) where
   private mk ::
   handle : JsHandle
-abbrev Indexed := Phantom String
+@[vir_js_interface] structure NestedPhantom (α : Type) where
+  private mk ::
+  view : Phantom α
+abbrev Indexed := NestedPhantom String
 
 run_meta do
   let .ok (.resource name label) ← Vir.Interface.interfaceType (Lean.mkConst \`\`Diamond)
@@ -62,6 +65,8 @@ run_meta do
 @[vir_js "views.echo"] opaque echo (value : @& Canvas) : RuntimeM Canvas
 @[vir_js "views.callback"] opaque applyView (callback : Canvas → RuntimeM Canvas)
     (value : Canvas) : RuntimeM Canvas
+@[vir_js "views.standalone"] opaque echoStandalone (value : @& Phantom String) :
+    RuntimeM (Phantom String)
 @[vir_js_explicit_conversion "views.convert"] opaque fromText (text : String) : RuntimeM Diamond
 @[vir_js "views.promise"] opaque makePromise (_ : Unit) : RuntimeM (Js.Promise String)
 
@@ -71,7 +76,9 @@ run_meta do
   applyView (fun view => echo view) value
 @[vir_export] def convert (text : String) : RuntimeM Diamond := fromText text
 @[vir_export] def indexed (value : Indexed) : Indexed := value
-@[vir_export] def classRoundTrip (value : JsObject) : JsObject :=
+@[vir_export] def standalone (value : Phantom String) : RuntimeM (Phantom String) :=
+  echoStandalone value
+@[vir_export] def classRoundTrip (value : Js.ObjectRef) : Js.ObjectRef :=
   JsHandleView.unsafeFromHandle (JsHandleView.toHandle value)
 @[vir_export] def promise (value : Unit) : RuntimeM (Js.Promise String) := makePromise value
 @[vir_export] def legacyArray (value : Js.Array String) : Js.Array String := value
@@ -109,9 +116,12 @@ structure Untagged where
   value : Untagged
 @[vir_js_interface] structure StoresParameter (α : Type) where
   value : α
-@[vir_js "views.bare"] opaque bare (handle : JsHandle) : RuntimeM JsObject
+@[vir_js_interface] structure StoresAlongsideHandle (α : Type) where
+  handle : JsHandle
+  value : α
+@[vir_js "views.bare"] opaque bare (handle : JsHandle) : RuntimeM Js.ObjectRef
 @[vir_js "views.dictionary"] opaque dictionary {α : Type} [JsHandleView α]
-    (value : JsObject) : RuntimeM JsObject
+    (value : Js.ObjectRef) : RuntimeM Js.ObjectRef
 
 structure AdapterFirst where
   handle : JsHandle
@@ -151,11 +161,13 @@ run_meta do
   }
   checkResource(exports.get("Views.echoView").args[0].type, "Views.Child");
   checkResource(exports.get("Views.echoView").result, "Views.Child");
-  checkResource(exports.get("Views.indexed").result, "Views.Phantom");
+  checkResource(exports.get("Views.indexed").result, "Views.NestedPhantom");
+  checkResource(exports.get("Views.classRoundTrip").result, "Lean.Vir.Js.ObjectRef");
+  checkResource(imports.get("views.standalone").result, "Views.Phantom");
   checkResource(imports.get("views.left").args[0].type, "Views.Left");
   checkResource(imports.get("views.convert").result, "Views.Diamond");
   assert.equal(imports.get("views.convert").boundary, "explicitConversion");
-  for (const target of ["views.echo", "views.left", "views.callback", "views.convert"]) {
+  for (const target of ["views.echo", "views.left", "views.callback", "views.convert", "views.standalone"]) {
     assert.equal(imports.get(target).erasedPrefixArgs, 0);
   }
   const callback = imports.get("views.callback").args[0].type;
@@ -177,6 +189,7 @@ run_meta do
     "views.echo": value => value,
     "views.left": value => value,
     "views.callback": (apply, value) => apply(value),
+    "views.standalone": value => value,
     "views.convert": text => {
       assert.equal(text, "view");
       return object;
@@ -186,6 +199,9 @@ run_meta do
   try {
     for (const name of ["echoView", "inherited", "throughCallback", "indexed", "classRoundTrip"]) {
       assert.equal(runtime.call(`Views.${name}`, object), object);
+    }
+    for (const value of [Symbol("token"), undefined, "union value", object]) {
+      assert.equal(runtime.call("Views.standalone", value), value);
     }
     assert.equal(runtime.call("Views.convert", "view"), object);
     assert.equal(runtime.call("Views.promise", undefined), promise);
@@ -203,6 +219,7 @@ run_meta do
     /SumView.*expected a structure with one constructor/,
     /WrapsUntagged.*runtime field must have type Lean.Vir.JsHandle/,
     /StoresParameter.*runtime field must have type Lean.Vir.JsHandle/,
+    /StoresAlongsideHandle.*exactly one runtime-relevant object field/,
     /invalid .+ declaration `bare`/,
     /invalid .+ declaration `dictionary`/,
     /a declaration with a registered library adapter cannot use @\[vir_js_interface\]/,
