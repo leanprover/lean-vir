@@ -18,15 +18,28 @@ namespace Vir.Interface
 
 structure JsInterfaceInfo where
   numParams : Nat
-  constructors : Array Name
+  constructor : Name
+  parents : List Name
   label? : Option String := none
   replacement? : Option (Name × Name) := none
   deriving Inhabited
 
-private def findViewReplacement? (env : Environment)
-    (constructors : Array Name) : Option (Name × Name) :=
-  constructors.findSome? fun ctor =>
-    (Lean.Compiler.getImplementedBy? env ctor).map (ctor, ·)
+private partial def findViewReplacement? (env : Environment)
+    (lookup : Name → Option JsInterfaceInfo) (pending : List Name) (visited : NameSet := {}) :
+    Option (Name × Name) :=
+  match pending with
+  | [] => none
+  | name :: rest =>
+      if visited.contains name then
+        findViewReplacement? env lookup rest visited
+      else
+        let visited := visited.insert name
+        match lookup name with
+        | none => findViewReplacement? env lookup rest visited
+        | some info =>
+            info.replacement? <|>
+              (Lean.Compiler.getImplementedBy? env info.constructor).map (info.constructor, ·) <|>
+              findViewReplacement? env lookup (info.parents ++ rest) visited
 
 initialize jsInterfaceAttrExt :
     PersistentEnvExtension (Name × JsInterfaceInfo) (Name × JsInterfaceInfo)
@@ -36,12 +49,12 @@ initialize jsInterfaceAttrExt :
     mkInitial := pure ([], {})
     addImportedFn := fun _ => pure ([], {})
     addEntryFn := fun (names, infos) (name, info) => (name :: names, infos.insert name info)
-    -- Private views can occur in captured host signatures. Record replacements
-    -- at export, when the complete environment of the defining module is visible.
+    -- Seal replacements through local views before private constants can go out
+    -- of scope. Imported ancestors are checked using their own metadata.
     exportEntriesFnEx := fun env (_, infos) =>
       .uniform <| (infos.foldl (init := #[]) fun entries name info =>
         entries.push (name, {
-          info with replacement? := findViewReplacement? env info.constructors }))
+          info with replacement? := findViewReplacement? env infos.find? [name] }))
         |>.qsort (fun a b => Name.quickLt a.1 b.1)
   }
 
@@ -51,8 +64,7 @@ def jsInterfaceInfo? (env : Environment) (name : Name) : Option JsInterfaceInfo 
 /-- Check the current environment as well as replacements recorded by the defining module. -/
 def jsInterfaceConstructorError? (env : Environment) (name : Name) :
     Option InterfaceClassifierError := do
-  let info ← jsInterfaceInfo? env name
-  let (ctor, replacement) ← info.replacement? <|> findViewReplacement? env info.constructors
+  let (ctor, replacement) ← findViewReplacement? env (jsInterfaceInfo? env) [name]
   return .jsInterfaceConstructorReplacement ctor replacement
 
 def jsInterfaceForType? (env : Environment) (type : Expr) : Option (Name × JsInterfaceInfo) := do
@@ -105,17 +117,11 @@ def validateJsInterfaceLayout (name : Name) : CoreM JsInterfaceInfo := withoutEx
     let some (parent, _) := jsInterfaceForType? env fieldType
       | throwError "the runtime field must have type Lean.Vir.JsHandle or a registered @[vir_js_interface] type"
     return some parent
-  -- The stored field can name a view outside `extends`. Include the registered
-  -- structural parents too, even when Lean flattens a parent in a diamond.
-  let parents := parent?.toArray ++ structureInfo.parentInfo.map (·.structName)
-  let mut constructors := #[ctor]
-  for parent in parents do
-    let some parentInfo := jsInterfaceInfo? env parent | continue
-    if let some error := jsInterfaceConstructorError? env parent then
-      throwError error.toMessageData
-    for parentCtor in parentInfo.constructors do
-      unless constructors.contains parentCtor do
-        constructors := constructors.push parentCtor
-  return { numParams := info.numParams, constructors }
+  -- Keep every declared parent name. Lean can flatten a diamond parent that
+  -- acquires a view tag only after this structure has been registered.
+  let parents := parent?.toList ++ structureInfo.parentInfo.toList.map (·.structName)
+  if let some (ctor, replacement) := findViewReplacement? env (jsInterfaceInfo? env) parents then
+    throwError ((InterfaceClassifierError.jsInterfaceConstructorReplacement ctor replacement).toMessageData)
+  return { numParams := info.numParams, constructor := ctor, parents }
 
 end Vir.Interface

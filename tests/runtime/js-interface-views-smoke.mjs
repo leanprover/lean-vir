@@ -169,6 +169,16 @@ open Lean.Vir
 def replaceRight (value : Js.ObjectRef) : Right := ⟨value⟩
 attribute [implemented_by replaceRight] Right.mk
 
+structure LateRight extends Js.ObjectRef where
+  private mk ::
+@[vir_js_interface] structure LateDiamond extends Left, LateRight where
+  private mk ::
+@[vir_js "views.hiddenDiamond"] private opaque hiddenDiamond (value : Js.ObjectRef) :
+    RuntimeM LateDiamond
+attribute [vir_js_interface] LateRight
+def replaceLateRight (value : Js.ObjectRef) : LateRight := ⟨value⟩
+attribute [implemented_by replaceLateRight] LateRight.mk
+
 @[vir_js_interface] private structure Hidden where
   handle : JsHandle
 @[vir_js "views.hidden"] private opaque hidden (value : Js.ObjectRef) : RuntimeM Hidden
@@ -184,6 +194,8 @@ public import LateViews
 public section
 open Lean.Vir
 @[vir_js "views.late"] opaque lateImport (value : LateViews.Right) : RuntimeM LateViews.Right
+@[vir_js "views.lateDiamond"] opaque lateDiamondImport (value : LateViews.LateDiamond) :
+    RuntimeM LateViews.LateDiamond
 `,
     LateClient: `module
 public import LateViews
@@ -193,24 +205,28 @@ public section
 open Lean.Vir
 abbrev View := LateViews.Diamond
 def diamondEcho (value : View) : View := value
+def lateDiamondEcho (value : LateViews.LateDiamond) : LateViews.LateDiamond := value
 def callHidden (value : Js.ObjectRef) : RuntimeM Js.ObjectRef := LateViews.hiddenRoundTrip value
 
 run_meta do
   let env ← Lean.getEnv
   let some owner := env.getModuleIdxFor? (Lean.Name.str (Lean.Name.mkSimple "LateViews") "Diamond")
     | throwError "expected the defining module for the late views"
-  let some (name, _) := (virJsAttr.ext.getModuleEntries env owner).find?
-      (fun (_, data) => data.target == "views.hidden")
-    | throwError "expected the captured private import signature"
-  unless (env.find? name).isNone do
-    throwError "the downstream environment must only see the captured signature"
-  let symbol := Vir.HostMetadata.HostImportMarker.hostImport.externSymbol "views.hidden"
-  let decl : Lean.IR.Decl := .extern name #[default, default] .object {
-    entries := [.standard (Lean.Name.mkSimple "all") symbol] }
-  let .error diagnostic ← Vir.GeneratePackage.hostImportFor 0 { source := "LateClient", decl }
-    | throwError "captured private import with a replaced constructor was accepted"
-  unless (diagnostic.reason.splitOn "has replacement implementation").length == 2 do
-    throwError "expected a constructor replacement diagnostic, got {diagnostic.reason}"
+  for (target, replacement) in #[("views.hidden", "replaceHidden"),
+      ("views.hiddenDiamond", "replaceLateRight")] do
+    let some (name, _) := (virJsAttr.ext.getModuleEntries env owner).find?
+        (fun (_, data) => data.target == target)
+      | throwError "expected the captured private import signature for {target}"
+    unless (env.find? name).isNone do
+      throwError "the downstream environment must only see the captured signature"
+    let symbol := Vir.HostMetadata.HostImportMarker.hostImport.externSymbol target
+    let decl : Lean.IR.Decl := .extern name #[default, default] .object {
+      entries := [.standard (Lean.Name.mkSimple "all") symbol] }
+    let .error diagnostic ← Vir.GeneratePackage.hostImportFor 0 { source := "LateClient", decl }
+      | throwError "captured private import {target} with a replaced constructor was accepted"
+    unless (diagnostic.reason.splitOn "has replacement implementation").length == 2 &&
+        (diagnostic.reason.splitOn replacement).length == 2 do
+      throwError "expected a constructor replacement diagnostic for {target}, got {diagnostic.reason}"
 `,
   });
   const built = project.build(["ViewClient"]);
@@ -309,11 +325,14 @@ run_meta do
   assert.notEqual(lateAdmission.status, 0);
   assert.match(lateAdmission.stderr + lateAdmission.stdout,
     /lateImport.*Right\.mk.*has replacement implementation.*replaceRight/);
+  assert.match(lateAdmission.stderr + lateAdmission.stdout,
+    /lateDiamondImport.*LateRight\.mk.*has replacement implementation.*replaceLateRight/);
 
   const lateBuilt = project.build(["LateClient"]);
   assert.equal(lateBuilt.status, 0, lateBuilt.stderr + lateBuilt.stdout);
   for (const [exportName, pattern] of [
     ["diamondEcho", /Right\.mk.*has replacement implementation.*replaceRight/],
+    ["lateDiamondEcho", /LateRight\.mk.*has replacement implementation.*replaceLateRight/],
     ["callHidden", /Hidden\.mk.*has replacement implementation.*replaceHidden/],
   ]) {
     const output = join(directory, `${exportName}.irpkg`);
