@@ -346,7 +346,7 @@ private partial def classifyType (e : Lean.Expr) (context : ClassifyContext) :
         return .libraryAdapter e.getAppFn.constName (exprTypeLabel e) {
           wire, decode := adapter.decode, encode := adapter.encode,
           outcome := ← libraryAdapterOutcome }
-      match simpleInterfaceType? e <|> resourceInterfaceType? e with
+      match simpleInterfaceType? e <|> resourceInterfaceType? env e with
       | some ty => return ty
       | none =>
           tryCatchThe InterfaceClassifierError (do
