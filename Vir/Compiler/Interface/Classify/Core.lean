@@ -10,6 +10,7 @@ public import Vir.Compiler.Interface.Classify.Error
 public import Vir.Compiler.Interface.Model
 public import Vir.Compiler.Interface.LibraryAdapters
 import Vir.Compiler.Interface.Classify.Basic
+import Vir.Compiler.Interface.Classify.JsInterface
 import Vir.Compiler.Interface.Classify.Reduce
 
 public section
@@ -347,7 +348,11 @@ private partial def classifyType (e : Lean.Expr) (context : ClassifyContext) :
           wire, decode := adapter.decode, encode := adapter.encode,
           outcome := ← libraryAdapterOutcome }
       match simpleInterfaceType? e <|> resourceInterfaceType? env e with
-      | some ty => return ty
+      | some ty =>
+          if let .resource name _ := ty then
+            if let some error := jsInterfaceConstructorError? env name then
+              throwThe InterfaceClassifierError error
+          return ty
       | none =>
           tryCatchThe InterfaceClassifierError (do
             if (← effectResult? e).isSome then

@@ -48,13 +48,13 @@ open Lean.Vir
   private mk ::
 abbrev Canvas := Child
 
-@[vir_js_interface] structure Phantom (_α : Type) where
+@[vir_js_interface] structure Phantom (_α : Sort u) : Type where
   private mk ::
   handle : JsHandle
-@[vir_js_interface] structure NestedPhantom (α : Type) where
+@[vir_js_interface] structure NestedPhantom (α : Sort u) : Type where
   private mk ::
   view : Phantom α
-abbrev Indexed := NestedPhantom String
+abbrev Indexed := NestedPhantom (Type 1)
 
 run_meta do
   let .ok (.resource name label) ← Vir.Interface.interfaceType (Lean.mkConst \`\`Diamond)
@@ -119,6 +119,20 @@ structure Untagged where
 @[vir_js_interface] structure StoresAlongsideHandle (α : Type) where
   handle : JsHandle
   value : α
+@[vir_js_interface] structure HigherView : Type 1 where
+  handle : JsHandle
+structure EarlyView where
+  handle : JsHandle
+def replaceEarly (handle : JsHandle) : EarlyView := ⟨handle⟩
+attribute [implemented_by replaceEarly] EarlyView.mk
+attribute [vir_js_interface] EarlyView
+
+@[vir_js_interface] structure NominalRef (_α : Type) where
+  handle : JsHandle
+@[vir_js "js.leanRef"] private opaque nominalBox {α : Type} (value : @& α) :
+    RuntimeM (NominalRef α)
+@[vir_js "js.leanRef.value"] private opaque nominalUnbox {α : Type} (value : @& NominalRef α) :
+    RuntimeM α
 @[vir_js "views.bare"] opaque bare (handle : JsHandle) : RuntimeM Js.ObjectRef
 @[vir_js "views.dictionary"] opaque dictionary {α : Type} [JsHandleView α]
     (value : Js.ObjectRef) : RuntimeM Js.ObjectRef
@@ -140,6 +154,63 @@ def encodeSecond (_ : InterfaceFirst) : String := ""
 run_meta do
   Vir.Interface.registerClosedLibraryAdapter (Lean.mkConst \`\`InterfaceFirst)
     (Lean.mkConst \`\`String) \`\`decodeSecond \`\`encodeSecond
+`,
+    LateViews: `module
+public import Vir.Js
+public section
+namespace LateViews
+open Lean.Vir
+@[vir_js_interface] structure Left extends Js.ObjectRef where
+  private mk ::
+@[vir_js_interface] structure Right extends Js.ObjectRef where
+  private mk ::
+@[vir_js_interface] structure Diamond extends Left, Right where
+  private mk ::
+def replaceRight (value : Js.ObjectRef) : Right := ⟨value⟩
+attribute [implemented_by replaceRight] Right.mk
+
+@[vir_js_interface] private structure Hidden where
+  handle : JsHandle
+@[vir_js "views.hidden"] private opaque hidden (value : Js.ObjectRef) : RuntimeM Hidden
+private def replaceHidden (handle : JsHandle) : Hidden := ⟨handle⟩
+attribute [implemented_by replaceHidden] Hidden.mk
+def hiddenRoundTrip (value : Js.ObjectRef) : RuntimeM Js.ObjectRef := do
+  let result ← hidden value
+  return Js.ObjectRef.unsafeFromHandle result.handle
+end LateViews
+`,
+    LateAdmission: `module
+public import LateViews
+public section
+open Lean.Vir
+@[vir_js "views.late"] opaque lateImport (value : LateViews.Right) : RuntimeM LateViews.Right
+`,
+    LateClient: `module
+public import LateViews
+meta import LateViews
+meta import Vir.GeneratePackage.Interface.Collect
+public section
+open Lean.Vir
+abbrev View := LateViews.Diamond
+def diamondEcho (value : View) : View := value
+def callHidden (value : Js.ObjectRef) : RuntimeM Js.ObjectRef := LateViews.hiddenRoundTrip value
+
+run_meta do
+  let env ← Lean.getEnv
+  let some owner := env.getModuleIdxFor? (Lean.Name.str (Lean.Name.mkSimple "LateViews") "Diamond")
+    | throwError "expected the defining module for the late views"
+  let some (name, _) := (virJsAttr.ext.getModuleEntries env owner).find?
+      (fun (_, data) => data.target == "views.hidden")
+    | throwError "expected the captured private import signature"
+  unless (env.find? name).isNone do
+    throwError "the downstream environment must only see the captured signature"
+  let symbol := Vir.HostMetadata.HostImportMarker.hostImport.externSymbol "views.hidden"
+  let decl : Lean.IR.Decl := .extern name #[default, default] .object {
+    entries := [.standard (Lean.Name.mkSimple "all") symbol] }
+  let .error diagnostic ← Vir.GeneratePackage.hostImportFor 0 { source := "LateClient", decl }
+    | throwError "captured private import with a replaced constructor was accepted"
+  unless (diagnostic.reason.splitOn "has replacement implementation").length == 2 do
+    throwError "expected a constructor replacement diagnostic, got {diagnostic.reason}"
 `,
   });
   const built = project.build(["ViewClient"]);
@@ -181,6 +252,8 @@ run_meta do
   }
   checkResource(imports.get("js.leanRef").result, "Lean.Vir.Js");
   checkResource(imports.get("js.leanRef.value").args[0].type, "Lean.Vir.Js");
+  assert.equal(imports.get("js.leanRef").boundary, "objectHandle");
+  assert.equal(imports.get("js.leanRef.value").boundary, "objectHandle");
 
   const wasmBytes = await readFile(process.argv[2] ?? new URL("../../web/public/vir-upstream.wasm", import.meta.url));
   const promise = Promise.resolve("preserved");
@@ -220,12 +293,36 @@ run_meta do
     /WrapsUntagged.*runtime field must have type Lean.Vir.JsHandle/,
     /StoresParameter.*runtime field must have type Lean.Vir.JsHandle/,
     /StoresAlongsideHandle.*exactly one runtime-relevant object field/,
+    /HigherView.*must be in Type 0/,
+    /EarlyView.*EarlyView\.mk.*has replacement implementation.*replaceEarly/,
+    /reserved JavaScript target `js\.leanRef` requires .*generic `Lean\.Vir\.Js`/,
+    /reserved JavaScript target `js\.leanRef\.value` requires .*generic `Lean\.Vir\.Js`/,
     /invalid .+ declaration `bare`/,
     /invalid .+ declaration `dictionary`/,
     /a declaration with a registered library adapter cannot use @\[vir_js_interface\]/,
     /library adapters cannot replace primitive, reference or callable boundaries/,
   ]) {
     assert.match(diagnostics, pattern);
+  }
+
+  const lateAdmission = project.build(["LateAdmission"]);
+  assert.notEqual(lateAdmission.status, 0);
+  assert.match(lateAdmission.stderr + lateAdmission.stdout,
+    /lateImport.*Right\.mk.*has replacement implementation.*replaceRight/);
+
+  const lateBuilt = project.build(["LateClient"]);
+  assert.equal(lateBuilt.status, 0, lateBuilt.stderr + lateBuilt.stdout);
+  for (const [exportName, pattern] of [
+    ["diamondEcho", /Right\.mk.*has replacement implementation.*replaceRight/],
+    ["callHidden", /Hidden\.mk.*has replacement implementation.*replaceHidden/],
+  ]) {
+    const output = join(directory, `${exportName}.irpkg`);
+    const latePackage = project.runVirIrpkg([
+      output, join(directory, `${exportName}.report.md`), "--target-module", "LateClient", exportName,
+    ]);
+    assert.notEqual(latePackage.status, 0);
+    assert.match(latePackage.stderr + latePackage.stdout, pattern);
+    await assert.rejects(readFile(output), { code: "ENOENT" });
   }
   console.log("JS interface views: nominal layouts, imported diamond, callbacks and legacy resources passed");
 } finally {
