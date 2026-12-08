@@ -51,7 +51,7 @@ import Vir.ProofWidgets.Jsx
 open Lean.Vir Lean.Vir.React
 open scoped Lean.Vir.Js
 
-def greeting (name : Js String) : ReactM (Js Node) := do
+def greeting (name : Js.String) : ReactM (Js Node) := do
   let style ← js%{ "color" := js#"red" }
   jsx%{<section className="greeting" style={style}>Hello, {name}</section>}
 ```
@@ -70,7 +70,7 @@ actions than with per-field construction. See the
 In native object fields, native arrays and JSX attributes, `js#"text"` inserts
 its conversion at that position: `js%{ "title" := js#"Hello" }`,
 `js#[js#"Hello"]` and `jsx%{<span title={js#"Hello"}/>}` need no extra arrow.
-Parentheses do not change this rule. Elsewhere it remains a `RuntimeM (Js String)`
+Parentheses do not change this rule. Elsewhere it remains a `RuntimeM Js.String`
 action. Named property/array actions still require explicit `←`; only literal
 syntax receives this treatment.
 
@@ -98,7 +98,7 @@ props. For a typed component, declare a flat structure whose fields are native
 
 ```lean
 structure LabelProps where
-  title : Js String
+  title : Js.String
 
 def Label : RuntimeM (FunctionComponent (Js LabelProps)) :=
   FunctionComponent.ofLean fun props => do
@@ -110,8 +110,8 @@ fields and value types at compile time. No `LabelProps` record is allocated:
 JSX still writes a fresh native object. Fields must be supplied unless their
 projection is tagged `attribute [js_optional] LabelProps.title`. Such a field
 may be omitted entirely (no property is written); if supplied, it must match
-the declared type. Its `js_field%` read returns `Js.UndefinedOr (Js String)`.
-A field declared `Js.UndefinedOr (Js String)` without the tag remains required;
+the declared type. Its `js_field%` read returns `Js.UndefinedOr Js.String`.
+A field declared `Js.UndefinedOr Js.String` without the tag remains required;
 explicit `undefined` and omission are distinct. Generic,
 dependent and inherited schemas are outside this bounded surface. The special
 `key` and `children` fields and `__proto__` are not supported schema fields.
@@ -131,15 +131,14 @@ JSX does not merge arbitrary typed props or box a Lean record.
 Application-owned data uses explicit `Props.WithData.make (← LeanRef.toJSL data)`.
 
 Native strings need not be decoded for display: use `Node.text value`.
-`Node.text` and `ElementType.tag` only widen the native string's phantom type;
-their construction actions make no host call.
-`Js.String.length value` returns a `Float` counting UTF-16 code units. Use
-`(← Js.String.length value) == 0` to test for an empty string. This differs
+`Node.text` and `ElementType.tag` reuse the native string handle.
+`value.length` returns a `Float` counting UTF-16 code units. Use
+`(← value.length) == 0` to test for an empty string. This differs
 from counting Lean string characters.
 
 `Html` is a deferred `ReactM (Js Node)`, not a serialized tree. Attributes
 are evaluated before children. `{node}`, `{text}` and `{nodes}` insert an
-existing native value unchanged. Supported shapes are `Js Node`, `Js String`,
+existing native value unchanged. Supported shapes are `Js Node`, `Js.String`,
 `Js Float` (number), `Js Nat` (bigint), `Js Bool`, `Js.Undefined`, and recursively
 native arrays/nullable/undefined-or unions of these. Native `null`, `undefined`
 and booleans render nothing; optional children need no empty/singleton arrays.
@@ -150,7 +149,7 @@ Lean arrays (including arrays of actions) are not JSX children.
 Ordinary node-taking calls use the same closed membership rule:
 
 ```lean
-def renderLabels (root : Js Root) (values : Js.Array (Js String)) : DomM Unit :=
+def renderLabels (root : Root) (values : Js.Array Js.String) : DomM Unit :=
   Root.render root values
 ```
 
@@ -167,9 +166,9 @@ broader TypeScript `ReactNode` union are not included in this subset.
 Use native mapping directly:
 
 ```lean
-def labels (values : Js.Array (Js String)) : ReactM (Js Node) := do
-  let render ← Js.Function.ofLean3 fun (label : Js String) (_ : Js Float)
-      (_ : Js.Array (Js String)) =>
+def labels (values : Js.Array Js.String) : ReactM (Js Node) := do
+  let render ← Js.Function.ofLean3 fun (label : Js.String) (_ : Js Float)
+      (_ : Js.Array Js.String) =>
     jsx%{<span key={label}>{label}</span>}
   jsx%{<div>{values.map render}</div>}
 ```
@@ -243,7 +242,7 @@ Hooks receive exact JavaScript inputs and return React's chosen values.
 Explicit `(α := S)` and contextual state types take precedence. Otherwise state
 is inferred only from `Initial.ofValue value`, an existing `Initial S`, or
 a supported `Js.Function0 S` initializer. Only one function layer is removed.
-For a plain value use `Hooks.useState (α := Js String) text` or
+For a plain value use `Hooks.useState (α := Js.String) text` or
 `Hooks.useState (Initial.ofValue text)`; generic `Js T` values follow the same rule.
 There is no universal value fallback: it would silently misclassify unsupported
 functions as stored state. Void-returning or argument-taking functions therefore
@@ -309,7 +308,7 @@ it does not schedule, wrap or execute the callback.
 Refs are the actual callback or `{ current }` object; React can write a DOM node
 or `null` to `current`. Event props store the exact handler function and receive
 the React event unchanged, typed as `Js React.SyntheticEvent`, not
-`Js Browser.Event`. `SyntheticEvent.nativeEvent` exposes the underlying DOM
+`Browser.Event`. `SyntheticEvent.nativeEvent` exposes the underlying DOM
 event explicitly. `target`, `currentTarget`, `defaultPrevented`,
 `preventDefault` and `stopPropagation` access the native React object directly.
 The supported type is TypeScript's `SyntheticEvent<EventTarget, Event>`;
@@ -343,7 +342,7 @@ baseline is the [React 19.2 public reference](https://react.dev/reference/react)
 | `useMemo(calculate, deps)` | Exact calculation and dependency array; returns React's selected value. |
 | `useCallback(fn, deps)` | Exact callback and dependency array; preserves the selected `Js.Function0`–`Js.Function3` signature, including value/void result. Closed `Js.Function.Shape` evidence excludes non-functions without adding a runtime wrapper. |
 | `useContext(context)` | Exact consumer context; context creation/provider bindings are not exposed. |
-| `useId()` | `Hooks.useId : ReactM (Js String)` returns React's exact accessibility ID, without string conversion or a VIR ID registry. |
+| `useId()` | `Hooks.useId : ReactM Js.String` returns React's exact accessibility ID, without string conversion or a VIR ID registry. |
 
 Dependencies are native arrays of arbitrary `Js` values, constructed with
 `js#[...]`. React compares their entries as usual.

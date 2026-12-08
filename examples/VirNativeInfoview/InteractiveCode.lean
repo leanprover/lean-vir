@@ -61,11 +61,11 @@ private structure PopupState where
   reply : Option (Js InfoPopup) := none
   status : String := "Loading…"
 
-private def separator (key : Js String) : Html := do
+private def separator (key : Js.String) : Html := do
   jsx%{<hr key={key} style={(← js%{ "margin" := (← js#"4px 0"), "border" := (← js#"0"),
     "borderTop" := (← js#"1px solid var(--vscode-editorHoverWidget-border, #888)") })}/>}
 
-private def keyed (key : Js String) (child : Html) : Html := do
+private def keyed (key : Js.String) (child : Html) : Html := do
   let props ← Js.Object.empty
   Js.Object.set props (← js#"key") key
   Node.fragment props (← js#[← child])
@@ -78,32 +78,32 @@ private def Tag : RuntimeM (FunctionComponent (Js (Props.WithData TagProps))) :=
     let popupId ← Hooks.useId
     let anchorId ← Hooks.useId
     Hover.usePosition current.visible anchorId popupId
-    let over ← Js.Function.ofLeanVoid fun (event : Js Browser.Event) => Browser.DomM.toRuntime do
+    let over ← Js.Function.ofLeanVoid fun (event : Browser.Event) => Browser.DomM.toRuntime do
       Hover.over hover event
-    let leave ← Js.Function.ofLeanVoid fun (event : Js Browser.Event) => Browser.DomM.toRuntime do
+    let leave ← Js.Function.ofLeanVoid fun (event : Browser.Event) => Browser.DomM.toRuntime do
       Hover.out hover event
-    let focus ← Js.Function.ofLeanVoid fun (event : Js Browser.Event) => Browser.DomM.toRuntime do
+    let focus ← Js.Function.ofLeanVoid fun (event : Browser.Event) => Browser.DomM.toRuntime do
       Hover.focus hover event
-    let toggle ← Js.Function.ofLeanVoid fun (event : Js Browser.Event) => Browser.DomM.toRuntime do
+    let toggle ← Js.Function.ofLeanVoid fun (event : Browser.Event) => Browser.DomM.toRuntime do
       Browser.Event.stopPropagation event
       Browser.Event.preventDefault event
       Hover.toggle hover
-    let close ← Js.Function.ofLeanVoid fun (event : Js Browser.Event) => Browser.DomM.toRuntime do
+    let close ← Js.Function.ofLeanVoid fun (event : Browser.Event) => Browser.DomM.toRuntime do
       Browser.Event.stopPropagation event
       Hover.close hover
-    let popupEnter ← Js.Function.ofLeanVoid fun (_ : Js Browser.Event) => Browser.DomM.toRuntime do
+    let popupEnter ← Js.Function.ofLeanVoid fun (_ : Browser.Event) => Browser.DomM.toRuntime do
       Hover.enterPopup hover
-    let popupLeave ← Js.Function.ofLeanVoid fun (_ : Js Browser.Event) => Browser.DomM.toRuntime do
+    let popupLeave ← Js.Function.ofLeanVoid fun (_ : Browser.Event) => Browser.DomM.toRuntime do
       Hover.leavePopup hover
-    let popupOver ← Js.Function.ofLeanVoid fun (event : Js Browser.Event) => Browser.DomM.toRuntime do
+    let popupOver ← Js.Function.ofLeanVoid fun (event : Browser.Event) => Browser.DomM.toRuntime do
       Browser.Event.stopPropagation event
     -- Portal keys must not reach the term's activation handler. Let native
     -- buttons handle Enter/Space themselves; Escape dismisses the popup.
-    let popupKeyboard ← Js.Function.ofLeanVoid fun (event : Js Browser.Event) => Browser.DomM.toRuntime do
+    let popupKeyboard ← Js.Function.ofLeanVoid fun (event : Browser.Event) => Browser.DomM.toRuntime do
       Browser.Event.stopPropagation event
       if (← optionalString (← Js.Object.get event (← js#"key"))) == "Escape" then
         Hover.close hover
-    let keyboard ← Js.Function.ofLeanVoid fun (event : Js Browser.Event) => Browser.DomM.toRuntime do
+    let keyboard ← Js.Function.ofLeanVoid fun (event : Browser.Event) => Browser.DomM.toRuntime do
       let key ← optionalString (← Js.Object.get event (← js#"key"))
       if key == "Escape" then
         Browser.Event.stopPropagation event

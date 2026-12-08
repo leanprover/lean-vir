@@ -140,10 +140,10 @@ syntax (name := nativeKey) "vir_native_key% " term : term
 
 private meta partial def isNativeKeyShape (type : Lean.Expr) : Lean.MetaM Bool := do
   let type ← Lean.Meta.whnf type
-  if type.isConstOf ``Lean.Vir.Js.Undefined then
+  if type.isConstOf ``Lean.Vir.Js.String || type.isConstOf ``Lean.Vir.Js.Undefined then
     return true
   if type.isAppOfArity ``Lean.Vir.Js 1 then
-    return #[``String, ``Float, ``Nat].any (← Lean.Meta.whnf type.appArg!).isConstOf
+    return #[``Float, ``Nat].any (← Lean.Meta.whnf type.appArg!).isConstOf
   for constructor in #[``Lean.Vir.Js.Nullable, ``Lean.Vir.Js.UndefinedOr] do
     if type.isAppOfArity constructor 1 then
       return ← isNativeKeyShape type.appArg!

@@ -722,7 +722,7 @@ the exported-call boundary: custom `@[vir_js]` declarations should use
 `Lean.Vir.Js.Nullable α` resources for
 JavaScript `null`, and callback arguments whose own arguments/results are
 `Unit`, `Bool`, `Float` or resources. `Bool` maps to a JavaScript boolean and `Float` to a
-number, including signed zero, infinities and NaN. Use `Js String` for ordinary
+number, including signed zero, infinities and NaN. Use `Js.String` for ordinary
 string arguments and results. Explicit conversion targets such as
 `js.string.value` and `js.nat.value` use the corresponding Lean value codecs.
 
@@ -738,7 +738,7 @@ def titleRoundtrip (title : String) : Lean.Vir.Browser.DomM String := do
 ```
 
 `Document.title` is exposed as the faithful `getTitle`/`setTitle` property
-pair with an explicit `Js Document` receiver. `Document.current` separately
+pair with an explicit `Document` receiver. `Document.current` separately
 retrieves the host-global document as an exact JavaScript value. Applications
 choose where to place conversions or other policy; the binding layer does not
 hide global receiver selection inside the upstream operation.

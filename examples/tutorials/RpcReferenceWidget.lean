@@ -29,7 +29,7 @@ open scoped Lean.Vir.Js
 /-- Response shape: a message and a nested server-owned RPC reference. -/
 opaque Reply : Type
 
-def request (session : Js Infoview.RpcSession) (method : Js String)
+def request (session : Js Infoview.RpcSession) (method : Js.String)
     (params : Js.Object) (options : Js Infoview.ClientRequestOptions) :
     RuntimeM (Js.Promise (Js Reply)) :=
   Infoview.RpcSession.callWithOptions session method (Js.erase params) options
@@ -39,12 +39,12 @@ def reference (reply : Js Reply) : RuntimeM Js.Any := do
   Js.Object.get reply (← js#"ref")
 
 /-- Checks the projected primitive string; malformed fields fail without coercion. -/
-def message (reply : Js Reply) : RuntimeM (Js String) := do
+def message (reply : Js Reply) : RuntimeM Js.String := do
   Js.String.fromAny (← Js.Object.get reply (← js#"message"))
 
 /-- Send the exact registered reference back to its owning RPC session. -/
 def readReference (session : Js Infoview.RpcSession) (reply : Js Reply) :
-    RuntimeM (Js.Promise (Js String)) := do
+    RuntimeM (Js.Promise Js.String) := do
   let params ← Js.Object.empty
   Js.Object.set params (← js#"ref") (← reference reply)
   Infoview.RpcSession.call session (← js#"RpcBrowserServer.read") params
@@ -68,7 +68,7 @@ private def ResponseView : RuntimeM (FunctionComponent (Js (Props.WithData (Js R
 structure Input where
   session : Js Infoview.RpcSession
   query : Js.Object
-  uri : Js String
+  uri : Js.String
 
 private structure ResponseState where
   reply : Option (Js Reply) := none

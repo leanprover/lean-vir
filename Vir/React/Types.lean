@@ -27,8 +27,17 @@ def run (action : ReactM α) : Lean.Vir.Browser.DomM α :=
 
 end ReactM
 
-/-- React root object class created from a browser container element. -/
-opaque Root : Type
+/-- React root token created from a browser container element. -/
+@[vir_js_interface "ReactRoot"]
+structure Root where
+  private mk ::
+  handle : Lean.Vir.JsHandle
+
+@[inline] def Root.unsafeFromHandle (handle : Lean.Vir.JsHandle) : Root := ⟨handle⟩
+
+@[inline] instance : Lean.Vir.JsHandleView Root where
+  toHandle := Root.handle
+  unsafeFromHandle := Root.unsafeFromHandle
 
 /-- React element type accepted by `React.createElement`. -/
 opaque ElementType : Type
@@ -171,7 +180,7 @@ namespace Node
 is erased; it neither validates a JavaScript value nor converts a Lean value. -/
 class inductive Shape : Type → Prop where
   | node : Shape (Lean.Vir.Js Node)
-  | string : Shape (Lean.Vir.Js String)
+  | string : Shape Lean.Vir.Js.String
   | number : Shape (Lean.Vir.Js Float)
   | bigint : Shape (Lean.Vir.Js Nat)
   | boolean : Shape (Lean.Vir.Js Bool)

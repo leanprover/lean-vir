@@ -35,7 +35,7 @@ def selectTextareaLabel (note flavor : String) : String :=
 
 def inputComponent : RuntimeM (FunctionComponent Props) :=
   FunctionComponent.ofLean fun _ => do
-    let name ← Hooks.useState (α := Js String) (← js#"")
+    let name ← Hooks.useState (α := Js.String) (← js#"")
     let nameValue ← Js.Tuple2.first name
     let nameSetter ← Js.Tuple2.second name
     let change ← Js.Function.ofLeanVoid fun (event : Js SyntheticEvent) => Browser.DomM.toRuntime do
@@ -56,7 +56,7 @@ def inputComponent : RuntimeM (FunctionComponent Props) :=
 
 def changeInputComponent : RuntimeM (FunctionComponent Props) :=
   FunctionComponent.ofLean fun _ => do
-    let value ← Hooks.useState (α := Js String) (← js#"")
+    let value ← Hooks.useState (α := Js.String) (← js#"")
     let valueValue ← Js.Tuple2.first value
     let valueSetter ← Js.Tuple2.second value
     let change ← Js.Function.ofLeanVoid fun (event : Js SyntheticEvent) => Browser.DomM.toRuntime do
@@ -106,10 +106,10 @@ def checkboxComponent : RuntimeM (FunctionComponent Props) :=
 
 def selectTextareaComponent : RuntimeM (FunctionComponent Props) :=
   FunctionComponent.ofLean fun _ => do
-    let note ← Hooks.useState (α := Js String) (← js#"draft")
+    let note ← Hooks.useState (α := Js.String) (← js#"draft")
     let noteValue ← Js.Tuple2.first note
     let noteSetter ← Js.Tuple2.second note
-    let flavor ← Hooks.useState (α := Js String) (← js#"vanilla")
+    let flavor ← Hooks.useState (α := Js.String) (← js#"vanilla")
     let flavorValue ← Js.Tuple2.first flavor
     let flavorSetter ← Js.Tuple2.second flavor
     let noteChange ← Js.Function.ofLeanVoid fun (event : Js SyntheticEvent) => Browser.DomM.toRuntime do
@@ -141,7 +141,7 @@ def selectTextareaComponent : RuntimeM (FunctionComponent Props) :=
       <span id="react-select-textarea-output">{Node.text (← JsValue.ofString label)}</span>
     </main>}
 
-def renderAttributesInto (root : Js Root) : DomM Unit := do
+def renderAttributesInto (root : Root) : DomM Unit := do
   let node ← ReactM.run do
     let style ← js%{ "color" := (← js#"rgb(1, 2, 3)"), "marginTop" := (← js#"4px") }
     jsx%{<div id="react-attributes-widget" role="group" aria-label="React attribute fixture"

@@ -49,72 +49,6 @@ instance : JsHandleView ObjectRef where
   toHandle := ObjectRef.handle
   unsafeFromHandle := ObjectRef.unsafeFromHandle
 
-/-- Exact native JavaScript `ArrayBufferView`. -/
-opaque ArrayBufferView : Type
-
-/-- Exact native JavaScript `ArrayBuffer`. -/
-opaque ArrayBuffer : Type
-
-/-- Exact native JavaScript `Float32Array`. -/
-opaque Float32Array : Type
-
-/-- Exact native JavaScript `Uint16Array`. -/
-opaque Uint16Array : Type
-
-/-- Exact native JavaScript `Uint32Array`. -/
-opaque Uint32Array : Type
-
-/-- Exact native JavaScript `Uint8Array`. -/
-opaque Uint8Array : Type
-
-/-- Exact native JavaScript `Uint8ClampedArray`. -/
-opaque Uint8ClampedArray : Type
-
-namespace Float32Array
-
-/-- Views the same native typed array as an ArrayBufferView. -/
-@[inline] def toView (value : Lean.Vir.Js Float32Array) : Lean.Vir.Js ArrayBufferView := by
-  unfold Lean.Vir.Js at *
-  exact value
-
-end Float32Array
-
-namespace Uint16Array
-
-/-- Views the same native typed array as an ArrayBufferView. -/
-@[inline] def toView (value : Lean.Vir.Js Uint16Array) : Lean.Vir.Js ArrayBufferView := by
-  unfold Lean.Vir.Js at *
-  exact value
-
-end Uint16Array
-
-namespace Uint32Array
-
-/-- Views the same native typed array as an ArrayBufferView. -/
-@[inline] def toView (value : Lean.Vir.Js Uint32Array) : Lean.Vir.Js ArrayBufferView := by
-  unfold Lean.Vir.Js at *
-  exact value
-
-end Uint32Array
-
-namespace Uint8Array
-
-/-- Views the same native typed array as an ArrayBufferView. -/
-@[inline] def toView (value : Lean.Vir.Js Uint8Array) : Lean.Vir.Js ArrayBufferView := by
-  unfold Lean.Vir.Js at *
-  exact value
-
-end Uint8Array
-
-namespace Uint8ClampedArray
-
-/-- Views the same native typed array as an ArrayBufferView. -/
-@[inline] def toView (value : Lean.Vir.Js Uint8ClampedArray) : Lean.Vir.Js ArrayBufferView := by
-  unfold Lean.Vir.Js at *
-  exact value
-
-end Uint8ClampedArray
-
 /-- JavaScript-owned ordinary object. -/
 @[vir_js_interface]
 structure Object extends ObjectRef where
@@ -152,6 +86,18 @@ structure Undefined where
 instance : JsHandleView Undefined where
   toHandle value := value.handle
   unsafeFromHandle := Undefined.unsafeFromHandle
+
+/-- Exact JavaScript string, with native UTF-16 semantics. -/
+@[vir_js_interface]
+structure String where
+  private mk ::
+  handle : JsHandle
+
+@[inline] def String.unsafeFromHandle (handle : JsHandle) : String := ⟨handle⟩
+
+@[inline] instance : JsHandleView String where
+  toHandle := String.handle
+  unsafeFromHandle := String.unsafeFromHandle
 
 /-- Exact JavaScript value or undefined, indexed by its present view. -/
 @[vir_js_interface]

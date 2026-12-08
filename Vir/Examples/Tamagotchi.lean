@@ -193,7 +193,7 @@ def natFromAttr (attr : Option String) (fallback : Nat) : Nat :=
   attr.bind String.toNat? |>.getD fallback
 
 def withElement
-    (selector : String) (f : Lean.Vir.Js Lean.Vir.Browser.Element → DomM Unit) : DomM Unit := do
+    (selector : String) (f : Lean.Vir.Browser.Element → DomM Unit) : DomM Unit := do
   match Lean.Vir.Js.Nullable.toOption (← Lean.Vir.Browser.Document.querySelector
       (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)) with
   | none => pure ()
@@ -348,12 +348,12 @@ def uiRenameFromDom : DomM PetState := do
 
 def mountCallback
     (selector event : String)
-    (callback : Lean.Vir.Js Lean.Vir.Browser.Event → DomM Unit) : DomM Nat := do
+    (callback : Lean.Vir.Browser.Event → DomM Unit) : DomM Nat := do
   match Lean.Vir.Js.Nullable.toOption (← Lean.Vir.Browser.Document.querySelector
       (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)) with
   | none => pure 0
   | some element =>
-      Lean.Vir.Browser.Element.addEventListener element
+      element.addEventListener
         (← Lean.Vir.JsValue.ofString event) (← Lean.Vir.Browser.EventListener.ofLean callback)
       pure 1
 

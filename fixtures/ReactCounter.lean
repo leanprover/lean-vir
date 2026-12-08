@@ -21,8 +21,8 @@ def label (value : Nat) : String :=
   "react:" ++ toString value
 
 /-- Exercise exact eager values, native initializers, and a Lean thunk storing a function. -/
-def initialProbe (eager : Js String) (initializer : Js.Function0 (Js String))
-    (handler : Js.Function1 (Js String) Unit) : RuntimeM (FunctionComponent Props) :=
+def initialProbe (eager : Js.String) (initializer : Js.Function0 Js.String)
+    (handler : Js.Function1 Js.String Unit) : RuntimeM (FunctionComponent Props) :=
   FunctionComponent.ofLean fun _ => do
     let eagerState ← Hooks.useState (Initial.ofValue eager)
     let lazyState ← Hooks.useState initializer
@@ -38,10 +38,10 @@ def initialProbe (eager : Js String) (initializer : Js.Function0 (Js String))
 
 /-- Exercises the closed generic callback shapes without wrapping their native values. -/
 def callbackShapeProbe
-    (nullary : Js.Function0 (Js String))
-    (unary : Js.Function1 (Js String) (Js String))
-    (binary : Js.Function2 (Js String) (Js String) (Js String))
-    (ternary : Js.Function3 (Js String) (Js String) (Js String) (Js String)) :
+    (nullary : Js.Function0 Js.String)
+    (unary : Js.Function1 Js.String Js.String)
+    (binary : Js.Function2 Js.String Js.String Js.String)
+    (ternary : Js.Function3 Js.String Js.String Js.String Js.String) :
     RuntimeM (FunctionComponent Props) :=
   FunctionComponent.ofLean fun _ => do
     let deps ← js#[]
@@ -57,8 +57,8 @@ def callbackShapeProbe
     jsx%{<div id="react-callback-shapes">{nullaryResult}{unaryResult}
       {binaryResult}{ternaryResult}</div>}
 
-def reducerInitializerProbe (reducer : Reducer (Js String) (Js String)) (initial : Js.Any)
-    (init : Js.Function1 Js.Any (Js String)) (action : Js String) :
+def reducerInitializerProbe (reducer : Reducer Js.String Js.String) (initial : Js.Any)
+    (init : Js.Function1 Js.Any Js.String) (action : Js.String) :
     RuntimeM (FunctionComponent Props) :=
   FunctionComponent.ofLean fun _ => do
     js#let (value, dispatch) ← Hooks.useReducerWithInit reducer initial init
@@ -87,7 +87,7 @@ def counter : RuntimeM (FunctionComponent Props) := do
       Js.Function.callVoid countSetter (SetStateAction.ofUpdater update)
     jsx%{<button type="button" id="react-counter-button" onClick={increment}>react:{countValue}</button>}
 
-partial def renderInto (root : Lean.Vir.Js Root) (value : Nat) : DomM Unit := do
+partial def renderInto (root : Root) (value : Nat) : DomM Unit := do
   let node ← ReactM.run do
     let text ← Node.text (← Lean.Vir.JsValue.ofString (label value))
     let increment ← Js.Function.ofLeanVoid fun (_ : Js Lean.Vir.React.SyntheticEvent) => DomM.toRuntime (renderInto root (value + 1))
@@ -282,7 +282,7 @@ def benchTextTree (count : Nat) : ReactM (Lean.Vir.Js Node) := do
     (← js%{ "id" := (← js#"react-bench-text-tree"), "className" := (← js#"react-bench-tree") })
     (← Js.Array.ofArray children)
 
-partial def renderWideTextLoopAux (root : Lean.Vir.Js Root) (width remaining acc : Nat) : DomM Nat := do
+partial def renderWideTextLoopAux (root : Root) (width remaining acc : Nat) : DomM Nat := do
   match remaining with
   | 0 => pure acc
   | n + 1 => do
@@ -300,7 +300,7 @@ def renderWideTextLoop (selector : String) (width count : Nat) : DomM Nat := do
       Root.unmount root
       pure rendered
 
-def benchCallbackButton (root : Lean.Vir.Js Root) (index : Nat) : ReactM (Lean.Vir.Js Node) := do
+def benchCallbackButton (root : Root) (index : Nat) : ReactM (Lean.Vir.Js Node) := do
   let text ← Node.text (← Lean.Vir.JsValue.ofString ("callback:" ++ toString index))
   let click ← Js.Function.ofLeanVoid fun (_ : Js Lean.Vir.React.SyntheticEvent) => DomM.toRuntime do
     Root.render root (← ReactM.run (benchTextTree 1))
@@ -308,7 +308,7 @@ def benchCallbackButton (root : Lean.Vir.Js Root) (index : Nat) : ReactM (Lean.V
     data-index={← JsValue.ofString (toString index)} onClick={click}>{pure text}</button>}
 
 partial def benchCallbackChildrenAux
-    (root : Lean.Vir.Js Root)
+    (root : Root)
     (index remaining : Nat)
     (acc : Array (Lean.Vir.Js Node)) :
     ReactM (Array (Lean.Vir.Js Node)) := do
@@ -318,16 +318,16 @@ partial def benchCallbackChildrenAux
       let button ← benchCallbackButton root index
       benchCallbackChildrenAux root (index + 1) n (acc.push button)
 
-def benchCallbackChildren (root : Lean.Vir.Js Root) (count : Nat) : ReactM (Array (Lean.Vir.Js Node)) :=
+def benchCallbackChildren (root : Root) (count : Nat) : ReactM (Array (Lean.Vir.Js Node)) :=
   benchCallbackChildrenAux root 0 count #[]
 
-def benchCallbackTree (root : Lean.Vir.Js Root) (count : Nat) : ReactM (Lean.Vir.Js Node) := do
+def benchCallbackTree (root : Root) (count : Nat) : ReactM (Lean.Vir.Js Node) := do
   let children ← benchCallbackChildren root count
   Node.createElement (← ElementType.tag (← js#"div"))
     (← js%{ "id" := (← js#"react-bench-callback-tree"), "className" := (← js#"react-bench-tree") })
     (← Js.Array.ofArray children)
 
-partial def renderCallbackTreeLoopAux (root : Lean.Vir.Js Root) (width remaining acc : Nat) : DomM Nat := do
+partial def renderCallbackTreeLoopAux (root : Root) (width remaining acc : Nat) : DomM Nat := do
   match remaining with
   | 0 => pure acc
   | n + 1 => do

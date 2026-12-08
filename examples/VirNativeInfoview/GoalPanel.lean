@@ -52,7 +52,7 @@ private structure GoalProps where
   hyps : Js.Array (Js InteractiveHypothesisBundle)
   target : Js CodeWithInfos
   name : String
-  goalPrefix : Js String
+  goalPrefix : Js.String
   key : String
   index : Nat
   settings : GoalSettings
@@ -67,7 +67,7 @@ private def Goal (code : Js CodeWithInfos → Html) : RuntimeM (FunctionComponen
     js#let (collapsed, setCollapsed) ← Hooks.useState (← JsValue.ofBool false)
     let isCollapsed ← JsValue.toBool collapsed
     let detailsId ← Hooks.useId
-    let toggle ← Js.Function.ofLeanVoid fun (event : Js Browser.Event) => Browser.DomM.toRuntime do
+    let toggle ← Js.Function.ofLeanVoid fun (event : Browser.Event) => Browser.DomM.toRuntime do
       -- React owns open state; suppress the summary's second, native toggle.
       Browser.Event.preventDefault event
       let update ← Js.Function.ofLean fun (previous : Js Bool) => do
@@ -122,7 +122,7 @@ private def setting (currentValue : JSL GoalSettings)
     (setter : StateSetter (Lean.Vir.JSL GoalSettings))
     (label : String) (get : GoalSettings → Bool) (change : GoalSettings → GoalSettings) : Html := do
   let current : GoalSettings ← LeanRef.fromJSL currentValue
-  let onChange ← Js.Function.ofLeanVoid fun (_ : Js Browser.Event) => do
+  let onChange ← Js.Function.ofLeanVoid fun (_ : Browser.Event) => do
     let update ← Js.Function.ofLean fun (previous : JSL GoalSettings) => do
       LeanRef.toJSL (change (← LeanRef.fromJSL previous))
     Js.Function.callVoid setter (SetStateAction.ofUpdater update)
@@ -142,7 +142,7 @@ def withCode (code : Js CodeWithInfos → Html) : RuntimeM (FunctionComponent (J
     let goals ← PanelWidgetProps.goals panel
     let goalCount := (← Js.Array.length goals).toUInt64.toNat
     let term? ← Js.UndefinedOr.toOption (← PanelWidgetProps.termGoal panel)
-    let copy ← Js.Function.ofLeanVoid fun (_ : Js Browser.Event) => do
+    let copy ← Js.Function.ofLeanVoid fun (_ : Browser.Event) => do
       let pending ← EditorApi.copyToClipboard (← EditorConnection.api editor)
         (← JsValue.ofString (← goalsToString goals))
       let copied ← Js.Function.ofLeanVoid fun (_ : Js.Undefined) => do
