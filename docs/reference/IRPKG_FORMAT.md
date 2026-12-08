@@ -356,9 +356,10 @@ arity and opaque-object ABI. Computed constructors consume opaque arguments and
 return an opaque object; library decoders return the admitted `Except String`
 object protocol, and encoders return an opaque wire object.
 
-This SDK uses manifest 14 and resource compatibility 9. Version 8 programs may
-use nullable host imports retired in version 9. Rebuild those programs with the
-matching SDK before loading them with a version 9 runtime.
+This SDK uses manifest 14 and resource compatibility 10. Packages that use
+`Float.ofNat` or `Float.ofScientific` can require native providers introduced
+in version 10. Rebuild applications with the matching SDK and deploy its
+runtime alongside the generated packages.
 The [JSON-safe contract](../design/JSON_SAFE_VALUE_CODEC.md) describes the value
 representation, generator and current limits. Value validation and helper ABI
 agreement do not prove application invariants or codec inverse laws.
