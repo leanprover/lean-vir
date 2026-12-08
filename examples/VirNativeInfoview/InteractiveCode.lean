@@ -31,7 +31,7 @@ private def popupField [JsHandleView α] (value : Js.UndefinedOr α) : RuntimeM 
   | none => pure none
   | some value => pure (Js.Nullable.toOption (Js.Nullable.ofJs value))
 
-private def malformed : RuntimeM (Js Node) := by
+private def malformed : RuntimeM Node := by
   unfold RuntimeM
   exact throw (IO.userError "Malformed tagged code")
 
@@ -51,14 +51,14 @@ private def diffDescription : String → String
 
 private structure TagProps where
   info : Js.Any
-  fmt : Js CodeWithInfos
+  fmt : CodeWithInfos
   diff : String
-  session : Js RpcSession
+  session : RpcSession
   parent : Hover.Parent
-  render : Hover.Parent → Js CodeWithInfos → Html
+  render : Hover.Parent → CodeWithInfos → Html
 
 private structure PopupState where
-  reply : Option (Js InfoPopup) := none
+  reply : Option InfoPopup := none
   status : String := "Loading…"
 
 private def separator (key : Js.String) : Html := do
@@ -70,7 +70,7 @@ private def keyed (key : Js.String) (child : Html) : Html := do
   Js.Object.set props (← js#"key") key
   Node.fragment props (← js#[← child])
 
-private def Tag : RuntimeM (FunctionComponent (Js (Props.WithData TagProps))) :=
+private def Tag : RuntimeM (FunctionComponent ((Props.WithData TagProps))) :=
   FunctionComponent.ofLean fun nativeProps => do
     let props : TagProps ← LeanRef.fromJSL (← Props.WithData.data nativeProps)
     let (hover, current) ← Hover.useControl props.parent
@@ -119,9 +119,9 @@ private def Tag : RuntimeM (FunctionComponent (Js (Props.WithData TagProps))) :=
         Js.Function.callVoid responseSetter (SetStateAction.ofValue (← LeanRef.toJSL ({} : PopupState)))
         let options ← ClientRequestOptions.empty
         ClientRequestOptions.setAbortSignal options (← Browser.AbortController.getSignal abort)
-        let pending : Js.Promise (Js InfoPopup) ← RpcSession.callWithOptions props.session
+        let pending : Js.Promise InfoPopup ← RpcSession.callWithOptions props.session
           (← js#"Lean.Widget.InteractiveDiagnostics.infoToInteractive") props.info options
-        let succeed ← Js.Function.ofLeanVoid fun (reply : Js InfoPopup) => do
+        let succeed ← Js.Function.ofLeanVoid fun (reply : InfoPopup) => do
           if ← active.get then
             Js.Function.callVoid responseSetter (SetStateAction.ofValue
               (← LeanRef.toJSL ({ reply := some reply, status := "" } : PopupState)))
@@ -144,7 +144,7 @@ private def Tag : RuntimeM (FunctionComponent (Js (Props.WithData TagProps))) :=
     -- to an array when its popup opens would remount the nested term components.
     let mut popup : Html := Node.text (← js#"")
     if current.visible then
-      let mut contents ← Js.Array.empty (α := Js Node)
+      let mut contents ← Js.Array.empty (α := Node)
       if let some reply := state.reply then
         if let some expr ← popupField (← InfoPopup.exprExplicit reply) then
           let _ ← Js.Array.push contents (← keyed (← js#"expr")
@@ -219,8 +219,8 @@ private def Tag : RuntimeM (FunctionComponent (Js (Props.WithData TagProps))) :=
       {props.render props.parent props.fmt}{popup}
     </span>}
 
-private partial def renderTaggedText (TagComponent : FunctionComponent (Js (Props.WithData TagProps)))
-    (session : Js RpcSession) (parent : Hover.Parent) (fmt : Js CodeWithInfos) : Html := do
+private partial def renderTaggedText (TagComponent : FunctionComponent ((Props.WithData TagProps)))
+    (session : RpcSession) (parent : Hover.Parent) (fmt : CodeWithInfos) : Html := do
   if let some text ← Js.UndefinedOr.toOption (← CodeWithInfos.text fmt) then
     return ← Node.text text
   if let some append ← Js.UndefinedOr.toOption (← CodeWithInfos.append fmt) then
@@ -247,7 +247,7 @@ private partial def renderTaggedText (TagComponent : FunctionComponent (Js (Prop
 
 /-- Compile-time schema only: JSX carries the exact native tagged text, not a Lean record. -/
 structure CodeProps where
-  fmt : Js CodeWithInfos
+  fmt : CodeWithInfos
 
 /-- Native tagged-text traversal and popup lifecycle; the upstream session owns RPC transport. -/
 def View : RuntimeM (FunctionComponent (Js CodeProps)) := do

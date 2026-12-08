@@ -163,7 +163,7 @@ elab_rules : term
     Lean.Elab.Term.synthesizeSyntheticMVarsUsingDefault
     let type ← Lean.Meta.whnf (← Lean.Meta.inferType value)
     let valueSyntax ← Lean.Elab.Term.exprToSyntax value
-    let node := Lean.mkApp (Lean.mkConst ``Lean.Vir.Js) (Lean.mkConst ``Lean.Vir.React.Node)
+    let node := Lean.mkConst ``Lean.Vir.React.Node
     let action := Lean.mkApp (Lean.mkConst ``Lean.Vir.React.ReactM) node
     let lowered ← if ← isNativeView type then do
         Lean.Elab.liftMacroM `(pure (Lean.Vir.React.Node.ofJs $valueSyntax))
@@ -279,7 +279,7 @@ private meta def transformTag
       `(Lean.Vir.React.Node.createElement
         (← Lean.Vir.React.ElementType.tag (← Lean.Vir.JsValue.ofString $(quote openingName)))
         $propsId $childrenId)
-  `(show Lean.Vir.React.ReactM (Lean.Vir.Js Lean.Vir.React.Node) from do
+  `(show Lean.Vir.React.ReactM Lean.Vir.React.Node from do
     $[$writes:doElem]*
     ($result))
 

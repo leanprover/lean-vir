@@ -134,13 +134,13 @@ def position (anchorId popupId : Js.String) : Browser.DomM Unit := do
     if let some popup ← byId popupId then
       let bounds ← HoverDom.rect anchor
       let size ← HoverDom.rect popup
-      let anchorWidth ← JsValue.toFloat (← js_field% bounds "width")
-      let anchorHeight ← JsValue.toFloat (← js_field% bounds "height")
-      let left ← JsValue.toFloat (← js_field% bounds "left")
-      let top ← JsValue.toFloat (← js_field% bounds "top")
-      let bottom ← JsValue.toFloat (← js_field% bounds "bottom")
-      let width ← JsValue.toFloat (← js_field% size "width")
-      let height ← JsValue.toFloat (← js_field% size "height")
+      let anchorWidth ← bounds.getWidth
+      let anchorHeight ← bounds.getHeight
+      let left ← bounds.getLeft
+      let top ← bounds.getTop
+      let bottom ← bounds.getBottom
+      let width ← size.getWidth
+      let height ← size.getHeight
       if let some inlineStyle ← Browser.ElementCSSInlineStyle.fromElement popup then
         let style ← Browser.ElementCSSInlineStyle.getStyle inlineStyle
         -- A collapsed goal keeps its React subtree mounted, including portals.

@@ -11,8 +11,8 @@ owns shared JavaScript identity and foreign-heap lifetime rules.
 
 ## Values and construction
 
-`Js Node` is an actual React node, `Js ElementType` a native tag/component/type,
-`Props` an ordinary object, and `Js.Array (Js Node)` an actual JavaScript array.
+`Node` is an actual React node, `ElementType` a native tag/component/type,
+`Props` an ordinary object, and `Js.Array Node` an actual JavaScript array.
 The binding receives those values unchanged; `React.createElement` decides
 what to copy or retain. There is no VIR node graph or props protocol.
 
@@ -21,7 +21,7 @@ import Vir.React.Core
 
 open Lean.Vir.React
 
-def greeting (name : String) : ReactM (Lean.Vir.Js Node) :=
+def greeting (name : String) : ReactM Node :=
   do
     let props ← Lean.Vir.Js.Object.empty
     Lean.Vir.Js.Object.set props
@@ -51,7 +51,7 @@ import Vir.ProofWidgets.Jsx
 open Lean.Vir Lean.Vir.React
 open scoped Lean.Vir.Js
 
-def greeting (name : Js.String) : ReactM (Js Node) := do
+def greeting (name : Js.String) : ReactM Node := do
   let style ← js%{ "color" := js#"red" }
   jsx%{<section className="greeting" style={style}>Hello, {name}</section>}
 ```
@@ -136,9 +136,9 @@ Native strings need not be decoded for display: use `Node.text value`.
 `(← value.length) == 0` to test for an empty string. This differs
 from counting Lean string characters.
 
-`Html` is a deferred `ReactM (Js Node)`, not a serialized tree. Attributes
+`Html` is a deferred `ReactM Node`, not a serialized tree. Attributes
 are evaluated before children. `{node}`, `{text}` and `{nodes}` insert an
-existing native value unchanged. Supported shapes are `Js Node`, `Js.String`,
+existing native value unchanged. Supported shapes are `Node`, `Js.String`,
 `Js Float` (number), `Js Nat` (bigint), `Js Bool`, `Js.Undefined`, and recursively
 native arrays/nullable/undefined-or unions of these. Native `null`, `undefined`
 and booleans render nothing; optional children need no empty/singleton arrays.
@@ -156,7 +156,7 @@ def renderLabels (root : Root) (values : Js.Array Js.String) : DomM Unit :=
 `Root.render` accepts `Js α` with `[Node.Shape α]`; `Node.createElement`,
 `Node.fragment` and `Node.functionComponent` accept native child arrays with that
 element constraint. Otherwise unconstrained empty child arrays default to `Node`.
-`Node.ofJs` remains an explicit inline identity when a `Js Node` value is needed.
+`Node.ofJs` remains an explicit inline identity when a `Node` value is needed.
 The evidence is erased; casts make no host call and never copy or traverse arrays.
 JSX uses the same rule. No global coercion is introduced.
 This checks declared shapes, not foreign payloads
@@ -166,7 +166,7 @@ broader TypeScript `ReactNode` union are not included in this subset.
 Use native mapping directly:
 
 ```lean
-def labels (values : Js.Array Js.String) : ReactM (Js Node) := do
+def labels (values : Js.Array Js.String) : ReactM Node := do
   let render ← Js.Function.ofLean3 fun (label : Js.String) (_ : Js Float)
       (_ : Js.Array Js.String) =>
     jsx%{<span key={label}>{label}</span>}
@@ -307,7 +307,7 @@ it does not schedule, wrap or execute the callback.
 
 Refs are the actual callback or `{ current }` object; React can write a DOM node
 or `null` to `current`. Event props store the exact handler function and receive
-the React event unchanged, typed as `Js React.SyntheticEvent`, not
+the React event unchanged, typed as `React.SyntheticEvent`, not
 `Browser.Event`. `SyntheticEvent.nativeEvent` exposes the underlying DOM
 event explicitly. `target`, `currentTarget`, `defaultPrevented`,
 `preventDefault` and `stopPropagation` access the native React object directly.
@@ -330,7 +330,7 @@ baseline is the [React 19.2 public reference](https://react.dev/reference/react)
 | React operation | Lean surface and boundary |
 | --- | --- |
 | `createElement(type, props, ...children)` | `Node.createElement` takes exact type/props and a JS child array. Tag/text/JSX helpers perform explicit construction above it. |
-| Function component | `FunctionComponent.ofLean` creates the native function once; external component values can be passed as `Js ElementType`. |
+| Function component | `FunctionComponent.ofLean` creates the native function once; external component values can be passed as `ElementType`. |
 | `Fragment` | `Node.fragment props children` takes exact props and a JS child array. |
 | `createRoot(container, options?)` | `Root.create` selects an `Element` container and default options; other container types and root options are not exposed. |
 | `root.render(node)` / `root.unmount()` | `Root.render` / `Root.unmount` call the native methods. |

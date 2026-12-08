@@ -40,14 +40,33 @@ structure Root where
   unsafeFromHandle := Root.unsafeFromHandle
 
 /-- React element type accepted by `React.createElement`. -/
-opaque ElementType : Type
+@[vir_js_interface]
+structure ElementType where
+  private mk ::
+  handle : JsHandle
+
+@[inline] def ElementType.unsafeFromHandle (handle : JsHandle) : ElementType :=
+  ⟨handle⟩
+
+@[inline] instance : JsHandleView ElementType where
+  toHandle := ElementType.handle
+  unsafeFromHandle := ElementType.unsafeFromHandle
 
 /-- Native React synthetic event, distinct from its underlying browser event.
 The supported view is `React.SyntheticEvent<EventTarget, Event>`: target fields
 do not promise an element subtype. The nonnullable `currentTarget` view follows
 TypeScript and is valid during dispatch; React clears it afterward. Retaining
 this handle does not freeze its fields or extend the dispatch lifetime. -/
-opaque SyntheticEvent : Type
+@[vir_js_interface]
+structure SyntheticEvent extends Js.ObjectRef where
+  private mk ::
+
+@[inline] def SyntheticEvent.unsafeFromHandle (handle : JsHandle) : SyntheticEvent :=
+  ⟨Js.ObjectRef.unsafeFromHandle handle⟩
+
+@[inline] instance : JsHandleView SyntheticEvent where
+  toHandle := fun value => value.handle
+  unsafeFromHandle := SyntheticEvent.unsafeFromHandle
 
 /-- Native state value or initializer, preserving the original JavaScript value. -/
 @[vir_js_interface]
@@ -149,10 +168,28 @@ abbrev Callback (α : Type) : Type :=
   Lean.Vir.Js.Function1 α Unit
 
 /-- Native React context object carrying JavaScript values of type `α`. -/
-opaque Context (α : Type) : Type
+@[vir_js_interface]
+structure Context (α : Type) extends Js.ObjectRef where
+  private mk ::
+
+@[inline] def Context.unsafeFromHandle {α : Type} (handle : JsHandle) : Context α :=
+  ⟨Js.ObjectRef.unsafeFromHandle handle⟩
+
+@[inline] instance {α : Type} : JsHandleView (Context α) where
+  toHandle := fun value => value.handle
+  unsafeFromHandle := Context.unsafeFromHandle
 
 /-- React ref object returned by `useRef`. -/
-opaque Ref (α : Type) : Type
+@[vir_js_interface]
+structure Ref (α : Type) extends Js.ObjectRef where
+  private mk ::
+
+@[inline] def Ref.unsafeFromHandle {α : Type} (handle : JsHandle) : Ref α :=
+  ⟨Js.ObjectRef.unsafeFromHandle handle⟩
+
+@[inline] instance {α : Type} : JsHandleView (Ref α) where
+  toHandle := fun value => value.handle
+  unsafeFromHandle := Ref.unsafeFromHandle
 
 /-- React props are ordinary JavaScript objects. -/
 abbrev Props : Type :=
@@ -161,25 +198,44 @@ abbrev Props : Type :=
 namespace Props
 
 /-- Native React props carrying one explicitly named Lean-backed `data` field. -/
-opaque WithData (α : Type) : Type
+@[vir_js_interface]
+structure WithData (α : Type) extends Js.Object where
+  private mk ::
+
+@[inline] def WithData.unsafeFromHandle {α : Type} (handle : JsHandle) : WithData α :=
+  ⟨Js.Object.unsafeFromHandle handle⟩
+
+@[inline] instance {α : Type} : JsHandleView (WithData α) where
+  toHandle := fun value => value.handle
+  unsafeFromHandle := WithData.unsafeFromHandle
 
 /-- Forget only the declared `data` field shape, preserving the native object. -/
 @[inline] def WithData.asProps {α : Type}
-    (value : Lean.Vir.Js (WithData α)) : Props :=
-  Lean.Vir.JsHandleView.unsafeCast value
+    (value : WithData α) : Props :=
+  value.toObject
 
 end Props
 
 /-- Native `ReactNode`: elements, text, empty values, child arrays and other
 values accepted by React, not only `ReactElement` objects. -/
-opaque Node : Type
+@[vir_js_interface]
+structure Node where
+  private mk ::
+  handle : JsHandle
+
+@[inline] def Node.unsafeFromHandle (handle : JsHandle) : Node :=
+  ⟨handle⟩
+
+@[inline] instance : JsHandleView Node where
+  toHandle := Node.handle
+  unsafeFromHandle := Node.unsafeFromHandle
 
 namespace Node
 
 /-- Closed evidence for the supported native `ReactNode` shapes. This proposition
 is erased; it neither validates a JavaScript value nor converts a Lean value. -/
 class inductive Shape : Type → Prop where
-  | node : Shape (Lean.Vir.Js Node)
+  | node : Shape Node
   | string : Shape Lean.Vir.Js.String
   | number : Shape (Lean.Vir.Js Float)
   | bigint : Shape (Lean.Vir.Js Nat)
@@ -200,24 +256,24 @@ instance [shape : Shape α] : Shape (Lean.Vir.Js.UndefinedOr α) := .optional sh
 
 /-- Widens a supported native value to `ReactNode` without changing its identity,
 allocating, or traversing arrays. There is no implicit coercion. -/
-@[inline] def ofJs [Shape α] [Lean.Vir.JsHandleView α] (value : @& α) : Lean.Vir.Js Node :=
+@[inline] def ofJs [Shape α] [Lean.Vir.JsHandleView α] (value : @& α) : Node :=
   Lean.Vir.JsHandleView.unsafeCast value
 
 end Node
 
 /-- A native function component receiving JavaScript props directly from React. -/
 abbrev FunctionComponent (props : Type) :=
-  Lean.Vir.Js.Function1 props (Lean.Vir.Js Node)
+  Lean.Vir.Js.Function1 props Node
 
 namespace FunctionComponent
 
 /--
 Views a function component as the `React.ElementType` accepted by
-`React.createElement`. This changes only the Lean phantom type: React receives
+`React.createElement`. This changes only the Lean view. React receives
 the exact same function object, so its component identity is preserved.
 -/
 @[inline] def asElementType {props : Type}
-    (component : FunctionComponent props) : Lean.Vir.Js ElementType :=
+    (component : FunctionComponent props) : ElementType :=
   Lean.Vir.JsHandleView.unsafeCast component
 
 end FunctionComponent

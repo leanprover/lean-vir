@@ -27,7 +27,7 @@ def castElementOr
 
 /-- Return the exact native Promise produced by the position-specific session. -/
 def callExact
-    (session : Lean.Vir.Js Lean.Vir.Infoview.RpcSession)
+    (session : Lean.Vir.Infoview.RpcSession)
     (request : Lean.Vir.Js Request) :
     Lean.Vir.RuntimeM (Lean.Vir.Js.Promise (Lean.Vir.Js Response)) := do
   let method ← Lean.Vir.JsValue.ofString "Vir.Fixtures.InfoviewRpcPromise.echo"
@@ -46,7 +46,7 @@ primitive string; malformed fields reject the chained Promise without coercion.
 No request or response object is decoded into a parallel Lean representation.
 -/
 def callMessage
-    (session : Lean.Vir.Js Lean.Vir.Infoview.RpcSession)
+    (session : Lean.Vir.Infoview.RpcSession)
     (request : Lean.Vir.Js Request) :
     Lean.Vir.RuntimeM (Lean.Vir.Js.Promise Lean.Vir.Js.String) := do
   let pending ← callExact session request
@@ -57,7 +57,7 @@ def callMessage
 
 /-- Recover a rejected native Promise with an exact caller-supplied object. -/
 def recover
-    (session : Lean.Vir.Js Lean.Vir.Infoview.RpcSession)
+    (session : Lean.Vir.Infoview.RpcSession)
     (request : Lean.Vir.Js Request)
     (fallback : Lean.Vir.Js Response) :
     Lean.Vir.RuntimeM (Lean.Vir.Js.Promise (Lean.Vir.Js Response)) := do

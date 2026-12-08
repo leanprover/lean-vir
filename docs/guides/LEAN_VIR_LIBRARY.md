@@ -360,7 +360,7 @@ native editor connection. `EditorConnection.revealPosition` and
 errors remain observable by the caller. There is no clipboard fallback or
 Boolean dispatch status. `PanelPosition.toTdpp` delegates to the upstream
 conversion when insertion needs an LSP document/position pair. An infoview
-factory has type `RuntimeM (React.FunctionComponent (Js Infoview.PanelWidgetProps))`:
+factory has type `RuntimeM (React.FunctionComponent Infoview.PanelWidgetProps)`:
 React passes those native props directly, while `Infoview.useRpcSession` is the
 actual surrounding-context hook. Position coordinates remain JavaScript numbers
 as `Js Float`; optional upstream fields remain `Js.UndefinedOr` until an

@@ -35,6 +35,8 @@ end Views
 `,
     ViewClient: `module
 public import Vir.Browser
+public import Vir.Infoview.Panel.Types
+public import Vir.React.Types
 public import ViewLeft
 public import ViewRight
 meta import Vir.Attributes
@@ -108,6 +110,12 @@ example (α : Type) : LetRef α = JSL α := rfl
   echoStandalone value
 @[vir_export] def classRoundTrip (value : Js.ObjectRef) : Js.ObjectRef :=
   JsHandleView.unsafeFromHandle (JsHandleView.toHandle value)
+@[vir_export] def reactNode (value : React.Node) : React.Node := value
+@[vir_export] def reactProps (value : React.Props.WithData Nat) : React.Props :=
+  value.asProps
+@[vir_export] def rpcSession (value : Infoview.RpcSession) : Infoview.RpcSession := value
+@[vir_export] def goals (value : Infoview.InteractiveGoals) : Infoview.InteractiveGoals := value
+@[vir_export] def insertionKind (value : Infoview.TextInsertKind) : Infoview.TextInsertKind := value
 @[vir_export] def promise (value : Unit) : RuntimeM (Js.Promise Js.String) := makePromise value
 @[vir_export] def any (value : Unit) : RuntimeM Js.Any := getAny value
 @[vir_export] def nullablePromise (value : Unit) := getNullablePromise value
@@ -134,6 +142,7 @@ end Views
 `,
     InvalidViews: `module
 public import Vir.Js
+public import Vir.Infoview.Client.Types
 meta import Vir.Host
 meta import Vir.Compiler.Interface.LibraryAdapters
 public section
@@ -175,6 +184,8 @@ attribute [vir_js_interface] EarlyView
   handle : JsHandle
 abbrev WrappedObject := Js.Object
 @[vir_js "views.wrapped"] opaque wrapped (value : Js WrappedObject) : RuntimeM Unit
+@[vir_js "views.wrappedSession"] opaque wrappedSession
+    (value : Js Infoview.RpcSession) : RuntimeM Unit
 @[vir_js "js.leanRef"] private opaque nominalBox {α : Type} (value : @& α) :
     RuntimeM (NominalRef α)
 @[vir_js "js.leanRef.value"] private opaque nominalUnbox {α : Type} (value : @& NominalRef α) :
@@ -301,6 +312,12 @@ run_meta do
   checkResource(exports.get("Views.echoView").result, "Views.Child");
   checkResource(exports.get("Views.indexed").result, "Views.NestedPhantom");
   checkResource(exports.get("Views.classRoundTrip").result, "Lean.Vir.Js.ObjectRef");
+  checkResource(exports.get("Views.reactNode").result, "Lean.Vir.React.Node");
+  checkResource(exports.get("Views.reactProps").args[0].type, "Lean.Vir.React.Props.WithData");
+  checkResource(exports.get("Views.reactProps").result, "Lean.Vir.Js.Object");
+  checkResource(exports.get("Views.rpcSession").result, "Lean.Vir.Infoview.RpcSession");
+  checkResource(exports.get("Views.goals").result, "Lean.Vir.Infoview.InteractiveGoals");
+  checkResource(exports.get("Views.insertionKind").result, "Lean.Vir.Infoview.TextInsertKind");
   checkResource(imports.get("views.standalone").result, "Views.Phantom");
   checkResource(imports.get("views.left").args[0].type, "Views.Left");
   checkResource(imports.get("views.convert").result, "Views.Diamond");
@@ -357,6 +374,14 @@ run_meta do
     for (const value of [Symbol("token"), undefined, "union value", object]) {
       assert.equal(runtime.call("Views.standalone", value), value);
     }
+    for (const value of [undefined, null, false, 1, 2n, "text", [object], object]) {
+      assert.equal(runtime.call("Views.reactNode", value), value);
+    }
+    assert.equal(runtime.call("Views.reactProps", object), object);
+    assert.equal(runtime.call("Views.rpcSession", object), object);
+    const goals = { goals: [] };
+    assert.equal(runtime.call("Views.goals", goals), goals);
+    assert.equal(runtime.call("Views.insertionKind", "above"), "above");
     assert.equal(runtime.call("Views.convert", "view"), object);
     assert.equal(runtime.call("Views.promise", undefined), promise);
     assert.equal(runtime.call("Views.any", undefined), promise);
@@ -394,6 +419,7 @@ run_meta do
   const diagnostics = rejected.stderr + rejected.stdout;
   for (const pattern of [
     /wrapped.*JavaScript view `Lean\.Vir\.Js\.Object` must appear directly/,
+    /wrappedSession.*JavaScript view `Lean\.Vir\.Infoview\.RpcSession` must appear directly/,
     /ViewClass.*JavaScript interfaces cannot be typeclasses/,
     /TooMany.*exactly one runtime-relevant object field/,
     /WrongField.*runtime field must have type Lean.Vir.JsHandle/,
