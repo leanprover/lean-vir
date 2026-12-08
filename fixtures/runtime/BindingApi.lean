@@ -703,11 +703,11 @@ example (_ctx : CanvasRenderingContext2D) (_x _y _width _height : Js Float) : Tr
   fail_if_success have _ := CanvasRenderingContext2D.fillRect _ctx _x _y _width _height
   trivial
 
-example (style : CSSStyleDeclaration) : Js.ObjectRef := style
-example (response : Response) : Js.ObjectRef := response
-example (path : Path2D) : Js.ObjectRef := path
-example (context : CanvasRenderingContext2D) : Js.ObjectRef := context
-example (context : WebGL2RenderingContext) : Js.ObjectRef := context
+example (style : CSSStyleDeclaration) : (style : Js.ObjectRef).handle = style.handle := rfl
+example (response : Response) : (response : Js.ObjectRef).handle = response.handle := rfl
+example (path : Path2D) : (path : Js.ObjectRef).handle = path.handle := rfl
+example (context : CanvasRenderingContext2D) : (context : Js.ObjectRef).handle = context.handle := rfl
+example (context : WebGL2RenderingContext) : (context : Js.ObjectRef).handle = context.handle := rfl
 
 example (parent : HTMLElement) (child : Element) : DomM Bool := parent.contains child
 example (parent : Element) (child : HTMLElement) : DomM Bool := parent.contains child

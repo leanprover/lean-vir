@@ -178,7 +178,7 @@ structure CSSStyleProperties extends CSSStyleDeclarationBase where
   unsafeFromHandle := CSSStyleProperties.unsafeFromHandle
 
 @[inline] instance : CoeOut CSSStyleProperties Lean.Vir.Js.ObjectRef where
-  coe := fun value => Lean.Vir.Js.ObjectRef.unsafeFromHandle value.handle
+  coe := fun value => value.toObjectRef
 
 /-- Exact native `CSSStyleDeclaration` view. -/
 @[vir_js_interface "CSSStyleDeclaration"]
@@ -493,7 +493,7 @@ structure CanvasRenderingContext2D extends CanvasCompositing, CanvasDrawImage, C
   unsafeFromHandle := CanvasRenderingContext2D.unsafeFromHandle
 
 @[inline] instance : CoeOut CanvasRenderingContext2D Lean.Vir.Js.ObjectRef where
-  coe := fun value => Lean.Vir.Js.ObjectRef.unsafeFromHandle value.handle
+  coe := fun value => value.toObjectRef
 
 /-- Exact native `Console` view. -/
 @[vir_js_interface "Console"]
@@ -1138,7 +1138,7 @@ structure Path2D extends CanvasPath where
   unsafeFromHandle := Path2D.unsafeFromHandle
 
 @[inline] instance : CoeOut Path2D Lean.Vir.Js.ObjectRef where
-  coe := fun value => Lean.Vir.Js.ObjectRef.unsafeFromHandle value.handle
+  coe := fun value => value.toObjectRef
 
 /-- Exact native `PointerEvent` view. -/
 @[vir_js_interface "PointerEvent"]
@@ -1213,7 +1213,7 @@ structure Response extends Body where
   unsafeFromHandle := Response.unsafeFromHandle
 
 @[inline] instance : CoeOut Response Lean.Vir.Js.ObjectRef where
-  coe := fun value => Lean.Vir.Js.ObjectRef.unsafeFromHandle value.handle
+  coe := fun value => value.toObjectRef
 
 /-- Exact native `SVGAnimatedRect` view. -/
 @[vir_js_interface "SVGAnimatedRect"]
@@ -1468,7 +1468,7 @@ structure WebGL2RenderingContext extends WebGL2RenderingContextBase, WebGL2Rende
   unsafeFromHandle := WebGL2RenderingContext.unsafeFromHandle
 
 @[inline] instance : CoeOut WebGL2RenderingContext Lean.Vir.Js.ObjectRef where
-  coe := fun value => Lean.Vir.Js.ObjectRef.unsafeFromHandle value.handle
+  coe := fun value => value.toObjectRef
 
 /-- Exact native `WebGLBuffer` view. -/
 @[vir_js_interface "WebGLBuffer"]

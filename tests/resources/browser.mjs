@@ -82,12 +82,12 @@ const compatibility = {
   virVersion: VIR_COMPATIBILITY_VERSION,
 };
 const inventory = new Map();
-async function bundle(kind, entries, fileEntries, name = kind) {
+async function bundle(kind, entries, fileEntries, name = kind, profile = compatibility) {
   const descriptor = validateDescriptor({
     schemaVersion: 2,
     logicalId: `vir/test/${name}`,
     kind,
-    compatibility,
+    compatibility: profile,
     files: entries.map(([path, bytes, mediaType]) => ({
       path,
       mediaType,
@@ -131,7 +131,7 @@ const runtime = await bundle(
     { role: "wasm", path: "runtime.wasm" },
   ],
 );
-async function bundleProgram(directory, name) {
+async function bundleProgram(directory, name, profile) {
   const setBytes = await readFile(join(directory, "set.json"));
   const set = JSON.parse(setBytes);
   const envelope = await bundle(
@@ -148,6 +148,7 @@ async function bundleProgram(directory, name) {
     ],
     [{ role: "programSet", path: "set.json" }],
     name,
+    profile,
   );
   return { set, envelope };
 }
@@ -156,6 +157,16 @@ const hostImports = (await Promise.all(set.packages.map(async ({ path }) =>
   readIrPackageInfo(await readFile(join(programDir, path))).manifest.hostImports.length
 ))).reduce((total, count) => total + count, 0);
 assert(hostImports > 128, 'the combined browser program must exercise more than 128 host imports');
+const compat10Name = "compat10-dom";
+const compat10Dir = await generateProgram(compat10Name, "tests.resources.BrowserCompat10Program");
+const { set: compat10Set } = await bundleProgram(
+  compat10Dir, compat10Name, { ...compatibility, virVersion: 10 },
+);
+const compat10Imports = (await Promise.all(compat10Set.packages.map(async ({ path }) =>
+  readIrPackageInfo(await readFile(join(compat10Dir, path))).manifest.hostImports
+))).flat();
+assert.deepEqual(compat10Imports.map(({ target }) => target), ["browser.element.contains"]);
+
 // A real module worker imports the public browser entry, independently of the
 // URL loader bundle. It receives already acquired bytes through structured clone.
 const worker = await build({
@@ -871,6 +882,20 @@ try {
       "compatibility",
     );
   }
+  const compatibilityRequests = requests.length;
+  await rejected(
+    "version 10 DOM program with retired containment import",
+    (path) => path.startsWith("program/")
+      ? inventory.get(compat10Name + path.slice("program".length))
+      : null,
+    /incompatible runtime and program resource bundles/,
+    "compatibility",
+  );
+  const compatibilityPaths = requests.slice(compatibilityRequests)
+    .map((url) => new URL(url, origin).pathname);
+  assert(compatibilityPaths.some((path) => path.endsWith("/program/bundle.json")));
+  assert(compatibilityPaths.every((path) => path.endsWith("/bundle.json")),
+    "reject the old program before fetching runtime or program payloads");
   const missingExport = await evaluate(cdp, `(async () => {
     const expectedExports = {'Missing.export': {
       args: [], result: {native: {type: {tag: 'nat'}}, value: {tag: 'bigint'}}, effect: 'pure'}};

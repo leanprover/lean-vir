@@ -121,7 +121,7 @@ export function renderNominalViews(views) {
       ? `${name}.to${parent}`
       : primary === parent
         ? `${name}.toObjectRef`
-        : "fun value => Lean.Vir.Js.ObjectRef.unsafeFromHandle value.handle";
+        : "fun value => value.toObjectRef";
     const coe = standalone
       ? ""
       : `\n\n@[inline] instance : CoeOut ${name} ${parent} where\n  coe := ${project}`;
