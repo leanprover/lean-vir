@@ -171,8 +171,9 @@ JSL stores browser-local Lean values; it is not an RPC wire representation.
 
 `callWithOptions` takes `Js.Any` request data. Use `Js.erase` to forget the
 request's static view. The response type remains polymorphic. For example,
-`Infoview.InteractiveGoals` names the upstream RPC result object containing
-the goals array. `PanelWidgetProps.goals` returns the array itself.
+`Infoview.InteractiveGoals` names the upstream RPC result object, and its
+`goals` method reads the exact native array. `PanelWidgetProps.goals` reads
+the corresponding array from panel props.
 
 ## Promise continuations
 

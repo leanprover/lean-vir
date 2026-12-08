@@ -35,7 +35,8 @@ end Views
 `,
     ViewClient: `module
 public import Vir.Browser
-public import Vir.Infoview.Panel.Types
+public import Vir.Infoview.Panel
+public import Vir.ProofWidgets.Jsx
 public import Vir.React.Types
 public import ViewLeft
 public import ViewRight
@@ -115,7 +116,18 @@ example (α : Type) : LetRef α = JSL α := rfl
   value.asProps
 @[vir_export] def rpcSession (value : Infoview.RpcSession) : Infoview.RpcSession := value
 @[vir_export] def goals (value : Infoview.InteractiveGoals) : Infoview.InteractiveGoals := value
+@[vir_export] def goalsArray (value : Infoview.InteractiveGoals) : RuntimeM (Js.Array Infoview.InteractiveGoal) :=
+  value.goals
 @[vir_export] def insertionKind (value : Infoview.TextInsertKind) : Infoview.TextInsertKind := value
+opaque PayloadMarker : Type
+structure CardProps where
+  content : React.Node
+  wire : Js PayloadMarker
+def constructProps (Card : React.FunctionComponent (Js CardProps))
+    (content : React.Node) (wire : Js PayloadMarker) : RuntimeM React.Node :=
+  jsx%{<Card content={content} wire={wire}/>}
+@[vir_export] def readContent (props : Js CardProps) : RuntimeM React.Node := js_field% props "content"
+@[vir_export] def readWire (props : Js CardProps) : RuntimeM (Js PayloadMarker) := js_field% props "wire"
 @[vir_export] def promise (value : Unit) : RuntimeM (Js.Promise Js.String) := makePromise value
 @[vir_export] def any (value : Unit) : RuntimeM Js.Any := getAny value
 @[vir_export] def nullablePromise (value : Unit) := getNullablePromise value
@@ -215,6 +227,27 @@ def encodeSecond (_ : InterfaceFirst) : String := ""
 run_meta do
   Vir.Interface.registerClosedLibraryAdapter (Lean.mkConst \`\`InterfaceFirst)
     (Lean.mkConst \`\`String) \`\`decodeSecond \`\`encodeSecond
+`,
+    InvalidJsxSchemas: `module
+public import Vir.ProofWidgets.Jsx
+public section
+open Lean.Vir
+
+structure LegacyAttribute where
+  content : Js React.Node
+def buildLegacy (Card : React.FunctionComponent (Js LegacyAttribute)) (content : Js React.Node) :
+    RuntimeM React.Node :=
+  jsx%{<Card content={content}/>}
+
+structure Carrier where
+  view : Type
+@[expose] def nodeCarrier : Carrier := ⟨React.Node⟩
+abbrev ApplyView (F : Type → Type) := Js (F Unit)
+abbrev ProjectedNode := ApplyView (fun _ => let view := nodeCarrier.view; view)
+structure LegacyRead where
+  body : ProjectedNode
+def readLegacy (props : Js LegacyRead) : RuntimeM ProjectedNode :=
+  js_field% props "body"
 `,
     LateViews: `module
 public import Vir.Js
@@ -381,6 +414,10 @@ run_meta do
     assert.equal(runtime.call("Views.rpcSession", object), object);
     const goals = { goals: [] };
     assert.equal(runtime.call("Views.goals", goals), goals);
+    assert.equal(runtime.call("Views.goalsArray", goals), goals.goals);
+    const props = { content: "exact node", wire: object };
+    assert.equal(runtime.call("Views.readContent", props), props.content);
+    assert.equal(runtime.call("Views.readWire", props), props.wire);
     assert.equal(runtime.call("Views.insertionKind", "above"), "above");
     assert.equal(runtime.call("Views.convert", "view"), object);
     assert.equal(runtime.call("Views.promise", undefined), promise);
@@ -442,6 +479,12 @@ run_meta do
   ]) {
     assert.match(diagnostics, pattern);
   }
+
+  const invalidJsx = project.build(["InvalidJsxSchemas"]);
+  assert.notEqual(invalidJsx.status, 0);
+  const jsxDiagnostics = invalidJsx.stderr + invalidJsx.stdout;
+  assert.match(jsxDiagnostics, /JSX props schema `LegacyAttribute` field `content`: JavaScript view `Lean\.Vir\.React\.Node` must appear directly/);
+  assert.match(jsxDiagnostics, /JSX props schema `LegacyRead` field `body`: JavaScript view `Lean\.Vir\.React\.Node` must appear directly/);
 
   const lateAdmission = project.build(["LateAdmission"]);
   assert.notEqual(lateAdmission.status, 0);

@@ -9,6 +9,7 @@ module
 
 public import Vir.ProofWidgets.Html
 meta import Vir.Compiler.Interface.Classify.JsInterface
+public meta import Vir.Compiler.Interface.Classify.Reduce
 
 public section
 
@@ -315,8 +316,12 @@ private meta def schemaFields (schema : Name) :
       let result ← Lean.Meta.whnf result
       if arguments.size != 1 || result.hasFVar then
         throwError "JSX props schema `{schema}` has dependent field `{field}`; dependent schemas are unsupported"
-      unless ← isNativeView result do
+      match ← (Vir.Interface.resourceInterfaceType? (← getEnv) result).run with
+      | .ok (some _) => pure ()
+      | .ok none =>
         throwError "JSX props schema `{schema}` field `{field}` must have a JavaScript view type"
+      | .error error =>
+        throwError "JSX props schema `{schema}` field `{field}`: {error.toMessageData}"
       pure (field.getString!, result, jsOptionalAttr.hasTag (← Lean.getEnv) projection)
 
 private meta def typedAttributes

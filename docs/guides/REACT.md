@@ -92,8 +92,9 @@ object spread. It performs no copying or merging before calling React. React
 still applies its normal props construction. Both attribute `{...props}` and
 child `{...items}` spreads are rejected; insert native child arrays with `{items}`.
 With an untyped `FunctionComponent Props`, attributes construct ordinary native
-props. For a typed component, declare a flat structure whose fields are native
-`Js` values and use it only as the props shape. The same import makes
+props. For a typed component, declare a flat structure with JavaScript value
+fields and use it as the shape in `Js MyProps`. Declare nominal fields directly,
+for example `content : React.Node`. The same import makes
 `js_field%` available for reading declared fields:
 
 ```lean

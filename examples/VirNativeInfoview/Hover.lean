@@ -132,8 +132,8 @@ then clamp to the viewport. Observe geometry only while a popup is mounted. -/
 def position (anchorId popupId : Js.String) : Browser.DomM Unit := do
   if let some anchor ← byId anchorId then
     if let some popup ← byId popupId then
-      let bounds ← HoverDom.rect anchor
-      let size ← HoverDom.rect popup
+      let bounds ← anchor.getBoundingClientRect
+      let size ← popup.getBoundingClientRect
       let anchorWidth ← bounds.getWidth
       let anchorHeight ← bounds.getHeight
       let left ← bounds.getLeft
