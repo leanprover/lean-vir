@@ -48,6 +48,15 @@ does not prove provider availability. Project providers extend this static
 selection through [CLIENT_NATIVE_EXTERNS.md](CLIENT_NATIVE_EXTERNS.md), using the
 same manifest for package native-over-fallback selection and the Wasm build.
 
+## Monotonic time
+
+`IO.monoNanosNow` and `IO.monoMsNow` read WASI Preview 1's
+`CLOCK_MONOTONIC`. The JavaScript runtime converts each `performance.now()`
+sample from milliseconds to integer nanoseconds and clamps clock regressions
+within the Wasm instance. Lean receives an exact `Nat` in the requested unit.
+The host timer's resolution applies to both results. Use differences within
+an instance for elapsed time. The default WASI import rejects other clock IDs.
+
 ## Native floating-point math
 
 Use Lean's ordinary `Float` and `Float32` operations, not a VIR-specific math
