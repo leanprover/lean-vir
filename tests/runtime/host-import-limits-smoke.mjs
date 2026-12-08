@@ -454,12 +454,13 @@ function moduleSource(module, entries) {
   return ["module", "meta import Vir.Attributes", "public import Vir.Js", "public section",
     `namespace ${module}`, "open Lean.Vir", ...entries.flatMap((entry, id) => {
       const args = Array.from({ length: entry.args }, (_, i) => `a${i}`);
-      const params = args.length ? `(${args.join(" ")} : Js ${entry.erased ? "α" : "String"})` : "";
+      const type = entry.erased ? "Js α" : "Js.String";
+      const params = args.length ? `(${args.join(" ")} : ${type})` : "";
       const prefix = entry.erased ? "{α : Type} (_proof : True)" : "";
-      const result = `${entry.io ? "RuntimeM " : ""}(Js ${entry.erased ? "α" : "String"})`;
+      const result = `${entry.io ? "RuntimeM " : ""}(${type})`;
       return [`@[vir_js "test.limits.${id}"]`, `opaque host${pad(id)} ${prefix} ${entry.borrowed ? params.replace(": Js", ": @& Js") : params} : ${result}${entry.io ? "" : " := a0"}`,
-        "@[vir_export]", `def call${pad(id)} ${params.replace("α", "String")} : ${result.replace("α", "String")} :=`,
-        `  host${pad(id)} ${entry.erased ? "(α := String) True.intro" : ""} ${args.join(" ")}`];
+        "@[vir_export]", `def call${pad(id)} ${params.replace("α", "Unit")} : ${result.replace("α", "Unit")} :=`,
+        `  host${pad(id)} ${entry.erased ? "(α := Unit) True.intro" : ""} ${args.join(" ")}`];
     }), `end ${module}`, ""].join("\n");
 }
 function u32(value) {
