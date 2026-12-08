@@ -65,9 +65,10 @@ public def inspectDOM (parent : @& HTMLElement) (child : @& HTMLElement) :
   let removed ← (← parent.getStyle).removeProperty color
   let matched ← Element.matchesSelector element selector
   let closest ← Element.closest childElement selector
-  let contains ← Element.contains element (Js.Nullable.ofJs (childElement : DOMNode))
+  let contains ← parent.contains child
   let clone ← Element.cloneNode element true
   let found ← Document.getElementById doc id
+  let attributeNames ← element.getAttributeNames
   let hadAttribute ← Element.hasAttribute element marker
   Element.removeAttribute element marker
   HTMLElement.focus child
@@ -86,8 +87,14 @@ public def inspectDOM (parent : @& HTMLElement) (child : @& HTMLElement) :
     Js.erase (← CSSStyleDeclaration.getPropertyValue style color), Js.erase removed,
     Js.erase (← JsValue.ofBool hadAttribute), Js.erase (← JsValue.ofBool (← Element.hasAttribute element marker)),
     Js.erase hidden, Js.erase (← HTMLElement.getDataset parent), Js.erase hostHash,
-    Js.erase (← HTMLElement.fromElementNullable element)
+    Js.erase (← HTMLElement.fromElementNullable element), Js.erase attributeNames
   ]
+
+@[vir_export]
+public def narrowInputElement (element : Element) : DomM (Js.Nullable HTMLInputElement) := do
+  match ← HTMLInputElement.fromElement element with
+  | none => Js.Nullable.null
+  | some input => pure (Js.Nullable.ofJs input)
 
 @[vir_export]
 public def replaceContent (element : @& Element) (child : @& Element) : DomM Unit :=
@@ -99,14 +106,14 @@ public def replaceContent (element : @& Element) (child : @& Element) : DomM Uni
 @[vir_export]
 public def addPriorityListeners (listener : @& EventListener) : DomM Unit := do
   let event ← JsValue.ofString "vir-priority"
-  Window.addEventListener (← Window.current) event listener
-  Document.addEventListener (← Document.current) event listener
+  (← Window.current).addEventListener event listener
+  (← Document.current).addEventListener event listener
 
 @[vir_export]
 public def removePriorityListeners (listener : @& EventListener) : DomM Unit := do
   let event ← JsValue.ofString "vir-priority"
-  Window.removeEventListener (← Window.current) event listener
-  Document.removeEventListener (← Document.current) event listener
+  (← Window.current).removeEventListener event listener
+  (← Document.current).removeEventListener event listener
 
 @[vir_export]
 public def observePrioritySize (element : @& Element) (notify : @& ResizeObserverCallback) :
@@ -131,11 +138,11 @@ public def inspectResizeEntry (entry : ResizeObserverEntry) : DomM (Js.Array Js.
 
 @[vir_export]
 public def addCapture (target : EventTarget) (event : Js.String) (listener : EventListener) : DomM Unit :=
-  target.addEventListenerWithCapture event listener true
+  target.addEventListener event listener true
 
 @[vir_export]
 public def removeCapture (target : EventTarget) (event : Js.String) (listener : EventListener) : DomM Unit :=
-  target.removeEventListenerWithCapture event listener true
+  target.removeEventListener event listener true
 
 @[vir_export]
 public def appendNominalChild (parent : Element) (child : HTMLDivElement) : DomM HTMLDivElement := do
@@ -154,9 +161,9 @@ public def sameNode (left : HTMLElement) (right : DOMNode) : RuntimeM Bool :=
 
 @[vir_export]
 public def inspectNominalEvents (mouse focus : Event) : DomM (Js.Array Js.Any) := do
-  let some mouse := Js.Nullable.toOption (← MouseEvent.fromEventNullable mouse)
+  let some mouse ← MouseEvent.fromEvent mouse
     | Js.Array.empty
-  let some focus := Js.Nullable.toOption (← FocusEvent.fromEventNullable focus)
+  let some focus ← FocusEvent.fromEvent focus
     | Js.Array.empty
   Js.Array.ofArray #[
     Js.erase (← mouse.getRelatedTarget), Js.erase (← focus.getRelatedTarget),
@@ -167,7 +174,7 @@ public def inspectNominalEvents (mouse focus : Event) : DomM (Js.Array Js.Any) :
 @[vir_export]
 public def inspectNominalGeometry (element : HTMLElement) (details : Element) :
     DomM (Js.Array Js.Any) := do
-  let some details := Js.Nullable.toOption (← HTMLDetailsElement.fromElementNullable details)
+  let some details ← HTMLDetailsElement.fromElement details
     | Js.Array.empty
   let openBefore ← details.getOpen
   details.setOpen true

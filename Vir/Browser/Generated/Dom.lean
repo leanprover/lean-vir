@@ -42,14 +42,6 @@ end CSSStyleDeclaration
 
 namespace Document
 
-/-- Specialization policy: Selects the exact function listener with the native default event options. The caller manages its registration lifetime. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13199). -/
-@[vir_js "browser.document.addEventListener"]
-opaque addEventListener
-    (document : @& Document)
-    (event : @& Lean.Vir.Js.String)
-    (listener : @& EventListener) :
-    DomM Unit
-
 /-- Specialization policy: Preserves a null body on documents with no body and the exact HTML element otherwise. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12607). -/
 @[vir_js "browser.document.getBody"]
 opaque getBody
@@ -98,14 +90,6 @@ opaque querySelectorAll
     (selectors : @& Lean.Vir.Js.String) :
     DomM (Lean.Vir.Js.NodeList (Element))
 
-/-- Specialization policy: Selects the exact function listener with the native default event options. The caller manages its registration lifetime. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13201). -/
-@[vir_js "browser.document.removeEventListener"]
-opaque removeEventListener
-    (document : @& Document)
-    (event : @& Lean.Vir.Js.String)
-    (listener : @& EventListener) :
-    DomM Unit
-
 /-- Native getter `Document.title`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12848). -/
 @[vir_js "browser.document.getTitle"]
 opaque getTitle
@@ -132,6 +116,13 @@ opaque current : DomM (Document)
 end Document
 
 namespace DOMNode
+
+/-- Specialization policy: Passes the nullable Node argument unchanged. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L26143). -/
+@[vir_js "browser.node.contains"]
+opaque containsNullable
+    (parent : @& DOMNode)
+    (other : @& Lean.Vir.Js.Nullable DOMNode) :
+    DomM (Bool)
 
 /-- Native getter `Node.isConnected`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L26059). -/
 @[vir_js "browser.node.isConnected"]
@@ -244,14 +235,6 @@ end DOMTokenList
 
 namespace Element
 
-/-- Specialization policy: VIR selects the JavaScript function arm of EventListenerOrEventListenerObject and passes the exact listener to Element.addEventListener; options remain an explicit coverage gap. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13915). -/
-@[vir_js "browser.element.addEventListener"]
-opaque addEventListener
-    (element : @& Element)
-    (event : @& Lean.Vir.Js.String)
-    (listener : @& EventListener) :
-    DomM Unit
-
 /-- Native getter `Element.classList`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13520). -/
 @[vir_js "browser.element.getClassList"]
 opaque getClassList
@@ -290,6 +273,12 @@ opaque getAttribute
     (element : @& Element)
     (qualifiedName : @& Lean.Vir.Js.String) :
     DomM (Lean.Vir.Js.Nullable Lean.Vir.Js.String)
+
+/-- Specialization policy: Returns the exact native array of attribute names. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13693). -/
+@[vir_js "browser.element.getAttributeNames"]
+opaque getAttributeNames
+    (element : @& Element) :
+    DomM (Lean.Vir.Js.Array Lean.Vir.Js.String)
 
 /-- Native method `Element.getBoundingClientRect`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13711). -/
 @[vir_js "browser.element.getBoundingClientRect"]
@@ -364,14 +353,6 @@ opaque removeAttribute
     (qualifiedName : @& Lean.Vir.Js.String) :
     DomM Unit
 
-/-- Specialization policy: VIR selects the JavaScript function arm of EventListenerOrEventListenerObject and passes the exact receiver, event name, and listener to Element.removeEventListener; options remain an explicit coverage gap. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13917). -/
-@[vir_js "browser.element.removeEventListener"]
-opaque removeEventListener
-    (element : @& Element)
-    (event : @& Lean.Vir.Js.String)
-    (listener : @& EventListener) :
-    DomM Unit
-
 /-- Native getter `Element.scrollLeft`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13618). -/
 @[vir_js "browser.element.getScrollLeft"]
 opaque getScrollLeft
@@ -411,13 +392,6 @@ opaque setTextContent
     (element : @& Element)
     (textContent : @& Lean.Vir.Js.Nullable Lean.Vir.Js.String) :
     DomM Unit
-
-/-- Specialization policy: Uses Node.contains on an Element receiver. The nullable Node argument is passed unchanged. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L26143). -/
-@[vir_js "browser.element.contains"]
-opaque contains
-    (element : @& Element)
-    (other : @& Lean.Vir.Js.Nullable DOMNode) :
-    DomM (Bool)
 
 /-- Specialization policy: Element receivers expose the native parent Element or null, including parents outside HTML. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L26101). -/
 @[vir_js "browser.element.getParentElement"]

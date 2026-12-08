@@ -27,6 +27,15 @@ test("nominal views keep mixins and coerce through the constructor parent", () =
   assert.match(printed, /structure Timeout where\s+private mk ::\s+handle : Lean.Vir.JsHandle/);
 });
 
+test("every object view has one coercion through its class parent or ObjectRef", () => {
+  for (const view of views.filter(view => !view.standalone)) {
+    const parent = view.coercionParent?.name ?? "Lean.Vir.Js.ObjectRef";
+    const printed = renderNominalViews([view]);
+    assert.ok(printed.includes(`instance : CoeOut ${view.name} ${parent} where`));
+    assert.equal(printed.match(/instance : CoeOut/g)?.length, 1);
+  }
+});
+
 test("named constructor types identify ArrayBuffer's primary coercion", async () => {
   const jsConfig = await loadBindingConfig(new URL("../../Vir/Js.bindings.json", import.meta.url).pathname);
   const buffers = await planNominalViews(jsConfig);

@@ -191,14 +191,6 @@ end URL
 
 namespace Window
 
-/-- Specialization policy: Selects the exact function listener with the native default event options. The caller manages its registration lifetime. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L41615). -/
-@[vir_js "browser.window.addEventListener"]
-opaque addEventListener
-    (window : @& Window)
-    (event : @& Lean.Vir.Js.String)
-    (listener : @& EventListener) :
-    DomM Unit
-
 /-- Native getter `Window.devicePixelRatio`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L41202). -/
 @[vir_js "browser.window.getDevicePixelRatio"]
 opaque getDevicePixelRatio
@@ -229,14 +221,6 @@ opaque getInnerWidth
 opaque getLocation
     (window : @& Window) :
     DomM (Location)
-
-/-- Specialization policy: Selects the exact function listener with the native default event options. The caller manages its registration lifetime. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L41617). -/
-@[vir_js "browser.window.removeEventListener"]
-opaque removeEventListener
-    (window : @& Window)
-    (event : @& Lean.Vir.Js.String)
-    (listener : @& EventListener) :
-    DomM Unit
 
 /-- Native getter `Window.scrollX`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L41402). -/
 @[vir_js "browser.window.getScrollX"]

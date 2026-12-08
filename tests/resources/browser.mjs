@@ -358,7 +358,8 @@ try {
     parent.style.cssText = 'width: 120px; height: 23px; color: red';
     child.id = 'vir-priority-child';
     parent.append(child);
-    document.body.append(parent);
+    const frame = document.createElement('iframe');
+    document.body.append(parent, frame);
     const originalUrl = location.href;
     history.replaceState(null, '', '#layout');
     let observer, timer;
@@ -369,9 +370,10 @@ try {
       const rect = parent.getBoundingClientRect();
       const nativeLayout = [rect.left, rect.top, rect.right, rect.bottom, rect.width,
         rect.height, rect.x, rect.y, innerWidth, innerHeight, scrollX, scrollY];
+      const expectedAttributes = parent.getAttributeNames();
       const [body, root, found, focused, blurred, matches, closest, contains,
         clone, parentElement, hasClass, computedColor, removedColor,
-        hadAttribute, hasAttribute, hidden, dataset, hash, narrowed] =
+        hadAttribute, hasAttribute, hidden, dataset, hash, narrowed, attributeNames] =
         call('inspectDOM', parent, child);
       const dom = body === document.body && root === document.documentElement &&
         found === child && focused === child && blurred !== child &&
@@ -381,6 +383,13 @@ try {
         removedColor === 'red' && hadAttribute && !hasAttribute && hidden === 'until-found' &&
         parent.hidden === false && dataset === parent.dataset && hash === '#layout' &&
         narrowed === parent;
+      const nativeAttributes = JSON.stringify(attributeNames) === JSON.stringify(expectedAttributes);
+      const foreignInput = frame.contentDocument.createElement('input');
+      const narrowInput = !(foreignInput instanceof HTMLInputElement) &&
+        call('narrowInputElement', foreignInput) === foreignInput &&
+        call('narrowInputElement', child) === child &&
+        call('narrowInputElement', Object.create(HTMLInputElement.prototype)) === null &&
+        call('narrowInputElement', parent) === null;
       call('replaceContent', parent, child);
       const replacement = parent.textContent === 'VIR' && parent.lastChild === child;
 
@@ -468,7 +477,7 @@ try {
       catch (error) { signalRetained = error.name === 'AbortError'; }
       return {
         layout: layout.every((value, i) => value === nativeLayout[i]) && layout.length === nativeLayout.length,
-        dom, replacement, listenerIdentity, nominalChild, nominalEvents, nominalGeometry,
+        dom, nativeAttributes, narrowInput, replacement, listenerIdentity, nominalChild, nominalEvents, nominalGeometry,
         capture: captureTrace.join() === '1,2,2',
         resize: observed === parent && observedWidth === entry.contentRect.width &&
           observer instanceof ResizeObserver && notifications === delivered,
@@ -484,12 +493,14 @@ try {
       window.removeEventListener('vir-priority', listener);
       document.removeEventListener('vir-priority', listener);
       parent.remove();
+      frame.remove();
       history.replaceState(null, '', originalUrl);
       program.dispose();
     }
   })()`);
   assert.deepEqual(browserBindings, {
-    layout: true, dom: true, replacement: true, listenerIdentity: true,
+    layout: true, dom: true, nativeAttributes: true, narrowInput: true,
+    replacement: true, listenerIdentity: true,
     nominalChild: true, nominalEvents: true, nominalGeometry: true, capture: true,
     resize: true, url: true, fetch: true, nativeBodies: true, signalRetained: true,
   });

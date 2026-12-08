@@ -162,6 +162,9 @@ structure CSSStyleDeclarationBase extends Lean.Vir.Js.ObjectRef where
   toHandle value := value.handle
   unsafeFromHandle := CSSStyleDeclarationBase.unsafeFromHandle
 
+@[inline] instance : CoeOut CSSStyleDeclarationBase Lean.Vir.Js.ObjectRef where
+  coe := CSSStyleDeclarationBase.toObjectRef
+
 /-- Exact native `CSSStyleProperties` view. -/
 @[vir_js_interface "CSSStyleProperties"]
 structure CSSStyleProperties extends CSSStyleDeclarationBase where
@@ -173,6 +176,9 @@ structure CSSStyleProperties extends CSSStyleDeclarationBase where
 @[inline] instance : Lean.Vir.JsHandleView CSSStyleProperties where
   toHandle value := value.handle
   unsafeFromHandle := CSSStyleProperties.unsafeFromHandle
+
+@[inline] instance : CoeOut CSSStyleProperties Lean.Vir.Js.ObjectRef where
+  coe := fun value => Lean.Vir.Js.ObjectRef.unsafeFromHandle value.handle
 
 /-- Exact native `CSSStyleDeclaration` view. -/
 @[vir_js_interface "CSSStyleDeclaration"]
@@ -231,6 +237,9 @@ structure CanvasCompositing extends Lean.Vir.Js.ObjectRef where
   toHandle value := value.handle
   unsafeFromHandle := CanvasCompositing.unsafeFromHandle
 
+@[inline] instance : CoeOut CanvasCompositing Lean.Vir.Js.ObjectRef where
+  coe := CanvasCompositing.toObjectRef
+
 /-- Exact native `CanvasDrawImage` view. -/
 @[vir_js_interface "CanvasDrawImage"]
 structure CanvasDrawImage extends Lean.Vir.Js.ObjectRef where
@@ -242,6 +251,9 @@ structure CanvasDrawImage extends Lean.Vir.Js.ObjectRef where
 @[inline] instance : Lean.Vir.JsHandleView CanvasDrawImage where
   toHandle value := value.handle
   unsafeFromHandle := CanvasDrawImage.unsafeFromHandle
+
+@[inline] instance : CoeOut CanvasDrawImage Lean.Vir.Js.ObjectRef where
+  coe := CanvasDrawImage.toObjectRef
 
 /-- Exact native `CanvasDrawPath` view. -/
 @[vir_js_interface "CanvasDrawPath"]
@@ -255,6 +267,9 @@ structure CanvasDrawPath extends Lean.Vir.Js.ObjectRef where
   toHandle value := value.handle
   unsafeFromHandle := CanvasDrawPath.unsafeFromHandle
 
+@[inline] instance : CoeOut CanvasDrawPath Lean.Vir.Js.ObjectRef where
+  coe := CanvasDrawPath.toObjectRef
+
 /-- Exact native `CanvasFillStrokeStyles` view. -/
 @[vir_js_interface "CanvasFillStrokeStyles"]
 structure CanvasFillStrokeStyles extends Lean.Vir.Js.ObjectRef where
@@ -266,6 +281,9 @@ structure CanvasFillStrokeStyles extends Lean.Vir.Js.ObjectRef where
 @[inline] instance : Lean.Vir.JsHandleView CanvasFillStrokeStyles where
   toHandle value := value.handle
   unsafeFromHandle := CanvasFillStrokeStyles.unsafeFromHandle
+
+@[inline] instance : CoeOut CanvasFillStrokeStyles Lean.Vir.Js.ObjectRef where
+  coe := CanvasFillStrokeStyles.toObjectRef
 
 /-- Exact native `CanvasFilters` view. -/
 @[vir_js_interface "CanvasFilters"]
@@ -279,6 +297,9 @@ structure CanvasFilters extends Lean.Vir.Js.ObjectRef where
   toHandle value := value.handle
   unsafeFromHandle := CanvasFilters.unsafeFromHandle
 
+@[inline] instance : CoeOut CanvasFilters Lean.Vir.Js.ObjectRef where
+  coe := CanvasFilters.toObjectRef
+
 /-- Exact native `CanvasImageData` view. -/
 @[vir_js_interface "CanvasImageData"]
 structure CanvasImageData extends Lean.Vir.Js.ObjectRef where
@@ -290,6 +311,9 @@ structure CanvasImageData extends Lean.Vir.Js.ObjectRef where
 @[inline] instance : Lean.Vir.JsHandleView CanvasImageData where
   toHandle value := value.handle
   unsafeFromHandle := CanvasImageData.unsafeFromHandle
+
+@[inline] instance : CoeOut CanvasImageData Lean.Vir.Js.ObjectRef where
+  coe := CanvasImageData.toObjectRef
 
 /-- Exact native `CanvasImageSmoothing` view. -/
 @[vir_js_interface "CanvasImageSmoothing"]
@@ -303,6 +327,9 @@ structure CanvasImageSmoothing extends Lean.Vir.Js.ObjectRef where
   toHandle value := value.handle
   unsafeFromHandle := CanvasImageSmoothing.unsafeFromHandle
 
+@[inline] instance : CoeOut CanvasImageSmoothing Lean.Vir.Js.ObjectRef where
+  coe := CanvasImageSmoothing.toObjectRef
+
 /-- Exact native `CanvasPath` view. -/
 @[vir_js_interface "CanvasPath"]
 structure CanvasPath extends Lean.Vir.Js.ObjectRef where
@@ -314,6 +341,9 @@ structure CanvasPath extends Lean.Vir.Js.ObjectRef where
 @[inline] instance : Lean.Vir.JsHandleView CanvasPath where
   toHandle value := value.handle
   unsafeFromHandle := CanvasPath.unsafeFromHandle
+
+@[inline] instance : CoeOut CanvasPath Lean.Vir.Js.ObjectRef where
+  coe := CanvasPath.toObjectRef
 
 /-- Exact native `CanvasPathDrawingStyles` view. -/
 @[vir_js_interface "CanvasPathDrawingStyles"]
@@ -327,6 +357,9 @@ structure CanvasPathDrawingStyles extends Lean.Vir.Js.ObjectRef where
   toHandle value := value.handle
   unsafeFromHandle := CanvasPathDrawingStyles.unsafeFromHandle
 
+@[inline] instance : CoeOut CanvasPathDrawingStyles Lean.Vir.Js.ObjectRef where
+  coe := CanvasPathDrawingStyles.toObjectRef
+
 /-- Exact native `CanvasRect` view. -/
 @[vir_js_interface "CanvasRect"]
 structure CanvasRect extends Lean.Vir.Js.ObjectRef where
@@ -338,6 +371,9 @@ structure CanvasRect extends Lean.Vir.Js.ObjectRef where
 @[inline] instance : Lean.Vir.JsHandleView CanvasRect where
   toHandle value := value.handle
   unsafeFromHandle := CanvasRect.unsafeFromHandle
+
+@[inline] instance : CoeOut CanvasRect Lean.Vir.Js.ObjectRef where
+  coe := CanvasRect.toObjectRef
 
 /-- Exact native `CanvasSettings` view. -/
 @[vir_js_interface "CanvasSettings"]
@@ -351,6 +387,9 @@ structure CanvasSettings extends Lean.Vir.Js.ObjectRef where
   toHandle value := value.handle
   unsafeFromHandle := CanvasSettings.unsafeFromHandle
 
+@[inline] instance : CoeOut CanvasSettings Lean.Vir.Js.ObjectRef where
+  coe := CanvasSettings.toObjectRef
+
 /-- Exact native `CanvasShadowStyles` view. -/
 @[vir_js_interface "CanvasShadowStyles"]
 structure CanvasShadowStyles extends Lean.Vir.Js.ObjectRef where
@@ -362,6 +401,9 @@ structure CanvasShadowStyles extends Lean.Vir.Js.ObjectRef where
 @[inline] instance : Lean.Vir.JsHandleView CanvasShadowStyles where
   toHandle value := value.handle
   unsafeFromHandle := CanvasShadowStyles.unsafeFromHandle
+
+@[inline] instance : CoeOut CanvasShadowStyles Lean.Vir.Js.ObjectRef where
+  coe := CanvasShadowStyles.toObjectRef
 
 /-- Exact native `CanvasState` view. -/
 @[vir_js_interface "CanvasState"]
@@ -375,6 +417,9 @@ structure CanvasState extends Lean.Vir.Js.ObjectRef where
   toHandle value := value.handle
   unsafeFromHandle := CanvasState.unsafeFromHandle
 
+@[inline] instance : CoeOut CanvasState Lean.Vir.Js.ObjectRef where
+  coe := CanvasState.toObjectRef
+
 /-- Exact native `CanvasText` view. -/
 @[vir_js_interface "CanvasText"]
 structure CanvasText extends Lean.Vir.Js.ObjectRef where
@@ -386,6 +431,9 @@ structure CanvasText extends Lean.Vir.Js.ObjectRef where
 @[inline] instance : Lean.Vir.JsHandleView CanvasText where
   toHandle value := value.handle
   unsafeFromHandle := CanvasText.unsafeFromHandle
+
+@[inline] instance : CoeOut CanvasText Lean.Vir.Js.ObjectRef where
+  coe := CanvasText.toObjectRef
 
 /-- Exact native `CanvasTextDrawingStyles` view. -/
 @[vir_js_interface "CanvasTextDrawingStyles"]
@@ -399,6 +447,9 @@ structure CanvasTextDrawingStyles extends Lean.Vir.Js.ObjectRef where
   toHandle value := value.handle
   unsafeFromHandle := CanvasTextDrawingStyles.unsafeFromHandle
 
+@[inline] instance : CoeOut CanvasTextDrawingStyles Lean.Vir.Js.ObjectRef where
+  coe := CanvasTextDrawingStyles.toObjectRef
+
 /-- Exact native `CanvasTransform` view. -/
 @[vir_js_interface "CanvasTransform"]
 structure CanvasTransform extends Lean.Vir.Js.ObjectRef where
@@ -410,6 +461,9 @@ structure CanvasTransform extends Lean.Vir.Js.ObjectRef where
 @[inline] instance : Lean.Vir.JsHandleView CanvasTransform where
   toHandle value := value.handle
   unsafeFromHandle := CanvasTransform.unsafeFromHandle
+
+@[inline] instance : CoeOut CanvasTransform Lean.Vir.Js.ObjectRef where
+  coe := CanvasTransform.toObjectRef
 
 /-- Exact native `CanvasUserInterface` view. -/
 @[vir_js_interface "CanvasUserInterface"]
@@ -423,6 +477,9 @@ structure CanvasUserInterface extends Lean.Vir.Js.ObjectRef where
   toHandle value := value.handle
   unsafeFromHandle := CanvasUserInterface.unsafeFromHandle
 
+@[inline] instance : CoeOut CanvasUserInterface Lean.Vir.Js.ObjectRef where
+  coe := CanvasUserInterface.toObjectRef
+
 /-- Exact native `CanvasRenderingContext2D` view. -/
 @[vir_js_interface "CanvasRenderingContext2D"]
 structure CanvasRenderingContext2D extends CanvasCompositing, CanvasDrawImage, CanvasDrawPath, CanvasFillStrokeStyles, CanvasFilters, CanvasImageData, CanvasImageSmoothing, CanvasPath, CanvasPathDrawingStyles, CanvasRect, CanvasSettings, CanvasShadowStyles, CanvasState, CanvasText, CanvasTextDrawingStyles, CanvasTransform, CanvasUserInterface where
@@ -435,6 +492,9 @@ structure CanvasRenderingContext2D extends CanvasCompositing, CanvasDrawImage, C
   toHandle value := value.handle
   unsafeFromHandle := CanvasRenderingContext2D.unsafeFromHandle
 
+@[inline] instance : CoeOut CanvasRenderingContext2D Lean.Vir.Js.ObjectRef where
+  coe := fun value => Lean.Vir.Js.ObjectRef.unsafeFromHandle value.handle
+
 /-- Exact native `Console` view. -/
 @[vir_js_interface "Console"]
 structure Console extends Lean.Vir.Js.ObjectRef where
@@ -446,6 +506,9 @@ structure Console extends Lean.Vir.Js.ObjectRef where
 @[inline] instance : Lean.Vir.JsHandleView Console where
   toHandle value := value.handle
   unsafeFromHandle := Console.unsafeFromHandle
+
+@[inline] instance : CoeOut Console Lean.Vir.Js.ObjectRef where
+  coe := Console.toObjectRef
 
 /-- Exact native `DOMRectReadOnly` view. -/
 @[vir_js_interface "DOMRectReadOnly"]
@@ -549,6 +612,9 @@ structure DocumentOrShadowRoot extends Lean.Vir.Js.ObjectRef where
   toHandle value := value.handle
   unsafeFromHandle := DocumentOrShadowRoot.unsafeFromHandle
 
+@[inline] instance : CoeOut DocumentOrShadowRoot Lean.Vir.Js.ObjectRef where
+  coe := DocumentOrShadowRoot.toObjectRef
+
 /-- Exact native `FontFaceSource` view. -/
 @[vir_js_interface "FontFaceSource"]
 structure FontFaceSource extends Lean.Vir.Js.ObjectRef where
@@ -560,6 +626,9 @@ structure FontFaceSource extends Lean.Vir.Js.ObjectRef where
 @[inline] instance : Lean.Vir.JsHandleView FontFaceSource where
   toHandle value := value.handle
   unsafeFromHandle := FontFaceSource.unsafeFromHandle
+
+@[inline] instance : CoeOut FontFaceSource Lean.Vir.Js.ObjectRef where
+  coe := FontFaceSource.toObjectRef
 
 /-- Exact native `GlobalEventHandlers` view. -/
 @[vir_js_interface "GlobalEventHandlers"]
@@ -573,6 +642,9 @@ structure GlobalEventHandlers extends Lean.Vir.Js.ObjectRef where
   toHandle value := value.handle
   unsafeFromHandle := GlobalEventHandlers.unsafeFromHandle
 
+@[inline] instance : CoeOut GlobalEventHandlers Lean.Vir.Js.ObjectRef where
+  coe := GlobalEventHandlers.toObjectRef
+
 /-- Exact native `NonElementParentNode` view. -/
 @[vir_js_interface "NonElementParentNode"]
 structure NonElementParentNode extends Lean.Vir.Js.ObjectRef where
@@ -584,6 +656,9 @@ structure NonElementParentNode extends Lean.Vir.Js.ObjectRef where
 @[inline] instance : Lean.Vir.JsHandleView NonElementParentNode where
   toHandle value := value.handle
   unsafeFromHandle := NonElementParentNode.unsafeFromHandle
+
+@[inline] instance : CoeOut NonElementParentNode Lean.Vir.Js.ObjectRef where
+  coe := NonElementParentNode.toObjectRef
 
 /-- Exact native `ParentNode` view. -/
 @[vir_js_interface "ParentNode"]
@@ -612,6 +687,9 @@ structure XPathEvaluatorBase extends Lean.Vir.Js.ObjectRef where
   toHandle value := value.handle
   unsafeFromHandle := XPathEvaluatorBase.unsafeFromHandle
 
+@[inline] instance : CoeOut XPathEvaluatorBase Lean.Vir.Js.ObjectRef where
+  coe := XPathEvaluatorBase.toObjectRef
+
 /-- Exact native `Document` view. -/
 @[vir_js_interface "Document"]
 structure Document extends DOMNode, DocumentOrShadowRoot, FontFaceSource, GlobalEventHandlers, NonElementParentNode, ParentNode, XPathEvaluatorBase where
@@ -639,6 +717,9 @@ structure ARIAMixin extends Lean.Vir.Js.ObjectRef where
   toHandle value := value.handle
   unsafeFromHandle := ARIAMixin.unsafeFromHandle
 
+@[inline] instance : CoeOut ARIAMixin Lean.Vir.Js.ObjectRef where
+  coe := ARIAMixin.toObjectRef
+
 /-- Exact native `Animatable` view. -/
 @[vir_js_interface "Animatable"]
 structure Animatable extends Lean.Vir.Js.ObjectRef where
@@ -650,6 +731,9 @@ structure Animatable extends Lean.Vir.Js.ObjectRef where
 @[inline] instance : Lean.Vir.JsHandleView Animatable where
   toHandle value := value.handle
   unsafeFromHandle := Animatable.unsafeFromHandle
+
+@[inline] instance : CoeOut Animatable Lean.Vir.Js.ObjectRef where
+  coe := Animatable.toObjectRef
 
 /-- Exact native `ChildNode` view. -/
 @[vir_js_interface "ChildNode"]
@@ -678,6 +762,9 @@ structure NonDocumentTypeChildNode extends Lean.Vir.Js.ObjectRef where
   toHandle value := value.handle
   unsafeFromHandle := NonDocumentTypeChildNode.unsafeFromHandle
 
+@[inline] instance : CoeOut NonDocumentTypeChildNode Lean.Vir.Js.ObjectRef where
+  coe := NonDocumentTypeChildNode.toObjectRef
+
 /-- Exact native `Slottable` view. -/
 @[vir_js_interface "Slottable"]
 structure Slottable extends Lean.Vir.Js.ObjectRef where
@@ -689,6 +776,9 @@ structure Slottable extends Lean.Vir.Js.ObjectRef where
 @[inline] instance : Lean.Vir.JsHandleView Slottable where
   toHandle value := value.handle
   unsafeFromHandle := Slottable.unsafeFromHandle
+
+@[inline] instance : CoeOut Slottable Lean.Vir.Js.ObjectRef where
+  coe := Slottable.toObjectRef
 
 /-- Exact native `Element` view. -/
 @[vir_js_interface "Element"]
@@ -717,6 +807,9 @@ structure ElementCSSInlineStyle extends Lean.Vir.Js.ObjectRef where
   toHandle value := value.handle
   unsafeFromHandle := ElementCSSInlineStyle.unsafeFromHandle
 
+@[inline] instance : CoeOut ElementCSSInlineStyle Lean.Vir.Js.ObjectRef where
+  coe := ElementCSSInlineStyle.toObjectRef
+
 /-- Exact native `Event` view. -/
 @[vir_js_interface "Event"]
 structure Event extends Lean.Vir.Js.ObjectRef where
@@ -743,6 +836,9 @@ structure EventListener extends Lean.Vir.Js.ObjectRef where
 @[inline] instance : Lean.Vir.JsHandleView EventListener where
   toHandle value := value.handle
   unsafeFromHandle := EventListener.unsafeFromHandle
+
+@[inline] instance : CoeOut EventListener Lean.Vir.Js.ObjectRef where
+  coe := EventListener.toObjectRef
 
 /-- Exact native `UIEvent` view. -/
 @[vir_js_interface "UIEvent"]
@@ -786,6 +882,9 @@ structure ElementContentEditable extends Lean.Vir.Js.ObjectRef where
   toHandle value := value.handle
   unsafeFromHandle := ElementContentEditable.unsafeFromHandle
 
+@[inline] instance : CoeOut ElementContentEditable Lean.Vir.Js.ObjectRef where
+  coe := ElementContentEditable.toObjectRef
+
 /-- Exact native `HTMLOrSVGElement` view. -/
 @[vir_js_interface "HTMLOrSVGElement"]
 structure HTMLOrSVGElement extends Lean.Vir.Js.ObjectRef where
@@ -797,6 +896,9 @@ structure HTMLOrSVGElement extends Lean.Vir.Js.ObjectRef where
 @[inline] instance : Lean.Vir.JsHandleView HTMLOrSVGElement where
   toHandle value := value.handle
   unsafeFromHandle := HTMLOrSVGElement.unsafeFromHandle
+
+@[inline] instance : CoeOut HTMLOrSVGElement Lean.Vir.Js.ObjectRef where
+  coe := HTMLOrSVGElement.toObjectRef
 
 /-- Exact native `HTMLElement` view. -/
 @[vir_js_interface "HTMLElement"]
@@ -884,6 +986,9 @@ structure PopoverTargetAttributes extends Lean.Vir.Js.ObjectRef where
 @[inline] instance : Lean.Vir.JsHandleView PopoverTargetAttributes where
   toHandle value := value.handle
   unsafeFromHandle := PopoverTargetAttributes.unsafeFromHandle
+
+@[inline] instance : CoeOut PopoverTargetAttributes Lean.Vir.Js.ObjectRef where
+  coe := PopoverTargetAttributes.toObjectRef
 
 /-- Exact native `HTMLInputElement` view. -/
 @[vir_js_interface "HTMLInputElement"]
@@ -1032,6 +1137,9 @@ structure Path2D extends CanvasPath where
   toHandle value := value.handle
   unsafeFromHandle := Path2D.unsafeFromHandle
 
+@[inline] instance : CoeOut Path2D Lean.Vir.Js.ObjectRef where
+  coe := fun value => Lean.Vir.Js.ObjectRef.unsafeFromHandle value.handle
+
 /-- Exact native `PointerEvent` view. -/
 @[vir_js_interface "PointerEvent"]
 structure PointerEvent extends MouseEvent where
@@ -1089,6 +1197,9 @@ structure Body extends Lean.Vir.Js.ObjectRef where
   toHandle value := value.handle
   unsafeFromHandle := Body.unsafeFromHandle
 
+@[inline] instance : CoeOut Body Lean.Vir.Js.ObjectRef where
+  coe := Body.toObjectRef
+
 /-- Exact native `Response` view. -/
 @[vir_js_interface "Response"]
 structure Response extends Body where
@@ -1100,6 +1211,9 @@ structure Response extends Body where
 @[inline] instance : Lean.Vir.JsHandleView Response where
   toHandle value := value.handle
   unsafeFromHandle := Response.unsafeFromHandle
+
+@[inline] instance : CoeOut Response Lean.Vir.Js.ObjectRef where
+  coe := fun value => Lean.Vir.Js.ObjectRef.unsafeFromHandle value.handle
 
 /-- Exact native `SVGAnimatedRect` view. -/
 @[vir_js_interface "SVGAnimatedRect"]
@@ -1143,6 +1257,9 @@ structure SVGTests extends Lean.Vir.Js.ObjectRef where
   toHandle value := value.handle
   unsafeFromHandle := SVGTests.unsafeFromHandle
 
+@[inline] instance : CoeOut SVGTests Lean.Vir.Js.ObjectRef where
+  coe := SVGTests.toObjectRef
+
 /-- Exact native `SVGGraphicsElement` view. -/
 @[vir_js_interface "SVGGraphicsElement"]
 structure SVGGraphicsElement extends SVGElement, SVGTests where
@@ -1169,6 +1286,9 @@ structure SVGURIReference extends Lean.Vir.Js.ObjectRef where
 @[inline] instance : Lean.Vir.JsHandleView SVGURIReference where
   toHandle value := value.handle
   unsafeFromHandle := SVGURIReference.unsafeFromHandle
+
+@[inline] instance : CoeOut SVGURIReference Lean.Vir.Js.ObjectRef where
+  coe := SVGURIReference.toObjectRef
 
 /-- Exact native `SVGImageElement` view. -/
 @[vir_js_interface "SVGImageElement"]
@@ -1212,6 +1332,9 @@ structure SVGFitToViewBox extends Lean.Vir.Js.ObjectRef where
   toHandle value := value.handle
   unsafeFromHandle := SVGFitToViewBox.unsafeFromHandle
 
+@[inline] instance : CoeOut SVGFitToViewBox Lean.Vir.Js.ObjectRef where
+  coe := SVGFitToViewBox.toObjectRef
+
 /-- Exact native `WindowEventHandlers` view. -/
 @[vir_js_interface "WindowEventHandlers"]
 structure WindowEventHandlers extends Lean.Vir.Js.ObjectRef where
@@ -1223,6 +1346,9 @@ structure WindowEventHandlers extends Lean.Vir.Js.ObjectRef where
 @[inline] instance : Lean.Vir.JsHandleView WindowEventHandlers where
   toHandle value := value.handle
   unsafeFromHandle := WindowEventHandlers.unsafeFromHandle
+
+@[inline] instance : CoeOut WindowEventHandlers Lean.Vir.Js.ObjectRef where
+  coe := WindowEventHandlers.toObjectRef
 
 /-- Exact native `SVGSVGElement` view. -/
 @[vir_js_interface "SVGSVGElement"]
@@ -1296,6 +1422,9 @@ structure WebGL2RenderingContextBase extends Lean.Vir.Js.ObjectRef where
   toHandle value := value.handle
   unsafeFromHandle := WebGL2RenderingContextBase.unsafeFromHandle
 
+@[inline] instance : CoeOut WebGL2RenderingContextBase Lean.Vir.Js.ObjectRef where
+  coe := WebGL2RenderingContextBase.toObjectRef
+
 /-- Exact native `WebGL2RenderingContextOverloads` view. -/
 @[vir_js_interface "WebGL2RenderingContextOverloads"]
 structure WebGL2RenderingContextOverloads extends Lean.Vir.Js.ObjectRef where
@@ -1307,6 +1436,9 @@ structure WebGL2RenderingContextOverloads extends Lean.Vir.Js.ObjectRef where
 @[inline] instance : Lean.Vir.JsHandleView WebGL2RenderingContextOverloads where
   toHandle value := value.handle
   unsafeFromHandle := WebGL2RenderingContextOverloads.unsafeFromHandle
+
+@[inline] instance : CoeOut WebGL2RenderingContextOverloads Lean.Vir.Js.ObjectRef where
+  coe := WebGL2RenderingContextOverloads.toObjectRef
 
 /-- Exact native `WebGLRenderingContextBase` view. -/
 @[vir_js_interface "WebGLRenderingContextBase"]
@@ -1320,6 +1452,9 @@ structure WebGLRenderingContextBase extends Lean.Vir.Js.ObjectRef where
   toHandle value := value.handle
   unsafeFromHandle := WebGLRenderingContextBase.unsafeFromHandle
 
+@[inline] instance : CoeOut WebGLRenderingContextBase Lean.Vir.Js.ObjectRef where
+  coe := WebGLRenderingContextBase.toObjectRef
+
 /-- Exact native `WebGL2RenderingContext` view. -/
 @[vir_js_interface "WebGL2RenderingContext"]
 structure WebGL2RenderingContext extends WebGL2RenderingContextBase, WebGL2RenderingContextOverloads, WebGLRenderingContextBase where
@@ -1331,6 +1466,9 @@ structure WebGL2RenderingContext extends WebGL2RenderingContextBase, WebGL2Rende
 @[inline] instance : Lean.Vir.JsHandleView WebGL2RenderingContext where
   toHandle value := value.handle
   unsafeFromHandle := WebGL2RenderingContext.unsafeFromHandle
+
+@[inline] instance : CoeOut WebGL2RenderingContext Lean.Vir.Js.ObjectRef where
+  coe := fun value => Lean.Vir.Js.ObjectRef.unsafeFromHandle value.handle
 
 /-- Exact native `WebGLBuffer` view. -/
 @[vir_js_interface "WebGLBuffer"]
@@ -1434,6 +1572,9 @@ structure AnimationFrameProvider extends Lean.Vir.Js.ObjectRef where
   toHandle value := value.handle
   unsafeFromHandle := AnimationFrameProvider.unsafeFromHandle
 
+@[inline] instance : CoeOut AnimationFrameProvider Lean.Vir.Js.ObjectRef where
+  coe := AnimationFrameProvider.toObjectRef
+
 /-- Exact native `WindowLocalStorage` view. -/
 @[vir_js_interface "WindowLocalStorage"]
 structure WindowLocalStorage extends Lean.Vir.Js.ObjectRef where
@@ -1445,6 +1586,9 @@ structure WindowLocalStorage extends Lean.Vir.Js.ObjectRef where
 @[inline] instance : Lean.Vir.JsHandleView WindowLocalStorage where
   toHandle value := value.handle
   unsafeFromHandle := WindowLocalStorage.unsafeFromHandle
+
+@[inline] instance : CoeOut WindowLocalStorage Lean.Vir.Js.ObjectRef where
+  coe := WindowLocalStorage.toObjectRef
 
 /-- Exact native `WindowOrWorkerGlobalScope` view. -/
 @[vir_js_interface "WindowOrWorkerGlobalScope"]
@@ -1458,6 +1602,9 @@ structure WindowOrWorkerGlobalScope extends Lean.Vir.Js.ObjectRef where
   toHandle value := value.handle
   unsafeFromHandle := WindowOrWorkerGlobalScope.unsafeFromHandle
 
+@[inline] instance : CoeOut WindowOrWorkerGlobalScope Lean.Vir.Js.ObjectRef where
+  coe := WindowOrWorkerGlobalScope.toObjectRef
+
 /-- Exact native `WindowSessionStorage` view. -/
 @[vir_js_interface "WindowSessionStorage"]
 structure WindowSessionStorage extends Lean.Vir.Js.ObjectRef where
@@ -1469,6 +1616,9 @@ structure WindowSessionStorage extends Lean.Vir.Js.ObjectRef where
 @[inline] instance : Lean.Vir.JsHandleView WindowSessionStorage where
   toHandle value := value.handle
   unsafeFromHandle := WindowSessionStorage.unsafeFromHandle
+
+@[inline] instance : CoeOut WindowSessionStorage Lean.Vir.Js.ObjectRef where
+  coe := WindowSessionStorage.toObjectRef
 
 /-- Exact native `Window` view. -/
 @[vir_js_interface "Window"]

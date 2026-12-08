@@ -298,10 +298,8 @@ cannot be inferred from that declaration:
     "semantics": "preserving",
     "reason": "Omitting counterclockwise preserves the TypeScript default value false."
   },
-  "Element.removeEventListener": {
-    "signature": 1,
-    "omittedOptionalParameters": ["options"],
-    "omittedRequiredParameters": ["type"]
+  "Element.querySelector": {
+    "signature": 4
   }
 }
 ```

@@ -66,15 +66,14 @@ export async function planNominalViews(config) {
     if (classParents.length > 1) {
       throw new Error(`${id} has multiple TypeScript constructor parents: ${classParents.join(", ")}`);
     }
-    const [primary] = classParents;
+    const primary = classParents[0] ?? (Object.hasOwn(parents, id) ? bases[0] : undefined);
     const ordered = primary === undefined ? bases : [primary, ...bases.filter(base => base !== primary)];
     const direct = ordered.map(base => add(base));
     const inherited = new Set(direct.flatMap(base => [base, ...base.ancestors]));
     const view = {
       name, standalone: isStandalone, direct, ancestors: inherited,
       handwrittenMethods: handwrittenMethods[name] ?? [],
-      upcast: !isStandalone && (primary !== undefined || Object.hasOwn(parents, id) ||
-        (bases.length === 0 && constructors.has(id))),
+      coercionParent: primary === undefined ? undefined : direct[0],
     };
     views.set(id, view);
     active.delete(id);
@@ -111,16 +110,21 @@ export function checkAncestorMethods(views, operations) {
 }
 
 export function renderNominalViews(views) {
-  return views.map(({ name, standalone, direct, upcast }) => {
+  return views.map(({ name, standalone, direct, coercionParent }) => {
     const bases = direct.length === 0 ? ["Lean.Vir.Js.ObjectRef"] : direct.map(view => view.name);
     const primary = bases[0];
-    const projection = primary === "Lean.Vir.Js.ObjectRef" ? "toObjectRef" : `to${primary}`;
     const inheritance = standalone ? "" : ` extends ${bases.join(", ")}`;
     const field = standalone ? "\n  handle : Lean.Vir.JsHandle" : "";
     const create = standalone ? "handle" : `${primary}.unsafeFromHandle handle`;
-    const coe = upcast
-      ? `\n\n@[inline] instance : CoeOut ${name} ${primary} where\n  coe := ${name}.${projection}`
-      : "";
+    const parent = coercionParent?.name ?? "Lean.Vir.Js.ObjectRef";
+    const project = coercionParent
+      ? `${name}.to${parent}`
+      : primary === parent
+        ? `${name}.toObjectRef`
+        : "fun value => Lean.Vir.Js.ObjectRef.unsafeFromHandle value.handle";
+    const coe = standalone
+      ? ""
+      : `\n\n@[inline] instance : CoeOut ${name} ${parent} where\n  coe := ${project}`;
     return `/-- Exact native \`${name}\` view. -/
 @[vir_js_interface "${name}"]
 structure ${name}${inheritance} where

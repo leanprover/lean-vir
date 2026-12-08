@@ -97,9 +97,9 @@ For example, an `HTMLCanvasElement` can call `getAttribute` and can be
 passed to an operation on `DOMNode`. Mixins provide methods and explicit
 parent projections. Checked downcasts use the native object brand.
 
-To register an event listener for the capture phase, use
-`addEventListenerWithCapture event listener true`. Remove it with
-`removeEventListenerWithCapture`, passing the same listener and capture flag.
+Register and remove listeners with `target.addEventListener event listener` and
+`target.removeEventListener event listener`. Both default to `capture := false`.
+For a capture listener, pass `true` to both calls and reuse the exact listener.
 `Js.strictEqual` compares the original JavaScript values with `===`.
 
 Use `JSL α` when JavaScript should store an opaque Lean-owned value.
@@ -313,7 +313,7 @@ using their exact receiver, event name and function identity; see
 
 `Vir.Browser` exposes pointer and wheel events, native Canvas 2D and SVG
 geometry, and the core WebGL2 drawing operations. Narrow an `Event` with
-`PointerEvent.fromEventNullable` or `WheelEvent.fromEventNullable` to preserve
+`PointerEvent.fromEvent` or `WheelEvent.fromEvent` to preserve
 the same browser object. For SVG, create elements with
 `Document.createElementNS` and narrow to `SVGSVGElement` or
 `SVGGraphicsElement` before reading the view box or bounding box. Both

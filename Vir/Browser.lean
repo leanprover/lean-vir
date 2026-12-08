@@ -20,6 +20,10 @@ instance (priority := low) [JsHandleView α] [Js.Cast RuntimeM α] : Js.Cast Dom
 
 namespace DOMNode
 
+/-- Tests whether the parent is the child itself or contains it as a descendant. -/
+@[inline] def contains [CoeOTC α DOMNode] (parent : @& DOMNode) (child : α) : DomM Bool :=
+  containsNullable parent (Js.Nullable.ofJs (child : DOMNode))
+
 /-- Appends the child and returns the same native value at its original subtype. -/
 @[inline] def appendChild [CoeOTC α DOMNode] (parent : DOMNode) (child : α) : DomM α := do
   discard <| Internal.appendChild parent child
@@ -48,7 +52,45 @@ def fromEvent
 
 end KeyboardEvent
 
+/-- Narrows an event to `MouseEvent`, preserving its native identity. -/
+@[inline] def MouseEvent.fromEvent (event : @& Event) : DomM (Option MouseEvent) := do
+  return Js.Nullable.toOption (← MouseEvent.fromEventNullable event)
+
+/-- Narrows an event to `FocusEvent`, preserving its native identity. -/
+@[inline] def FocusEvent.fromEvent (event : @& Event) : DomM (Option FocusEvent) := do
+  return Js.Nullable.toOption (← FocusEvent.fromEventNullable event)
+
+/-- Narrows an event to `PointerEvent`, preserving its native identity. -/
+@[inline] def PointerEvent.fromEvent (event : @& Event) : DomM (Option PointerEvent) := do
+  return Js.Nullable.toOption (← PointerEvent.fromEventNullable event)
+
+/-- Narrows an event to `WheelEvent`, preserving its native identity. -/
+@[inline] def WheelEvent.fromEvent (event : @& Event) : DomM (Option WheelEvent) := do
+  return Js.Nullable.toOption (← WheelEvent.fromEventNullable event)
+
+/-- Narrows an element to `HTMLElement`, preserving its native identity. -/
+@[inline] def HTMLElement.fromElement (element : @& Element) : DomM (Option HTMLElement) := do
+  return Js.Nullable.toOption (← HTMLElement.fromElementNullable element)
+
+/-- Narrows an element to `HTMLDetailsElement`, preserving its native identity. -/
+@[inline] def HTMLDetailsElement.fromElement (element : @& Element) : DomM (Option HTMLDetailsElement) := do
+  return Js.Nullable.toOption (← HTMLDetailsElement.fromElementNullable element)
+
+/-- Narrows an element to `SVGElement`, preserving its native identity. -/
+@[inline] def SVGElement.fromElement (element : @& Element) : DomM (Option SVGElement) := do
+  return Js.Nullable.toOption (← SVGElement.fromElementNullable element)
+
 namespace EventTarget
+
+/-- Registers the exact listener with the chosen capture flag. -/
+@[inline] def addEventListener (target : @& EventTarget) (event : @& Js.String)
+    (listener : @& EventListener) (capture : Bool := false) : DomM Unit :=
+  Internal.addEventListener target event listener capture
+
+/-- Removes the exact listener registered with the same event name and capture flag. -/
+@[inline] def removeEventListener (target : @& EventTarget) (event : @& Js.String)
+    (listener : @& EventListener) (capture : Bool := false) : DomM Unit :=
+  Internal.removeEventListener target event listener capture
 
 /-- Narrows an exact `EventTarget` to `Element` without changing its JavaScript identity. -/
 def asElement

@@ -353,7 +353,7 @@ def mountCallback
       (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)) with
   | none => pure 0
   | some element =>
-      Lean.Vir.Browser.Element.addEventListener element
+      element.addEventListener
         (← Lean.Vir.JsValue.ofString event) (← Lean.Vir.Browser.EventListener.ofLean callback)
       pure 1
 

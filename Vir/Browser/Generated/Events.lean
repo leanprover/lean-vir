@@ -50,24 +50,6 @@ end Event
 
 namespace EventTarget
 
-/-- Native protocol operation `browser.eventTarget.addEventListenerWithCapture`. -/
-@[vir_js "browser.eventTarget.addEventListenerWithCapture"]
-opaque addEventListenerWithCapture
-    (target : @& EventTarget)
-    (event : @& Lean.Vir.Js.String)
-    (listener : @& EventListener)
-    (capture : Bool) :
-    DomM Unit
-
-/-- Native protocol operation `browser.eventTarget.removeEventListenerWithCapture`. -/
-@[vir_js "browser.eventTarget.removeEventListenerWithCapture"]
-opaque removeEventListenerWithCapture
-    (target : @& EventTarget)
-    (event : @& Lean.Vir.Js.String)
-    (listener : @& EventListener)
-    (capture : Bool) :
-    DomM Unit
-
 /-- Native protocol operation `browser.event-target.as-element`. -/
 @[vir_js "browser.eventTarget.asElement"]
 opaque asElementNullable
@@ -91,6 +73,28 @@ opaque fromEventNullable
     DomM (Lean.Vir.Js.Nullable FocusEvent)
 
 end FocusEvent
+
+namespace Internal
+
+/-- Native protocol operation `browser.eventTarget.addEventListener`. -/
+@[vir_js "browser.eventTarget.addEventListener"]
+opaque addEventListener
+    (target : @& EventTarget)
+    (event : @& Lean.Vir.Js.String)
+    (listener : @& EventListener)
+    (capture : Bool) :
+    DomM Unit
+
+/-- Native protocol operation `browser.eventTarget.removeEventListener`. -/
+@[vir_js "browser.eventTarget.removeEventListener"]
+opaque removeEventListener
+    (target : @& EventTarget)
+    (event : @& Lean.Vir.Js.String)
+    (listener : @& EventListener)
+    (capture : Bool) :
+    DomM Unit
+
+end Internal
 
 namespace KeyboardEvent
 

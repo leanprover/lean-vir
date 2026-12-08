@@ -702,3 +702,13 @@ example (_console : Console) (_message : String) : True := by
 example (_ctx : CanvasRenderingContext2D) (_x _y _width _height : Js Float) : True := by
   fail_if_success have _ := CanvasRenderingContext2D.fillRect _ctx _x _y _width _height
   trivial
+
+example (style : CSSStyleDeclaration) : Js.ObjectRef := style
+example (response : Response) : Js.ObjectRef := response
+example (path : Path2D) : Js.ObjectRef := path
+example (context : CanvasRenderingContext2D) : Js.ObjectRef := context
+example (context : WebGL2RenderingContext) : Js.ObjectRef := context
+
+example (parent : HTMLElement) (child : Element) : DomM Bool := parent.contains child
+example (parent : Element) (child : HTMLElement) : DomM Bool := parent.contains child
+example (parent : DOMNode) (child : HTMLElement) : DomM Bool := parent.contains child

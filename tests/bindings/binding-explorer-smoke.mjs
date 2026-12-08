@@ -268,14 +268,14 @@ assert.equal(documentRoot?.findingStatus, "none");
 assert.deepEqual(documentRoot?.upstream.roots, ["Document", "DocumentOrShadowRoot"]);
 assert.ok(documentRoot?.bindings.some((binding) => binding.target === "browser.document.getTitle"));
 assert.deepEqual(documentRoot?.coverage.summary, {
-  derived: 10,
+  derived: 8,
   "protocol-linked": 0,
   "contract-linked": 0,
   unreviewed: 0,
   suggested: 0,
   ambiguous: 0,
-  missing: 271,
-  mappedTargets: 12,
+  missing: 273,
+  mappedTargets: 10,
   ambiguousTargets: 0,
   unmatchedTargets: 0,
   noParityTargets: 1,
@@ -345,14 +345,14 @@ assert.deepEqual(elementRoot?.analysis, {
   scope: "complete-upstream-surface",
 });
 assert.deepEqual(elementRoot?.coverage.summary, {
-  derived: 31,
+  derived: 30,
   "protocol-linked": 5,
   "contract-linked": 0,
   unreviewed: 0,
   suggested: 0,
   ambiguous: 0,
-  missing: 818,
-  mappedTargets: 42,
+  missing: 819,
+  mappedTargets: 41,
   ambiguousTargets: 0,
   unmatchedTargets: 0,
   noParityTargets: 3,
@@ -381,24 +381,16 @@ assert.match(generatedGetAttribute?.typescript.documentation, /MDN Reference/u);
 assert.equal(generatedGetAttribute?.arguments[0].type, "Lean.Vir.Js.String");
 assert.equal(generatedGetAttribute?.result.lean, "Lean.Vir.Js.Nullable Lean.Vir.Js.String");
 assert.equal(generatedGetAttribute?.semantics.relation, "preserving");
-const generatedAddEventListener = elementRoot?.generatedOperations.find((operation) =>
-  operation.typescript.member === "Element.addEventListener");
-const generatedRemoveEventListener = elementRoot?.generatedOperations.find((operation) =>
-  operation.typescript.member === "Element.removeEventListener");
-assert.equal(generatedAddEventListener?.arguments[1].role, "argument");
-assert.equal(generatedAddEventListener?.arguments[1].modalities.representation, "js-resource");
-assert.equal(generatedAddEventListener?.arguments[1].modalities.retention, "call");
-assert.equal(generatedAddEventListener?.result.lean, "Unit");
-assert.equal(generatedAddEventListener?.semantics.relation, "preserving");
-assert.equal(generatedAddEventListener?.activeEffect, undefined);
-assert.equal(generatedRemoveEventListener?.receiver.kind, "argument");
-assert.deepEqual(
-  generatedRemoveEventListener?.typescript.signaturePolicy.omittedRequiredParameters,
-  [],
-);
-assert.equal(generatedRemoveEventListener?.arguments[1].modalities.passing, "borrowed");
-assert.equal(generatedRemoveEventListener?.semantics.relation, "preserving");
-assert.equal(generatedRemoveEventListener?.activeEffect, undefined);
+const eventRoot = roots.find((root) => root.library === "browser" && root.id === "event");
+for (const name of ["addEventListener", "removeEventListener"]) {
+  const operation = eventRoot?.generatedOperations.find(({ host }) =>
+    host.target === `browser.eventTarget.${name}`);
+  assert.equal(operation?.protocol.upstreamRelation.member, `EventTarget.${name}`);
+  assert.equal(operation?.arguments[2].type, "EventListener");
+  assert.equal(operation?.arguments[2].modalities.passing, "borrowed");
+  assert.equal(operation?.arguments[3].type, "Bool");
+  assert.equal(operation?.result.lean, "Unit");
+}
 assert.match(app, /function highlightCode/u);
 assert.match(app, /Generated conversion policy/u);
 assert.match(style, /\.tok-keyword/u);

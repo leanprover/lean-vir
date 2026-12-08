@@ -30,9 +30,9 @@ export function createBrowserEventHostBindings() {
       hasNativeGetterBrand(event, globalThis.FocusEvent, "relatedTarget") ? event : null,
     "browser.focusEvent.getRelatedTarget": (event) => event.relatedTarget,
     "browser.uiEvent.getDetail": (event) => event.detail,
-    "browser.eventTarget.addEventListenerWithCapture": (target, event, listener, capture) =>
+    "browser.eventTarget.addEventListener": (target, event, listener, capture) =>
       target.addEventListener(event, listener, capture),
-    "browser.eventTarget.removeEventListenerWithCapture": (target, event, listener, capture) =>
+    "browser.eventTarget.removeEventListener": (target, event, listener, capture) =>
       target.removeEventListener(event, listener, capture),
     "browser.pointerEvent.getButtons": (event) => event.buttons,
     "browser.pointerEvent.getPointerId": (event) => event.pointerId,
@@ -116,19 +116,16 @@ export function createBrowserElementHostBindings() {
       element.getBoundingClientRect(),
     "browser.element.removeAttribute": (element, name) =>
       element.removeAttribute(name),
+    "browser.element.getAttributeNames": (element) => element.getAttributeNames(),
     "browser.element.hasAttribute": (element, name) =>
       element.hasAttribute(name),
     "browser.element.matches": (element, selectors) => element.matches(selectors),
     "browser.element.closest": (element, selectors) => element.closest(selectors),
-    "browser.element.contains": (element, other) => element.contains(other),
+    "browser.node.contains": (parent, other) => parent.contains(other),
     "browser.element.cloneNode": (element, deep) => element.cloneNode(deep),
     "browser.element.replaceChildren": (element, children) =>
       element.replaceChildren(...children),
     "browser.element.getParentElement": (element) => element.parentElement,
-    "browser.element.addEventListener": (element, eventName, listener) =>
-      element.addEventListener(eventName, listener),
-    "browser.element.removeEventListener": (element, eventName, listener) =>
-      element.removeEventListener(eventName, listener),
     "browser.element.appendChild": (parent, child) => parent.appendChild(child),
     "browser.node.removeChild": (parent, child) => parent.removeChild(child),
     "browser.node.insertBefore": (parent, child, before) => parent.insertBefore(child, before),
@@ -178,10 +175,6 @@ export function createBrowserViewportHostBindings() {
     "browser.window.getLocation": (window) => window.location,
     "browser.window.getComputedStyle": (window, element) =>
       window.getComputedStyle(element),
-    "browser.window.addEventListener": (window, eventName, listener) =>
-      window.addEventListener(eventName, listener),
-    "browser.window.removeEventListener": (window, eventName, listener) =>
-      window.removeEventListener(eventName, listener),
     "browser.location.getHash": (location) => location.hash,
     "browser.domRect.getLeft": (rect) => rect.left,
     "browser.domRect.getTop": (rect) => rect.top,
@@ -259,10 +252,7 @@ function hasNativeGetterBrand(value, constructor, property) {
 }
 
 function isInputElement(value) {
-  return (
-    typeof globalThis.HTMLInputElement === "function" &&
-    value instanceof globalThis.HTMLInputElement
-  );
+  return hasNativeGetterBrand(value, globalThis.HTMLInputElement, "value");
 }
 
 function isTextAreaElement(value) {
