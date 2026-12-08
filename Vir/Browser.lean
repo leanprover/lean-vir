@@ -80,6 +80,16 @@ end KeyboardEvent
 @[inline] def SVGElement.fromElement (element : @& Element) : DomM (Option SVGElement) := do
   return Js.Nullable.toOption (← SVGElement.fromElementNullable element)
 
+/-- Narrows an SVG element to its native geometry interface. -/
+@[inline] def SVGGraphicsElement.fromSVGElement (element : @& SVGElement) :
+    DomM (Option SVGGraphicsElement) := do
+  return Js.Nullable.toOption (← SVGGraphicsElement.fromSVGElementNullable element)
+
+/-- Narrows an SVG element to the native root SVG interface. -/
+@[inline] def SVGSVGElement.fromSVGElement (element : @& SVGElement) :
+    DomM (Option SVGSVGElement) := do
+  return Js.Nullable.toOption (← SVGSVGElement.fromSVGElementNullable element)
+
 namespace EventTarget
 
 /-- Registers the exact listener with the chosen capture flag. -/

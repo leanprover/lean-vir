@@ -324,13 +324,13 @@ public def svgDrawing (mount : @& Element) : DomM (Js.Array Js.Any) := do
   let ns := Js.Nullable.ofJs (← JsValue.ofString "http://www.w3.org/2000/svg")
   let svgElement ← Document.createElementNS doc ns (← JsValue.ofString "svg")
   let rectElement ← Document.createElementNS doc ns (← JsValue.ofString "rect")
-  let some svg := Js.Nullable.toOption (← SVGElement.fromElementNullable svgElement)
+  let some svg ← SVGElement.fromElement svgElement
     | return ← Js.Array.empty
-  let some rect := Js.Nullable.toOption (← SVGElement.fromElementNullable rectElement)
+  let some rect ← SVGElement.fromElement rectElement
     | return ← Js.Array.empty
-  let some root := Js.Nullable.toOption (← SVGSVGElement.fromSVGElementNullable svg)
+  let some root ← SVGSVGElement.fromSVGElement svg
     | return ← Js.Array.empty
-  let some shape := Js.Nullable.toOption (← SVGGraphicsElement.fromSVGElementNullable rect)
+  let some shape ← SVGGraphicsElement.fromSVGElement rect
     | return ← Js.Array.empty
   let viewBoxAttr ← JsValue.ofString "viewBox"
   Element.setAttribute svgElement viewBoxAttr (← JsValue.ofString "1 4 20 30")

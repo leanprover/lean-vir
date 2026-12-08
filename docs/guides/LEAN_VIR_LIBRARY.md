@@ -315,8 +315,9 @@ using their exact receiver, event name and function identity; see
 geometry, and the core WebGL2 drawing operations. Narrow an `Event` with
 `PointerEvent.fromEvent` or `WheelEvent.fromEvent` to preserve
 the same browser object. For SVG, create elements with
-`Document.createElementNS` and narrow to `SVGSVGElement` or
-`SVGGraphicsElement` before reading the view box or bounding box. Both
+`Document.createElementNS` and use `SVGElement.fromElement` first.
+Then use `SVGSVGElement.fromSVGElement` or `SVGGraphicsElement.fromSVGElement`
+before reading the view box or bounding box. Both
 rectangle results expose `SVGRect` coordinates `x`, `y`, `width`, and `height`.
 The view box's base value stays live as the element changes.
 
