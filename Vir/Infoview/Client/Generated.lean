@@ -20,7 +20,7 @@ namespace Infoview
 
 @[vir_js "infoview.useClientNotificationEffect"]
 private opaque useClientNotificationEffectRaw
-    (method : @& Lean.Vir.Js String)
+    (method : @& Lean.Vir.Js.String)
     (callback : @& Lean.Vir.Js.Function1 Lean.Vir.Js.Any Unit)
     (deps : @& Lean.Vir.Js.UndefinedOr React.DependencyList) :
     Lean.Vir.React.ReactM Unit
@@ -39,7 +39,7 @@ This declaration is generated; edit the binding configuration.
 @[inline]
 def useClientNotificationEffect
     {params : Type}
-    (method : @& Lean.Vir.Js String)
+    (method : @& Lean.Vir.Js.String)
     (callback : @& Lean.Vir.Js.Function1 params Unit)
     (deps : @& Lean.Vir.Js.UndefinedOr React.DependencyList) :
     Lean.Vir.React.ReactM Unit :=
@@ -87,7 +87,7 @@ namespace Infoview.RpcSession
 @[vir_js "infoview.rpcSession.call"]
 private opaque callRaw
     (session : @& Lean.Vir.Js Infoview.RpcSession)
-    (method : @& Lean.Vir.Js String)
+    (method : @& Lean.Vir.Js.String)
     (params : @& Lean.Vir.Js.Any) :
     Lean.Vir.RuntimeM (Lean.Vir.Js.Promise Lean.Vir.Js.Any)
 
@@ -108,7 +108,7 @@ def call
     {result : Type}
     [Lean.Vir.JsHandleView params]
     (session : @& Lean.Vir.Js Infoview.RpcSession)
-    (method : @& Lean.Vir.Js String)
+    (method : @& Lean.Vir.Js.String)
     (params : @& params) :
     Lean.Vir.RuntimeM (Lean.Vir.Js.Promise result) :=
   do
@@ -117,7 +117,7 @@ def call
 @[vir_js "infoview.rpcSession.callWithOptions"]
 private opaque callWithOptionsRaw
     (session : @& Lean.Vir.Js Infoview.RpcSession)
-    (method : @& Lean.Vir.Js String)
+    (method : @& Lean.Vir.Js.String)
     (params : @& Lean.Vir.Js.Any)
     (options : @& Lean.Vir.Js Infoview.ClientRequestOptions) :
     Lean.Vir.RuntimeM (Lean.Vir.Js.Promise Lean.Vir.Js.Any)
@@ -137,7 +137,7 @@ This declaration is generated; edit the binding configuration.
 def callWithOptions
     {result : Type}
     (session : @& Lean.Vir.Js Infoview.RpcSession)
-    (method : @& Lean.Vir.Js String)
+    (method : @& Lean.Vir.Js.String)
     (params : @& Lean.Vir.Js.Any)
     (options : @& Lean.Vir.Js Infoview.ClientRequestOptions) :
     Lean.Vir.RuntimeM (Lean.Vir.Js.Promise result) :=

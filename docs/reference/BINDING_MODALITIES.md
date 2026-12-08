@@ -53,7 +53,7 @@ these operations, even with a `preserving` label. Mutation tests change both
 the configured Lean types and the upstream descriptor relationships.
 
 `Js.Array α` describes a native array indexed by the Lean view of an element.
-Both insertion and indexing use that view. For example, `Js.Array (Js String)`
+Both insertion and indexing use that view. For example, `Js.Array Js.String`
 stores native strings and `Js.Array Js.Any` stores arbitrary JavaScript values.
 Lean-owned payloads require explicit `JSL` boxing. Arrays are invariant.
 `Js.Array.push` selects the one-item arity of TypeScript's variadic method.
@@ -79,7 +79,7 @@ callback invocation, or provider behavior.
 
 For VIR-owned dynamic `Object.get`, the same checker enforces an erased `Js.Any`
 result, not a caller-chosen result parameter. The closed `Js.String.fromAny`
-predicate has no type parameters and can return only `Js String`. These are
+predicate has no type parameters and can return only `Js.String`. These are
 explicit checked contracts with negative compile/configuration tests and native
 predicate tests, not derived evidence for arbitrary TypeScript indexed access.
 No generic narrowing from `Js.Any` to a `Js α` or `JSL α` is supplied.
@@ -198,7 +198,7 @@ Each generated library has a named `generation.abiProfile` in its
 
 - every `Js` resource transports the exact JavaScript value; public host
   wrappers and payload envelopes are not an allowed profile;
-- TypeScript `string` is represented faithfully as `Lean.Vir.Js String`;
+- TypeScript `string` is represented faithfully as `Lean.Vir.Js.String`;
 - TypeScript `void` is represented as immediate `Unit`;
 - nullable resources use `Lean.Vir.Js.Nullable`;
 - ordinary resource arguments and instance receivers are borrowed for one
@@ -223,9 +223,9 @@ The normal property rules are therefore mechanical:
 
 | TypeScript position             | Generated rule                                          |
 | ------------------------------- | ------------------------------------------------------- |
-| `string` argument               | `@& Lean.Vir.Js String`, retained for the call          |
-| `string` result                 | `Lean.Vir.Js String`, owned result                      |
-| `string \| null` argument       | `@& Lean.Vir.Js.Nullable (Lean.Vir.Js String)`, retained for the call |
+| `string` argument               | `@& Lean.Vir.Js.String`, retained for the call          |
+| `string` result                 | `Lean.Vir.Js.String`, owned result                      |
+| `string \| null` argument       | `@& Lean.Vir.Js.Nullable Lean.Vir.Js.String`, retained for the call |
 | instance receiver               | profiled resource marker with receiver passing/lifetime |
 | configured host-global receiver | no Lean receiver argument                               |
 | `void` result                   | `Unit`                                                  |

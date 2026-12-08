@@ -229,19 +229,19 @@ assert.equal(publicEntries.has("Lean.Vir.Browser.Element.setTextContentString"),
 for (const [declaration, expectedType] of [
   [
     "Lean.Vir.Browser.Element.getInnerHTML",
-    "Lean.Vir.Browser.Element → Lean.Vir.Browser.DomM (Lean.Vir.Js String)",
+    "Lean.Vir.Browser.Element → Lean.Vir.Browser.DomM Lean.Vir.Js.String",
   ],
   [
     "Lean.Vir.Browser.Element.setInnerHTML",
-    "Lean.Vir.Browser.Element → Lean.Vir.Js String → Lean.Vir.Browser.DomM Unit",
+    "Lean.Vir.Browser.Element → Lean.Vir.Js.String → Lean.Vir.Browser.DomM Unit",
   ],
   [
     "Lean.Vir.Browser.Element.getTextContent",
-    "Lean.Vir.Browser.Element → Lean.Vir.Browser.DomM (Lean.Vir.Js String)",
+    "Lean.Vir.Browser.Element → Lean.Vir.Browser.DomM Lean.Vir.Js.String",
   ],
   [
     "Lean.Vir.Browser.Element.setTextContent",
-    "Lean.Vir.Browser.Element → Lean.Vir.Js.Nullable (Lean.Vir.Js String) → Lean.Vir.Browser.DomM Unit",
+    "Lean.Vir.Browser.Element → Lean.Vir.Js.Nullable Lean.Vir.Js.String → Lean.Vir.Browser.DomM Unit",
   ],
 ]) {
   assert.equal(
@@ -378,8 +378,8 @@ const generatedGetAttribute = elementRoot?.generatedOperations.find((operation) 
   operation.typescript.member === "Element.getAttribute");
 assert.equal(generatedGetAttribute?.typescript.signaturePolicy.selection, "unique");
 assert.match(generatedGetAttribute?.typescript.documentation, /MDN Reference/u);
-assert.equal(generatedGetAttribute?.arguments[0].type, "Lean.Vir.Js String");
-assert.equal(generatedGetAttribute?.result.lean, "Lean.Vir.Js.Nullable (Lean.Vir.Js String)");
+assert.equal(generatedGetAttribute?.arguments[0].type, "Lean.Vir.Js.String");
+assert.equal(generatedGetAttribute?.result.lean, "Lean.Vir.Js.Nullable Lean.Vir.Js.String");
 assert.equal(generatedGetAttribute?.semantics.relation, "preserving");
 const generatedAddEventListener = elementRoot?.generatedOperations.find((operation) =>
   operation.typescript.member === "Element.addEventListener");
@@ -460,13 +460,13 @@ const generatedMeasureText = canvasRoot?.generatedOperations.find((operation) =>
 const generatedTextMetricsWidth = canvasRoot?.generatedOperations.find((operation) =>
   operation.host.target === "browser.canvas2d.textMetrics.getWidth");
 assert.equal(generatedMeasureText?.receiver.argument.name, "ctx");
-assert.equal(generatedMeasureText?.arguments[0].type, "Lean.Vir.Js String");
+assert.equal(generatedMeasureText?.arguments[0].type, "Lean.Vir.Js.String");
 assert.equal(generatedMeasureText?.result.lean, "TextMetrics");
 assert.equal(generatedTextMetricsWidth?.receiver.argument.name, "metrics");
 assert.equal(generatedTextMetricsWidth?.result.lean, "Float");
 assert.equal(
   publicEntries.get("Lean.Vir.Browser.CanvasRenderingContext2D.measureText")?.type,
-  "Lean.Vir.Browser.CanvasRenderingContext2D → Lean.Vir.Js String → " +
+  "Lean.Vir.Browser.CanvasRenderingContext2D → Lean.Vir.Js.String → " +
     "Lean.Vir.Browser.DomM Lean.Vir.Browser.TextMetrics",
 );
 assert.equal(

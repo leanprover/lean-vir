@@ -20,22 +20,22 @@ namespace CSSStyleDeclaration
 @[vir_js "browser.cssStyleDeclaration.getPropertyValue"]
 opaque getPropertyValue
     (cSSStyleDeclaration : @& CSSStyleDeclaration)
-    (property : @& Lean.Vir.Js String) :
-    DomM (Lean.Vir.Js String)
+    (property : @& Lean.Vir.Js.String) :
+    DomM (Lean.Vir.Js.String)
 
 /-- Native method `CSSStyleDeclaration.removeProperty`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L6582). -/
 @[vir_js "browser.cssStyleDeclaration.removeProperty"]
 opaque removeProperty
     (cSSStyleDeclaration : @& CSSStyleDeclaration)
-    (property : @& Lean.Vir.Js String) :
-    DomM (Lean.Vir.Js String)
+    (property : @& Lean.Vir.Js.String) :
+    DomM (Lean.Vir.Js.String)
 
 /-- Call policy: Omitting priority preserves CSSStyleDeclaration.setProperty's default empty priority while passing the exact declaration, property, value, and result unchanged. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L6588). -/
 @[vir_js "browser.cssStyleDeclaration.setProperty"]
 opaque setProperty
     (declaration : @& CSSStyleDeclaration)
-    (property : @& Lean.Vir.Js String)
-    (value : @& Lean.Vir.Js.Nullable (Lean.Vir.Js String)) :
+    (property : @& Lean.Vir.Js.String)
+    (value : @& Lean.Vir.Js.Nullable Lean.Vir.Js.String) :
     DomM Unit
 
 end CSSStyleDeclaration
@@ -46,7 +46,7 @@ namespace Document
 @[vir_js "browser.document.addEventListener"]
 opaque addEventListener
     (document : @& Document)
-    (event : @& Lean.Vir.Js String)
+    (event : @& Lean.Vir.Js.String)
     (listener : @& EventListener) :
     DomM Unit
 
@@ -60,15 +60,15 @@ opaque getBody
 @[vir_js "browser.document.createElement"]
 opaque createElement
     (document : @& Document)
-    (tagName : @& Lean.Vir.Js String) :
+    (tagName : @& Lean.Vir.Js.String) :
     DomM (Element)
 
 /-- Call policy: Creates an Element in the specified namespace with native default options. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12938). -/
 @[vir_js "browser.document.createElementNS"]
 opaque createElementNS
     (document : @& Document)
-    (namespaceURI : @& Lean.Vir.Js.Nullable (Lean.Vir.Js String))
-    (qualifiedName : @& Lean.Vir.Js String) :
+    (namespaceURI : @& Lean.Vir.Js.Nullable Lean.Vir.Js.String)
+    (qualifiedName : @& Lean.Vir.Js.String) :
     DomM (Element)
 
 /-- Specialization policy: Preserves the native root Element and the null result of a document with no root. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12673). -/
@@ -81,28 +81,28 @@ opaque getDocumentElement
 @[vir_js "browser.document.getElementById"]
 opaque getElementById
     (document : @& Document)
-    (elementId : @& Lean.Vir.Js String) :
+    (elementId : @& Lean.Vir.Js.String) :
     DomM (Lean.Vir.Js.Nullable (Element))
 
 /-- Specialization policy: The selected non-generic selector overload passes the exact Document receiver and selector unchanged and returns the exact nullable value under VIR's common Element phantom type. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L27086). -/
 @[vir_js "browser.document.querySelector"]
 opaque querySelector
     (document : @& Document)
-    (selectors : @& Lean.Vir.Js String) :
+    (selectors : @& Lean.Vir.Js.String) :
     DomM (Lean.Vir.Js.Nullable (Element))
 
 /-- Specialization policy: The selected non-generic selector overload passes the exact Document receiver and selector unchanged and returns the exact NodeList under VIR's common Element phantom type. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L27097). -/
 @[vir_js "browser.document.querySelectorAll"]
 opaque querySelectorAll
     (document : @& Document)
-    (selectors : @& Lean.Vir.Js String) :
+    (selectors : @& Lean.Vir.Js.String) :
     DomM (Lean.Vir.Js.NodeList (Element))
 
 /-- Specialization policy: Selects the exact function listener with the native default event options. The caller manages its registration lifetime. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13201). -/
 @[vir_js "browser.document.removeEventListener"]
 opaque removeEventListener
     (document : @& Document)
-    (event : @& Lean.Vir.Js String)
+    (event : @& Lean.Vir.Js.String)
     (listener : @& EventListener) :
     DomM Unit
 
@@ -110,13 +110,13 @@ opaque removeEventListener
 @[vir_js "browser.document.getTitle"]
 opaque getTitle
     (document : @& Document) :
-    DomM (Lean.Vir.Js String)
+    DomM (Lean.Vir.Js.String)
 
 /-- Native setter `Document.title`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12848). -/
 @[vir_js "browser.document.setTitle"]
 opaque setTitle
     (document : @& Document)
-    (title : @& Lean.Vir.Js String) :
+    (title : @& Lean.Vir.Js.String) :
     DomM Unit
 
 /-- Specialization policy: Selects the exact Document receiver for the upstream DocumentOrShadowRoot accessor. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13245). -/
@@ -216,28 +216,28 @@ namespace DOMTokenList
 @[vir_js "browser.domTokenList.add"]
 opaque add
     (tokenList : @& DOMTokenList)
-    (className : @& Lean.Vir.Js String) :
+    (className : @& Lean.Vir.Js.String) :
     DomM Unit
 
 /-- Native method `DOMTokenList.contains`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12171). -/
 @[vir_js "browser.domTokenList.contains"]
 opaque contains
     (dOMTokenList : @& DOMTokenList)
-    (token : @& Lean.Vir.Js String) :
+    (token : @& Lean.Vir.Js.String) :
     DomM (Bool)
 
 /-- Call policy: The selected one-token call passes the exact DOMTokenList receiver and token unchanged; additional variadic tokens remain an explicit coverage gap. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12183). -/
 @[vir_js "browser.domTokenList.remove"]
 opaque remove
     (tokenList : @& DOMTokenList)
-    (className : @& Lean.Vir.Js String) :
+    (className : @& Lean.Vir.Js.String) :
     DomM Unit
 
 /-- Call policy: Omitting force selects DOMTokenList.toggle's standard toggle behavior without changing the receiver, token, or result. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12201). -/
 @[vir_js "browser.domTokenList.toggle"]
 opaque toggle
     (tokenList : @& DOMTokenList)
-    (token : @& Lean.Vir.Js String) :
+    (token : @& Lean.Vir.Js.String) :
     DomM (Bool)
 
 end DOMTokenList
@@ -248,7 +248,7 @@ namespace Element
 @[vir_js "browser.element.addEventListener"]
 opaque addEventListener
     (element : @& Element)
-    (event : @& Lean.Vir.Js String)
+    (event : @& Lean.Vir.Js.String)
     (listener : @& EventListener) :
     DomM Unit
 
@@ -262,7 +262,7 @@ opaque getClassList
 @[vir_js "browser.element.setClassList"]
 opaque setClassList
     (element : @& Element)
-    (classList : @& Lean.Vir.Js String) :
+    (classList : @& Lean.Vir.Js.String) :
     DomM Unit
 
 /-- Native getter `Element.clientLeft`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13539). -/
@@ -281,15 +281,15 @@ opaque getClientTop
 @[vir_js "browser.element.closest"]
 opaque closest
     (element : @& Element)
-    (selectors : @& Lean.Vir.Js String) :
+    (selectors : @& Lean.Vir.Js.String) :
     DomM (Lean.Vir.Js.Nullable (Element))
 
 /-- Native method `Element.getAttribute`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13681). -/
 @[vir_js "browser.element.getAttribute"]
 opaque getAttribute
     (element : @& Element)
-    (qualifiedName : @& Lean.Vir.Js String) :
-    DomM (Lean.Vir.Js.Nullable (Lean.Vir.Js String))
+    (qualifiedName : @& Lean.Vir.Js.String) :
+    DomM (Lean.Vir.Js.Nullable Lean.Vir.Js.String)
 
 /-- Native method `Element.getBoundingClientRect`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13711). -/
 @[vir_js "browser.element.getBoundingClientRect"]
@@ -307,41 +307,41 @@ opaque getClientRects
 @[vir_js "browser.element.hasAttribute"]
 opaque hasAttribute
     (element : @& Element)
-    (qualifiedName : @& Lean.Vir.Js String) :
+    (qualifiedName : @& Lean.Vir.Js.String) :
     DomM (Bool)
 
 /-- Native getter `Element.innerHTML`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13570). -/
 @[vir_js "browser.element.getInnerHTML"]
 opaque getInnerHTML
     (element : @& Element) :
-    DomM (Lean.Vir.Js String)
+    DomM (Lean.Vir.Js.String)
 
 /-- Native setter `Element.innerHTML`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13570). -/
 @[vir_js "browser.element.setInnerHTML"]
 opaque setInnerHTML
     (element : @& Element)
-    (innerHTML : @& Lean.Vir.Js String) :
+    (innerHTML : @& Lean.Vir.Js.String) :
     DomM Unit
 
 /-- Call policy: The general string selector overload preserves the native boolean result. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13797). -/
 @[vir_js "browser.element.matches"]
 opaque matchesSelector
     (element : @& Element)
-    (selectors : @& Lean.Vir.Js String) :
+    (selectors : @& Lean.Vir.Js.String) :
     DomM (Bool)
 
 /-- Specialization policy: The non-generic selector overload returns the exact element under VIR's common Element phantom type. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L27086). -/
 @[vir_js "browser.element.querySelector"]
 opaque querySelector
     (element : @& Element)
-    (selectors : @& Lean.Vir.Js String) :
+    (selectors : @& Lean.Vir.Js.String) :
     DomM (Lean.Vir.Js.Nullable (Element))
 
 /-- Specialization policy: The non-generic selector overload returns the exact JavaScript NodeList with Element-typed entries. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L27097). -/
 @[vir_js "browser.element.querySelectorAll"]
 opaque querySelectorAll
     (element : @& Element)
-    (selectors : @& Lean.Vir.Js String) :
+    (selectors : @& Lean.Vir.Js.String) :
     DomM (Lean.Vir.Js.NodeList (Element))
 
 /-- Native method `Element.releasePointerCapture`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13806). -/
@@ -361,14 +361,14 @@ opaque remove
 @[vir_js "browser.element.removeAttribute"]
 opaque removeAttribute
     (element : @& Element)
-    (qualifiedName : @& Lean.Vir.Js String) :
+    (qualifiedName : @& Lean.Vir.Js.String) :
     DomM Unit
 
 /-- Specialization policy: VIR selects the JavaScript function arm of EventListenerOrEventListenerObject and passes the exact receiver, event name, and listener to Element.removeEventListener; options remain an explicit coverage gap. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13917). -/
 @[vir_js "browser.element.removeEventListener"]
 opaque removeEventListener
     (element : @& Element)
-    (event : @& Lean.Vir.Js String)
+    (event : @& Lean.Vir.Js.String)
     (listener : @& EventListener) :
     DomM Unit
 
@@ -388,8 +388,8 @@ opaque getScrollTop
 @[vir_js "browser.element.setAttribute"]
 opaque setAttribute
     (element : @& Element)
-    (qualifiedName : @& Lean.Vir.Js String)
-    (value : @& Lean.Vir.Js String) :
+    (qualifiedName : @& Lean.Vir.Js.String)
+    (value : @& Lean.Vir.Js.String) :
     DomM Unit
 
 /-- Native method `Element.setPointerCapture`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13899). -/
@@ -403,13 +403,13 @@ opaque setPointerCapture
 @[vir_js "browser.element.getTextContent"]
 opaque getTextContent
     (element : @& Element) :
-    DomM (Lean.Vir.Js String)
+    DomM (Lean.Vir.Js.String)
 
 /-- Native setter `Element.textContent`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13913). -/
 @[vir_js "browser.element.setTextContent"]
 opaque setTextContent
     (element : @& Element)
-    (textContent : @& Lean.Vir.Js.Nullable (Lean.Vir.Js String)) :
+    (textContent : @& Lean.Vir.Js.Nullable Lean.Vir.Js.String) :
     DomM Unit
 
 /-- Specialization policy: Uses Node.contains on an Element receiver. The nullable Node argument is passed unchanged. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L26143). -/
@@ -459,7 +459,7 @@ opaque getStyle
 @[vir_js "browser.elementCSSInlineStyle.setStyle"]
 opaque setStyle
     (elementCSSInlineStyle : @& ElementCSSInlineStyle)
-    (style : @& Lean.Vir.Js String) :
+    (style : @& Lean.Vir.Js.String) :
     DomM Unit
 
 /-- Native protocol operation `browser.element-css-inline-style.from-element`. -/
@@ -569,13 +569,13 @@ opaque setChecked
 @[vir_js "browser.htmlInputElement.getValue"]
 opaque getValue
     (hTMLInputElement : @& HTMLInputElement) :
-    DomM (Lean.Vir.Js String)
+    DomM (Lean.Vir.Js.String)
 
 /-- Native setter `HTMLInputElement.value`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
 @[vir_js "browser.htmlInputElement.setValue"]
 opaque setValue
     (hTMLInputElement : @& HTMLInputElement)
-    (value : @& Lean.Vir.Js String) :
+    (value : @& Lean.Vir.Js.String) :
     DomM Unit
 
 /-- Native protocol operation `browser.input.fromElement`. -/

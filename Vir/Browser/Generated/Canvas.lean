@@ -21,7 +21,7 @@ namespace CanvasGradient
 opaque addColorStop
     (canvasGradient : @& CanvasGradient)
     (offset : Float)
-    (color : @& Lean.Vir.Js String) :
+    (color : @& Lean.Vir.Js.String) :
     DomM Unit
 
 end CanvasGradient
@@ -214,39 +214,39 @@ opaque setGlobalAlpha
 @[vir_js "browser.canvas2d.getGlobalCompositeOperation"]
 opaque getGlobalCompositeOperation
     (canvasRenderingContext2D : @& CanvasRenderingContext2D) :
-    DomM (Lean.Vir.Js String)
+    DomM (Lean.Vir.Js.String)
 
 /-- Native setter `CanvasRenderingContext2D.globalCompositeOperation`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
 @[vir_js "browser.canvas2d.setGlobalCompositeOperation"]
 opaque setGlobalCompositeOperation
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
-    (globalCompositeOperation : @& Lean.Vir.Js String) :
+    (globalCompositeOperation : @& Lean.Vir.Js.String) :
     DomM Unit
 
 /-- Native getter `CanvasRenderingContext2D.lineCap`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
 @[vir_js "browser.canvas2d.getLineCap"]
 opaque getLineCap
     (canvasRenderingContext2D : @& CanvasRenderingContext2D) :
-    DomM (Lean.Vir.Js String)
+    DomM (Lean.Vir.Js.String)
 
 /-- Native setter `CanvasRenderingContext2D.lineCap`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
 @[vir_js "browser.canvas2d.setLineCap"]
 opaque setLineCap
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
-    (lineCap : @& Lean.Vir.Js String) :
+    (lineCap : @& Lean.Vir.Js.String) :
     DomM Unit
 
 /-- Native getter `CanvasRenderingContext2D.lineJoin`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
 @[vir_js "browser.canvas2d.getLineJoin"]
 opaque getLineJoin
     (canvasRenderingContext2D : @& CanvasRenderingContext2D) :
-    DomM (Lean.Vir.Js String)
+    DomM (Lean.Vir.Js.String)
 
 /-- Native setter `CanvasRenderingContext2D.lineJoin`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
 @[vir_js "browser.canvas2d.setLineJoin"]
 opaque setLineJoin
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
-    (lineJoin : @& Lean.Vir.Js String) :
+    (lineJoin : @& Lean.Vir.Js.String) :
     DomM Unit
 
 /-- Native method `CanvasRenderingContext2D.lineTo`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
@@ -274,7 +274,7 @@ opaque setLineWidth
 @[vir_js "browser.canvas2d.measureText"]
 opaque measureText
     (ctx : @& CanvasRenderingContext2D)
-    (text : @& Lean.Vir.Js String) :
+    (text : @& Lean.Vir.Js.String) :
     DomM (TextMetrics)
 
 /-- Native method `CanvasRenderingContext2D.moveTo`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
@@ -387,13 +387,13 @@ opaque setShadowBlur
 @[vir_js "browser.canvas2d.getShadowColor"]
 opaque getShadowColor
     (canvasRenderingContext2D : @& CanvasRenderingContext2D) :
-    DomM (Lean.Vir.Js String)
+    DomM (Lean.Vir.Js.String)
 
 /-- Native setter `CanvasRenderingContext2D.shadowColor`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
 @[vir_js "browser.canvas2d.setShadowColor"]
 opaque setShadowColor
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
-    (shadowColor : @& Lean.Vir.Js String) :
+    (shadowColor : @& Lean.Vir.Js.String) :
     DomM Unit
 
 /-- Native getter `CanvasRenderingContext2D.shadowOffsetX`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
@@ -455,7 +455,7 @@ opaque setStrokeStyle
 @[vir_js "browser.canvas2d.strokeText"]
 opaque strokeText
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
-    (text : @& Lean.Vir.Js String)
+    (text : @& Lean.Vir.Js.String)
     (x : Float)
     (y : Float) :
     DomM Unit
@@ -464,26 +464,26 @@ opaque strokeText
 @[vir_js "browser.canvas2d.getTextAlign"]
 opaque getTextAlign
     (canvasRenderingContext2D : @& CanvasRenderingContext2D) :
-    DomM (Lean.Vir.Js String)
+    DomM (Lean.Vir.Js.String)
 
 /-- Native setter `CanvasRenderingContext2D.textAlign`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
 @[vir_js "browser.canvas2d.setTextAlign"]
 opaque setTextAlign
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
-    (textAlign : @& Lean.Vir.Js String) :
+    (textAlign : @& Lean.Vir.Js.String) :
     DomM Unit
 
 /-- Native getter `CanvasRenderingContext2D.textBaseline`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
 @[vir_js "browser.canvas2d.getTextBaseline"]
 opaque getTextBaseline
     (canvasRenderingContext2D : @& CanvasRenderingContext2D) :
-    DomM (Lean.Vir.Js String)
+    DomM (Lean.Vir.Js.String)
 
 /-- Native setter `CanvasRenderingContext2D.textBaseline`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
 @[vir_js "browser.canvas2d.setTextBaseline"]
 opaque setTextBaseline
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
-    (textBaseline : @& Lean.Vir.Js String) :
+    (textBaseline : @& Lean.Vir.Js.String) :
     DomM Unit
 
 /-- Native method `CanvasRenderingContext2D.translate`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
@@ -499,7 +499,7 @@ opaque translate
 opaque fillPath
     (context : @& CanvasRenderingContext2D)
     (path : @& Path2D)
-    (rule : @& Lean.Vir.Js String) :
+    (rule : @& Lean.Vir.Js.String) :
     DomM Unit
 
 /-- Native protocol operation `browser.canvas2d.setLineDash`. -/
@@ -521,7 +521,7 @@ opaque strokePath
 opaque clipPath
     (context : @& CanvasRenderingContext2D)
     (path : @& Path2D)
-    (rule : @& Lean.Vir.Js String) :
+    (rule : @& Lean.Vir.Js.String) :
     DomM Unit
 
 end CanvasRenderingContext2D
@@ -561,7 +561,7 @@ opaque setHeight
 @[vir_js "browser.htmlCanvasElement.toDataURL"]
 opaque toDataURL
     (hTMLCanvasElement : @& HTMLCanvasElement) :
-    DomM (Lean.Vir.Js String)
+    DomM (Lean.Vir.Js.String)
 
 /-- Native getter `HTMLCanvasElement.width`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
 @[vir_js "browser.htmlCanvasElement.getWidth"]
@@ -657,7 +657,7 @@ opaque rect
 /-- Native protocol operation `browser.path2D.fromString`. -/
 @[vir_js "browser.path2D.fromString"]
 opaque fromString
-    (path : @& Lean.Vir.Js String) :
+    (path : @& Lean.Vir.Js.String) :
     DomM (Path2D)
 
 /-- Native protocol operation `browser.path2D.create`. -/

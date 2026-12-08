@@ -272,8 +272,8 @@ def forEach
 @[vir_js "js.array.join"]
 private opaque joinRaw
     (array : @& Lean.Vir.Js.Array Lean.Vir.Js.Any)
-    (separator : @& Lean.Vir.Js.UndefinedOr (Lean.Vir.Js String)) :
-    RuntimeM (Lean.Vir.Js String)
+    (separator : @& Lean.Vir.Js.UndefinedOr Lean.Vir.Js.String) :
+    RuntimeM (Lean.Vir.Js.String)
 
 /--
 Generated binding for reviewed VIR protocol `javascript.array.join`.
@@ -290,8 +290,8 @@ This declaration is generated; edit the binding configuration.
 def join
     {α : Type}
     (array : @& Lean.Vir.Js.Array α)
-    (separator : @& Lean.Vir.Js.UndefinedOr (Lean.Vir.Js String)) :
-    RuntimeM (Lean.Vir.Js String) :=
+    (separator : @& Lean.Vir.Js.UndefinedOr Lean.Vir.Js.String) :
+    RuntimeM (Lean.Vir.Js.String) :=
   joinRaw (Lean.Vir.JsHandleView.unsafeCast array) separator
 
 @[vir_js "js.array.length"]
@@ -472,7 +472,7 @@ namespace Js.Construction
 @[vir_js "js.construction.field"]
 private opaque fieldRaw
     (object : @& Lean.Vir.Js.Object)
-    (name : @& Lean.Vir.Js String)
+    (name : @& Lean.Vir.Js.String)
     (value : @& Lean.Vir.Js.Any) :
     RuntimeM Unit
 
@@ -492,7 +492,7 @@ def field
     {α : Type}
     [Lean.Vir.JsHandleView α]
     (object : @& Lean.Vir.Js.Object)
-    (name : @& Lean.Vir.Js String)
+    (name : @& Lean.Vir.Js.String)
     (value : @& α) :
     RuntimeM Unit :=
   fieldRaw object name (Lean.Vir.JsHandleView.unsafeCast value)
@@ -561,7 +561,7 @@ This declaration is generated; edit the binding configuration.
 -/
 @[vir_js_explicit_conversion "js.construction.objectFromFields"]
 opaque objectFromFields
-    (fields : @& _root_.Array (String × Lean.Vir.Js.Any)) :
+    (fields : @& _root_.Array (_root_.String × Lean.Vir.Js.Any)) :
     RuntimeM (Lean.Vir.Js.Object)
 
 end Js.Construction
@@ -1114,7 +1114,7 @@ This declaration is generated; edit the binding configuration.
 opaque toString
     (value : @& Lean.Vir.Js Nat)
     (radix : @& Lean.Vir.Js.UndefinedOr (Lean.Vir.Js Float)) :
-    RuntimeM (Lean.Vir.Js String)
+    RuntimeM (Lean.Vir.Js.String)
 
 /--
 Generated binding for reviewed VIR protocol `javascript.nat.add`.
@@ -1354,7 +1354,7 @@ This declaration is generated; edit the binding configuration.
 opaque toString
     (value : Float)
     (radix : @& Lean.Vir.Js.UndefinedOr (Lean.Vir.Js Float)) :
-    RuntimeM (Lean.Vir.Js String)
+    RuntimeM (Lean.Vir.Js.String)
 
 /--
 Generated binding for reviewed VIR protocol `javascript.number.add`.
@@ -1577,7 +1577,7 @@ opaque empty : RuntimeM (Lean.Vir.Js.Object)
 @[vir_js "js.object.set"]
 private opaque setRaw
     (object : @& Lean.Vir.Js.Object)
-    (name : @& Lean.Vir.Js String)
+    (name : @& Lean.Vir.Js.String)
     (value : @& Lean.Vir.Js.Any) :
     RuntimeM Unit
 
@@ -1597,7 +1597,7 @@ def set
     {α : Type}
     [Lean.Vir.JsHandleView α]
     (object : @& Lean.Vir.Js.Object)
-    (name : @& Lean.Vir.Js String)
+    (name : @& Lean.Vir.Js.String)
     (value : @& α) :
     RuntimeM Unit :=
   setRaw object name (Lean.Vir.JsHandleView.unsafeCast value)
@@ -1605,7 +1605,7 @@ def set
 @[vir_js "js.object.get"]
 private opaque getRaw
     (object : @& Lean.Vir.Js.Any)
-    (name : @& Lean.Vir.Js String) :
+    (name : @& Lean.Vir.Js.String) :
     RuntimeM (Lean.Vir.Js.Any)
 
 /--
@@ -1624,7 +1624,7 @@ def get
     {object : Type}
     [Lean.Vir.JsHandleView object]
     (object : @& object)
-    (name : @& Lean.Vir.Js String) :
+    (name : @& Lean.Vir.Js.String) :
     RuntimeM (Lean.Vir.Js.Any) :=
   getRaw (Lean.Vir.JsHandleView.unsafeCast object) name
 
@@ -1815,9 +1815,9 @@ opaque isString
 
 @[vir_js "js.string.interpolate"]
 private opaque interpolateRaw
-    (text : @& Lean.Vir.Js String)
+    (text : @& Lean.Vir.Js.String)
     (value : @& Lean.Vir.Js.Any) :
-    RuntimeM (Lean.Vir.Js String)
+    RuntimeM (Lean.Vir.Js.String)
 
 /--
 Generated binding for reviewed VIR protocol `javascript.string.interpolate`.
@@ -1834,9 +1834,9 @@ This declaration is generated; edit the binding configuration.
 def interpolate
     {α : Type}
     [Lean.Vir.JsHandleView α]
-    (text : @& Lean.Vir.Js String)
+    (text : @& Lean.Vir.Js.String)
     (value : @& α) :
-    RuntimeM (Lean.Vir.Js String) :=
+    RuntimeM (Lean.Vir.Js.String) :=
   interpolateRaw text (Lean.Vir.JsHandleView.unsafeCast value)
 
 /--
@@ -1852,7 +1852,7 @@ This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "js.string.length"]
 opaque length
-    (value : @& Lean.Vir.Js String) :
+    (value : @& Lean.Vir.Js.String) :
     RuntimeM (Float)
 
 /--
@@ -1868,8 +1868,8 @@ This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "js.string.equal"]
 opaque equal
-    (left : @& Js String)
-    (right : @& Js String) :
+    (left : @& Js.String)
+    (right : @& Js.String) :
     RuntimeM (Bool)
 
 /--
@@ -1885,9 +1885,9 @@ This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "js.string.concat"]
 opaque concat
-    (value : @& Js String)
-    (suffix : @& Js String) :
-    RuntimeM (Js String)
+    (value : @& Js.String)
+    (suffix : @& Js.String) :
+    RuntimeM (Js.String)
 
 /--
 Generated binding for reviewed VIR protocol `javascript.string.slice`.
@@ -1902,10 +1902,10 @@ This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "js.string.slice"]
 opaque slice
-    (value : @& Js String)
+    (value : @& Js.String)
     (start : Float)
     («end» : @& Lean.Vir.Js.UndefinedOr (Lean.Vir.Js Float)) :
-    RuntimeM (Js String)
+    RuntimeM (Js.String)
 
 /--
 Generated binding for reviewed VIR protocol `javascript.string.includes`.
@@ -1920,8 +1920,8 @@ This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "js.string.includes"]
 opaque includes
-    (value : @& Js String)
-    (search : @& Js String) :
+    (value : @& Js.String)
+    (search : @& Js.String) :
     RuntimeM (Bool)
 
 /--
@@ -1937,8 +1937,8 @@ This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "js.string.startsWith"]
 opaque startsWith
-    (value : @& Js String)
-    (search : @& Js String) :
+    (value : @& Js.String)
+    (search : @& Js.String) :
     RuntimeM (Bool)
 
 /--
@@ -1954,8 +1954,8 @@ This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "js.string.endsWith"]
 opaque endsWith
-    (value : @& Js String)
-    (search : @& Js String) :
+    (value : @& Js.String)
+    (search : @& Js.String) :
     RuntimeM (Bool)
 
 /--
@@ -1971,8 +1971,8 @@ This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "js.string.trim"]
 opaque trim
-    (value : @& Js String) :
-    RuntimeM (Js String)
+    (value : @& Js.String) :
+    RuntimeM (Js.String)
 
 /--
 Generated binding for reviewed VIR protocol `javascript.string.to-lower-case`.
@@ -1987,8 +1987,8 @@ This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "js.string.toLowerCase"]
 opaque toLowerCase
-    (value : @& Js String) :
-    RuntimeM (Js String)
+    (value : @& Js.String) :
+    RuntimeM (Js.String)
 
 /--
 Generated binding for reviewed VIR protocol `javascript.string.to-upper-case`.
@@ -2003,8 +2003,8 @@ This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "js.string.toUpperCase"]
 opaque toUpperCase
-    (value : @& Js String) :
-    RuntimeM (Js String)
+    (value : @& Js.String) :
+    RuntimeM (Js.String)
 
 /--
 Generated binding for reviewed VIR protocol `javascript.string.from-any`.
@@ -2020,7 +2020,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js "js.string.fromAny"]
 opaque fromAny
     (value : @& Lean.Vir.Js.Any) :
-    RuntimeM (Lean.Vir.Js String)
+    RuntimeM (Lean.Vir.Js.String)
 
 end Js.String
 
@@ -2441,7 +2441,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js_explicit_conversion "js.string"]
 opaque ofString
     (value : @& String) :
-    RuntimeM (Js String)
+    RuntimeM (Js.String)
 
 /--
 Generated binding for reviewed VIR protocol `javascript.string.value`.
@@ -2456,7 +2456,7 @@ This declaration is generated; edit the binding configuration.
 -/
 @[vir_js_explicit_conversion "js.string.value"]
 opaque toString
-    (value : @& Js String) :
+    (value : @& Js.String) :
     RuntimeM (String)
 
 /--

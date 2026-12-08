@@ -48,7 +48,7 @@ No request or response object is decoded into a parallel Lean representation.
 def callMessage
     (session : Lean.Vir.Js Lean.Vir.Infoview.RpcSession)
     (request : Lean.Vir.Js Request) :
-    Lean.Vir.RuntimeM (Lean.Vir.Js.Promise (Lean.Vir.Js String)) := do
+    Lean.Vir.RuntimeM (Lean.Vir.Js.Promise Lean.Vir.Js.String) := do
   let pending ← callExact session request
   let projectMessage ← Lean.Vir.Js.Function.ofLean fun response => do
     let key ← Lean.Vir.JsValue.ofString "message"
@@ -79,8 +79,8 @@ def settleIntoState
 /-- Expose native Promise assimilation without a VIR scheduler or wrapper. -/
 def thenPromiseExact
     (pending : Lean.Vir.Js.Promise (Response))
-    (next : Lean.Vir.Js.Function1 (Response) (Lean.Vir.Js.Promise (Lean.Vir.Js String))) :
-    Lean.Vir.RuntimeM (Lean.Vir.Js.Promise (Lean.Vir.Js String)) :=
+    (next : Lean.Vir.Js.Function1 (Response) (Lean.Vir.Js.Promise Lean.Vir.Js.String)) :
+    Lean.Vir.RuntimeM (Lean.Vir.Js.Promise Lean.Vir.Js.String) :=
   Lean.Vir.Js.Promise.thenPromise pending next
 
 def thenBothValue

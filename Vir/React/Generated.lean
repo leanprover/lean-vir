@@ -45,7 +45,7 @@ ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; re
 This declaration is generated; edit the TypeScript source or binding configuration.
 -/
 @[vir_js "react.useId"]
-opaque useId : Lean.Vir.React.ReactM (Lean.Vir.Js String)
+opaque useId : Lean.Vir.React.ReactM (Lean.Vir.Js.String)
 
 @[vir_js "react.useReducer"]
 private opaque useReducerRaw

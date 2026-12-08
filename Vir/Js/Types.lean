@@ -87,6 +87,18 @@ instance : JsHandleView Undefined where
   toHandle value := value.handle
   unsafeFromHandle := Undefined.unsafeFromHandle
 
+/-- Exact JavaScript string, with native UTF-16 semantics. -/
+@[vir_js_interface]
+structure String where
+  private mk ::
+  handle : JsHandle
+
+@[inline] def String.unsafeFromHandle (handle : JsHandle) : String := ⟨handle⟩
+
+@[inline] instance : JsHandleView String where
+  toHandle := String.handle
+  unsafeFromHandle := String.unsafeFromHandle
+
 /-- Exact JavaScript value or undefined, indexed by its present view. -/
 @[vir_js_interface]
 structure UndefinedOr (α : Type) where

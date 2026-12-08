@@ -72,7 +72,7 @@ abbrev ResizeObserverCallback : Type :=
 @[inline] def NodeOrText.ofNode (node : DOMNode) : NodeOrText := JsHandleView.unsafeCast node
 
 /-- Selects the string arm of a native child replacement argument. -/
-@[inline] def NodeOrText.ofString (text : Lean.Vir.Js String) : NodeOrText :=
+@[inline] def NodeOrText.ofString (text : Lean.Vir.Js.String) : NodeOrText :=
   JsHandleView.unsafeCast text
 
 /-- Gives the dynamic object API access to a native dataset. -/
@@ -99,7 +99,7 @@ def HiddenState.untilFound : DomM HiddenState := do
   JsHandleView.unsafeCast value
 
 /-- Selects the exact native string arm. -/
-@[inline] def CanvasStyle.ofJsString (value : Lean.Vir.Js String) : CanvasStyle :=
+@[inline] def CanvasStyle.ofJsString (value : Lean.Vir.Js.String) : CanvasStyle :=
   JsHandleView.unsafeCast value
 
 /-- Selects the native HTML canvas arm. -/

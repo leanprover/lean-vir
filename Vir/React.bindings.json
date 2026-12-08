@@ -13,7 +13,7 @@
       "id": "vir-react-protocol-v1",
       "effect": { "id": "react", "lean": "Lean.Vir.React.ReactM" },
       "types": {
-        "string": { "lean": "String", "representation": "js-resource" },
+        "string": { "lean": "Lean.Vir.Js.String", "representation": "view" },
         "void": { "lean": "Unit", "representation": "immediate" }
       },
       "resource": {

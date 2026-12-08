@@ -346,7 +346,7 @@ encodable in the package format. The fixed C symbols remain allowlisted.
 The wrapper boxes scalar arguments and passes owned references to the
 dispatcher. The dispatcher lends them to `env.vir_js_call_objects` and releases
 them when the call returns. Ordinary host imports can use immediate Lean
-`Bool` and `Float` in addition to `Js` values such as `Js String`. JavaScript
+`Bool` and `Float` in addition to `Js` values such as `Js.String`. JavaScript
 uses the existing object codecs for those scalars and returns an owned Lean
 object. The float codec preserves signed zero, infinities and NaN. Invalid
 returns and binding failures trap for pure calls and propagate an IO error

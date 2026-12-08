@@ -30,9 +30,8 @@ The identity-only definition keeps erased types out of the fixed-arity host ABI.
 namespace ElementType
 
 /-- Views the exact native string as an element type, without a host call. -/
-@[inline] def tag (tag : @& Lean.Vir.Js String) : ReactM (Lean.Vir.Js ElementType) := by
-  unfold Lean.Vir.Js at *
-  exact pure tag
+@[inline] def tag (tag : @& Lean.Vir.Js.String) : ReactM (Lean.Vir.Js ElementType) :=
+  pure (Lean.Vir.JsHandleView.unsafeCast tag)
 
 end ElementType
 
@@ -45,7 +44,7 @@ def FunctionComponent.ofLean [Lean.Vir.JsHandleView props]
 namespace Node
 
 /-- Views the exact native string as a text node, without a host call. -/
-@[inline] def text (value : @& Lean.Vir.Js String) : ReactM (Lean.Vir.Js Node) :=
+@[inline] def text (value : @& Lean.Vir.Js.String) : ReactM (Lean.Vir.Js Node) :=
   pure (ofJs value)
 
 /--

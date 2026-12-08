@@ -13,10 +13,10 @@ public import fixtures.FormatPretty
 open Lean.Vir Lean.Vir.Browser
 
 @[vir_js "test.resources.hostLabel"]
-public opaque Vir.Resources.Test.hostLabel : RuntimeM (Js String)
+public opaque Vir.Resources.Test.hostLabel : RuntimeM Js.String
 
 @[vir_export]
-public def Vir.Resources.Test.readHostLabel : RuntimeM (Js String) :=
+public def Vir.Resources.Test.readHostLabel : RuntimeM Js.String :=
   Vir.Resources.Test.hostLabel
 
 @[vir_export]
@@ -130,11 +130,11 @@ public def inspectResizeEntry (entry : ResizeObserverEntry) : DomM (Js.Array Js.
   Js.Array.ofArray #[Js.erase (← entry.getTarget), Js.erase (← JsValue.ofFloat (← rect.getWidth))]
 
 @[vir_export]
-public def addCapture (target : EventTarget) (event : Js String) (listener : EventListener) : DomM Unit :=
+public def addCapture (target : EventTarget) (event : Js.String) (listener : EventListener) : DomM Unit :=
   target.addEventListenerWithCapture event listener true
 
 @[vir_export]
-public def removeCapture (target : EventTarget) (event : Js String) (listener : EventListener) : DomM Unit :=
+public def removeCapture (target : EventTarget) (event : Js.String) (listener : EventListener) : DomM Unit :=
   target.removeEventListenerWithCapture event listener true
 
 @[vir_export]
@@ -184,12 +184,12 @@ public def inspectNominalGeometry (element : HTMLElement) (details : Element) :
   ]
 
 @[vir_export]
-public def inspectURL (relative base : @& Js String) : DomM (Js.Array (Js String)) := do
+public def inspectURL (relative base : @& Js.String) : DomM (Js.Array Js.String) := do
   let url ← URL.create relative base
   Js.Array.ofArray #[← URL.getHref url, ← URL.getPathname url, ← URL.getSearch url, ← URL.getHash url]
 
 @[vir_export]
-public def fetchPriority (url : @& Js String) (init : @& Js.UndefinedOr Js.Object) :
+public def fetchPriority (url : @& Js.String) (init : @& Js.UndefinedOr Js.Object) :
     DomM (Js.Promise (Response)) :=
   Fetch.fetch url init
 
@@ -198,7 +198,7 @@ public def inspectResponse (response : @& Response) : DomM (Js.Array Js.Any) := 
   Js.Array.ofArray #[Js.erase (← JsValue.ofBool (← Response.getOk response)), Js.erase (← JsValue.ofFloat (← Response.getStatus response))]
 
 @[vir_export]
-public def textResponse (response : @& Response) : DomM (Js.Promise (Js String)) :=
+public def textResponse (response : @& Response) : DomM (Js.Promise Js.String) :=
   Response.text response
 
 @[vir_export]

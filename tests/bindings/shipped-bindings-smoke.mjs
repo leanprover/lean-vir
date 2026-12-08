@@ -94,7 +94,7 @@ assert.deepEqual(publicEntries.get("Lean.Vir.Browser.Document.getTitle")?.interf
   result: {
     native: {
       type: { tag: "resource" },
-      metadata: { declaration: "Lean.Vir.Js", jsKind: "value" },
+      metadata: { declaration: "Lean.Vir.Js.String", jsKind: "value" },
     },
     value: { tag: "jsReference" },
   },
@@ -122,7 +122,7 @@ assert.deepEqual(
 
 const byTarget = new Map(report.bindings.map((entry) => [entry.target, entry]));
 assert.equal(byTarget.get("browser.document.getTitle")?.declarations[0]?.boundary, "hostResource");
-assert.match(byTarget.get("browser.document.getTitle")?.declarations[0]?.type ?? "", /Lean\.Vir\.Js String/u);
+assert.match(byTarget.get("browser.document.getTitle")?.declarations[0]?.type ?? "", /Lean\.Vir\.Js\.String/u);
 assert.equal(byTarget.get("js.string")?.declarations[0]?.boundary, "explicitConversion");
 assert.equal(byTarget.get("infoview.editorApi.insertText")?.status, "provided");
 assert.equal(

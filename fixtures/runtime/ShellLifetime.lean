@@ -17,10 +17,10 @@ open scoped Lean.Vir.Js
 
 -- Test-only host observations. The state and stale branch live in Lean.
 @[vir_js "test.shell.label"]
-opaque labelJs : RuntimeM (Js String)
+opaque labelJs : RuntimeM Js.String
 
 @[vir_js "test.shell.record"]
-opaque recordJs (event : Js String) : RuntimeM Unit
+opaque recordJs (event : Js.String) : RuntimeM Unit
 
 def record (event : String) : RuntimeM Unit := do
   recordJs (← JsValue.ofString event)

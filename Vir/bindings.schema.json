@@ -291,7 +291,7 @@
             "required": ["lean", "representation"],
             "properties": {
               "lean": { "type": "string", "minLength": 1 },
-              "representation": { "enum": ["immediate", "js-resource"] }
+              "representation": { "enum": ["immediate", "js-resource", "view"] }
             }
           }
         },

@@ -21,8 +21,8 @@ def label (value : Nat) : String :=
   "react:" ++ toString value
 
 /-- Exercise exact eager values, native initializers, and a Lean thunk storing a function. -/
-def initialProbe (eager : Js String) (initializer : Js.Function0 (Js String))
-    (handler : Js.Function1 (Js String) Unit) : RuntimeM (FunctionComponent Props) :=
+def initialProbe (eager : Js.String) (initializer : Js.Function0 Js.String)
+    (handler : Js.Function1 Js.String Unit) : RuntimeM (FunctionComponent Props) :=
   FunctionComponent.ofLean fun _ => do
     let eagerState ← Hooks.useState (Initial.ofValue eager)
     let lazyState ← Hooks.useState initializer
@@ -38,10 +38,10 @@ def initialProbe (eager : Js String) (initializer : Js.Function0 (Js String))
 
 /-- Exercises the closed generic callback shapes without wrapping their native values. -/
 def callbackShapeProbe
-    (nullary : Js.Function0 (Js String))
-    (unary : Js.Function1 (Js String) (Js String))
-    (binary : Js.Function2 (Js String) (Js String) (Js String))
-    (ternary : Js.Function3 (Js String) (Js String) (Js String) (Js String)) :
+    (nullary : Js.Function0 Js.String)
+    (unary : Js.Function1 Js.String Js.String)
+    (binary : Js.Function2 Js.String Js.String Js.String)
+    (ternary : Js.Function3 Js.String Js.String Js.String Js.String) :
     RuntimeM (FunctionComponent Props) :=
   FunctionComponent.ofLean fun _ => do
     let deps ← js#[]
@@ -57,8 +57,8 @@ def callbackShapeProbe
     jsx%{<div id="react-callback-shapes">{nullaryResult}{unaryResult}
       {binaryResult}{ternaryResult}</div>}
 
-def reducerInitializerProbe (reducer : Reducer (Js String) (Js String)) (initial : Js.Any)
-    (init : Js.Function1 Js.Any (Js String)) (action : Js String) :
+def reducerInitializerProbe (reducer : Reducer Js.String Js.String) (initial : Js.Any)
+    (init : Js.Function1 Js.Any Js.String) (action : Js.String) :
     RuntimeM (FunctionComponent Props) :=
   FunctionComponent.ofLean fun _ => do
     js#let (value, dispatch) ← Hooks.useReducerWithInit reducer initial init

@@ -180,7 +180,7 @@ namespace Node
 is erased; it neither validates a JavaScript value nor converts a Lean value. -/
 class inductive Shape : Type → Prop where
   | node : Shape (Lean.Vir.Js Node)
-  | string : Shape (Lean.Vir.Js String)
+  | string : Shape Lean.Vir.Js.String
   | number : Shape (Lean.Vir.Js Float)
   | bigint : Shape (Lean.Vir.Js Nat)
   | boolean : Shape (Lean.Vir.Js Bool)

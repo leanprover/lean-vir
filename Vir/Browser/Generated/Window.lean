@@ -56,7 +56,7 @@ namespace Console
 @[vir_js "browser.console.log"]
 opaque log
     (console : @& Console)
-    (message : @& Lean.Vir.Js String) :
+    (message : @& Lean.Vir.Js.String) :
     Lean.Vir.RuntimeM Unit
 
 /-- Native protocol operation `browser.console.current`. -/
@@ -70,7 +70,7 @@ namespace Fetch
 /-- Native protocol operation `browser.fetch`. -/
 @[vir_js "browser.fetch"]
 opaque fetch
-    (url : @& Lean.Vir.Js String)
+    (url : @& Lean.Vir.Js.String)
     (init : @& Lean.Vir.Js.UndefinedOr Lean.Vir.Js.Object) :
     DomM (Lean.Vir.Js.Promise (Response))
 
@@ -82,7 +82,7 @@ namespace Internal
 @[vir_js_explicit_conversion "js.string.owned"]
 opaque ownedString
     (value : @& String) :
-    Lean.Vir.RuntimeM (Lean.Vir.Js String)
+    Lean.Vir.RuntimeM (Lean.Vir.Js.String)
 
 end Internal
 
@@ -92,7 +92,7 @@ namespace Location
 @[vir_js "browser.location.getHash"]
 opaque getHash
     (location : @& Location) :
-    DomM (Lean.Vir.Js String)
+    DomM (Lean.Vir.Js.String)
 
 end Location
 
@@ -108,7 +108,7 @@ opaque json
 @[vir_js "browser.response.text"]
 opaque text
     (response : @& Response) :
-    DomM (Lean.Vir.Js.Promise (Lean.Vir.Js String))
+    DomM (Lean.Vir.Js.Promise Lean.Vir.Js.String)
 
 /-- Native getter `Response.ok`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
 @[vir_js "browser.response.getOk"]
@@ -160,31 +160,31 @@ namespace URL
 @[vir_js "browser.url.getHash"]
 opaque getHash
     (uRL : @& URL) :
-    DomM (Lean.Vir.Js String)
+    DomM (Lean.Vir.Js.String)
 
 /-- Native getter `URL.href`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
 @[vir_js "browser.url.getHref"]
 opaque getHref
     (uRL : @& URL) :
-    DomM (Lean.Vir.Js String)
+    DomM (Lean.Vir.Js.String)
 
 /-- Native getter `URL.pathname`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
 @[vir_js "browser.url.getPathname"]
 opaque getPathname
     (uRL : @& URL) :
-    DomM (Lean.Vir.Js String)
+    DomM (Lean.Vir.Js.String)
 
 /-- Native getter `URL.search`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
 @[vir_js "browser.url.getSearch"]
 opaque getSearch
     (uRL : @& URL) :
-    DomM (Lean.Vir.Js String)
+    DomM (Lean.Vir.Js.String)
 
 /-- Native protocol operation `browser.url.create`. -/
 @[vir_js "browser.url.create"]
 opaque create
-    (relative : @& Lean.Vir.Js String)
-    (base : @& Lean.Vir.Js String) :
+    (relative : @& Lean.Vir.Js.String)
+    (base : @& Lean.Vir.Js.String) :
     DomM (URL)
 
 end URL
@@ -195,7 +195,7 @@ namespace Window
 @[vir_js "browser.window.addEventListener"]
 opaque addEventListener
     (window : @& Window)
-    (event : @& Lean.Vir.Js String)
+    (event : @& Lean.Vir.Js.String)
     (listener : @& EventListener) :
     DomM Unit
 
@@ -234,7 +234,7 @@ opaque getLocation
 @[vir_js "browser.window.removeEventListener"]
 opaque removeEventListener
     (window : @& Window)
-    (event : @& Lean.Vir.Js String)
+    (event : @& Lean.Vir.Js.String)
     (listener : @& EventListener) :
     DomM Unit
 

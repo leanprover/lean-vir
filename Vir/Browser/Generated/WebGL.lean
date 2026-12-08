@@ -1295,7 +1295,7 @@ opaque enableVertexAttribArray
 opaque getAttribLocation
     (webGL2RenderingContext : @& WebGL2RenderingContext)
     (program : @& WebGLProgram)
-    (name : @& Lean.Vir.Js String) :
+    (name : @& Lean.Vir.Js.String) :
     DomM (Float)
 
 /-- Native method `WebGL2RenderingContext.getError`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
@@ -1309,7 +1309,7 @@ opaque getError
 opaque getProgramInfoLog
     (webGL2RenderingContext : @& WebGL2RenderingContext)
     (program : @& WebGLProgram) :
-    DomM (Lean.Vir.Js.Nullable (Lean.Vir.Js String))
+    DomM (Lean.Vir.Js.Nullable Lean.Vir.Js.String)
 
 /-- Specialization policy: WebGL selects the native result type by parameter; it is passed through unchanged. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
 @[vir_js "browser.webgl2.getProgramParameter"]
@@ -1324,7 +1324,7 @@ opaque getProgramParameter
 opaque getShaderInfoLog
     (webGL2RenderingContext : @& WebGL2RenderingContext)
     (shader : @& WebGLShader) :
-    DomM (Lean.Vir.Js.Nullable (Lean.Vir.Js String))
+    DomM (Lean.Vir.Js.Nullable Lean.Vir.Js.String)
 
 /-- Specialization policy: WebGL selects the native result type by parameter; it is passed through unchanged. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
 @[vir_js "browser.webgl2.getShaderParameter"]
@@ -1339,7 +1339,7 @@ opaque getShaderParameter
 opaque getUniformLocation
     (webGL2RenderingContext : @& WebGL2RenderingContext)
     (program : @& WebGLProgram)
-    (name : @& Lean.Vir.Js String) :
+    (name : @& Lean.Vir.Js.String) :
     DomM (Lean.Vir.Js.Nullable WebGLUniformLocation)
 
 /-- Native method `WebGL2RenderingContext.linkProgram`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
@@ -1367,7 +1367,7 @@ opaque readPixels
 opaque shaderSource
     (webGL2RenderingContext : @& WebGL2RenderingContext)
     (shader : @& WebGLShader)
-    (source : @& Lean.Vir.Js String) :
+    (source : @& Lean.Vir.Js.String) :
     DomM Unit
 
 /-- Native method `WebGL2RenderingContext.uniform1f`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/

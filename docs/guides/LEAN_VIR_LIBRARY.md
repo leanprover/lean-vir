@@ -28,7 +28,7 @@ Minimal interop lets you choose where a value lives and when to convert it:
 | Let JavaScript invoke a Lean closure | Explicit `Js.Function.ofLean` / `ofLeanVoid` conversions and their arity variants | A JavaScript function backed by the Lean closure, within the [callback signature limits](#packages-and-host-imports). |
 | Construct or inspect Lean objects in a custom host | The [object API](../reference/OBJECT_ABI.md) | Lean objects with explicit construction, inspection and ownership rules. |
 
-For example, `String`, `Js String` and `JSL String` are different contracts:
+For example, `String`, `Js.String` and `JSL String` are different contracts:
 a Lean string, a native JavaScript string, and an opaque carrier holding a Lean
 string. `JsValue.ofString` / `toString` explicitly convert between the first two;
 `LeanRef.toJSL` keeps the Lean value opaque instead. Their details are below.
@@ -85,10 +85,12 @@ downstream project, follow [Lake integration](PACKAGES.md).
 
 ## JavaScript Values And Collections
 
-`Js α` carries an exact JavaScript value such as `Js String`. Its phantom
-parameter describes the expected shape. Browser objects use nominal views
-such as `Element`, `Event`, and `Js.Uint8Array` directly. Both representations
-preserve the underlying JavaScript value.
+`Js α` carries an exact JavaScript value with a phantom parameter for its
+expected shape. Nominal views such as `Js.String`, `Element`, and
+`Js.Uint8Array` also preserve the underlying JavaScript value. Use
+`js#"text"` or `JsValue.ofString` to construct a `Js.String` from Lean.
+Operations such as `text.trim` and `text.length` use the native string.
+Use `JsValue.toString` to decode it to Lean's `String`.
 
 The primary inheritance chain supports dot notation and argument coercion.
 For example, an `HTMLCanvasElement` can call `getAttribute` and can be
@@ -103,7 +105,7 @@ To register an event listener for the capture phase, use
 Use `JSL α` when JavaScript should store an opaque Lean-owned value.
 `LeanRef.toJSL` creates this carrier and `LeanRef.fromJSL` recovers the
 Lean value. `JSL α` abbreviates `Js (LeanRef.Handle α)`: a `JSL String`
-stores a Lean string, whereas `Js String` is a JavaScript string. Frameworks
+stores a Lean string, whereas `Js.String` is a JavaScript string. Frameworks
 store these carriers as ordinary JS objects. The
 [host lifetime contract](../reference/HOST_BINDINGS.md#lean-backed-javascript-values)
 owns foreign-root retention, collection, invalidation and disposal.
@@ -133,7 +135,7 @@ Callbacks receive value, number index and the original array; unary native
 functions can be used with an explicit predicate-result shape, for example
 `Js.Array.filter (β := Js Bool) values predicate`. `find` returns `Js.UndefinedOr α` and visits
 holes; the other predicates and `forEach` skip them. `forEach` takes a void
-callback. `join` takes a `Js.UndefinedOr (Js String)` separator (`undefined` uses
+callback. `join` takes a `Js.UndefinedOr Js.String` separator (`undefined` uses
 the native comma default). No intermediate Lean array is constructed.
 These signatures select ordinary predicates, not TypeScript type-guard
 narrowing overloads, and leave `thisArg` at its native default.
@@ -215,7 +217,7 @@ bigints use exact JavaScript resources.
 
 | Surface | JavaScript domain | Operations |
 | --- | --- | --- |
-| `Js.String` on `Js String` | UTF-16 string | `equal`, `concat`, `slice`, `includes`, `startsWith`, `endsWith`, `trim`, `toLowerCase`, `toUpperCase` |
+| `Js.String` on `Js.String` | UTF-16 string | `equal`, `concat`, `slice`, `includes`, `startsWith`, `endsWith`, `trim`, `toLowerCase`, `toUpperCase` |
 | `Js.Number` on `Float` | Number | `add`, `sub`, `mul`, `div`, `rem`, `neg`, `equal`, `lt`, `le`, `isNaN`, `isFinite`, `isInteger`, `toString` |
 | `Js.Nat` on `Js Nat` | Nonnegative bigint | `add`, `mul`, `equal`, `lt`, `le`, `toString` |
 | `Js.Boolean` on `Bool` | Boolean | `not`, `equal` |
@@ -346,7 +348,7 @@ The [React guide](REACT.md) owns nodes, roots, component identity and hooks;
 introduction. React providers require the real browser host. The Node wrapper
 provides environment-neutral JavaScript-value and console operations only.
 
-`React.Hooks.useId : ReactM (Js String)` returns React's native accessibility
+`React.Hooks.useId : ReactM Js.String` returns React's native accessibility
 ID. Use it inside a component, not as a list key or application identity.
 
 For `Vir.Infoview`, follow [Infoview widgets](INFOVIEW.md#widget-activation)

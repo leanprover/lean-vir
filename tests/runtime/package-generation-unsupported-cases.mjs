@@ -260,11 +260,11 @@ export async function runUnsupportedInterfaceSmoke(freshDir) {
     BadJSLString: await readFile(badJslStringSource, "utf8"),
   });
   const checkedBadJslString = badJslProject.build();
-  assert.notEqual(checkedBadJslString.status, 0, "LeanRef-wrapped String unexpectedly typechecked as Js String");
+  assert.notEqual(checkedBadJslString.status, 0, "LeanRef-wrapped String unexpectedly typechecked as Js.String");
   const badJslStringOutput = `${checkedBadJslString.stderr}${checkedBadJslString.stdout}`;
   assert.match(badJslStringOutput, /Application type mismatch/);
   assert.match(badJslStringOutput, /Lean\.Vir\.JSL String/);
-  assert.match(badJslStringOutput, /Lean\.Vir\.Js String/);
+  assert.match(badJslStringOutput, /Lean\.Vir\.Js\.String/);
 
   const leftSource = join(freshDir, "CollisionLeft.lean");
   const rightSource = join(freshDir, "CollisionRight.lean");

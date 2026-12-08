@@ -367,7 +367,7 @@ The built-in groups closely follow their browser APIs:
 - `infoview.*` connects the widget host, including its exact native RPC session.
 
 Faithful bindings own the short operation names. For example,
-`Document.querySelector` accepts exact `Document` and `Js String` values.
+`Document.querySelector` accepts exact `Document` and `Js.String` values.
 Callers convert Lean text with `JsValue.ofString` and nullable results with
 `Js.Nullable.toOption` explicitly; there is no parallel call-and-convert API.
 

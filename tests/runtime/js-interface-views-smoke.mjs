@@ -72,11 +72,11 @@ run_meta do
 @[vir_js "views.standalone"] opaque echoStandalone (value : @& Phantom String) :
     RuntimeM (Phantom String)
 @[vir_js_explicit_conversion "views.convert"] opaque fromText (text : String) : RuntimeM Diamond
-@[vir_js "views.promise"] opaque makePromise (_ : Unit) : RuntimeM (Js.Promise (Js String))
+@[vir_js "views.promise"] opaque makePromise (_ : Unit) : RuntimeM (Js.Promise Js.String)
 @[vir_js "views.any"] opaque getAny (_ : Unit) : RuntimeM Js.Any
 abbrev Async (α : Type) := Js.Promise α
-abbrev PromiseView := Async (Js String)
-abbrev ResultView (F : Type → Type) := Js.Nullable (F (Js String))
+abbrev PromiseView := Async Js.String
+abbrev ResultView (F : Type → Type) := Js.Nullable (F Js.String)
 abbrev FamilyResult := ResultView (fun α => Async α)
 example : FamilyResult = Js.Nullable PromiseView := rfl
 @[vir_js "views.nullablePromise"] opaque getNullablePromise (_ : Unit) :
@@ -108,7 +108,7 @@ example (α : Type) : LetRef α = JSL α := rfl
   echoStandalone value
 @[vir_export] def classRoundTrip (value : Js.ObjectRef) : Js.ObjectRef :=
   JsHandleView.unsafeFromHandle (JsHandleView.toHandle value)
-@[vir_export] def promise (value : Unit) : RuntimeM (Js.Promise (Js String)) := makePromise value
+@[vir_export] def promise (value : Unit) : RuntimeM (Js.Promise Js.String) := makePromise value
 @[vir_export] def any (value : Unit) : RuntimeM Js.Any := getAny value
 @[vir_export] def nullablePromise (value : Unit) := getNullablePromise value
 @[vir_export] def familyPromise (value : Unit) := getFamilyPromise value
@@ -122,8 +122,10 @@ example (α : Type) : LetRef α = JSL α := rfl
   value.get 0
 @[vir_export] def nullable (value : Js.Nullable Canvas) : Js.Nullable Canvas := value
 @[vir_export] def object (value : Js.Object) : Js.Object := value
-@[vir_export] def castStringInDom (value : Js.Any) : Browser.DomM (Option (Js String)) := do
-  let narrowed : Option (Js String) ← Js.cast? value
+@[vir_export] def trimString (value : Js.String) : RuntimeM Js.String := value.trim
+@[vir_export] def stringLength (value : Js.String) : RuntimeM Float := value.length
+@[vir_export] def castStringInDom (value : Js.Any) : Browser.DomM (Option Js.String) := do
+  let narrowed : Option Js.String ← Js.cast? value
   return narrowed
 @[vir_export] def retain (value : Nat) : RuntimeM Nat := do
   let ref ← pack value
@@ -321,6 +323,8 @@ run_meta do
   checkResource(exports.get("Views.array").result, "Lean.Vir.Js.Array");
   checkResource(exports.get("Views.nullable").result, "Lean.Vir.Js.Nullable");
   checkResource(exports.get("Views.object").result, "Lean.Vir.Js.Object");
+  checkResource(exports.get("Views.trimString").args[0].type, "Lean.Vir.Js.String");
+  checkResource(exports.get("Views.trimString").result, "Lean.Vir.Js.String");
   checkResource(imports.get("js.leanRef").result, "Lean.Vir.JSL", "leanRef");
   checkResource(imports.get("js.leanRef.value").args[0].type, "Lean.Vir.JSL", "leanRef");
   assert.equal(imports.get("js.leanRef").boundary, "objectHandle");
@@ -376,6 +380,8 @@ run_meta do
     assert.equal(runtime.call("Views.nullable", null), null);
     assert.equal(runtime.call("Views.nullable", object), object);
     assert.equal(runtime.call("Views.object", object), object);
+    assert.equal(runtime.call("Views.trimString", "  \ud800  "), "\ud800");
+    assert.equal(runtime.call("Views.stringLength", "😀"), 2);
     assert.deepEqual(runtime.call("Views.castStringInDom", "text"), { kind: "some", value: "text" });
     assert.deepEqual(runtime.call("Views.castStringInDom", object), { kind: "none" });
     assert.equal(runtime.call("Views.retain", 42n), 42n);

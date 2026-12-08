@@ -532,7 +532,7 @@ contained view, including through nested wrappers. A `leanRef` resource
 requires a direct `JSL` view. Transparent aliases of the `LeanRef.Handle`
 marker inside `Js` have the same kind as `JSL`.
 
-Containers such as `Js.Array (Js String)` describe exact native values.
+Containers such as `Js.Array Js.String` describe exact native values.
 Their view parameters are Lean types and add no runtime resource fields.
 Nominal browser views carry their declaration in the resource descriptor.
 The `Element` view crosses as the exact JavaScript element.

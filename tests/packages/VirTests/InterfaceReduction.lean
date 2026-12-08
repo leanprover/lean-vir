@@ -71,20 +71,20 @@ inductive FamilyValue (β : Nat → Type) where
     FamilyValue (fun _ => String) := x
 
 abbrev CallbackTail := (right : String) → Unit
-abbrev HostTail := (right : Lean.Vir.Js String) → Lean.Vir.RuntimeM Unit
-abbrev ErasedHostTail := (_proof : True) → (value : Lean.Vir.Js String) → Lean.Vir.RuntimeM Unit
+abbrev HostTail := (right : Lean.Vir.Js.String) → Lean.Vir.RuntimeM Unit
+abbrev ErasedHostTail := (_proof : True) → (value : Lean.Vir.Js.String) → Lean.Vir.RuntimeM Unit
 abbrev LateProofTail := (_proof : True) → Lean.Vir.RuntimeM Unit
 
 def aliasedCallback (_f : (left : Nat) → CallbackTail) : Unit := ()
-def aliasedHost (_left : Lean.Vir.Js String) : HostTail := fun _ => pure ()
+def aliasedHost (_left : Lean.Vir.Js.String) : HostTail := fun _ => pure ()
 def aliasedErasedHost {_α : Type} : ErasedHostTail := fun _ _ => pure ()
-def aliasedLateProof (_left : Lean.Vir.Js String) : LateProofTail := fun _ => pure ()
+def aliasedLateProof (_left : Lean.Vir.Js.String) : LateProofTail := fun _ => pure ()
 
 def valueCallback (_f : (value : Nat) → String) : Unit := ()
-def hostCallback (_f : (value : Lean.Vir.Js String) → Lean.Vir.RuntimeM Unit) :
+def hostCallback (_f : (value : Lean.Vir.Js.String) → Lean.Vir.RuntimeM Unit) :
     Lean.Vir.RuntimeM Unit := pure ()
 
-def erasedHost {α : Type} (_proof : True) (_left _right : Lean.Vir.Js String) :
+def erasedHost {α : Type} (_proof : True) (_left _right : Lean.Vir.Js.String) :
     Lean.Vir.RuntimeM Unit := pure ()
 
 inductive «Constructor.names» where

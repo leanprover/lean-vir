@@ -122,14 +122,14 @@ def useControl (parent : Parent) : ReactM (Control × State) := do
   Hooks.useEffect lifetime (Js.UndefinedOr.ofJs (← Js.Array.empty))
   return (control, ← LeanRef.fromJSL state)
 
-private def byId (id : Js String) : Browser.DomM (Option (Browser.Element)) := do
+private def byId (id : Js.String) : Browser.DomM (Option (Browser.Element)) := do
   let document ← Browser.Document.current
   return Js.Nullable.toOption (← Browser.Document.querySelector document
     (← JsValue.ofString ("[id=\"" ++ (← JsValue.toString id) ++ "\"]")))
 
 /-- Fixed portal placement avoids reflow. Prefer above, flip below if needed,
 then clamp to the viewport. Observe geometry only while a popup is mounted. -/
-def position (anchorId popupId : Js String) : Browser.DomM Unit := do
+def position (anchorId popupId : Js.String) : Browser.DomM Unit := do
   if let some anchor ← byId anchorId then
     if let some popup ← byId popupId then
       let bounds ← HoverDom.rect anchor
@@ -156,7 +156,7 @@ def position (anchorId popupId : Js String) : Browser.DomM Unit := do
           (Js.Nullable.ofJs (← JsValue.ofString s!"clamp(10px, {y}px, calc(100vh - {height}px - 10px))"))
         Browser.CSSStyleDeclaration.setProperty style (← js#"visibility") (Js.Nullable.ofJs (← js#"visible"))
 
-def usePosition (visible : Bool) (anchorId popupId : Js String) : ReactM Unit := do
+def usePosition (visible : Bool) (anchorId popupId : Js.String) : ReactM Unit := do
   let effect ← Js.Function.ofLean0 <| Browser.DomM.toRuntime do
     let mut cleanup : Option (Js.Function1 Js.Any Unit) := none
     if visible then

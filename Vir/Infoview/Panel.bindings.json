@@ -15,7 +15,7 @@
       "types": {
         "boolean": { "lean": "Bool", "representation": "js-resource" },
         "number": { "lean": "Float", "representation": "js-resource" },
-        "string": { "lean": "String", "representation": "js-resource" },
+        "string": { "lean": "Lean.Vir.Js.String", "representation": "view" },
         "void": { "lean": "Unit", "representation": "immediate" }
       },
       "resource": {
@@ -37,7 +37,7 @@
         "effect": {"id":"dom","lean":"Lean.Vir.Browser.DomM"},
         "arguments": [
           {"name":"event","type":{"lean":"Browser.Event","representation":"js-resource"}},
-          {"name":"key","type":{"lean":"Lean.Vir.Js String","representation":"js-resource"}}
+          {"name":"key","type":{"lean":"Lean.Vir.Js.String","representation":"js-resource"}}
         ],
         "result": {"type":{"lean":"Lean.Vir.Js Bool","representation":"js-resource"}}
       },
@@ -124,7 +124,7 @@
         "effect": {"id":"runtime","lean":"Lean.Vir.RuntimeM"},
         "arguments": [
           {"name":"api","type":{"lean":"Lean.Vir.Js Infoview.EditorApi","representation":"js-resource"}},
-          {"name":"text","type":{"lean":"Lean.Vir.Js String","representation":"js-resource"}}
+          {"name":"text","type":{"lean":"Lean.Vir.Js.String","representation":"js-resource"}}
         ],
         "result": {"type":{"lean":"Lean.Vir.Js.Promise Lean.Vir.Js.Undefined","representation":"js-resource"}}
       },
@@ -136,7 +136,7 @@
         "effect": {"id":"runtime","lean":"Lean.Vir.RuntimeM"},
         "arguments": [
           {"name":"api","type":{"lean":"Lean.Vir.Js Infoview.EditorApi","representation":"js-resource"}},
-          {"name":"text","type":{"lean":"Lean.Vir.Js String","representation":"js-resource"}},
+          {"name":"text","type":{"lean":"Lean.Vir.Js.String","representation":"js-resource"}},
           {"name":"kind","type":{"lean":"Lean.Vir.Js Infoview.TextInsertKind","representation":"js-resource"}},
           {"name":"position","type":{"lean":"Lean.Vir.Js.UndefinedOr (Lean.Vir.Js Infoview.TextDocumentPositionParams)","representation":"js-resource"}}
         ],
@@ -215,7 +215,7 @@
         "upstreamRelation": { "kind": "upstream-adapter", "member": "DocumentPosition.uri", "accessor": "get", "semantics": "preserving" },
         "effect": { "id": "runtime", "lean": "Lean.Vir.RuntimeM" },
         "arguments": [{ "name": "position", "role": "receiver", "type": { "lean": "Lean.Vir.Js Infoview.PanelPosition", "representation": "js-resource" } }],
-        "result": { "type": { "lean": "Lean.Vir.Js String", "representation": "js-resource" } }
+        "result": { "type": { "lean": "Lean.Vir.Js.String", "representation": "js-resource" } }
       },
       {
         "id": "infoview.panel-position.line", "group": "panel-position", "target": "infoview.panelPosition.line",
@@ -260,7 +260,7 @@
         "upstreamRelation": { "kind": "upstream-adapter", "member": "InteractiveGoal.userName", "accessor": "get", "semantics": "preserving" },
         "effect": { "id": "runtime", "lean": "Lean.Vir.RuntimeM" },
         "arguments": [{ "name": "goal", "role": "receiver", "type": { "lean": "Lean.Vir.Js Infoview.InteractiveGoal", "representation": "js-resource" } }],
-        "result": { "type": { "lean": "Lean.Vir.Js.UndefinedOr (Lean.Vir.Js String)", "representation": "js-resource" } }
+        "result": { "type": { "lean": "Lean.Vir.Js.UndefinedOr Lean.Vir.Js.String", "representation": "js-resource" } }
       },
       {
         "id": "infoview.interactive-goal.mvar-id", "group": "interactive-goals", "target": "infoview.interactiveGoal.mvarId",
@@ -269,7 +269,7 @@
         "upstreamRelation": { "kind": "upstream-adapter", "member": "InteractiveGoal.mvarId", "accessor": "get", "semantics": "preserving" },
         "effect": { "id": "runtime", "lean": "Lean.Vir.RuntimeM" },
         "arguments": [{ "name": "goal", "role": "receiver", "type": { "lean": "Lean.Vir.Js Infoview.InteractiveGoal", "representation": "js-resource" } }],
-        "result": { "type": { "lean": "Lean.Vir.Js.UndefinedOr (Lean.Vir.Js String)", "representation": "js-resource" } }
+        "result": { "type": { "lean": "Lean.Vir.Js.UndefinedOr Lean.Vir.Js.String", "representation": "js-resource" } }
       },
       {
         "id": "infoview.interactive-goal.is-inserted", "group": "interactive-goals", "target": "infoview.interactiveGoal.isInserted",
@@ -314,7 +314,7 @@
         "upstreamRelation": { "kind": "upstream-adapter", "member": "InteractiveHypothesisBundle.names", "accessor": "get", "semantics": "preserving" },
         "effect": { "id": "runtime", "lean": "Lean.Vir.RuntimeM" },
         "arguments": [{ "name": "hypothesis", "role": "receiver", "type": { "lean": "Lean.Vir.Js Infoview.InteractiveHypothesisBundle", "representation": "js-resource" } }],
-        "result": { "type": { "lean": "Lean.Vir.Js.Array (Lean.Vir.Js String)", "representation": "js-resource" } }
+        "result": { "type": { "lean": "Lean.Vir.Js.Array Lean.Vir.Js.String", "representation": "js-resource" } }
       },
       {
         "id": "infoview.interactive-hypothesis-bundle.type", "group": "interactive-goals", "target": "infoview.interactiveHypothesisBundle.type",
@@ -341,7 +341,7 @@
         "upstreamRelation": {"kind":"upstream-adapter","member":"InteractiveGoal.goalPrefix","accessor":"get","semantics":"preserving"},
         "effect": {"id":"runtime","lean":"Lean.Vir.RuntimeM"},
         "arguments": [{"name":"goal","role":"receiver","type":{"lean":"Lean.Vir.Js Infoview.InteractiveGoal","representation":"js-resource"}}],
-        "result": {"type":{"lean":"Lean.Vir.Js.UndefinedOr (Lean.Vir.Js String)","representation":"js-resource"}}
+        "result": {"type":{"lean":"Lean.Vir.Js.UndefinedOr Lean.Vir.Js.String","representation":"js-resource"}}
       },
       {
         "id": "infoview.interactive-hypothesis-bundle.is-type", "group": "interactive-goals", "target": "infoview.interactiveHypothesisBundle.isType",
@@ -386,7 +386,7 @@
         "upstreamRelation": {"kind":"upstream-adapter","member":"CodeWithInfos","semantics":"preserving"},
         "effect": {"id":"runtime","lean":"Lean.Vir.RuntimeM"},
         "arguments": [{"name":"code","role":"receiver","type":{"lean":"Lean.Vir.Js Infoview.CodeWithInfos","representation":"js-resource"}}],
-        "result": {"type":{"lean":"Lean.Vir.Js.UndefinedOr (Lean.Vir.Js String)","representation":"js-resource"}}
+        "result": {"type":{"lean":"Lean.Vir.Js.UndefinedOr Lean.Vir.Js.String","representation":"js-resource"}}
       },
       {
         "id": "infoview.code-with-infos.append", "group": "code-with-infos", "target": "infoview.codeWithInfos.append",
@@ -431,7 +431,7 @@
         "upstreamRelation": { "kind": "upstream-adapter", "member": "TaggedText_stripTags", "semantics": "preserving" },
         "effect": { "id": "runtime", "lean": "Lean.Vir.RuntimeM" },
         "arguments": [{ "name": "code", "type": { "lean": "Lean.Vir.Js Infoview.CodeWithInfos", "representation": "js-resource" } }],
-        "result": { "type": { "lean": "Lean.Vir.Js String", "representation": "js-resource" } }
+        "result": { "type": { "lean": "Lean.Vir.Js.String", "representation": "js-resource" } }
       }
     ]
   },

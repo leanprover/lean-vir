@@ -27,7 +27,7 @@ structure GoalSettings where
 
 /-- Retain the native name for display after computing Lean presentation policy. -/
 structure VisibleName where
-  value : Js String
+  value : Js.String
   inaccessible : Bool
 
 /-- A presentation projection keeps the original native hypothesis and its tagged code.

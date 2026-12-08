@@ -61,11 +61,11 @@ private structure PopupState where
   reply : Option (Js InfoPopup) := none
   status : String := "Loading…"
 
-private def separator (key : Js String) : Html := do
+private def separator (key : Js.String) : Html := do
   jsx%{<hr key={key} style={(← js%{ "margin" := (← js#"4px 0"), "border" := (← js#"0"),
     "borderTop" := (← js#"1px solid var(--vscode-editorHoverWidget-border, #888)") })}/>}
 
-private def keyed (key : Js String) (child : Html) : Html := do
+private def keyed (key : Js.String) (child : Html) : Html := do
   let props ← Js.Object.empty
   Js.Object.set props (← js#"key") key
   Node.fragment props (← js#[← child])

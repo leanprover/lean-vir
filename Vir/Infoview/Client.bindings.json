@@ -30,7 +30,7 @@
         "typeParameters": ["params"], "viewParameters": ["params"],
         "effect": { "id": "react", "lean": "Lean.Vir.React.ReactM" },
         "arguments": [
-          { "name": "method", "type": { "lean": "Lean.Vir.Js String", "representation": "js-resource" } },
+          { "name": "method", "type": { "lean": "Lean.Vir.Js.String", "representation": "js-resource" } },
           { "name": "callback", "type": { "lean": "Lean.Vir.Js.Function1 params Unit", "representation": "js-resource" } },
           { "name": "deps", "type": { "lean": "Lean.Vir.Js.UndefinedOr React.DependencyList", "representation": "js-resource" } }
         ],
@@ -65,7 +65,7 @@
         "typeParameters": ["params", "result"], "viewParameters": ["params", "result"], "effect": { "id": "runtime", "lean": "Lean.Vir.RuntimeM" },
         "arguments": [
           { "name": "session", "role": "receiver", "type": { "lean": "Lean.Vir.Js Infoview.RpcSession", "representation": "js-resource" } },
-          { "name": "method", "type": { "lean": "Lean.Vir.Js String", "representation": "js-resource" } },
+          { "name": "method", "type": { "lean": "Lean.Vir.Js.String", "representation": "js-resource" } },
           { "name": "params", "type": { "lean": "params", "representation": "js-resource" } }
         ],
         "result": { "type": { "lean": "Lean.Vir.Js.Promise result", "representation": "js-resource" } }
@@ -78,7 +78,7 @@
         "typeParameters": ["result"], "viewParameters": ["result"], "effect": { "id": "runtime", "lean": "Lean.Vir.RuntimeM" },
         "arguments": [
           { "name": "session", "role": "receiver", "type": { "lean": "Lean.Vir.Js Infoview.RpcSession", "representation": "js-resource" } },
-          { "name": "method", "type": { "lean": "Lean.Vir.Js String", "representation": "js-resource" } },
+          { "name": "method", "type": { "lean": "Lean.Vir.Js.String", "representation": "js-resource" } },
           { "name": "params", "type": { "lean": "Lean.Vir.Js.Any", "representation": "js-resource" } },
           { "name": "options", "type": { "lean": "Lean.Vir.Js Infoview.ClientRequestOptions", "representation": "js-resource" } }
         ],

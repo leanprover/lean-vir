@@ -44,7 +44,7 @@ opaque getTarget
 @[vir_js "browser.event.formValue"]
 opaque formValueNullable
     (event : @& Event) :
-    DomM (Lean.Vir.Js.Nullable (Lean.Vir.Js String))
+    DomM (Lean.Vir.Js.Nullable Lean.Vir.Js.String)
 
 end Event
 
@@ -54,7 +54,7 @@ namespace EventTarget
 @[vir_js "browser.eventTarget.addEventListenerWithCapture"]
 opaque addEventListenerWithCapture
     (target : @& EventTarget)
-    (event : @& Lean.Vir.Js String)
+    (event : @& Lean.Vir.Js.String)
     (listener : @& EventListener)
     (capture : Bool) :
     DomM Unit
@@ -63,7 +63,7 @@ opaque addEventListenerWithCapture
 @[vir_js "browser.eventTarget.removeEventListenerWithCapture"]
 opaque removeEventListenerWithCapture
     (target : @& EventTarget)
-    (event : @& Lean.Vir.Js String)
+    (event : @& Lean.Vir.Js.String)
     (listener : @& EventListener)
     (capture : Bool) :
     DomM Unit
@@ -98,7 +98,7 @@ namespace KeyboardEvent
 @[vir_js "browser.keyboardEvent.getKey"]
 opaque getKey
     (keyboardEvent : @& KeyboardEvent) :
-    DomM (Lean.Vir.Js String)
+    DomM (Lean.Vir.Js.String)
 
 /-- Native protocol operation `browser.keyboard-event.from-event`. -/
 @[vir_js "browser.keyboardEvent.fromEvent"]

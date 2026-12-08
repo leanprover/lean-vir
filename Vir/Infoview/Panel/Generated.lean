@@ -77,7 +77,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js "infoview.codeWithInfos.text"]
 opaque text
     (code : @& Lean.Vir.Js Infoview.CodeWithInfos) :
-    Lean.Vir.RuntimeM (Lean.Vir.Js.UndefinedOr (Lean.Vir.Js String))
+    Lean.Vir.RuntimeM (Lean.Vir.Js.UndefinedOr Lean.Vir.Js.String)
 
 /--
 Generated binding for reviewed VIR protocol `infoview.code-with-infos.append`.
@@ -125,7 +125,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js "infoview.codeWithInfos.stripTags"]
 opaque stripTags
     (code : @& Lean.Vir.Js Infoview.CodeWithInfos) :
-    Lean.Vir.RuntimeM (Lean.Vir.Js String)
+    Lean.Vir.RuntimeM (Lean.Vir.Js.String)
 
 end Infoview.CodeWithInfos
 
@@ -145,7 +145,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js "infoview.editorApi.copyToClipboard"]
 opaque copyToClipboard
     (api : @& Lean.Vir.Js Infoview.EditorApi)
-    (text : @& Lean.Vir.Js String) :
+    (text : @& Lean.Vir.Js.String) :
     Lean.Vir.RuntimeM (Lean.Vir.Js.Promise Lean.Vir.Js.Undefined)
 
 /--
@@ -162,7 +162,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js "infoview.editorApi.insertText"]
 opaque insertText
     (api : @& Lean.Vir.Js Infoview.EditorApi)
-    (text : @& Lean.Vir.Js String)
+    (text : @& Lean.Vir.Js.String)
     (kind : @& Lean.Vir.Js Infoview.TextInsertKind)
     (position : @& Lean.Vir.Js.UndefinedOr (Lean.Vir.Js Infoview.TextDocumentPositionParams)) :
     Lean.Vir.RuntimeM (Lean.Vir.Js.Promise Lean.Vir.Js.Undefined)
@@ -222,7 +222,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js "infoview.hover.modifier"]
 opaque modifier
     (event : @& Browser.Event)
-    (key : @& Lean.Vir.Js String) :
+    (key : @& Lean.Vir.Js.String) :
     Lean.Vir.Browser.DomM (Lean.Vir.Js Bool)
 
 /--
@@ -361,7 +361,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js "infoview.interactiveGoal.userName"]
 opaque userName
     (goal : @& Lean.Vir.Js Infoview.InteractiveGoal) :
-    Lean.Vir.RuntimeM (Lean.Vir.Js.UndefinedOr (Lean.Vir.Js String))
+    Lean.Vir.RuntimeM (Lean.Vir.Js.UndefinedOr Lean.Vir.Js.String)
 
 /--
 Generated binding for reviewed VIR protocol `infoview.interactive-goal.mvar-id`.
@@ -377,7 +377,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js "infoview.interactiveGoal.mvarId"]
 opaque mvarId
     (goal : @& Lean.Vir.Js Infoview.InteractiveGoal) :
-    Lean.Vir.RuntimeM (Lean.Vir.Js.UndefinedOr (Lean.Vir.Js String))
+    Lean.Vir.RuntimeM (Lean.Vir.Js.UndefinedOr Lean.Vir.Js.String)
 
 /--
 Generated binding for reviewed VIR protocol `infoview.interactive-goal.is-inserted`.
@@ -425,7 +425,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js "infoview.interactiveGoal.goalPrefix"]
 opaque goalPrefix
     (goal : @& Lean.Vir.Js Infoview.InteractiveGoal) :
-    Lean.Vir.RuntimeM (Lean.Vir.Js.UndefinedOr (Lean.Vir.Js String))
+    Lean.Vir.RuntimeM (Lean.Vir.Js.UndefinedOr Lean.Vir.Js.String)
 
 end Infoview.InteractiveGoal
 
@@ -445,7 +445,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js "infoview.interactiveHypothesisBundle.names"]
 opaque names
     (hypothesis : @& Lean.Vir.Js Infoview.InteractiveHypothesisBundle) :
-    Lean.Vir.RuntimeM (Lean.Vir.Js.Array (Lean.Vir.Js String))
+    Lean.Vir.RuntimeM (Lean.Vir.Js.Array Lean.Vir.Js.String)
 
 /--
 Generated binding for reviewed VIR protocol `infoview.interactive-hypothesis-bundle.type`.
@@ -613,7 +613,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js "infoview.panelPosition.uri"]
 opaque uri
     (position : @& Lean.Vir.Js Infoview.PanelPosition) :
-    Lean.Vir.RuntimeM (Lean.Vir.Js String)
+    Lean.Vir.RuntimeM (Lean.Vir.Js.String)
 
 /--
 Generated binding for reviewed VIR protocol `infoview.panel-position.line`.

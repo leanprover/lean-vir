@@ -52,7 +52,7 @@ private structure GoalProps where
   hyps : Js.Array (Js InteractiveHypothesisBundle)
   target : Js CodeWithInfos
   name : String
-  goalPrefix : Js String
+  goalPrefix : Js.String
   key : String
   index : Nat
   settings : GoalSettings

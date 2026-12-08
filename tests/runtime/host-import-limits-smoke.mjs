@@ -73,7 +73,7 @@ open Lean.Vir
   (if Js.Nullable.isNull a then 1 else 0) +
   (if Js.Nullable.isNull b then 1 else 0)
 @[vir_export] def nullsUnit (a : Js.Nullable Unit) : UInt8 := countNulls a a
-@[vir_export] def nullsString (a : Js.Nullable (Js String)) : UInt8 := countNulls a a
+@[vir_export] def nullsString (a : Js.Nullable Js.String) : UInt8 := countNulls a a
 @[vir_export] def nullableValue (value : @& Js.Nullable Js.Any) : RuntimeM Js.Any :=
   match Js.Nullable.toOption value with
   | none => pure (Js.erase value)
@@ -114,7 +114,7 @@ import HostScalar
 public section
 open Lean.Vir
 namespace HostSet
-@[vir_export] def many (a b c d e : Js String) : RuntimeM (Js String) :=
+@[vir_export] def many (a b c d e : Js.String) : RuntimeM Js.String :=
   HostLimits.call160 a b c d e
 @[vir_export] def immediate (a : Float) : Float := HostScalar.callFloat a
 end HostSet
