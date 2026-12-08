@@ -169,8 +169,9 @@ object and omits `abortSignal`. `ClientRequestOptions.setAbortSignal` assigns an
 value or changing cancellation behavior.
 JSL stores browser-local Lean values; it is not an RPC wire representation.
 
-`callWithOptions` takes `Js.Any` request data. Use `Js.erase` to forget the
-request's static view. The response type remains polymorphic. For example,
+`call` and `callWithOptions` both accept request data through its
+`JsHandleView` instance and return a Promise with the selected response view.
+For example,
 `Infoview.InteractiveGoals` names the upstream RPC result object, and its
 `goals` method reads the exact native array. `PanelWidgetProps.goals` reads
 the corresponding array from panel props.

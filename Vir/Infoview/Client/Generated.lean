@@ -125,7 +125,7 @@ private opaque callWithOptionsRaw
 /--
 Generated binding for reviewed VIR protocol `infoview.rpc-session.call-options`.
 
-Passes the exact ClientRequestOptions and AbortSignal to the position-specific session; params use Js.Any to fit the interpreter arity limit without changing their value. Cancellation and Promise settlement follow the official RPC client and server.
+Passes the exact request data, ClientRequestOptions and AbortSignal to the position-specific session. Cancellation and Promise settlement follow the official RPC client and server.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -135,14 +135,16 @@ This declaration is generated; edit the binding configuration.
 -/
 @[inline]
 def callWithOptions
+    {params : Type}
     {result : Type}
+    [Lean.Vir.JsHandleView params]
     (session : @& Infoview.RpcSession)
     (method : @& Lean.Vir.Js.String)
-    (params : @& Lean.Vir.Js.Any)
+    (params : @& params)
     (options : @& Infoview.ClientRequestOptions) :
     Lean.Vir.RuntimeM (Lean.Vir.Js.Promise result) :=
   do
-  return Lean.Vir.JsHandleView.unsafeCast (← callWithOptionsRaw session method params options)
+  return Lean.Vir.JsHandleView.unsafeCast (← callWithOptionsRaw session method (Lean.Vir.JsHandleView.unsafeCast params) options)
 
 end Infoview.RpcSession
 

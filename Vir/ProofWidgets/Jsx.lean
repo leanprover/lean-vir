@@ -284,6 +284,12 @@ private meta def transformTag
     $[$writes:doElem]*
     ($result))
 
+-- Only plain phantom markers can describe a structural props schema.
+private meta def checkPropsObject (ref : Syntax) (type : Lean.Expr) :
+    Lean.Elab.Term.TermElabM Unit := do
+  if let .error error ← (Vir.Interface.resourceInterfaceType? (← getEnv) type).run then
+    throwErrorAt ref "{error.toMessageData}"
+
 private meta def propsSchema? (component : Ident) : Lean.Elab.Term.TermElabM (Option Name) := do
   let value ← Lean.Elab.Term.elabTerm component none
   let type ← Lean.Meta.whnf (← Lean.Meta.inferType value)
@@ -292,6 +298,7 @@ private meta def propsSchema? (component : Ident) : Lean.Elab.Term.TermElabM (Op
   let argument ← Lean.Meta.whnf (type.getArg! 0)
   if !argument.isAppOfArity ``Lean.Vir.Js 1 then
     return none
+  checkPropsObject component argument
   let props := argument.appArg!
   if props.getAppNumArgs != 0 then
     return none
@@ -373,6 +380,7 @@ private meta def schemaOfObject (object : Term) : Lean.Elab.Term.TermElabM Name 
   let type ← Lean.Meta.whnf (← Lean.Meta.inferType value)
   unless type.isAppOfArity ``Lean.Vir.Js 1 do
     throwErrorAt object "`js_field%` expects a JavaScript-owned typed props object"
+  checkPropsObject object type
   let schema := type.appArg!
   if schema.getAppNumArgs != 0 then
     throwErrorAt object "`js_field%` does not support parameterized or dependent props schemas"

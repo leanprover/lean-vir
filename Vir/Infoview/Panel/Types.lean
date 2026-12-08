@@ -24,6 +24,9 @@ structure PanelWidgetProps extends Js.ObjectRef where
   toHandle := fun value => value.handle
   unsafeFromHandle := PanelWidgetProps.unsafeFromHandle
 
+@[inline] instance : CoeOut PanelWidgetProps Js.ObjectRef where
+  coe := PanelWidgetProps.toObjectRef
+
 /-- Exact upstream infoview `DocumentPosition`. -/
 @[vir_js_interface]
 structure PanelPosition extends Js.ObjectRef where
@@ -35,6 +38,9 @@ structure PanelPosition extends Js.ObjectRef where
 @[inline] instance : JsHandleView PanelPosition where
   toHandle := fun value => value.handle
   unsafeFromHandle := PanelPosition.unsafeFromHandle
+
+@[inline] instance : CoeOut PanelPosition Js.ObjectRef where
+  coe := PanelPosition.toObjectRef
 
 /-- Exact upstream `InteractiveGoal` object. -/
 @[vir_js_interface]
@@ -48,6 +54,9 @@ structure InteractiveGoal extends Js.ObjectRef where
   toHandle := fun value => value.handle
   unsafeFromHandle := InteractiveGoal.unsafeFromHandle
 
+@[inline] instance : CoeOut InteractiveGoal Js.ObjectRef where
+  coe := InteractiveGoal.toObjectRef
+
 /-- Exact upstream RPC result containing the native array of interactive goals. -/
 @[vir_js_interface]
 structure InteractiveGoals extends Js.ObjectRef where
@@ -59,6 +68,9 @@ structure InteractiveGoals extends Js.ObjectRef where
 @[inline] instance : JsHandleView InteractiveGoals where
   toHandle := fun value => value.handle
   unsafeFromHandle := InteractiveGoals.unsafeFromHandle
+
+@[inline] instance : CoeOut InteractiveGoals Js.ObjectRef where
+  coe := InteractiveGoals.toObjectRef
 
 /-- Exact upstream `InteractiveTermGoal` object. -/
 @[vir_js_interface]
@@ -72,6 +84,9 @@ structure InteractiveTermGoal extends Js.ObjectRef where
   toHandle := fun value => value.handle
   unsafeFromHandle := InteractiveTermGoal.unsafeFromHandle
 
+@[inline] instance : CoeOut InteractiveTermGoal Js.ObjectRef where
+  coe := InteractiveTermGoal.toObjectRef
+
 /-- Exact upstream `InteractiveHypothesisBundle` object. -/
 @[vir_js_interface]
 structure InteractiveHypothesisBundle extends Js.ObjectRef where
@@ -83,6 +98,9 @@ structure InteractiveHypothesisBundle extends Js.ObjectRef where
 @[inline] instance : JsHandleView InteractiveHypothesisBundle where
   toHandle := fun value => value.handle
   unsafeFromHandle := InteractiveHypothesisBundle.unsafeFromHandle
+
+@[inline] instance : CoeOut InteractiveHypothesisBundle Js.ObjectRef where
+  coe := InteractiveHypothesisBundle.toObjectRef
 
 /-- Exact upstream `CodeWithInfos` tagged-text value. -/
 @[vir_js_interface]
@@ -96,6 +114,9 @@ structure CodeWithInfos extends Js.ObjectRef where
   toHandle := fun value => value.handle
   unsafeFromHandle := CodeWithInfos.unsafeFromHandle
 
+@[inline] instance : CoeOut CodeWithInfos Js.ObjectRef where
+  coe := CodeWithInfos.toObjectRef
+
 /-- Exact upstream type-popup response, including nested tagged code and documentation. -/
 @[vir_js_interface]
 structure InfoPopup extends Js.ObjectRef where
@@ -108,6 +129,9 @@ structure InfoPopup extends Js.ObjectRef where
   toHandle := fun value => value.handle
   unsafeFromHandle := InfoPopup.unsafeFromHandle
 
+@[inline] instance : CoeOut InfoPopup Js.ObjectRef where
+  coe := InfoPopup.toObjectRef
+
 /-- Native infoview editor connection and API receivers. -/
 @[vir_js_interface]
 structure EditorConnection extends Js.ObjectRef where
@@ -119,6 +143,9 @@ structure EditorConnection extends Js.ObjectRef where
 @[inline] instance : JsHandleView EditorConnection where
   toHandle := fun value => value.handle
   unsafeFromHandle := EditorConnection.unsafeFromHandle
+
+@[inline] instance : CoeOut EditorConnection Js.ObjectRef where
+  coe := EditorConnection.toObjectRef
 @[vir_js_interface]
 structure EditorApi extends Js.ObjectRef where
   private mk ::
@@ -129,6 +156,9 @@ structure EditorApi extends Js.ObjectRef where
 @[inline] instance : JsHandleView EditorApi where
   toHandle := fun value => value.handle
   unsafeFromHandle := EditorApi.unsafeFromHandle
+
+@[inline] instance : CoeOut EditorApi Js.ObjectRef where
+  coe := EditorApi.toObjectRef
 
 /-- Native LSP document/position pair accepted by EditorApi.insertText. -/
 @[vir_js_interface]
@@ -141,6 +171,9 @@ structure TextDocumentPositionParams extends Js.ObjectRef where
 @[inline] instance : JsHandleView TextDocumentPositionParams where
   toHandle := fun value => value.handle
   unsafeFromHandle := TextDocumentPositionParams.unsafeFromHandle
+
+@[inline] instance : CoeOut TextDocumentPositionParams Js.ObjectRef where
+  coe := TextDocumentPositionParams.toObjectRef
 
 /-- Native 'here' | 'above' string union. -/
 @[vir_js_interface]

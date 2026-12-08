@@ -6,6 +6,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { readIrPackageInfo } from "../../scripts/packages/irpkg-format.mjs";
+import { createInfoviewHostBindings } from "../../web/src/host/vir-infoview-host-bindings.js";
 import { createVirRuntimeFactory } from "../../web/src/vir-runtime-node.js";
 import { assert, createRuntimeModuleProject, join, readFile } from "./shared.mjs";
 
@@ -35,6 +36,7 @@ end Views
 `,
     ViewClient: `module
 public import Vir.Browser
+public import Vir.Infoview.Client
 public import Vir.Infoview.Panel
 public import Vir.ProofWidgets.Jsx
 public import Vir.React.Types
@@ -113,8 +115,12 @@ example (α : Type) : LetRef α = JSL α := rfl
   JsHandleView.unsafeFromHandle (JsHandleView.toHandle value)
 @[vir_export] def reactNode (value : React.Node) : React.Node := value
 @[vir_export] def reactProps (value : React.Props.WithData Nat) : React.Props :=
-  value.asProps
-@[vir_export] def rpcSession (value : Infoview.RpcSession) : Infoview.RpcSession := value
+  value
+@[vir_export] def reactPropsObject (value : React.Props.WithData Nat) : Js.ObjectRef := value
+@[vir_export] def rpcSession (value : Infoview.RpcSession) : Js.ObjectRef := value
+@[vir_export] def request (session : Infoview.RpcSession) (params : React.Props.WithData Nat)
+    (options : Infoview.ClientRequestOptions) : RuntimeM (Js.Promise Js.Object) := do
+  session.callWithOptions (← JsValue.ofString "test") params options
 @[vir_export] def goals (value : Infoview.InteractiveGoals) : Infoview.InteractiveGoals := value
 @[vir_export] def goalsArray (value : Infoview.InteractiveGoals) : RuntimeM (Js.Array Infoview.InteractiveGoal) :=
   value.goals
@@ -248,6 +254,13 @@ structure LegacyRead where
   body : ProjectedNode
 def readLegacy (props : Js LegacyRead) : RuntimeM ProjectedNode :=
   js_field% props "body"
+
+def buildWrappedProps (Card : React.FunctionComponent ProjectedNode) (handle : JsHandle) :
+    RuntimeM React.Node :=
+  jsx%{<Card handle={handle}/>}
+
+def readWrappedProps (props : Js Browser.HTMLElement) : RuntimeM JsHandle :=
+  js_field% props "handle"
 `,
     LateViews: `module
 public import Vir.Js
@@ -348,7 +361,7 @@ run_meta do
   checkResource(exports.get("Views.reactNode").result, "Lean.Vir.React.Node");
   checkResource(exports.get("Views.reactProps").args[0].type, "Lean.Vir.React.Props.WithData");
   checkResource(exports.get("Views.reactProps").result, "Lean.Vir.Js.Object");
-  checkResource(exports.get("Views.rpcSession").result, "Lean.Vir.Infoview.RpcSession");
+  checkResource(exports.get("Views.rpcSession").args[0].type, "Lean.Vir.Infoview.RpcSession");
   checkResource(exports.get("Views.goals").result, "Lean.Vir.Infoview.InteractiveGoals");
   checkResource(exports.get("Views.insertionKind").result, "Lean.Vir.Infoview.TextInsertKind");
   checkResource(imports.get("views.standalone").result, "Views.Phantom");
@@ -358,6 +371,10 @@ run_meta do
   for (const target of ["views.echo", "views.left", "views.callback", "views.convert", "views.standalone"]) {
     assert.equal(imports.get(target).erasedPrefixArgs, 0);
   }
+  const request = imports.get("infoview.rpcSession.callWithOptions");
+  assert.equal(request.erasedPrefixArgs, 0);
+  assert.equal(request.arity, 5);
+  checkResource(request.args[2].type, "Lean.Vir.Js.Any", "any");
   const callback = imports.get("views.callback").args[0].type;
   assert.equal(callback.value.tag, "function");
   checkResource({ native: callback.native.metadata.signature.args[0], value: callback.value.args[0] }, "Views.Child");
@@ -385,6 +402,7 @@ run_meta do
   const object = { text: "view" };
   let optionalValue = promise;
   const runtime = await createVirRuntimeFactory({ wasmBytes, hostBindings: {
+    ...createInfoviewHostBindings(),
     "views.echo": value => value,
     "views.left": value => value,
     "views.callback": (apply, value) => apply(value),
@@ -411,7 +429,20 @@ run_meta do
       assert.equal(runtime.call("Views.reactNode", value), value);
     }
     assert.equal(runtime.call("Views.reactProps", object), object);
+    assert.equal(runtime.call("Views.reactPropsObject", object), object);
     assert.equal(runtime.call("Views.rpcSession", object), object);
+    const options = { abortSignal: new AbortController().signal };
+    const response = Promise.resolve(object);
+    const session = {
+      call(method, params, passedOptions) {
+        assert.equal(this, session);
+        assert.equal(method, "test");
+        assert.equal(params, object);
+        assert.equal(passedOptions, options);
+        return response;
+      },
+    };
+    assert.equal(runtime.call("Views.request", session, object, options), response);
     const goals = { goals: [] };
     assert.equal(runtime.call("Views.goals", goals), goals);
     assert.equal(runtime.call("Views.goalsArray", goals), goals.goals);
@@ -485,6 +516,8 @@ run_meta do
   const jsxDiagnostics = invalidJsx.stderr + invalidJsx.stdout;
   assert.match(jsxDiagnostics, /JSX props schema `LegacyAttribute` field `content`: JavaScript view `Lean\.Vir\.React\.Node` must appear directly/);
   assert.match(jsxDiagnostics, /JSX props schema `LegacyRead` field `body`: JavaScript view `Lean\.Vir\.React\.Node` must appear directly/);
+  assert.equal([...jsxDiagnostics.matchAll(/JavaScript view `Lean\.Vir\.React\.Node` must appear directly/g)].length, 3);
+  assert.match(jsxDiagnostics, /JavaScript view `Lean\.Vir\.Browser\.HTMLElement` must appear directly/);
 
   const lateAdmission = project.build(["LateAdmission"]);
   assert.notEqual(lateAdmission.status, 0);

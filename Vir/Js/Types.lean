@@ -61,6 +61,9 @@ instance : JsHandleView Object where
   toHandle value := value.handle
   unsafeFromHandle := Object.unsafeFromHandle
 
+@[inline] instance : CoeOut Object ObjectRef where
+  coe := Object.toObjectRef
+
 /-- JavaScript value with an explicitly erased static shape. -/
 @[vir_js_interface]
 structure Any where

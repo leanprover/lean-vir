@@ -91,7 +91,7 @@
         "effect": {"id":"runtime","lean":"Lean.Vir.RuntimeM"},
         "arguments": [
         ],
-        "result": {"type":{"lean":"(React.Context Infoview.EditorConnection)","representation":"js-resource"}}
+        "result": {"type":{"lean":"React.Context Infoview.EditorConnection","representation":"js-resource"}}
       },
       {
         "id": "infoview.editorConnection.api", "group": "editor", "target": "infoview.editorConnection.api",

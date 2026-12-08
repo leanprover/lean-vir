@@ -68,6 +68,9 @@ structure SyntheticEvent extends Js.ObjectRef where
   toHandle := fun value => value.handle
   unsafeFromHandle := SyntheticEvent.unsafeFromHandle
 
+@[inline] instance : CoeOut SyntheticEvent Js.ObjectRef where
+  coe := SyntheticEvent.toObjectRef
+
 /-- Native state value or initializer, preserving the original JavaScript value. -/
 @[vir_js_interface]
 structure Initial (α : Type) where
@@ -179,6 +182,9 @@ structure Context (α : Type) extends Js.ObjectRef where
   toHandle := fun value => value.handle
   unsafeFromHandle := Context.unsafeFromHandle
 
+@[inline] instance {α : Type} : CoeOut (Context α) Js.ObjectRef where
+  coe := Context.toObjectRef
+
 /-- React ref object returned by `useRef`. -/
 @[vir_js_interface]
 structure Ref (α : Type) extends Js.ObjectRef where
@@ -190,6 +196,9 @@ structure Ref (α : Type) extends Js.ObjectRef where
 @[inline] instance {α : Type} : JsHandleView (Ref α) where
   toHandle := fun value => value.handle
   unsafeFromHandle := Ref.unsafeFromHandle
+
+@[inline] instance {α : Type} : CoeOut (Ref α) Js.ObjectRef where
+  coe := Ref.toObjectRef
 
 /-- React props are ordinary JavaScript objects. -/
 abbrev Props : Type :=
@@ -208,6 +217,9 @@ structure WithData (α : Type) extends Js.Object where
 @[inline] instance {α : Type} : JsHandleView (WithData α) where
   toHandle := fun value => value.handle
   unsafeFromHandle := WithData.unsafeFromHandle
+
+@[inline] instance {α : Type} : CoeOut (WithData α) Js.Object where
+  coe := WithData.toObject
 
 /-- Forget only the declared `data` field shape, preserving the native object. -/
 @[inline] def WithData.asProps {α : Type}

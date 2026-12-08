@@ -32,7 +32,7 @@ opaque Reply : Type
 def request (session : Infoview.RpcSession) (method : Js.String)
     (params : Js.Object) (options : Infoview.ClientRequestOptions) :
     RuntimeM (Js.Promise (Js Reply)) :=
-  Infoview.RpcSession.callWithOptions session method (Js.erase params) options
+  Infoview.RpcSession.callWithOptions session method params options
 
 /-- Both projections preserve the exact nested values registered by the RPC client. -/
 def reference (reply : Js Reply) : RuntimeM Js.Any := do

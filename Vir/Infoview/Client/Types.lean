@@ -24,6 +24,9 @@ structure RpcSession extends Js.ObjectRef where
   toHandle := fun value => value.handle
   unsafeFromHandle := RpcSession.unsafeFromHandle
 
+@[inline] instance : CoeOut RpcSession Js.ObjectRef where
+  coe := RpcSession.toObjectRef
+
 /-- Exact infoview `ClientRequestOptions`, including its native AbortSignal. -/
 @[vir_js_interface]
 structure ClientRequestOptions extends Js.ObjectRef where
@@ -35,5 +38,8 @@ structure ClientRequestOptions extends Js.ObjectRef where
 @[inline] instance : JsHandleView ClientRequestOptions where
   toHandle := fun value => value.handle
   unsafeFromHandle := ClientRequestOptions.unsafeFromHandle
+
+@[inline] instance : CoeOut ClientRequestOptions Js.ObjectRef where
+  coe := ClientRequestOptions.toObjectRef
 
 end Lean.Vir.Infoview

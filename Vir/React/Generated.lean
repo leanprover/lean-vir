@@ -105,7 +105,7 @@ def useState
 @[vir_js "react.useRef"]
 private opaque useRefRaw
     (initial : @& Lean.Vir.Js.Any) :
-    Lean.Vir.React.ReactM ((Lean.Vir.React.Ref Lean.Vir.Js.Any))
+    Lean.Vir.React.ReactM (Lean.Vir.React.Ref Lean.Vir.Js.Any)
 
 /--
 Generated binding for reviewed VIR protocol `react.hooks.use-ref`.
@@ -123,7 +123,7 @@ def useRef
     {α : Type}
     [Lean.Vir.JsHandleView α]
     (initial : @& α) :
-    Lean.Vir.React.ReactM ((Lean.Vir.React.Ref α)) :=
+    Lean.Vir.React.ReactM (Lean.Vir.React.Ref α) :=
   do
   return Lean.Vir.JsHandleView.unsafeCast (← useRefRaw (Lean.Vir.JsHandleView.unsafeCast initial))
 
@@ -184,7 +184,7 @@ def useCallback
 
 @[vir_js "react.useContext"]
 private opaque useContextRaw
-    (context : @& (Lean.Vir.React.Context Lean.Vir.Js.Any)) :
+    (context : @& Lean.Vir.React.Context Lean.Vir.Js.Any) :
     Lean.Vir.React.ReactM (Lean.Vir.Js.Any)
 
 /--
@@ -202,7 +202,7 @@ This declaration is generated; edit the binding configuration.
 def useContext
     {α : Type}
     [Lean.Vir.JsHandleView α]
-    (context : @& (Lean.Vir.React.Context α)) :
+    (context : @& Lean.Vir.React.Context α) :
     Lean.Vir.React.ReactM (α) :=
   do
   return Lean.Vir.JsHandleView.unsafeCast (← useContextRaw (Lean.Vir.JsHandleView.unsafeCast context))
@@ -305,7 +305,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js "react.props.withData.children"]
 opaque children
     {α : Type}
-    (props : @& (Lean.Vir.React.Props.WithData α)) :
+    (props : @& Lean.Vir.React.Props.WithData α) :
     Lean.Vir.React.ReactM (React.Node)
 
 /--
@@ -323,7 +323,7 @@ This declaration is generated; edit the binding configuration.
 opaque make
     {α : Type}
     (data : @& Lean.Vir.JSL α) :
-    Lean.Vir.React.ReactM ((React.Props.WithData α))
+    Lean.Vir.React.ReactM (React.Props.WithData α)
 
 /--
 Generated binding for reviewed VIR protocol `react.props.with-data.get`.
@@ -339,7 +339,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js "react.props.withData.get"]
 opaque data
     {α : Type}
-    (props : @& (Lean.Vir.React.Props.WithData α)) :
+    (props : @& Lean.Vir.React.Props.WithData α) :
     Lean.Vir.React.ReactM (Lean.Vir.JSL α)
 
 end React.Props.WithData
@@ -348,7 +348,7 @@ namespace React.Ref
 
 @[vir_js "react.ref.get"]
 private opaque getRaw
-    (ref : @& (Lean.Vir.React.Ref Lean.Vir.Js.Any)) :
+    (ref : @& Lean.Vir.React.Ref Lean.Vir.Js.Any) :
     Lean.Vir.RuntimeM (Lean.Vir.Js.Any)
 
 /--
@@ -366,14 +366,14 @@ This declaration is generated; edit the binding configuration.
 def get
     {α : Type}
     [Lean.Vir.JsHandleView α]
-    (ref : @& (Lean.Vir.React.Ref α)) :
+    (ref : @& Lean.Vir.React.Ref α) :
     Lean.Vir.RuntimeM (α) :=
   do
   return Lean.Vir.JsHandleView.unsafeCast (← getRaw (Lean.Vir.JsHandleView.unsafeCast ref))
 
 @[vir_js "react.ref.set"]
 private opaque setRaw
-    (ref : @& (Lean.Vir.React.Ref Lean.Vir.Js.Any))
+    (ref : @& Lean.Vir.React.Ref Lean.Vir.Js.Any)
     (value : @& Lean.Vir.Js.Any) :
     Lean.Vir.RuntimeM Unit
 
@@ -392,7 +392,7 @@ This declaration is generated; edit the binding configuration.
 def set
     {α : Type}
     [Lean.Vir.JsHandleView α]
-    (ref : @& (Lean.Vir.React.Ref α))
+    (ref : @& Lean.Vir.React.Ref α)
     (value : @& α) :
     Lean.Vir.RuntimeM Unit :=
   setRaw (Lean.Vir.JsHandleView.unsafeCast ref) (Lean.Vir.JsHandleView.unsafeCast value)

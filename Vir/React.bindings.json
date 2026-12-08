@@ -159,7 +159,7 @@
         "typeParameters": ["α"],
         "effect": {"id":"react","lean":"Lean.Vir.React.ReactM"},
         "arguments": [
-          {"name":"props","role":"receiver","type":{"lean":"(Lean.Vir.React.Props.WithData α)","representation":"js-resource"}}
+          {"name":"props","role":"receiver","type":{"lean":"Lean.Vir.React.Props.WithData α","representation":"js-resource"}}
         ],
         "result": {"type":{"lean":"React.Node","representation":"js-resource"}}
       },
@@ -173,7 +173,7 @@
         "arguments": [
           {"name":"data","type":{"lean":"Lean.Vir.JSL α","representation":"js-resource"}}
         ],
-        "result": {"type":{"lean":"(React.Props.WithData α)","representation":"js-resource"}}
+        "result": {"type":{"lean":"React.Props.WithData α","representation":"js-resource"}}
       },
       {
         "id": "react.props.with-data.get", "group": "nodes", "target": "react.props.withData.get",
@@ -181,7 +181,7 @@
         "reason": "Reads the exact explicit native props.data field as its declared Lean-backed value.",
         "upstreamRelation": { "kind": "vir-owned" }, "typeParameters": ["α"],
         "effect": { "id": "react", "lean": "Lean.Vir.React.ReactM" },
-        "arguments": [{ "name": "props", "role": "receiver", "type": { "lean": "(Lean.Vir.React.Props.WithData α)", "representation": "js-resource" } }],
+        "arguments": [{ "name": "props", "role": "receiver", "type": { "lean": "Lean.Vir.React.Props.WithData α", "representation": "js-resource" } }],
         "result": { "type": { "lean": "Lean.Vir.JSL α", "representation": "js-resource" } }
       },
       {
@@ -227,7 +227,7 @@
         "upstreamRelation": { "kind": "upstream-adapter", "member": "React.useRef", "semantics": "preserving" },
         "typeParameters": ["α"], "viewParameters": ["α"], "effect": { "id": "react", "lean": "Lean.Vir.React.ReactM" },
         "arguments": [{ "name": "initial", "type": { "lean": "α", "representation": "js-resource" } }],
-        "result": { "type": { "lean": "(Lean.Vir.React.Ref α)", "representation": "js-resource" } }
+        "result": { "type": { "lean": "Lean.Vir.React.Ref α", "representation": "js-resource" } }
       },
       {
         "id": "react.hooks.use-memo", "group": "hooks", "target": "react.useMemo",
@@ -260,7 +260,7 @@
         "upstreamRelation": { "kind": "upstream-adapter", "member": "React.useContext", "semantics": "preserving" },
         "typeParameters": ["α"], "viewParameters": ["α"], "effect": { "id": "react", "lean": "Lean.Vir.React.ReactM" },
         "arguments": [
-          { "name": "context", "type": { "lean": "(Lean.Vir.React.Context α)", "representation": "js-resource" } }
+          { "name": "context", "type": { "lean": "Lean.Vir.React.Context α", "representation": "js-resource" } }
         ],
         "result": { "type": { "lean": "α", "representation": "js-resource" } }
       },
@@ -270,7 +270,7 @@
         "reason": "Reads the current value from React's exact mutable ref object.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "React.RefObject.current", "accessor": "get", "semantics": "preserving" },
         "typeParameters": ["α"], "viewParameters": ["α"], "effect": { "id": "runtime", "lean": "Lean.Vir.RuntimeM" },
-        "arguments": [{ "name": "ref", "role": "receiver", "type": { "lean": "(Lean.Vir.React.Ref α)", "representation": "js-resource" } }],
+        "arguments": [{ "name": "ref", "role": "receiver", "type": { "lean": "Lean.Vir.React.Ref α", "representation": "js-resource" } }],
         "result": { "type": { "lean": "α", "representation": "js-resource" } }
       },
       {
@@ -280,7 +280,7 @@
         "upstreamRelation": { "kind": "upstream-adapter", "member": "React.RefObject.current", "accessor": "set", "semantics": "preserving" },
         "typeParameters": ["α"], "viewParameters": ["α"], "effect": { "id": "runtime", "lean": "Lean.Vir.RuntimeM" },
         "arguments": [
-          { "name": "ref", "role": "receiver", "type": { "lean": "(Lean.Vir.React.Ref α)", "representation": "js-resource" } },
+          { "name": "ref", "role": "receiver", "type": { "lean": "Lean.Vir.React.Ref α", "representation": "js-resource" } },
           { "name": "value", "type": { "lean": "α", "representation": "js-resource" } }
         ],
         "result": { "type": { "lean": "Unit", "representation": "immediate" } }

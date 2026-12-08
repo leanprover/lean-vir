@@ -43,7 +43,7 @@ ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver n
 This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "infoview.editorContext"]
-opaque editorContext : Lean.Vir.RuntimeM ((React.Context Infoview.EditorConnection))
+opaque editorContext : Lean.Vir.RuntimeM (React.Context Infoview.EditorConnection)
 
 /--
 Generated binding for reviewed VIR protocol `infoview.use-rpc-session`.
