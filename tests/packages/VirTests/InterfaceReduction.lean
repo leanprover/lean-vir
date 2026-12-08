@@ -26,6 +26,11 @@ structure Carrier where
 @[expose] def stringCarrier : Carrier := ⟨String⟩
 @[expose] def carrierOf (α : Type) : Carrier := ⟨α⟩
 abbrev Text := stringCarrier.type
+@[expose] def elementCarrier : Carrier := ⟨Lean.Vir.Browser.Element⟩
+abbrev ProjectedElement := elementCarrier.type
+opaque PhantomMarker : Type
+@[expose] def phantomCarrier : Carrier := ⟨PhantomMarker⟩
+abbrev ProjectedPhantom := phantomCarrier.type
 
 example : Text = String := rfl
 
@@ -551,6 +556,13 @@ run_elab do
   expectType "projected resource"
     (project (mkApp (mkConst ``Carrier.mk) element))
     (.resource ``Lean.Vir.Browser.Element "Element" .value)
+  let .error (.wrappedJsView view) ←
+      interfaceType (mkApp (mkConst ``Lean.Vir.Js) (mkConst ``ProjectedElement))
+    | throwError "a closed projection under Js must reject a nominal view"
+  expect "wrapped view diagnostic names the projected view" (view == ``Lean.Vir.Browser.Element)
+  expectType "projected unregistered marker"
+    (mkApp (mkConst ``Lean.Vir.Js) (mkConst ``ProjectedPhantom))
+    (.resource ``Lean.Vir.Js "Js" .value)
   for (name, effect) in #[( ``IO, InterfaceEffect.io), (``Lean.Vir.RuntimeM, .runtime),
       (``Lean.Vir.Browser.DomM, .dom), (``Lean.Vir.React.ReactM, .react)] do
     let ty := project (mkApp (mkConst ``Carrier.mk) (mkApp (mkConst name) string))

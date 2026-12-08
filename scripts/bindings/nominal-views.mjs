@@ -3,19 +3,21 @@ Copyright (c) 2026 Lean FRO LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 */
 
-import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import ts from "typescript";
 import { repositoryRoot } from "../repository-paths.mjs";
 import { validateLeanIdentifier } from "./lean-syntax.mjs";
 
-async function readHierarchy(config) {
-  const files = new Set(config.roots.flatMap(root => root.upstream?.declarations ?? []));
+function readHierarchy(config) {
+  const files = [...new Set(config.roots.flatMap(root => root.upstream?.declarations ?? [])
+    .map(file => resolve(repositoryRoot, file)))];
+  const program = ts.createProgram(files, { noLib: true, noResolve: true });
+  const checker = program.getTypeChecker();
   const interfaces = new Map();
   const constructors = new Set();
   for (const file of files) {
-    const source = ts.createSourceFile(file, await readFile(resolve(repositoryRoot, file), "utf8"),
-      ts.ScriptTarget.Latest, true);
+    const source = program.getSourceFile(file);
+    if (!source) throw new Error(`missing TypeScript declarations: ${file}`);
     for (const statement of source.statements) {
       if (ts.isInterfaceDeclaration(statement)) {
         const name = statement.name.text;
@@ -27,12 +29,12 @@ async function readHierarchy(config) {
       }
       if (ts.isVariableStatement(statement)) {
         for (const declaration of statement.declarationList.declarations) {
-          if (!declaration.type || !ts.isTypeLiteralNode(declaration.type)) continue;
-          const prototype = declaration.type.members.find(member =>
-            ts.isPropertySignature(member) && member.name.getText(source) === "prototype");
-          if (prototype?.type && ts.isTypeReferenceNode(prototype.type)) {
-            constructors.add(prototype.type.typeName.getText(source));
-          }
+          if (!declaration.type) continue;
+          const type = checker.getTypeAtLocation(declaration.type);
+          const prototype = checker.getPropertyOfType(type, "prototype");
+          if (!prototype) continue;
+          const instance = checker.getTypeOfSymbolAtLocation(prototype, declaration).getSymbol();
+          if (instance) constructors.add(instance.getName());
         }
       }
     }
@@ -42,8 +44,8 @@ async function readHierarchy(config) {
 
 export async function planNominalViews(config) {
   const generation = config.generation;
-  const { interfaces, constructors } = await readHierarchy(config);
-  const { objects, standalone = [], parents = {} } = generation.views;
+  const { interfaces, constructors } = readHierarchy(config);
+  const { objects, standalone = [], parents = {}, handwrittenMethods = {} } = generation.views;
   const views = new Map();
   const active = new Set();
   const names = new Set();
@@ -70,6 +72,7 @@ export async function planNominalViews(config) {
     const inherited = new Set(direct.flatMap(base => [base, ...base.ancestors]));
     const view = {
       name, standalone: isStandalone, direct, ancestors: inherited,
+      handwrittenMethods: handwrittenMethods[name] ?? [],
       upcast: !isStandalone && (primary !== undefined || Object.hasOwn(parents, id) ||
         (bases.length === 0 && constructors.has(id))),
     };
@@ -79,16 +82,19 @@ export async function planNominalViews(config) {
   }
   for (const id of standalone) add(id, true);
   for (const id of objects) add(id);
+  for (const owner of Object.keys(handwrittenMethods)) {
+    if (!names.has(owner)) throw new Error(`unknown owner of handwritten methods: ${owner}`);
+  }
   return [...views.values()];
 }
 
 export function checkAncestorMethods(views, operations) {
-  const methods = new Map();
+  const methods = new Map(views.map(view => [view.name, new Set(view.handwrittenMethods)]));
   for (const { lean, receiver, arguments: args } of operations) {
-    if (receiver.kind !== "argument" && args[0]?.type !== lean.namespace) continue;
-    const names = methods.get(lean.namespace) ?? new Set();
-    names.add(lean.name);
-    methods.set(lean.namespace, names);
+    if (lean.visibility === "private") continue;
+    if (receiver.kind === "argument" || args[0]?.type === lean.namespace) {
+      methods.get(lean.namespace)?.add(lean.name);
+    }
   }
   for (const view of views) {
     const owners = new Map();

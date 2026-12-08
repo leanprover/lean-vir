@@ -60,6 +60,11 @@
             "namespace": { "type": "string", "minLength": 1 },
             "objects": { "$ref": "#/$defs/nonemptyNames" },
             "standalone": { "$ref": "#/$defs/nonemptyNames" },
+            "handwrittenMethods": {
+              "description": "Public instance methods defined in the handwritten Lean modules, grouped by Lean view.",
+              "type": "object",
+              "additionalProperties": { "$ref": "#/$defs/nonemptyNames" }
+            },
             "parents": {
               "type": "object",
               "additionalProperties": { "$ref": "#/$defs/nonemptyNames" }

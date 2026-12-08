@@ -6,6 +6,7 @@ module
 public import Lean
 public import Lean.Compiler.LCNF.ToImpureType
 public import Vir.Compiler.Interface.Classify.Basic
+import Vir.Compiler.Interface.Classify.Reduce
 
 public section
 open Lean

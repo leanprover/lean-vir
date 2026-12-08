@@ -143,14 +143,14 @@ end DOMNode
 
 namespace DOMRectList
 
-/-- Native method `DOMRectList.item`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `DOMRectList.item`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12013). -/
 @[vir_js "browser.domRectList.item"]
 opaque item
     (dOMRectList : @& DOMRectList)
     (index : Float) :
     DomM (Lean.Vir.Js.Nullable DOMRect)
 
-/-- Native getter `DOMRectList.length`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `DOMRectList.length`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12007). -/
 @[vir_js "browser.domRectList.getLength"]
 opaque getLength
     (dOMRectList : @& DOMRectList) :
@@ -160,49 +160,49 @@ end DOMRectList
 
 namespace DOMRectReadOnly
 
-/-- Native getter `DOMRectReadOnly.bottom`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `DOMRectReadOnly.bottom`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12033). -/
 @[vir_js "browser.domRect.getBottom"]
 opaque getBottom
     (dOMRectReadOnly : @& DOMRectReadOnly) :
     DomM (Float)
 
-/-- Native getter `DOMRectReadOnly.height`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `DOMRectReadOnly.height`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12039). -/
 @[vir_js "browser.domRect.getHeight"]
 opaque getHeight
     (dOMRectReadOnly : @& DOMRectReadOnly) :
     DomM (Float)
 
-/-- Native getter `DOMRectReadOnly.left`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `DOMRectReadOnly.left`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12045). -/
 @[vir_js "browser.domRect.getLeft"]
 opaque getLeft
     (dOMRectReadOnly : @& DOMRectReadOnly) :
     DomM (Float)
 
-/-- Native getter `DOMRectReadOnly.right`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `DOMRectReadOnly.right`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12051). -/
 @[vir_js "browser.domRect.getRight"]
 opaque getRight
     (dOMRectReadOnly : @& DOMRectReadOnly) :
     DomM (Float)
 
-/-- Native getter `DOMRectReadOnly.top`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `DOMRectReadOnly.top`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12057). -/
 @[vir_js "browser.domRect.getTop"]
 opaque getTop
     (dOMRectReadOnly : @& DOMRectReadOnly) :
     DomM (Float)
 
-/-- Native getter `DOMRectReadOnly.width`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `DOMRectReadOnly.width`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12063). -/
 @[vir_js "browser.domRect.getWidth"]
 opaque getWidth
     (dOMRectReadOnly : @& DOMRectReadOnly) :
     DomM (Float)
 
-/-- Native getter `DOMRectReadOnly.x`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `DOMRectReadOnly.x`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12069). -/
 @[vir_js "browser.domRect.getX"]
 opaque getX
     (dOMRectReadOnly : @& DOMRectReadOnly) :
     DomM (Float)
 
-/-- Native getter `DOMRectReadOnly.y`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `DOMRectReadOnly.y`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12075). -/
 @[vir_js "browser.domRect.getY"]
 opaque getY
     (dOMRectReadOnly : @& DOMRectReadOnly) :
@@ -482,13 +482,13 @@ end EventListener
 
 namespace HTMLDetailsElement
 
-/-- Native getter `HTMLDetailsElement.open`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `HTMLDetailsElement.open`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L17602). -/
 @[vir_js "browser.htmlDetailsElement.getOpen"]
 opaque getOpen
     (hTMLDetailsElement : @& HTMLDetailsElement) :
     DomM (Bool)
 
-/-- Native setter `HTMLDetailsElement.open`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native setter `HTMLDetailsElement.open`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L17602). -/
 @[vir_js "browser.htmlDetailsElement.setOpen"]
 opaque setOpen
     (hTMLDetailsElement : @& HTMLDetailsElement)
@@ -505,38 +505,38 @@ end HTMLDetailsElement
 
 namespace HTMLElement
 
-/-- Native method `HTMLElement.blur`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `HTMLElement.blur`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L20130). -/
 @[vir_js "browser.htmlElement.blur"]
 opaque blur
     (hTMLElement : @& HTMLElement) :
     DomM Unit
 
-/-- Call policy: The zero-option call preserves native focus behavior. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Call policy: The zero-option call preserves native focus behavior. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L20132). -/
 @[vir_js "browser.htmlElement.focus"]
 opaque focus
     (hTMLElement : @& HTMLElement) :
     DomM Unit
 
-/-- Specialization policy: Passes the native boolean or until-found string without coercion. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Specialization policy: Passes the native boolean or until-found string without coercion. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L17771). -/
 @[vir_js "browser.htmlElement.getHidden"]
 opaque getHidden
     (hTMLElement : @& HTMLElement) :
     DomM (HiddenState)
 
-/-- Specialization policy: Passes the native boolean or until-found string without coercion. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Specialization policy: Passes the native boolean or until-found string without coercion. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L17771). -/
 @[vir_js "browser.htmlElement.setHidden"]
 opaque setHidden
     (hTMLElement : @& HTMLElement)
     (hidden : @& HiddenState) :
     DomM Unit
 
-/-- Native getter `HTMLElement.offsetParent`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `HTMLElement.offsetParent`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L17807). -/
 @[vir_js "browser.htmlElement.getOffsetParent"]
 opaque getOffsetParent
     (hTMLElement : @& HTMLElement) :
     DomM (Lean.Vir.Js.Nullable Element)
 
-/-- Specialization policy: Selects HTML elements from the HTMLOrSVGElement mixin and retains the exact DOMStringMap. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Specialization policy: Selects HTML elements from the HTMLOrSVGElement mixin and retains the exact DOMStringMap. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L20124). -/
 @[vir_js "browser.htmlElement.getDataset"]
 opaque getDataset
     (element : @& HTMLElement) :
@@ -552,26 +552,26 @@ end HTMLElement
 
 namespace HTMLInputElement
 
-/-- Native getter `HTMLInputElement.checked`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `HTMLInputElement.checked`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L18781). -/
 @[vir_js "browser.htmlInputElement.getChecked"]
 opaque getChecked
     (hTMLInputElement : @& HTMLInputElement) :
     DomM (Bool)
 
-/-- Native setter `HTMLInputElement.checked`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native setter `HTMLInputElement.checked`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L18781). -/
 @[vir_js "browser.htmlInputElement.setChecked"]
 opaque setChecked
     (hTMLInputElement : @& HTMLInputElement)
     (checked : Bool) :
     DomM Unit
 
-/-- Native getter `HTMLInputElement.value`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `HTMLInputElement.value`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L18993). -/
 @[vir_js "browser.htmlInputElement.getValue"]
 opaque getValue
     (hTMLInputElement : @& HTMLInputElement) :
     DomM (Lean.Vir.Js.String)
 
-/-- Native setter `HTMLInputElement.value`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native setter `HTMLInputElement.value`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L18993). -/
 @[vir_js "browser.htmlInputElement.setValue"]
 opaque setValue
     (hTMLInputElement : @& HTMLInputElement)
@@ -588,13 +588,13 @@ end HTMLInputElement
 
 namespace HTMLOrSVGElement
 
-/-- Native getter `HTMLOrSVGElement.tabIndex`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `HTMLOrSVGElement.tabIndex`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L20128). -/
 @[vir_js "browser.htmlOrSvgElement.getTabIndex"]
 opaque getTabIndex
     (hTMLOrSVGElement : @& HTMLOrSVGElement) :
     DomM (Float)
 
-/-- Native setter `HTMLOrSVGElement.tabIndex`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native setter `HTMLOrSVGElement.tabIndex`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L20128). -/
 @[vir_js "browser.htmlOrSvgElement.setTabIndex"]
 opaque setTabIndex
     (hTMLOrSVGElement : @& HTMLOrSVGElement)
@@ -631,7 +631,7 @@ end Internal
 
 namespace SVGAnimatedRect
 
-/-- Specialization policy: Preserves the live native SVG rectangle, whose portable surface is x, y, width and height. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Specialization policy: Preserves the live native SVG rectangle, whose portable surface is x, y, width and height. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L31194). -/
 @[vir_js "browser.svgAnimatedRect.getBaseVal"]
 opaque getBaseVal
     (sVGAnimatedRect : @& SVGAnimatedRect) :
@@ -651,7 +651,7 @@ end SVGElement
 
 namespace SVGGraphicsElement
 
-/-- Specialization policy: Returns the native SVG rectangle with the default fill bounding box options. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Specialization policy: Returns the native SVG rectangle with the default fill bounding box options. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L32804). -/
 @[vir_js "browser.svgGraphicsElement.getBBox"]
 opaque getBBox
     (sVGGraphicsElement : @& SVGGraphicsElement) :
@@ -695,7 +695,7 @@ end SVGRect
 
 namespace SVGSVGElement
 
-/-- Native getter `SVGSVGElement.viewBox`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `SVGSVGElement.viewBox`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L32636). -/
 @[vir_js "browser.svgSvgElement.getViewBox"]
 opaque getViewBox
     (sVGSVGElement : @& SVGSVGElement) :

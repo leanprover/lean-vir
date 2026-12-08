@@ -590,6 +590,8 @@ example (value : Js.Any) : RuntimeM (Option (Js Float)) := Js.cast? value
 
 example (value : HTMLCanvasElement) : DOMNode := value
 
+example (buffer : Js.ArrayBuffer) : Js.ObjectRef := buffer
+
 example (value : HTMLElement) : DomM CSSStyleDeclaration := value.getStyle
 
 example (_element : HTMLElement) (_token : Timeout) (_text : Js.String) : True := by

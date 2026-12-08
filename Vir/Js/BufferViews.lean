@@ -26,6 +26,9 @@ structure ArrayBuffer extends Lean.Vir.Js.ObjectRef where
   toHandle value := value.handle
   unsafeFromHandle := ArrayBuffer.unsafeFromHandle
 
+@[inline] instance : CoeOut ArrayBuffer Lean.Vir.Js.ObjectRef where
+  coe := ArrayBuffer.toObjectRef
+
 /-- Exact native `ArrayBufferView` view. -/
 @[vir_js_interface "ArrayBufferView"]
 structure ArrayBufferView extends Lean.Vir.Js.ObjectRef where

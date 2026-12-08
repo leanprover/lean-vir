@@ -36,13 +36,13 @@ end AbortController
 
 namespace Animation
 
-/-- Specialization policy: Lean gives the exact browser animation-frame token a phantom AnimationFrame type; the host passes that token unchanged to cancelAnimationFrame. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Specialization policy: Lean gives the exact browser animation-frame token a phantom AnimationFrame type; the host passes that token unchanged to cancelAnimationFrame. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L43808). -/
 @[vir_js "browser.animation.cancelAnimationFrame"]
 opaque cancelAnimationFrame
     (handle : AnimationFrame) :
     DomM Unit
 
-/-- Specialization policy: VIR adapts the Lean callback and privately records pending cancellation for teardown, while returning the exact token produced by requestAnimationFrame. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Specialization policy: VIR adapts the Lean callback and privately records pending cancellation for teardown, while returning the exact token produced by requestAnimationFrame. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L43810). -/
 @[vir_js "browser.animation.requestAnimationFrame"]
 opaque requestAnimationFrame
     (callback : Float → DomM Unit) :
@@ -52,7 +52,7 @@ end Animation
 
 namespace Console
 
-/-- Specialization policy: The selected one-message call passes the exact Console receiver and JavaScript string unchanged; additional variadic values remain an explicit coverage gap. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Specialization policy: The selected one-message call passes the exact Console receiver and JavaScript string unchanged; additional variadic values remain an explicit coverage gap. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L42864). -/
 @[vir_js "browser.console.log"]
 opaque log
     (console : @& Console)
@@ -88,7 +88,7 @@ end Internal
 
 namespace Location
 
-/-- Native getter `Location.hash`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `Location.hash`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L23378). -/
 @[vir_js "browser.location.getHash"]
 opaque getHash
     (location : @& Location) :
@@ -98,25 +98,25 @@ end Location
 
 namespace Response
 
-/-- Specialization policy: Returns the native promise with an erased JSON result and keeps rejection behavior. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Specialization policy: Returns the native promise with an erased JSON result and keeps rejection behavior. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L5127). -/
 @[vir_js "browser.response.json"]
 opaque json
     (response : @& Response) :
     DomM (Lean.Vir.Js.Promise Lean.Vir.Js.Any)
 
-/-- Specialization policy: Returns the native promise unchanged, including its body-consumption and rejection behavior. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Specialization policy: Returns the native promise unchanged, including its body-consumption and rejection behavior. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L5129). -/
 @[vir_js "browser.response.text"]
 opaque text
     (response : @& Response) :
     DomM (Lean.Vir.Js.Promise Lean.Vir.Js.String)
 
-/-- Native getter `Response.ok`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `Response.ok`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L30712). -/
 @[vir_js "browser.response.getOk"]
 opaque getOk
     (response : @& Response) :
     DomM (Bool)
 
-/-- Native getter `Response.status`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `Response.status`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L30724). -/
 @[vir_js "browser.response.getStatus"]
 opaque getStatus
     (response : @& Response) :
@@ -126,13 +126,13 @@ end Response
 
 namespace Timer
 
-/-- Specialization policy: Selects a native interval token from TypeScript's number-or-undefined input. The exact token is forwarded unchanged; the terminal Lean operation removes private cancellation state without revoking JavaScript aliases. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Specialization policy: Selects a native interval token from TypeScript's number-or-undefined input. The exact token is forwarded unchanged; the terminal Lean operation removes private cancellation state without revoking JavaScript aliases. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L44108). -/
 @[vir_js "browser.timer.clearInterval"]
 opaque clearInterval
     (interval : Interval) :
     DomM Unit
 
-/-- Specialization policy: Selects a native timeout token from TypeScript's number-or-undefined input. The exact token is forwarded unchanged; the terminal Lean operation removes private cancellation state without revoking JavaScript aliases. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Specialization policy: Selects a native timeout token from TypeScript's number-or-undefined input. The exact token is forwarded unchanged; the terminal Lean operation removes private cancellation state without revoking JavaScript aliases. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L44110). -/
 @[vir_js "browser.timer.clearTimeout"]
 opaque clearTimeout
     (timeout : Timeout) :
@@ -156,25 +156,25 @@ end Timer
 
 namespace URL
 
-/-- Native getter `URL.hash`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `URL.hash`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L37320). -/
 @[vir_js "browser.url.getHash"]
 opaque getHash
     (uRL : @& URL) :
     DomM (Lean.Vir.Js.String)
 
-/-- Native getter `URL.href`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `URL.href`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L37338). -/
 @[vir_js "browser.url.getHref"]
 opaque getHref
     (uRL : @& URL) :
     DomM (Lean.Vir.Js.String)
 
-/-- Native getter `URL.pathname`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `URL.pathname`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L37357). -/
 @[vir_js "browser.url.getPathname"]
 opaque getPathname
     (uRL : @& URL) :
     DomM (Lean.Vir.Js.String)
 
-/-- Native getter `URL.search`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `URL.search`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L37375). -/
 @[vir_js "browser.url.getSearch"]
 opaque getSearch
     (uRL : @& URL) :
@@ -191,7 +191,7 @@ end URL
 
 namespace Window
 
-/-- Specialization policy: Selects the exact function listener with the native default event options. The caller manages its registration lifetime. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Specialization policy: Selects the exact function listener with the native default event options. The caller manages its registration lifetime. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L41615). -/
 @[vir_js "browser.window.addEventListener"]
 opaque addEventListener
     (window : @& Window)
@@ -199,38 +199,38 @@ opaque addEventListener
     (listener : @& EventListener) :
     DomM Unit
 
-/-- Native getter `Window.devicePixelRatio`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `Window.devicePixelRatio`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L41202). -/
 @[vir_js "browser.window.getDevicePixelRatio"]
 opaque getDevicePixelRatio
     (window : @& Window) :
     DomM (Float)
 
-/-- Call policy: Omitting the optional pseudo-element selects style for the element itself. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Call policy: Omitting the optional pseudo-element selects style for the element itself. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L41513). -/
 @[vir_js "browser.window.getComputedStyle"]
 opaque getComputedStyle
     (window : @& Window)
     (elt : @& Element) :
     DomM (CSSStyleDeclaration)
 
-/-- Native getter `Window.innerHeight`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `Window.innerHeight`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L41246). -/
 @[vir_js "browser.window.getInnerHeight"]
 opaque getInnerHeight
     (window : @& Window) :
     DomM (Float)
 
-/-- Native getter `Window.innerWidth`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `Window.innerWidth`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L41252). -/
 @[vir_js "browser.window.getInnerWidth"]
 opaque getInnerWidth
     (window : @& Window) :
     DomM (Float)
 
-/-- Native getter `Window.location`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `Window.location`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L41264). -/
 @[vir_js "browser.window.getLocation"]
 opaque getLocation
     (window : @& Window) :
     DomM (Location)
 
-/-- Specialization policy: Selects the exact function listener with the native default event options. The caller manages its registration lifetime. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Specialization policy: Selects the exact function listener with the native default event options. The caller manages its registration lifetime. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L41617). -/
 @[vir_js "browser.window.removeEventListener"]
 opaque removeEventListener
     (window : @& Window)
@@ -238,13 +238,13 @@ opaque removeEventListener
     (listener : @& EventListener) :
     DomM Unit
 
-/-- Native getter `Window.scrollX`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `Window.scrollX`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L41402). -/
 @[vir_js "browser.window.getScrollX"]
 opaque getScrollX
     (window : @& Window) :
     DomM (Float)
 
-/-- Native getter `Window.scrollY`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `Window.scrollY`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L41408). -/
 @[vir_js "browser.window.getScrollY"]
 opaque getScrollY
     (window : @& Window) :

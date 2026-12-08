@@ -16,7 +16,7 @@ namespace Lean.Vir.Browser
 
 namespace CanvasGradient
 
-/-- Native method `CanvasGradient.addColorStop`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `CanvasGradient.addColorStop`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10337). -/
 @[vir_js "browser.canvasGradient.addColorStop"]
 opaque addColorStop
     (canvasGradient : @& CanvasGradient)
@@ -28,7 +28,7 @@ end CanvasGradient
 
 namespace CanvasRenderingContext2D
 
-/-- Call policy: Omitting counterclockwise preserves the TypeScript default value false. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Call policy: Omitting counterclockwise preserves the TypeScript default value false. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10365). -/
 @[vir_js "browser.canvas2d.arc"]
 opaque arc
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
@@ -39,13 +39,13 @@ opaque arc
     (endAngle : Float) :
     DomM Unit
 
-/-- Native method `CanvasRenderingContext2D.beginPath`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `CanvasRenderingContext2D.beginPath`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10288). -/
 @[vir_js "browser.canvas2d.beginPath"]
 opaque beginPath
     (canvasRenderingContext2D : @& CanvasRenderingContext2D) :
     DomM Unit
 
-/-- Native method `CanvasRenderingContext2D.bezierCurveTo`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `CanvasRenderingContext2D.bezierCurveTo`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10369). -/
 @[vir_js "browser.canvas2d.bezierCurveTo"]
 opaque bezierCurveTo
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
@@ -57,7 +57,7 @@ opaque bezierCurveTo
     (y : Float) :
     DomM Unit
 
-/-- Native method `CanvasRenderingContext2D.clearRect`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `CanvasRenderingContext2D.clearRect`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10424). -/
 @[vir_js "browser.canvas2d.clearRect"]
 opaque clearRect
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
@@ -67,19 +67,19 @@ opaque clearRect
     (h : Float) :
     DomM Unit
 
-/-- Call policy: Uses the current path with the default nonzero fill rule. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Call policy: Uses the current path with the default nonzero fill rule. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10290). -/
 @[vir_js "browser.canvas2d.clip"]
 opaque clip
     (canvasRenderingContext2D : @& CanvasRenderingContext2D) :
     DomM Unit
 
-/-- Native method `CanvasRenderingContext2D.closePath`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `CanvasRenderingContext2D.closePath`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10371). -/
 @[vir_js "browser.canvas2d.closePath"]
 opaque closePath
     (canvasRenderingContext2D : @& CanvasRenderingContext2D) :
     DomM Unit
 
-/-- Call policy: Creates blank RGBA8 ImageData with the native default settings. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Call policy: Creates blank RGBA8 ImageData with the native default settings. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10347). -/
 @[vir_js "browser.canvas2d.createImageData"]
 opaque createImageData
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
@@ -87,7 +87,7 @@ opaque createImageData
     (sh : Float) :
     DomM (ImageData)
 
-/-- Native method `CanvasRenderingContext2D.createLinearGradient`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `CanvasRenderingContext2D.createLinearGradient`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10314). -/
 @[vir_js "browser.canvas2d.createLinearGradient"]
 opaque createLinearGradient
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
@@ -97,7 +97,7 @@ opaque createLinearGradient
     (y1 : Float) :
     DomM (CanvasGradient)
 
-/-- Native method `CanvasRenderingContext2D.createRadialGradient`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `CanvasRenderingContext2D.createRadialGradient`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10318). -/
 @[vir_js "browser.canvas2d.createRadialGradient"]
 opaque createRadialGradient
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
@@ -109,7 +109,7 @@ opaque createRadialGradient
     (r1 : Float) :
     DomM (CanvasGradient)
 
-/-- Native method `CanvasRenderingContext2D.drawImage`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `CanvasRenderingContext2D.drawImage`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10281). -/
 @[vir_js "browser.canvas2d.drawImage"]
 opaque drawImage
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
@@ -118,7 +118,7 @@ opaque drawImage
     (dy : Float) :
     DomM Unit
 
-/-- Native method `CanvasRenderingContext2D.drawImage`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `CanvasRenderingContext2D.drawImage`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10281). -/
 @[vir_js "browser.canvas2d.drawImageScaled"]
 opaque drawImageScaled
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
@@ -129,7 +129,7 @@ opaque drawImageScaled
     (dh : Float) :
     DomM Unit
 
-/-- Native method `CanvasRenderingContext2D.drawImage`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `CanvasRenderingContext2D.drawImage`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10281). -/
 @[vir_js "browser.canvas2d.drawImageRegion"]
 opaque drawImageRegion
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
@@ -144,7 +144,7 @@ opaque drawImageRegion
     (dh : Float) :
     DomM Unit
 
-/-- Specialization policy: Passes an explicit counterclockwise flag directly to the browser. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Specialization policy: Passes an explicit counterclockwise flag directly to the browser. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10373). -/
 @[vir_js "browser.canvas2d.ellipse"]
 opaque ellipse
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
@@ -158,13 +158,13 @@ opaque ellipse
     (counterclockwise : Bool) :
     DomM Unit
 
-/-- Call policy: The selected overload is fill(fillRule?), and omitting fillRule preserves its nonzero default. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Call policy: The selected overload is fill(fillRule?), and omitting fillRule preserves its nonzero default. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10293). -/
 @[vir_js "browser.canvas2d.fill"]
 opaque fill
     (canvasRenderingContext2D : @& CanvasRenderingContext2D) :
     DomM Unit
 
-/-- Native method `CanvasRenderingContext2D.fillRect`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `CanvasRenderingContext2D.fillRect`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10426). -/
 @[vir_js "browser.canvas2d.fillRect"]
 opaque fillRect
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
@@ -174,20 +174,20 @@ opaque fillRect
     (h : Float) :
     DomM Unit
 
-/-- Specialization policy: The JavaScript-owned CanvasStyle marker faithfully preserves the full string, CanvasGradient, and CanvasPattern union. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Specialization policy: The JavaScript-owned CanvasStyle marker faithfully preserves the full string, CanvasGradient, and CanvasPattern union. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10308). -/
 @[vir_js "browser.canvas2d.getFillStyle"]
 opaque getFillStyle
     (ctx : @& CanvasRenderingContext2D) :
     DomM (CanvasStyle)
 
-/-- Specialization policy: The JavaScript-owned CanvasStyle marker faithfully preserves the full string, CanvasGradient, and CanvasPattern union. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Specialization policy: The JavaScript-owned CanvasStyle marker faithfully preserves the full string, CanvasGradient, and CanvasPattern union. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10308). -/
 @[vir_js "browser.canvas2d.setFillStyleValue"]
 opaque setFillStyle
     (ctx : @& CanvasRenderingContext2D)
     (style : @& CanvasStyle) :
     DomM Unit
 
-/-- Call policy: Reads RGBA8 pixels with the native default settings. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Call policy: Reads RGBA8 pixels with the native default settings. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10350). -/
 @[vir_js "browser.canvas2d.getImageData"]
 opaque getImageData
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
@@ -197,59 +197,59 @@ opaque getImageData
     (sh : Float) :
     DomM (ImageData)
 
-/-- Native getter `CanvasRenderingContext2D.globalAlpha`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `CanvasRenderingContext2D.globalAlpha`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10274). -/
 @[vir_js "browser.canvas2d.getGlobalAlpha"]
 opaque getGlobalAlpha
     (canvasRenderingContext2D : @& CanvasRenderingContext2D) :
     DomM (Float)
 
-/-- Native setter `CanvasRenderingContext2D.globalAlpha`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native setter `CanvasRenderingContext2D.globalAlpha`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10274). -/
 @[vir_js "browser.canvas2d.setGlobalAlpha"]
 opaque setGlobalAlpha
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
     (globalAlpha : Float) :
     DomM Unit
 
-/-- Native getter `CanvasRenderingContext2D.globalCompositeOperation`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `CanvasRenderingContext2D.globalCompositeOperation`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10276). -/
 @[vir_js "browser.canvas2d.getGlobalCompositeOperation"]
 opaque getGlobalCompositeOperation
     (canvasRenderingContext2D : @& CanvasRenderingContext2D) :
     DomM (Lean.Vir.Js.String)
 
-/-- Native setter `CanvasRenderingContext2D.globalCompositeOperation`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native setter `CanvasRenderingContext2D.globalCompositeOperation`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10276). -/
 @[vir_js "browser.canvas2d.setGlobalCompositeOperation"]
 opaque setGlobalCompositeOperation
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
     (globalCompositeOperation : @& Lean.Vir.Js.String) :
     DomM Unit
 
-/-- Native getter `CanvasRenderingContext2D.lineCap`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `CanvasRenderingContext2D.lineCap`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10388). -/
 @[vir_js "browser.canvas2d.getLineCap"]
 opaque getLineCap
     (canvasRenderingContext2D : @& CanvasRenderingContext2D) :
     DomM (Lean.Vir.Js.String)
 
-/-- Native setter `CanvasRenderingContext2D.lineCap`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native setter `CanvasRenderingContext2D.lineCap`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10388). -/
 @[vir_js "browser.canvas2d.setLineCap"]
 opaque setLineCap
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
     (lineCap : @& Lean.Vir.Js.String) :
     DomM Unit
 
-/-- Native getter `CanvasRenderingContext2D.lineJoin`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `CanvasRenderingContext2D.lineJoin`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10392). -/
 @[vir_js "browser.canvas2d.getLineJoin"]
 opaque getLineJoin
     (canvasRenderingContext2D : @& CanvasRenderingContext2D) :
     DomM (Lean.Vir.Js.String)
 
-/-- Native setter `CanvasRenderingContext2D.lineJoin`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native setter `CanvasRenderingContext2D.lineJoin`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10392). -/
 @[vir_js "browser.canvas2d.setLineJoin"]
 opaque setLineJoin
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
     (lineJoin : @& Lean.Vir.Js.String) :
     DomM Unit
 
-/-- Native method `CanvasRenderingContext2D.lineTo`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `CanvasRenderingContext2D.lineTo`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10375). -/
 @[vir_js "browser.canvas2d.lineTo"]
 opaque lineTo
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
@@ -257,27 +257,27 @@ opaque lineTo
     (y : Float) :
     DomM Unit
 
-/-- Native getter `CanvasRenderingContext2D.lineWidth`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `CanvasRenderingContext2D.lineWidth`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10394). -/
 @[vir_js "browser.canvas2d.getLineWidth"]
 opaque getLineWidth
     (ctx : @& CanvasRenderingContext2D) :
     DomM (Float)
 
-/-- Native setter `CanvasRenderingContext2D.lineWidth`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native setter `CanvasRenderingContext2D.lineWidth`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10394). -/
 @[vir_js "browser.canvas2d.setLineWidth"]
 opaque setLineWidth
     (ctx : @& CanvasRenderingContext2D)
     (width : Float) :
     DomM Unit
 
-/-- Native method `CanvasRenderingContext2D.measureText`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `CanvasRenderingContext2D.measureText`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10481). -/
 @[vir_js "browser.canvas2d.measureText"]
 opaque measureText
     (ctx : @& CanvasRenderingContext2D)
     (text : @& Lean.Vir.Js.String) :
     DomM (TextMetrics)
 
-/-- Native method `CanvasRenderingContext2D.moveTo`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `CanvasRenderingContext2D.moveTo`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10377). -/
 @[vir_js "browser.canvas2d.moveTo"]
 opaque moveTo
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
@@ -285,7 +285,7 @@ opaque moveTo
     (y : Float) :
     DomM Unit
 
-/-- Call policy: Writes the full ImageData without a dirty rectangle. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Call policy: Writes the full ImageData without a dirty rectangle. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10352). -/
 @[vir_js "browser.canvas2d.putImageData"]
 opaque putImageData
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
@@ -294,7 +294,7 @@ opaque putImageData
     (dy : Float) :
     DomM Unit
 
-/-- Native method `CanvasRenderingContext2D.quadraticCurveTo`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `CanvasRenderingContext2D.quadraticCurveTo`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10379). -/
 @[vir_js "browser.canvas2d.quadraticCurveTo"]
 opaque quadraticCurveTo
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
@@ -304,7 +304,7 @@ opaque quadraticCurveTo
     (y : Float) :
     DomM Unit
 
-/-- Native method `CanvasRenderingContext2D.rect`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `CanvasRenderingContext2D.rect`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10381). -/
 @[vir_js "browser.canvas2d.rect"]
 opaque rect
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
@@ -314,26 +314,26 @@ opaque rect
     (h : Float) :
     DomM Unit
 
-/-- Native method `CanvasRenderingContext2D.resetTransform`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `CanvasRenderingContext2D.resetTransform`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10513). -/
 @[vir_js "browser.canvas2d.resetTransform"]
 opaque resetTransform
     (canvasRenderingContext2D : @& CanvasRenderingContext2D) :
     DomM Unit
 
-/-- Native method `CanvasRenderingContext2D.restore`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `CanvasRenderingContext2D.restore`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10472). -/
 @[vir_js "browser.canvas2d.restore"]
 opaque restore
     (canvasRenderingContext2D : @& CanvasRenderingContext2D) :
     DomM Unit
 
-/-- Native method `CanvasRenderingContext2D.rotate`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `CanvasRenderingContext2D.rotate`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10515). -/
 @[vir_js "browser.canvas2d.rotate"]
 opaque rotate
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
     (angle : Float) :
     DomM Unit
 
-/-- Specialization policy: Selects the overload with an explicit scalar radius. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Specialization policy: Selects the overload with an explicit scalar radius. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10383). -/
 @[vir_js "browser.canvas2d.roundRect"]
 opaque roundRect
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
@@ -344,13 +344,13 @@ opaque roundRect
     (radii : Float) :
     DomM Unit
 
-/-- Native method `CanvasRenderingContext2D.save`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `CanvasRenderingContext2D.save`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10474). -/
 @[vir_js "browser.canvas2d.save"]
 opaque save
     (canvasRenderingContext2D : @& CanvasRenderingContext2D) :
     DomM Unit
 
-/-- Native method `CanvasRenderingContext2D.scale`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `CanvasRenderingContext2D.scale`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10517). -/
 @[vir_js "browser.canvas2d.scale"]
 opaque scale
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
@@ -358,7 +358,7 @@ opaque scale
     (y : Float) :
     DomM Unit
 
-/-- Call policy: Passes the six affine matrix coefficients directly to the numeric overload. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Call policy: Passes the six affine matrix coefficients directly to the numeric overload. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10519). -/
 @[vir_js "browser.canvas2d.setTransform"]
 opaque setTransform
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
@@ -370,65 +370,65 @@ opaque setTransform
     (f : Float) :
     DomM Unit
 
-/-- Native getter `CanvasRenderingContext2D.shadowBlur`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `CanvasRenderingContext2D.shadowBlur`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10457). -/
 @[vir_js "browser.canvas2d.getShadowBlur"]
 opaque getShadowBlur
     (canvasRenderingContext2D : @& CanvasRenderingContext2D) :
     DomM (Float)
 
-/-- Native setter `CanvasRenderingContext2D.shadowBlur`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native setter `CanvasRenderingContext2D.shadowBlur`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10457). -/
 @[vir_js "browser.canvas2d.setShadowBlur"]
 opaque setShadowBlur
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
     (shadowBlur : Float) :
     DomM Unit
 
-/-- Native getter `CanvasRenderingContext2D.shadowColor`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `CanvasRenderingContext2D.shadowColor`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10459). -/
 @[vir_js "browser.canvas2d.getShadowColor"]
 opaque getShadowColor
     (canvasRenderingContext2D : @& CanvasRenderingContext2D) :
     DomM (Lean.Vir.Js.String)
 
-/-- Native setter `CanvasRenderingContext2D.shadowColor`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native setter `CanvasRenderingContext2D.shadowColor`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10459). -/
 @[vir_js "browser.canvas2d.setShadowColor"]
 opaque setShadowColor
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
     (shadowColor : @& Lean.Vir.Js.String) :
     DomM Unit
 
-/-- Native getter `CanvasRenderingContext2D.shadowOffsetX`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `CanvasRenderingContext2D.shadowOffsetX`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10461). -/
 @[vir_js "browser.canvas2d.getShadowOffsetX"]
 opaque getShadowOffsetX
     (canvasRenderingContext2D : @& CanvasRenderingContext2D) :
     DomM (Float)
 
-/-- Native setter `CanvasRenderingContext2D.shadowOffsetX`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native setter `CanvasRenderingContext2D.shadowOffsetX`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10461). -/
 @[vir_js "browser.canvas2d.setShadowOffsetX"]
 opaque setShadowOffsetX
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
     (shadowOffsetX : Float) :
     DomM Unit
 
-/-- Native getter `CanvasRenderingContext2D.shadowOffsetY`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `CanvasRenderingContext2D.shadowOffsetY`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10463). -/
 @[vir_js "browser.canvas2d.getShadowOffsetY"]
 opaque getShadowOffsetY
     (canvasRenderingContext2D : @& CanvasRenderingContext2D) :
     DomM (Float)
 
-/-- Native setter `CanvasRenderingContext2D.shadowOffsetY`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native setter `CanvasRenderingContext2D.shadowOffsetY`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10463). -/
 @[vir_js "browser.canvas2d.setShadowOffsetY"]
 opaque setShadowOffsetY
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
     (shadowOffsetY : Float) :
     DomM Unit
 
-/-- Call policy: The selected zero-argument overload is the complete current-path stroke operation. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Call policy: The selected zero-argument overload is the complete current-path stroke operation. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10302). -/
 @[vir_js "browser.canvas2d.stroke"]
 opaque stroke
     (canvasRenderingContext2D : @& CanvasRenderingContext2D) :
     DomM Unit
 
-/-- Native method `CanvasRenderingContext2D.strokeRect`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `CanvasRenderingContext2D.strokeRect`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10428). -/
 @[vir_js "browser.canvas2d.strokeRect"]
 opaque strokeRect
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
@@ -438,20 +438,20 @@ opaque strokeRect
     (h : Float) :
     DomM Unit
 
-/-- Specialization policy: The JavaScript-owned CanvasStyle marker faithfully preserves the full string, CanvasGradient, and CanvasPattern union. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Specialization policy: The JavaScript-owned CanvasStyle marker faithfully preserves the full string, CanvasGradient, and CanvasPattern union. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10310). -/
 @[vir_js "browser.canvas2d.getStrokeStyle"]
 opaque getStrokeStyle
     (ctx : @& CanvasRenderingContext2D) :
     DomM (CanvasStyle)
 
-/-- Specialization policy: The JavaScript-owned CanvasStyle marker faithfully preserves the full string, CanvasGradient, and CanvasPattern union. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Specialization policy: The JavaScript-owned CanvasStyle marker faithfully preserves the full string, CanvasGradient, and CanvasPattern union. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10310). -/
 @[vir_js "browser.canvas2d.setStrokeStyleValue"]
 opaque setStrokeStyle
     (ctx : @& CanvasRenderingContext2D)
     (style : @& CanvasStyle) :
     DomM Unit
 
-/-- Call policy: Uses the native implicit text width. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Call policy: Uses the native implicit text width. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10483). -/
 @[vir_js "browser.canvas2d.strokeText"]
 opaque strokeText
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
@@ -460,33 +460,33 @@ opaque strokeText
     (y : Float) :
     DomM Unit
 
-/-- Native getter `CanvasRenderingContext2D.textAlign`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `CanvasRenderingContext2D.textAlign`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10500). -/
 @[vir_js "browser.canvas2d.getTextAlign"]
 opaque getTextAlign
     (canvasRenderingContext2D : @& CanvasRenderingContext2D) :
     DomM (Lean.Vir.Js.String)
 
-/-- Native setter `CanvasRenderingContext2D.textAlign`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native setter `CanvasRenderingContext2D.textAlign`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10500). -/
 @[vir_js "browser.canvas2d.setTextAlign"]
 opaque setTextAlign
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
     (textAlign : @& Lean.Vir.Js.String) :
     DomM Unit
 
-/-- Native getter `CanvasRenderingContext2D.textBaseline`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `CanvasRenderingContext2D.textBaseline`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10502). -/
 @[vir_js "browser.canvas2d.getTextBaseline"]
 opaque getTextBaseline
     (canvasRenderingContext2D : @& CanvasRenderingContext2D) :
     DomM (Lean.Vir.Js.String)
 
-/-- Native setter `CanvasRenderingContext2D.textBaseline`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native setter `CanvasRenderingContext2D.textBaseline`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10502). -/
 @[vir_js "browser.canvas2d.setTextBaseline"]
 opaque setTextBaseline
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
     (textBaseline : @& Lean.Vir.Js.String) :
     DomM Unit
 
-/-- Native method `CanvasRenderingContext2D.translate`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `CanvasRenderingContext2D.translate`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10524). -/
 @[vir_js "browser.canvas2d.translate"]
 opaque translate
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
@@ -538,38 +538,38 @@ end CanvasStyle
 
 namespace HTMLCanvasElement
 
-/-- Specialization policy: VIR specializes HTMLCanvasElement.getContext to the fixed 2d context id and default options. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Specialization policy: VIR specializes HTMLCanvasElement.getContext to the fixed 2d context id and default options. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L17440). -/
 @[vir_js "browser.htmlCanvasElement.getContext2D"]
 opaque getContext2D
     (canvas : @& HTMLCanvasElement) :
     DomM (Lean.Vir.Js.Nullable CanvasRenderingContext2D)
 
-/-- Native getter `HTMLCanvasElement.height`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `HTMLCanvasElement.height`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L17422). -/
 @[vir_js "browser.htmlCanvasElement.getHeight"]
 opaque getHeight
     (hTMLCanvasElement : @& HTMLCanvasElement) :
     DomM (Float)
 
-/-- Native setter `HTMLCanvasElement.height`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native setter `HTMLCanvasElement.height`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L17422). -/
 @[vir_js "browser.htmlCanvasElement.setHeight"]
 opaque setHeight
     (hTMLCanvasElement : @& HTMLCanvasElement)
     (height : Float) :
     DomM Unit
 
-/-- Call policy: Uses the native default PNG encoding. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Call policy: Uses the native default PNG encoding. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L17456). -/
 @[vir_js "browser.htmlCanvasElement.toDataURL"]
 opaque toDataURL
     (hTMLCanvasElement : @& HTMLCanvasElement) :
     DomM (Lean.Vir.Js.String)
 
-/-- Native getter `HTMLCanvasElement.width`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `HTMLCanvasElement.width`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L17428). -/
 @[vir_js "browser.htmlCanvasElement.getWidth"]
 opaque getWidth
     (hTMLCanvasElement : @& HTMLCanvasElement) :
     DomM (Float)
 
-/-- Native setter `HTMLCanvasElement.width`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native setter `HTMLCanvasElement.width`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L17428). -/
 @[vir_js "browser.htmlCanvasElement.setWidth"]
 opaque setWidth
     (hTMLCanvasElement : @& HTMLCanvasElement)
@@ -592,13 +592,13 @@ end HTMLCanvasElement
 
 namespace ImageData
 
-/-- Native getter `ImageData.height`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `ImageData.height`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L22802). -/
 @[vir_js "browser.imageData.getHeight"]
 opaque getHeight
     (imageData : @& ImageData) :
     DomM (Float)
 
-/-- Native getter `ImageData.width`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `ImageData.width`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L22808). -/
 @[vir_js "browser.imageData.getWidth"]
 opaque getWidth
     (imageData : @& ImageData) :
@@ -622,13 +622,13 @@ end ImageData
 
 namespace Path2D
 
-/-- Native method `Path2D.closePath`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `Path2D.closePath`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10371). -/
 @[vir_js "browser.path2D.closePath"]
 opaque closePath
     (path2D : @& Path2D) :
     DomM Unit
 
-/-- Native method `Path2D.lineTo`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `Path2D.lineTo`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10375). -/
 @[vir_js "browser.path2D.lineTo"]
 opaque lineTo
     (path2D : @& Path2D)
@@ -636,7 +636,7 @@ opaque lineTo
     (y : Float) :
     DomM Unit
 
-/-- Native method `Path2D.moveTo`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `Path2D.moveTo`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10377). -/
 @[vir_js "browser.path2D.moveTo"]
 opaque moveTo
     (path2D : @& Path2D)
@@ -644,7 +644,7 @@ opaque moveTo
     (y : Float) :
     DomM Unit
 
-/-- Native method `Path2D.rect`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `Path2D.rect`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10381). -/
 @[vir_js "browser.path2D.rect"]
 opaque rect
     (path2D : @& Path2D)
@@ -668,7 +668,7 @@ end Path2D
 
 namespace TextMetrics
 
-/-- Native getter `TextMetrics.width`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `TextMetrics.width`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L36636). -/
 @[vir_js "browser.canvas2d.textMetrics.getWidth"]
 opaque getWidth
     (metrics : @& TextMetrics) :

@@ -1135,7 +1135,7 @@ namespace WebGL2RenderingContext
 /-- TypeScript `WebGLRenderingContextBase.ZERO`. -/
 @[inline] def ZERO : Float := 0
 
-/-- Native method `WebGL2RenderingContext.attachShader`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `WebGL2RenderingContext.attachShader`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L40122). -/
 @[vir_js "browser.webgl2.attachShader"]
 opaque attachShader
     (webGL2RenderingContext : @& WebGL2RenderingContext)
@@ -1143,7 +1143,7 @@ opaque attachShader
     (shader : @& WebGLShader) :
     DomM Unit
 
-/-- Native method `WebGL2RenderingContext.bindBuffer`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `WebGL2RenderingContext.bindBuffer`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L40126). -/
 @[vir_js "browser.webgl2.bindBuffer"]
 opaque bindBuffer
     (webGL2RenderingContext : @& WebGL2RenderingContext)
@@ -1151,14 +1151,14 @@ opaque bindBuffer
     (buffer : @& Lean.Vir.Js.Nullable WebGLBuffer) :
     DomM Unit
 
-/-- Native method `WebGL2RenderingContext.bindVertexArray`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `WebGL2RenderingContext.bindVertexArray`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L39195). -/
 @[vir_js "browser.webgl2.bindVertexArray"]
 opaque bindVertexArray
     (webGL2RenderingContext : @& WebGL2RenderingContext)
     (array : @& Lean.Vir.Js.Nullable WebGLVertexArrayObject) :
     DomM Unit
 
-/-- Native method `WebGL2RenderingContext.blendFunc`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `WebGL2RenderingContext.blendFunc`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L40140). -/
 @[vir_js "browser.webgl2.blendFunc"]
 opaque blendFunc
     (webGL2RenderingContext : @& WebGL2RenderingContext)
@@ -1166,14 +1166,14 @@ opaque blendFunc
     (dfactor : Float) :
     DomM Unit
 
-/-- Native method `WebGL2RenderingContext.clear`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `WebGL2RenderingContext.clear`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L40146). -/
 @[vir_js "browser.webgl2.clear"]
 opaque clear
     (webGL2RenderingContext : @& WebGL2RenderingContext)
     (mask : Float) :
     DomM Unit
 
-/-- Native method `WebGL2RenderingContext.clearColor`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `WebGL2RenderingContext.clearColor`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L40148). -/
 @[vir_js "browser.webgl2.clearColor"]
 opaque clearColor
     (webGL2RenderingContext : @& WebGL2RenderingContext)
@@ -1183,81 +1183,81 @@ opaque clearColor
     (alpha : Float) :
     DomM Unit
 
-/-- Native method `WebGL2RenderingContext.compileShader`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `WebGL2RenderingContext.compileShader`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L40156). -/
 @[vir_js "browser.webgl2.compileShader"]
 opaque compileShader
     (webGL2RenderingContext : @& WebGL2RenderingContext)
     (shader : @& WebGLShader) :
     DomM Unit
 
-/-- Specialization policy: Preserves the null result when the native context cannot allocate the WebGL object. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Specialization policy: Preserves the null result when the native context cannot allocate the WebGL object. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L40162). -/
 @[vir_js "browser.webgl2.createBuffer"]
 opaque createBuffer
     (webGL2RenderingContext : @& WebGL2RenderingContext) :
     DomM (Lean.Vir.Js.Nullable (WebGLBuffer))
 
-/-- Specialization policy: Preserves the null result when the native context cannot allocate the WebGL object. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Specialization policy: Preserves the null result when the native context cannot allocate the WebGL object. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L40166). -/
 @[vir_js "browser.webgl2.createProgram"]
 opaque createProgram
     (webGL2RenderingContext : @& WebGL2RenderingContext) :
     DomM (Lean.Vir.Js.Nullable (WebGLProgram))
 
-/-- Native method `WebGL2RenderingContext.createShader`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `WebGL2RenderingContext.createShader`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L40170). -/
 @[vir_js "browser.webgl2.createShader"]
 opaque createShader
     (webGL2RenderingContext : @& WebGL2RenderingContext)
     (kind : Float) :
     DomM (Lean.Vir.Js.Nullable WebGLShader)
 
-/-- Specialization policy: Preserves the null result when the native context cannot allocate the WebGL object. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Specialization policy: Preserves the null result when the native context cannot allocate the WebGL object. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L39225). -/
 @[vir_js "browser.webgl2.createVertexArray"]
 opaque createVertexArray
     (webGL2RenderingContext : @& WebGL2RenderingContext) :
     DomM (Lean.Vir.Js.Nullable (WebGLVertexArrayObject))
 
-/-- Native method `WebGL2RenderingContext.deleteBuffer`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `WebGL2RenderingContext.deleteBuffer`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L40176). -/
 @[vir_js "browser.webgl2.deleteBuffer"]
 opaque deleteBuffer
     (webGL2RenderingContext : @& WebGL2RenderingContext)
     (buffer : @& Lean.Vir.Js.Nullable WebGLBuffer) :
     DomM Unit
 
-/-- Native method `WebGL2RenderingContext.deleteProgram`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `WebGL2RenderingContext.deleteProgram`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L40180). -/
 @[vir_js "browser.webgl2.deleteProgram"]
 opaque deleteProgram
     (webGL2RenderingContext : @& WebGL2RenderingContext)
     (program : @& Lean.Vir.Js.Nullable WebGLProgram) :
     DomM Unit
 
-/-- Native method `WebGL2RenderingContext.deleteShader`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `WebGL2RenderingContext.deleteShader`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L40184). -/
 @[vir_js "browser.webgl2.deleteShader"]
 opaque deleteShader
     (webGL2RenderingContext : @& WebGL2RenderingContext)
     (shader : @& Lean.Vir.Js.Nullable WebGLShader) :
     DomM Unit
 
-/-- Native method `WebGL2RenderingContext.deleteVertexArray`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `WebGL2RenderingContext.deleteVertexArray`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L39235). -/
 @[vir_js "browser.webgl2.deleteVertexArray"]
 opaque deleteVertexArray
     (webGL2RenderingContext : @& WebGL2RenderingContext)
     (vertexArray : @& Lean.Vir.Js.Nullable WebGLVertexArrayObject) :
     DomM Unit
 
-/-- Native method `WebGL2RenderingContext.depthFunc`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `WebGL2RenderingContext.depthFunc`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L40188). -/
 @[vir_js "browser.webgl2.depthFunc"]
 opaque depthFunc
     (webGL2RenderingContext : @& WebGL2RenderingContext)
     (func : Float) :
     DomM Unit
 
-/-- Native method `WebGL2RenderingContext.disable`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `WebGL2RenderingContext.disable`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L40196). -/
 @[vir_js "browser.webgl2.disable"]
 opaque disable
     (webGL2RenderingContext : @& WebGL2RenderingContext)
     (cap : Float) :
     DomM Unit
 
-/-- Native method `WebGL2RenderingContext.drawArrays`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `WebGL2RenderingContext.drawArrays`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L40200). -/
 @[vir_js "browser.webgl2.drawArrays"]
 opaque drawArrays
     (webGL2RenderingContext : @& WebGL2RenderingContext)
@@ -1266,7 +1266,7 @@ opaque drawArrays
     (count : Float) :
     DomM Unit
 
-/-- Native method `WebGL2RenderingContext.drawElements`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `WebGL2RenderingContext.drawElements`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L40202). -/
 @[vir_js "browser.webgl2.drawElements"]
 opaque drawElements
     (webGL2RenderingContext : @& WebGL2RenderingContext)
@@ -1276,21 +1276,21 @@ opaque drawElements
     (offset : Float) :
     DomM Unit
 
-/-- Native method `WebGL2RenderingContext.enable`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `WebGL2RenderingContext.enable`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L40204). -/
 @[vir_js "browser.webgl2.enable"]
 opaque enable
     (webGL2RenderingContext : @& WebGL2RenderingContext)
     (cap : Float) :
     DomM Unit
 
-/-- Native method `WebGL2RenderingContext.enableVertexAttribArray`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `WebGL2RenderingContext.enableVertexAttribArray`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L40206). -/
 @[vir_js "browser.webgl2.enableVertexAttribArray"]
 opaque enableVertexAttribArray
     (webGL2RenderingContext : @& WebGL2RenderingContext)
     (index : Float) :
     DomM Unit
 
-/-- Native method `WebGL2RenderingContext.getAttribLocation`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `WebGL2RenderingContext.getAttribLocation`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L40226). -/
 @[vir_js "browser.webgl2.getAttribLocation"]
 opaque getAttribLocation
     (webGL2RenderingContext : @& WebGL2RenderingContext)
@@ -1298,20 +1298,20 @@ opaque getAttribLocation
     (name : @& Lean.Vir.Js.String) :
     DomM (Float)
 
-/-- Native method `WebGL2RenderingContext.getError`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `WebGL2RenderingContext.getError`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L40232). -/
 @[vir_js "browser.webgl2.getError"]
 opaque getError
     (webGL2RenderingContext : @& WebGL2RenderingContext) :
     DomM (Float)
 
-/-- Native method `WebGL2RenderingContext.getProgramInfoLog`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `WebGL2RenderingContext.getProgramInfoLog`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L40274). -/
 @[vir_js "browser.webgl2.getProgramInfoLog"]
 opaque getProgramInfoLog
     (webGL2RenderingContext : @& WebGL2RenderingContext)
     (program : @& WebGLProgram) :
     DomM (Lean.Vir.Js.Nullable Lean.Vir.Js.String)
 
-/-- Specialization policy: WebGL selects the native result type by parameter; it is passed through unchanged. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Specialization policy: WebGL selects the native result type by parameter; it is passed through unchanged. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L40276). -/
 @[vir_js "browser.webgl2.getProgramParameter"]
 opaque getProgramParameter
     (webGL2RenderingContext : @& WebGL2RenderingContext)
@@ -1319,14 +1319,14 @@ opaque getProgramParameter
     (pname : Float) :
     DomM (Lean.Vir.Js.Any)
 
-/-- Native method `WebGL2RenderingContext.getShaderInfoLog`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `WebGL2RenderingContext.getShaderInfoLog`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L40280). -/
 @[vir_js "browser.webgl2.getShaderInfoLog"]
 opaque getShaderInfoLog
     (webGL2RenderingContext : @& WebGL2RenderingContext)
     (shader : @& WebGLShader) :
     DomM (Lean.Vir.Js.Nullable Lean.Vir.Js.String)
 
-/-- Specialization policy: WebGL selects the native result type by parameter; it is passed through unchanged. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Specialization policy: WebGL selects the native result type by parameter; it is passed through unchanged. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L40282). -/
 @[vir_js "browser.webgl2.getShaderParameter"]
 opaque getShaderParameter
     (webGL2RenderingContext : @& WebGL2RenderingContext)
@@ -1334,7 +1334,7 @@ opaque getShaderParameter
     (pname : Float) :
     DomM (Lean.Vir.Js.Any)
 
-/-- Native method `WebGL2RenderingContext.getUniformLocation`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `WebGL2RenderingContext.getUniformLocation`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L40294). -/
 @[vir_js "browser.webgl2.getUniformLocation"]
 opaque getUniformLocation
     (webGL2RenderingContext : @& WebGL2RenderingContext)
@@ -1342,14 +1342,14 @@ opaque getUniformLocation
     (name : @& Lean.Vir.Js.String) :
     DomM (Lean.Vir.Js.Nullable WebGLUniformLocation)
 
-/-- Native method `WebGL2RenderingContext.linkProgram`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `WebGL2RenderingContext.linkProgram`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L40320). -/
 @[vir_js "browser.webgl2.linkProgram"]
 opaque linkProgram
     (webGL2RenderingContext : @& WebGL2RenderingContext)
     (program : @& WebGLProgram) :
     DomM Unit
 
-/-- Specialization policy: Passes a native ArrayBufferView destination for the selected overload. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Specialization policy: Passes a native ArrayBufferView destination for the selected overload. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L39644). -/
 @[vir_js "browser.webgl2.readPixels"]
 opaque readPixels
     (webGL2RenderingContext : @& WebGL2RenderingContext)
@@ -1362,7 +1362,7 @@ opaque readPixels
     (dstData : @& Lean.Vir.Js.ArrayBufferView) :
     DomM Unit
 
-/-- Native method `WebGL2RenderingContext.shaderSource`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `WebGL2RenderingContext.shaderSource`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L40332). -/
 @[vir_js "browser.webgl2.shaderSource"]
 opaque shaderSource
     (webGL2RenderingContext : @& WebGL2RenderingContext)
@@ -1370,7 +1370,7 @@ opaque shaderSource
     (source : @& Lean.Vir.Js.String) :
     DomM Unit
 
-/-- Native method `WebGL2RenderingContext.uniform1f`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `WebGL2RenderingContext.uniform1f`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L40350). -/
 @[vir_js "browser.webgl2.uniform1f"]
 opaque uniform1f
     (webGL2RenderingContext : @& WebGL2RenderingContext)
@@ -1378,7 +1378,7 @@ opaque uniform1f
     (x : Float) :
     DomM Unit
 
-/-- Native method `WebGL2RenderingContext.uniform1i`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `WebGL2RenderingContext.uniform1i`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L40352). -/
 @[vir_js "browser.webgl2.uniform1i"]
 opaque uniform1i
     (webGL2RenderingContext : @& WebGL2RenderingContext)
@@ -1386,7 +1386,7 @@ opaque uniform1i
     (x : Float) :
     DomM Unit
 
-/-- Native method `WebGL2RenderingContext.uniform2f`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `WebGL2RenderingContext.uniform2f`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L40354). -/
 @[vir_js "browser.webgl2.uniform2f"]
 opaque uniform2f
     (webGL2RenderingContext : @& WebGL2RenderingContext)
@@ -1395,7 +1395,7 @@ opaque uniform2f
     (y : Float) :
     DomM Unit
 
-/-- Native method `WebGL2RenderingContext.uniform3f`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `WebGL2RenderingContext.uniform3f`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L40358). -/
 @[vir_js "browser.webgl2.uniform3f"]
 opaque uniform3f
     (webGL2RenderingContext : @& WebGL2RenderingContext)
@@ -1405,7 +1405,7 @@ opaque uniform3f
     (z : Float) :
     DomM Unit
 
-/-- Native method `WebGL2RenderingContext.uniform4f`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `WebGL2RenderingContext.uniform4f`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L40362). -/
 @[vir_js "browser.webgl2.uniform4f"]
 opaque uniform4f
     (webGL2RenderingContext : @& WebGL2RenderingContext)
@@ -1416,14 +1416,14 @@ opaque uniform4f
     (w : Float) :
     DomM Unit
 
-/-- Native method `WebGL2RenderingContext.useProgram`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `WebGL2RenderingContext.useProgram`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L40366). -/
 @[vir_js "browser.webgl2.useProgram"]
 opaque useProgram
     (webGL2RenderingContext : @& WebGL2RenderingContext)
     (program : @& Lean.Vir.Js.Nullable WebGLProgram) :
     DomM Unit
 
-/-- Native method `WebGL2RenderingContext.vertexAttribPointer`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `WebGL2RenderingContext.vertexAttribPointer`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L40386). -/
 @[vir_js "browser.webgl2.vertexAttribPointer"]
 opaque vertexAttribPointer
     (webGL2RenderingContext : @& WebGL2RenderingContext)
@@ -1435,7 +1435,7 @@ opaque vertexAttribPointer
     (offset : Float) :
     DomM Unit
 
-/-- Native method `WebGL2RenderingContext.viewport`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `WebGL2RenderingContext.viewport`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L40388). -/
 @[vir_js "browser.webgl2.viewport"]
 opaque viewport
     (webGL2RenderingContext : @& WebGL2RenderingContext)

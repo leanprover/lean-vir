@@ -14,6 +14,12 @@
       "imports": ["Vir.Js"],
       "objects": ["AbortController", "AbortSignal", "CSSStyleDeclaration", "CanvasGradient", "CanvasPattern", "CanvasRenderingContext2D", "Console", "DOMRect", "DOMRectList", "DOMRectReadOnly", "DOMStringMap", "DOMTokenList", "Document", "Element", "ElementCSSInlineStyle", "Event", "EventListener", "EventTarget", "FocusEvent", "HTMLCanvasElement", "HTMLDetailsElement", "HTMLDivElement", "HTMLElement", "HTMLImageElement", "HTMLInputElement", "HTMLVideoElement", "ImageBitmap", "ImageData", "KeyboardEvent", "Location", "MouseEvent", "Node", "OffscreenCanvas", "Path2D", "PointerEvent", "ResizeObserver", "ResizeObserverEntry", "Response", "SVGAnimatedRect", "SVGElement", "SVGGraphicsElement", "SVGImageElement", "SVGRect", "SVGSVGElement", "TextMetrics", "URL", "VideoFrame", "WebGL2RenderingContext", "WebGLBuffer", "WebGLProgram", "WebGLShader", "WebGLUniformLocation", "WebGLVertexArrayObject", "WheelEvent", "Window"],
       "standalone": ["AnimationFrame", "CanvasImageSource", "CanvasStyle", "HiddenState", "Interval", "NodeOrText", "Timeout"],
+      "handwrittenMethods": {
+        "DOMNode": ["appendChild", "removeChild", "insertBefore"],
+        "DOMStringMap": ["toObject"],
+        "Event": ["targetOption", "currentTargetOption", "inputElement?"],
+        "EventTarget": ["asElement"]
+      },
       "parents": { "SVGRect": [] }
     },
     "families": {
@@ -978,7 +984,7 @@
       "title": "WebGL 2 drawing",
       "targets": ["browser.webgl2.*"],
       "lean": {"public": ["Lean.Vir.Browser.WebGL2RenderingContext", "Lean.Vir.Browser.WebGLShader", "Lean.Vir.Browser.WebGLProgram", "Lean.Vir.Browser.WebGLBuffer", "Lean.Vir.Browser.WebGLVertexArrayObject", "Lean.Vir.Browser.WebGLUniformLocation"]},
-      "upstream": {"kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "roots": ["WebGL2RenderingContext"], "dependencyDepth": 1},
+      "upstream": {"kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "sourceUrl": "https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts", "roots": ["WebGL2RenderingContext"], "dependencyDepth": 1},
       "mappings": [
         {"typescript": "WebGL2RenderingContext.readPixels", "targets": ["browser.webgl2.readPixels"], "lean": ["Lean.Vir.Browser.WebGL2RenderingContext.readPixels"]},
         {"typescript": "WebGL2RenderingContext.uniform4f", "targets": ["browser.webgl2.uniform4f"], "lean": ["Lean.Vir.Browser.WebGL2RenderingContext.uniform4f"]},
@@ -1026,7 +1032,7 @@
       "title": "SVG elements and geometry",
       "targets": ["browser.svgElement.*", "browser.svgSvgElement.*", "browser.svgGraphicsElement.*", "browser.svgAnimatedRect.*", "browser.svgRect.*"],
       "lean": {"public": ["Lean.Vir.Browser.SVGElement", "Lean.Vir.Browser.SVGSVGElement", "Lean.Vir.Browser.SVGGraphicsElement", "Lean.Vir.Browser.SVGAnimatedRect", "Lean.Vir.Browser.SVGRect"]},
-      "upstream": {"kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "roots": ["SVGElement", "SVGSVGElement", "SVGGraphicsElement", "SVGAnimatedRect", "SVGRect"]},
+      "upstream": {"kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "sourceUrl": "https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts", "roots": ["SVGElement", "SVGSVGElement", "SVGGraphicsElement", "SVGAnimatedRect", "SVGRect"]},
       "mappings": [
         {"typescript": "SVGSVGElement.viewBox", "accessors": {"get": {"target": "browser.svgSvgElement.getViewBox", "lean": "Lean.Vir.Browser.SVGSVGElement.getViewBox"}}},
         {"typescript": "SVGAnimatedRect.baseVal", "accessors": {"get": {"target": "browser.svgAnimatedRect.getBaseVal", "lean": "Lean.Vir.Browser.SVGAnimatedRect.getBaseVal"}}},
@@ -1038,7 +1044,7 @@
       "title": "ImageData",
       "targets": ["browser.imageData.*"],
       "lean": {"public": ["Lean.Vir.Browser.ImageData", "Lean.Vir.Browser.CanvasImageSource"]},
-      "upstream": {"kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "roots": ["ImageData"]},
+      "upstream": {"kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "sourceUrl": "https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts", "roots": ["ImageData"]},
       "mappings": [
         {"typescript": "ImageData.width", "accessors": {"get": {"target": "browser.imageData.getWidth", "lean": "Lean.Vir.Browser.ImageData.getWidth"}}},
         {"typescript": "ImageData.height", "accessors": {"get": {"target": "browser.imageData.getHeight", "lean": "Lean.Vir.Browser.ImageData.getHeight"}}}
@@ -1049,7 +1055,7 @@
       "title": "Path2D",
       "targets": ["browser.path2D.*"],
       "lean": {"public": ["Lean.Vir.Browser.Path2D"]},
-      "upstream": {"kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "roots": ["Path2D"]},
+      "upstream": {"kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "sourceUrl": "https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts", "roots": ["Path2D"]},
       "mappings": [
         {"typescript": "Path2D.moveTo", "targets": ["browser.path2D.moveTo"], "lean": ["Lean.Vir.Browser.Path2D.moveTo"]},
         {"typescript": "Path2D.lineTo", "targets": ["browser.path2D.lineTo"], "lean": ["Lean.Vir.Browser.Path2D.lineTo"]},
@@ -1062,7 +1068,7 @@
       "title": "CanvasGradient",
       "targets": ["browser.canvasGradient.*"],
       "lean": {"public": ["Lean.Vir.Browser.CanvasGradient"]},
-      "upstream": {"kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "roots": ["CanvasGradient"]},
+      "upstream": {"kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "sourceUrl": "https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts", "roots": ["CanvasGradient"]},
       "mappings": [
         {"typescript": "CanvasGradient.addColorStop", "targets": ["browser.canvasGradient.addColorStop"], "lean": ["Lean.Vir.Browser.CanvasGradient.addColorStop"]}
       ]
@@ -1072,7 +1078,7 @@
       "title": "WheelEvent",
       "targets": ["browser.wheelEvent.*"],
       "lean": {"public": ["Lean.Vir.Browser.WheelEvent"]},
-      "upstream": {"kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "roots": ["WheelEvent"]},
+      "upstream": {"kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "sourceUrl": "https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts", "roots": ["WheelEvent"]},
       "mappings": [
         {"typescript": "WheelEvent.deltaX", "accessors": {"get": {"target": "browser.wheelEvent.getDeltaX", "lean": "Lean.Vir.Browser.WheelEvent.getDeltaX"}}},
         {"typescript": "WheelEvent.deltaY", "accessors": {"get": {"target": "browser.wheelEvent.getDeltaY", "lean": "Lean.Vir.Browser.WheelEvent.getDeltaY"}}},
@@ -1084,7 +1090,7 @@
       "title": "PointerEvent",
       "targets": ["browser.pointerEvent.*"],
       "lean": {"public": ["Lean.Vir.Browser.PointerEvent"]},
-      "upstream": {"kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "roots": ["PointerEvent"]},
+      "upstream": {"kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "sourceUrl": "https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts", "roots": ["PointerEvent"]},
       "mappings": [
         {"typescript": "PointerEvent.buttons", "accessors": {"get": {"target": "browser.pointerEvent.getButtons", "lean": "Lean.Vir.Browser.PointerEvent.getButtons"}}},
         {"typescript": "PointerEvent.pointerId", "accessors": {"get": {"target": "browser.pointerEvent.getPointerId", "lean": "Lean.Vir.Browser.PointerEvent.getPointerId"}}}
@@ -1095,7 +1101,7 @@
       "title": "Layout rectangle",
       "targets": ["browser.domRect.*", "browser.domRectList.*"],
       "lean": {"public": ["Lean.Vir.Browser.DOMRect"]},
-      "upstream": {"kind": "typescript", "package": "typescript", "version": "6.0.3", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "roots": ["DOMRectReadOnly", "DOMRectList"]},
+      "upstream": {"kind": "typescript", "package": "typescript", "version": "6.0.3", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "sourceUrl": "https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts", "roots": ["DOMRectReadOnly", "DOMRectList"]},
       "mappings": [
         {"typescript": "DOMRectList.length", "accessors": {"get": {"target": "browser.domRectList.getLength", "lean": "Lean.Vir.Browser.DOMRectList.getLength"}}},
         {"typescript": "DOMRectList.item", "targets": ["browser.domRectList.item"], "lean": ["Lean.Vir.Browser.DOMRectList.item"]},
@@ -1114,7 +1120,7 @@
       "title": "Window and location",
       "targets": ["browser.window.*", "browser.location.*"],
       "lean": {"public": ["Lean.Vir.Browser.Window", "Lean.Vir.Browser.Location"]},
-      "upstream": {"kind": "typescript", "package": "typescript", "version": "6.0.3", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "roots": ["Window", "Location"]},
+      "upstream": {"kind": "typescript", "package": "typescript", "version": "6.0.3", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "sourceUrl": "https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts", "roots": ["Window", "Location"]},
       "mappings": [
         {"typescript": "Window.devicePixelRatio", "accessors": {"get": {"target": "browser.window.getDevicePixelRatio", "lean": "Lean.Vir.Browser.Window.getDevicePixelRatio"}}},
         {"typescript": "Window.innerWidth", "accessors": {"get": {"target": "browser.window.getInnerWidth", "lean": "Lean.Vir.Browser.Window.getInnerWidth"}}},
@@ -1133,7 +1139,7 @@
       "title": "HTML element",
       "targets": ["browser.htmlElement.*", "browser.htmlOrSvgElement.*", "browser.htmlDetailsElement.*"],
       "lean": {"public": ["Lean.Vir.Browser.HTMLElement", "Lean.Vir.Browser.HiddenState", "Lean.Vir.Browser.DOMStringMap"]},
-      "upstream": {"kind": "typescript", "package": "typescript", "version": "6.0.3", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "roots": ["HTMLElement", "HTMLOrSVGElement", "HTMLDetailsElement"]},
+      "upstream": {"kind": "typescript", "package": "typescript", "version": "6.0.3", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "sourceUrl": "https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts", "roots": ["HTMLElement", "HTMLOrSVGElement", "HTMLDetailsElement"]},
       "mappings": [
         {"typescript": "HTMLElement.offsetParent", "accessors": {"get": {"target": "browser.htmlElement.getOffsetParent", "lean": "Lean.Vir.Browser.HTMLElement.getOffsetParent"}}},
         {"typescript": "HTMLOrSVGElement.tabIndex", "accessors": {"get": {"target": "browser.htmlOrSvgElement.getTabIndex", "lean": "Lean.Vir.Browser.HTMLOrSVGElement.getTabIndex"}, "set": {"target": "browser.htmlOrSvgElement.setTabIndex", "lean": "Lean.Vir.Browser.HTMLOrSVGElement.setTabIndex"}}},
@@ -1149,7 +1155,7 @@
       "title": "ResizeObserver",
       "targets": ["browser.resizeObserver.*", "browser.resizeObserverEntry.*"],
       "lean": {"public": ["Lean.Vir.Browser.ResizeObserver"]},
-      "upstream": {"kind": "typescript", "package": "typescript", "version": "6.0.3", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "roots": ["ResizeObserver", "ResizeObserverEntry"]},
+      "upstream": {"kind": "typescript", "package": "typescript", "version": "6.0.3", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "sourceUrl": "https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts", "roots": ["ResizeObserver", "ResizeObserverEntry"]},
       "mappings": [
         {"typescript": "ResizeObserver.unobserve", "targets": ["browser.resizeObserver.unobserve"], "lean": ["Lean.Vir.Browser.ResizeObserver.unobserve"]},
         {"typescript": "ResizeObserverEntry.target", "accessors": {"get": {"target": "browser.resizeObserverEntry.getTarget", "lean": "Lean.Vir.Browser.ResizeObserverEntry.getTarget"}}},
@@ -1163,7 +1169,7 @@
       "title": "URL",
       "targets": ["browser.url.*"],
       "lean": {"public": ["Lean.Vir.Browser.URL"]},
-      "upstream": {"kind": "typescript", "package": "typescript", "version": "6.0.3", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "roots": ["URL"]},
+      "upstream": {"kind": "typescript", "package": "typescript", "version": "6.0.3", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "sourceUrl": "https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts", "roots": ["URL"]},
       "mappings": [
         {"typescript": "URL.href", "accessors": {"get": {"target": "browser.url.getHref", "lean": "Lean.Vir.Browser.URL.getHref"}, "set": {"missing": true, "note": "URL mutation is outside the selected read surface."}}},
         {"typescript": "URL.pathname", "accessors": {"get": {"target": "browser.url.getPathname", "lean": "Lean.Vir.Browser.URL.getPathname"}, "set": {"missing": true, "note": "URL mutation is outside the selected read surface."}}},
@@ -1176,7 +1182,7 @@
       "title": "Fetch and Response",
       "targets": ["browser.fetch", "browser.response.*"],
       "lean": {"public": ["Lean.Vir.Browser.Fetch.fetch", "Lean.Vir.Browser.Response"]},
-      "upstream": {"kind": "typescript", "package": "typescript", "version": "6.0.3", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "roots": ["fetch", "Response", "Body"]},
+      "upstream": {"kind": "typescript", "package": "typescript", "version": "6.0.3", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "sourceUrl": "https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts", "roots": ["fetch", "Response", "Body"]},
       "mappings": [
         {"typescript": "Response.ok", "accessors": {"get": {"target": "browser.response.getOk", "lean": "Lean.Vir.Browser.Response.getOk"}}},
         {"typescript": "Response.status", "accessors": {"get": {"target": "browser.response.getStatus", "lean": "Lean.Vir.Browser.Response.getStatus"}}},
@@ -1202,7 +1208,7 @@
       "title": "Animation frames",
       "targets": ["browser.animation.*"],
       "lean": { "public": ["Lean.Vir.Browser.Animation"] },
-      "upstream": { "kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "roots": ["requestAnimationFrame", "cancelAnimationFrame"] },
+      "upstream": { "kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "sourceUrl": "https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts", "roots": ["requestAnimationFrame", "cancelAnimationFrame"] },
       "mappings": [
         {
           "typescript": "cancelAnimationFrame",
@@ -1221,7 +1227,7 @@
       "title": "Canvas 2D",
       "targets": ["browser.canvas2d.*", "js.value.browser.canvasStyle.*"],
       "lean": { "public": ["Lean.Vir.Browser.CanvasRenderingContext2D", "Lean.Vir.Browser.CanvasStyle", "Lean.Vir.Browser.TextMetrics"] },
-      "upstream": { "kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "roots": ["CanvasRenderingContext2D", "TextMetrics"] },
+      "upstream": { "kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "sourceUrl": "https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts", "roots": ["CanvasRenderingContext2D", "TextMetrics"] },
       "mappings": [
         {"typescript": "CanvasRenderingContext2D.bezierCurveTo", "targets": ["browser.canvas2d.bezierCurveTo"], "lean": ["Lean.Vir.Browser.CanvasRenderingContext2D.bezierCurveTo"]},
         {"typescript": "CanvasRenderingContext2D.createRadialGradient", "targets": ["browser.canvas2d.createRadialGradient"], "lean": ["Lean.Vir.Browser.CanvasRenderingContext2D.createRadialGradient"]},
@@ -1298,7 +1304,7 @@
       "title": "Console",
       "targets": ["browser.console.*"],
       "lean": { "public": ["Lean.Vir.Browser.Console"] },
-      "upstream": { "kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "roots": ["Console"] },
+      "upstream": { "kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "sourceUrl": "https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts", "roots": ["Console"] },
       "mappings": [
         {
           "typescript": "Console.log",
@@ -1404,7 +1410,7 @@
       "title": "Events",
       "targets": ["browser.event.*", "browser.eventTarget.*", "browser.keyboardEvent.*", "browser.mouseEvent.*", "browser.focusEvent.*", "browser.uiEvent.*"],
       "lean": { "public": ["Lean.Vir.Browser.Event", "Lean.Vir.Browser.EventTarget", "Lean.Vir.Browser.KeyboardEvent"] },
-      "upstream": { "kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "roots": ["Event", "KeyboardEvent", "EventTarget", "UIEvent", "MouseEvent", "FocusEvent"] },
+      "upstream": { "kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "sourceUrl": "https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts", "roots": ["Event", "KeyboardEvent", "EventTarget", "UIEvent", "MouseEvent", "FocusEvent"] },
       "mappings": [
         {"typescript": "UIEvent.detail", "accessors": {"get": {"target": "browser.uiEvent.getDetail", "lean": "Lean.Vir.Browser.UIEvent.getDetail"}}},
         {"typescript": "MouseEvent.clientX", "accessors": {"get": {"target": "browser.mouseEvent.getClientX", "lean": "Lean.Vir.Browser.MouseEvent.getClientX"}}},
@@ -1455,7 +1461,7 @@
       "title": "HTML canvas element",
       "targets": ["browser.htmlCanvasElement.*"],
       "lean": { "public": ["Lean.Vir.Browser.HTMLCanvasElement"] },
-      "upstream": { "kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "roots": ["HTMLCanvasElement"] },
+      "upstream": { "kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "sourceUrl": "https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts", "roots": ["HTMLCanvasElement"] },
       "mappings": [
         {"typescript": "HTMLCanvasElement.toDataURL", "targets": ["browser.htmlCanvasElement.toDataURL"], "lean": ["Lean.Vir.Browser.HTMLCanvasElement.toDataURL"]},
         {
@@ -1496,7 +1502,7 @@
       "title": "HTML input element",
       "targets": ["browser.htmlInputElement.*"],
       "lean": { "public": ["Lean.Vir.Browser.HTMLInputElement"] },
-      "upstream": { "kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "roots": ["HTMLInputElement"] },
+      "upstream": { "kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "sourceUrl": "https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts", "roots": ["HTMLInputElement"] },
       "mappings": [
         {
           "typescript": "HTMLInputElement.checked",
@@ -1531,7 +1537,7 @@
       "title": "Timers",
       "targets": ["browser.timer.*"],
       "lean": { "public": ["Lean.Vir.Browser.Timer"] },
-      "upstream": { "kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "roots": ["setTimeout", "clearTimeout", "setInterval", "clearInterval"] },
+      "upstream": { "kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "sourceUrl": "https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts", "roots": ["setTimeout", "clearTimeout", "setInterval", "clearInterval"] },
       "mappings": [
         { "typescript": "clearInterval", "targets": ["browser.timer.clearInterval"], "lean": ["Lean.Vir.Browser.Timer.clearInterval"] },
         { "typescript": "clearTimeout", "targets": ["browser.timer.clearTimeout"], "lean": ["Lean.Vir.Browser.Timer.clearTimeout"] }

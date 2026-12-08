@@ -16,25 +16,25 @@ namespace Lean.Vir.Browser
 
 namespace Event
 
-/-- Native getter `Event.currentTarget`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `Event.currentTarget`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L14189). -/
 @[vir_js "browser.event.currentTarget"]
 opaque getCurrentTarget
     (event : @& Event) :
     DomM (Lean.Vir.Js.Nullable EventTarget)
 
-/-- Native method `Event.preventDefault`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `Event.preventDefault`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L14258). -/
 @[vir_js "browser.event.preventDefault"]
 opaque preventDefault
     (event : @& Event) :
     DomM Unit
 
-/-- Native method `Event.stopPropagation`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `Event.stopPropagation`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L14270). -/
 @[vir_js "browser.event.stopPropagation"]
 opaque stopPropagation
     (event : @& Event) :
     DomM Unit
 
-/-- Native getter `Event.target`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `Event.target`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L14227). -/
 @[vir_js "browser.event.target"]
 opaque getTarget
     (event : @& Event) :
@@ -78,7 +78,7 @@ end EventTarget
 
 namespace FocusEvent
 
-/-- Native getter `FocusEvent.relatedTarget`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `FocusEvent.relatedTarget`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L14848). -/
 @[vir_js "browser.focusEvent.getRelatedTarget"]
 opaque getRelatedTarget
     (focusEvent : @& FocusEvent) :
@@ -94,7 +94,7 @@ end FocusEvent
 
 namespace KeyboardEvent
 
-/-- Native getter `KeyboardEvent.key`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `KeyboardEvent.key`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L23191). -/
 @[vir_js "browser.keyboardEvent.getKey"]
 opaque getKey
     (keyboardEvent : @& KeyboardEvent) :
@@ -110,19 +110,19 @@ end KeyboardEvent
 
 namespace MouseEvent
 
-/-- Native getter `MouseEvent.clientX`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `MouseEvent.clientX`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L25038). -/
 @[vir_js "browser.mouseEvent.getClientX"]
 opaque getClientX
     (mouseEvent : @& MouseEvent) :
     DomM (Float)
 
-/-- Native getter `MouseEvent.clientY`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `MouseEvent.clientY`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L25044). -/
 @[vir_js "browser.mouseEvent.getClientY"]
 opaque getClientY
     (mouseEvent : @& MouseEvent) :
     DomM (Float)
 
-/-- Native getter `MouseEvent.relatedTarget`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `MouseEvent.relatedTarget`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L25110). -/
 @[vir_js "browser.mouseEvent.getRelatedTarget"]
 opaque getRelatedTarget
     (mouseEvent : @& MouseEvent) :
@@ -138,13 +138,13 @@ end MouseEvent
 
 namespace PointerEvent
 
-/-- Native getter `PointerEvent.buttons`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `PointerEvent.buttons`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L25032). -/
 @[vir_js "browser.pointerEvent.getButtons"]
 opaque getButtons
     (pointerEvent : @& PointerEvent) :
     DomM (Float)
 
-/-- Native getter `PointerEvent.pointerId`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `PointerEvent.pointerId`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L28459). -/
 @[vir_js "browser.pointerEvent.getPointerId"]
 opaque getPointerId
     (pointerEvent : @& PointerEvent) :
@@ -160,20 +160,20 @@ end PointerEvent
 
 namespace ResizeObserver
 
-/-- Native method `ResizeObserver.disconnect`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `ResizeObserver.disconnect`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L30607). -/
 @[vir_js "browser.resizeObserver.disconnect"]
 opaque disconnect
     (resizeObserver : @& ResizeObserver) :
     DomM Unit
 
-/-- Call policy: Omitting options selects the native default content-box observation. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Call policy: Omitting options selects the native default content-box observation. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L30613). -/
 @[vir_js "browser.resizeObserver.observe"]
 opaque observe
     (resizeObserver : @& ResizeObserver)
     (target : @& Element) :
     DomM Unit
 
-/-- Native method `ResizeObserver.unobserve`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native method `ResizeObserver.unobserve`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L30619). -/
 @[vir_js "browser.resizeObserver.unobserve"]
 opaque unobserve
     (resizeObserver : @& ResizeObserver)
@@ -190,13 +190,13 @@ end ResizeObserver
 
 namespace ResizeObserverEntry
 
-/-- Native getter `ResizeObserverEntry.contentRect`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `ResizeObserverEntry.contentRect`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L30650). -/
 @[vir_js "browser.resizeObserverEntry.getContentRect"]
 opaque getContentRect
     (resizeObserverEntry : @& ResizeObserverEntry) :
     DomM (DOMRectReadOnly)
 
-/-- Native getter `ResizeObserverEntry.target`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `ResizeObserverEntry.target`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L30662). -/
 @[vir_js "browser.resizeObserverEntry.getTarget"]
 opaque getTarget
     (resizeObserverEntry : @& ResizeObserverEntry) :
@@ -206,7 +206,7 @@ end ResizeObserverEntry
 
 namespace UIEvent
 
-/-- Native getter `UIEvent.detail`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `UIEvent.detail`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L37281). -/
 @[vir_js "browser.uiEvent.getDetail"]
 opaque getDetail
     (uIEvent : @& UIEvent) :
@@ -216,19 +216,19 @@ end UIEvent
 
 namespace WheelEvent
 
-/-- Native getter `WheelEvent.ctrlKey`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `WheelEvent.ctrlKey`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L25050). -/
 @[vir_js "browser.wheelEvent.getCtrlKey"]
 opaque getCtrlKey
     (wheelEvent : @& WheelEvent) :
     DomM (Bool)
 
-/-- Native getter `WheelEvent.deltaX`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `WheelEvent.deltaX`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L41131). -/
 @[vir_js "browser.wheelEvent.getDeltaX"]
 opaque getDeltaX
     (wheelEvent : @& WheelEvent) :
     DomM (Float)
 
-/-- Native getter `WheelEvent.deltaY`. [TypeScript](node_modules/typescript/lib/lib.dom.d.ts). -/
+/-- Native getter `WheelEvent.deltaY`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L41137). -/
 @[vir_js "browser.wheelEvent.getDeltaY"]
 opaque getDeltaY
     (wheelEvent : @& WheelEvent) :
