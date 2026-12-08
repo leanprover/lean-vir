@@ -56,7 +56,7 @@ test("synthetic event declarations keep native resource types and dispatch-scope
     assert.equal(operation.lean, "Lean.Vir.React.SyntheticEvent." + member);
     assert.equal(operation.arguments.length, 1);
     assert.equal(operation.arguments[0].role, "receiver");
-    assert.equal(operation.arguments[0].type.lean, "Lean.Vir.Js Lean.Vir.React.SyntheticEvent");
+    assert.equal(operation.arguments[0].type.lean, "Lean.Vir.React.SyntheticEvent");
     assert.equal(operation.result.type.lean, result);
     assert.equal(operation.upstreamRelation.member, "React.BaseSyntheticEvent." + member);
   }

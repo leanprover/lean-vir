@@ -61,6 +61,9 @@ instance : JsHandleView Object where
   toHandle value := value.handle
   unsafeFromHandle := Object.unsafeFromHandle
 
+@[inline] instance : CoeOut Object ObjectRef where
+  coe := Object.toObjectRef
+
 /-- JavaScript value with an explicitly erased static shape. -/
 @[vir_js_interface]
 structure Any where
@@ -256,16 +259,10 @@ class inductive Shape : Type → Prop where
 
 attribute [instance] Shape.nullary Shape.unary Shape.binary Shape.ternary
 
-/-- Array.map invokes the same native function with all three arguments.
+/-- Array traversals invoke the same native function with all three arguments.
 A Lean unary bridge ignores the index and source. -/
 @[inline] instance instUnaryArrayMap {α β : Type} :
     CoeHead (Function1 α β) (Function3 α (Lean.Vir.Js Float) (Array α) β) where
-  coe := JsHandleView.unsafeCast
-
-/-- Array.forEach invokes the same native function with all three arguments.
-A Lean unary bridge ignores the index and source. -/
-@[inline] instance instUnaryArrayForEach {α : Type} :
-    CoeHead (Function1 α Unit) (Function3 α (Lean.Vir.Js Float) (Array α) Unit) where
   coe := JsHandleView.unsafeCast
 
 end Function

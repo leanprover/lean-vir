@@ -27,7 +27,7 @@ keys, child iteration, and exact native props.
 structure CardProps where
   title : String
 
-def Card : RuntimeM (Lean.Vir.React.FunctionComponent (Js (Lean.Vir.React.Props.WithData CardProps))) :=
+def Card : RuntimeM (Lean.Vir.React.FunctionComponent ((Lean.Vir.React.Props.WithData CardProps))) :=
   Lean.Vir.React.FunctionComponent.ofLean fun nativeProps => do
   let data ← Lean.Vir.React.Props.WithData.data nativeProps
   let ctx ← Lean.Vir.LeanRef.fromJSL data
@@ -47,7 +47,7 @@ def Card : RuntimeM (Lean.Vir.React.FunctionComponent (Js (Lean.Vir.React.Props.
 structure MarkdownProps where
   contents : String
 
-def MarkdownDisplay : RuntimeM (Lean.Vir.React.FunctionComponent (Js (Lean.Vir.React.Props.WithData MarkdownProps))) :=
+def MarkdownDisplay : RuntimeM (Lean.Vir.React.FunctionComponent ((Lean.Vir.React.Props.WithData MarkdownProps))) :=
   Lean.Vir.React.FunctionComponent.ofLean fun nativeProps => do
   let data ← Lean.Vir.React.Props.WithData.data nativeProps
   let ctx ← Lean.Vir.LeanRef.fromJSL data
@@ -61,7 +61,7 @@ def MarkdownDisplay : RuntimeM (Lean.Vir.React.FunctionComponent (Js (Lean.Vir.R
     <pre className="pw-jsx-markdown-source">{Html.text ctx.contents}</pre>
   </section>}
 
-def htmlLetters : Lean.Vir.React.ReactM (Js.Array (Js Node)) := do
+def htmlLetters : Lean.Vir.React.ReactM (Js.Array Node) := do
   js#[← (do
     let style ← js%{ "color" := js#"red" }
     jsx%{<span key="h" id="proofwidgets-jsx-letter-h" style={style}>H</span>}),
@@ -86,7 +86,7 @@ def parrotImage : Html :=
 def arrayInterpolation : Html :=
   jsx%{<b id="proofwidgets-jsx-array">You can use {htmlLetters} in Lean {Html.text s!"{1 + 3}! "}<hr id="proofwidgets-jsx-divider" /></b>}
 
-def markdownExample (MarkdownDisplay : Lean.Vir.React.FunctionComponent (Js (Lean.Vir.React.Props.WithData MarkdownProps))) : Html :=
+def markdownExample (MarkdownDisplay : Lean.Vir.React.FunctionComponent ((Lean.Vir.React.Props.WithData MarkdownProps))) : Html :=
   do
     let data ← LeanRef.toJSL {
       contents := "
@@ -101,7 +101,7 @@ structure BadgeProps where
   tone : String
   label : String
 
-def Badge : RuntimeM (Lean.Vir.React.FunctionComponent (Js (Lean.Vir.React.Props.WithData BadgeProps))) :=
+def Badge : RuntimeM (Lean.Vir.React.FunctionComponent ((Lean.Vir.React.Props.WithData BadgeProps))) :=
   Lean.Vir.React.FunctionComponent.ofLean fun nativeProps => do
   let data ← Lean.Vir.React.Props.WithData.data nativeProps
   let ctx ← Lean.Vir.LeanRef.fromJSL data
@@ -139,7 +139,7 @@ def View : RuntimeM (Lean.Vir.React.FunctionComponent Lean.Vir.React.Props) := d
     let badgeData ← LeanRef.toJSL { tone := "info", label := "component" }
     let badgeProps ← Props.WithData.make badgeData
     Js.Object.set (Props.WithData.asProps badgeProps) (← js#"key") (← js#"info-badge")
-    let click ← Js.Function.ofLeanVoid fun (_ : Js Lean.Vir.React.SyntheticEvent) => DomM.toRuntime do
+    let click ← Js.Function.ofLeanVoid fun (_ : Lean.Vir.React.SyntheticEvent) => DomM.toRuntime do
       let title ← Lean.Vir.JsValue.ofString "ProofWidgets JSX subset clicked"
       Lean.Vir.Browser.Document.setTitle
         (← Lean.Vir.Browser.Document.current) title
@@ -184,7 +184,7 @@ def mountDefault : DomM Bool :=
 def nativeConstruction
     (Component : Lean.Vir.React.FunctionComponent Lean.Vir.React.Props)
     (payload : Js.Object) (label : Js.String)
-    (callback : Lean.Vir.React.Callback (Js Lean.Vir.React.SyntheticEvent)) : Html := do
+    (callback : Lean.Vir.React.Callback Lean.Vir.React.SyntheticEvent) : Html := do
   let props ← js%{
     "label" := js#"superseded", "label" := label,
     "payload" := payload, "onClick" := callback, "values" := (← js#[label, label])
@@ -219,13 +219,13 @@ def nativeChildConstructionOrder
 structure NativeProps where
   label : Js.String
   payload : Js.Object
-  onClick : Lean.Vir.React.Callback (Js Lean.Vir.React.SyntheticEvent)
+  onClick : Lean.Vir.React.Callback Lean.Vir.React.SyntheticEvent
   values : Js.Array Js.String
 
 def nativeTypedConstruction
     (Component : Lean.Vir.React.FunctionComponent (Js NativeProps))
     (payload : Js.Object) (label : Js.String)
-    (callback : Lean.Vir.React.Callback (Js Lean.Vir.React.SyntheticEvent)) : Html :=
+    (callback : Lean.Vir.React.Callback Lean.Vir.React.SyntheticEvent) : Html :=
   jsx%{<Component label={label} payload={payload} onClick={callback} values={(← js#[label, label])}/>}
 
 def nativeTypedLabel (props : Js NativeProps) : RuntimeM Js.String :=
@@ -247,25 +247,25 @@ def nativeStringLength (value : Js.String) : RuntimeM Float :=
   Js.String.length value
 
 /-- Existing native arrays occupy one child slot, without fragments or flattening. -/
-def nativeChildSlots (body : Js Node) (text : Js.String)
-    (nodes : Js.Array (Js Node)) (tail : Js Node) : Html :=
+def nativeChildSlots (body : Node) (text : Js.String)
+    (nodes : Js.Array Node) (tail : Node) : Html :=
   jsx%{<div>{body}{text}{nodes}{tail}</div>}
 
 /-- Native map calls a Lean-authored JS function; no Lean child array is built. -/
 def nativeMappedChildren (labels : Js.Array Js.String) : Html := do
   let render ← Js.Function.ofLean fun (label : Js.String) =>
     jsx%{<span key={label}>{label}</span>}
-  jsx%{<div>{labels.map (β := Js Node) render}</div>}
+  jsx%{<div>{labels.map (β := Node) render}</div>}
 
 /-- Native primitive/optional children require no arrays or payload conversions. -/
-def nativePrimitiveChildren (node : Js.Nullable (Js Node)) (absent : Js.Undefined)
+def nativePrimitiveChildren (node : Js.Nullable Node) (absent : Js.Undefined)
     (flag : Js Bool) (number : Js Float) (bigint : Js Nat)
     (nested : Js.Array (Js.Nullable Js.String)) : Html :=
   jsx%{<div>{node}{absent}{flag}{number}{bigint}{nested}</div>}
 
 /-- Ordinary calls share JSX's node membership without inspecting native arrays. -/
 def nativeNodeArray (values : Js.Array (Js.UndefinedOr (Js.Nullable Js.String))) :
-    Js Node := Node.ofJs values
+    Node := Node.ofJs values
 
 def nativeRender (root : Root)
     (values : Js.Array (Js.UndefinedOr (Js.Nullable Js.String))) : DomM Unit :=
@@ -275,8 +275,8 @@ def nativeTextFragment (props : Props) (values : Js.Array Js.String) : Html :=
   Node.fragment props values
 
 /-- Exercise indexed tuple notation with an observable source and property reads. -/
-def nativeTuple (source : Js.Function1 Js.String (Js.Tuple2 (Js Node) Js.String))
-    (input : Js.String) : RuntimeM (Js Node) := do
+def nativeTuple (source : Js.Function1 Js.String (Js.Tuple2 Node Js.String))
+    (input : Js.String) : RuntimeM Node := do
   js#let (node, label) ← Js.Function.call source input
   let _ : Js.String := label
   return node
