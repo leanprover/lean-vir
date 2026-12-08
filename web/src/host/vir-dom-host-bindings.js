@@ -21,8 +21,19 @@ export function createBrowserEventHostBindings() {
   return {
     "browser.pointerEvent.fromEvent": (event) =>
       hasNativeGetterBrand(event, globalThis.PointerEvent, "pointerId") ? event : null,
-    "browser.pointerEvent.getClientX": (event) => event.clientX,
-    "browser.pointerEvent.getClientY": (event) => event.clientY,
+    "browser.mouseEvent.getClientX": (event) => event.clientX,
+    "browser.mouseEvent.getClientY": (event) => event.clientY,
+    "browser.mouseEvent.fromEvent": (event) =>
+      hasNativeGetterBrand(event, globalThis.MouseEvent, "clientX") ? event : null,
+    "browser.mouseEvent.getRelatedTarget": (event) => event.relatedTarget,
+    "browser.focusEvent.fromEvent": (event) =>
+      hasNativeGetterBrand(event, globalThis.FocusEvent, "relatedTarget") ? event : null,
+    "browser.focusEvent.getRelatedTarget": (event) => event.relatedTarget,
+    "browser.uiEvent.getDetail": (event) => event.detail,
+    "browser.eventTarget.addEventListenerWithCapture": (target, event, listener, capture) =>
+      target.addEventListener(event, listener, capture),
+    "browser.eventTarget.removeEventListenerWithCapture": (target, event, listener, capture) =>
+      target.removeEventListener(event, listener, capture),
     "browser.pointerEvent.getButtons": (event) => event.buttons,
     "browser.pointerEvent.getPointerId": (event) => event.pointerId,
     "browser.wheelEvent.fromEvent": (event) =>
@@ -119,6 +130,14 @@ export function createBrowserElementHostBindings() {
     "browser.element.removeEventListener": (element, eventName, listener) =>
       element.removeEventListener(eventName, listener),
     "browser.element.appendChild": (parent, child) => parent.appendChild(child),
+    "browser.node.removeChild": (parent, child) => parent.removeChild(child),
+    "browser.node.insertBefore": (parent, child, before) => parent.insertBefore(child, before),
+    "browser.node.isConnected": (node) => node.isConnected,
+    "browser.element.getClientLeft": (element) => element.clientLeft,
+    "browser.element.getClientTop": (element) => element.clientTop,
+    "browser.element.getScrollLeft": (element) => element.scrollLeft,
+    "browser.element.getScrollTop": (element) => element.scrollTop,
+    "browser.element.getClientRects": (element) => element.getClientRects(),
     "browser.element.remove": (element) => element.remove(),
     "browser.htmlElement.fromElement": (element) =>
       hasNativeGetterBrand(element, globalThis.HTMLElement, "hidden") ? element : null,
@@ -129,6 +148,17 @@ export function createBrowserElementHostBindings() {
     "browser.htmlElement.getDataset": (element) => element.dataset,
     "browser.htmlElement.focus": (element) => element.focus(),
     "browser.htmlElement.blur": (element) => element.blur(),
+    "browser.htmlElement.getOffsetParent": (element) => element.offsetParent,
+    "browser.htmlOrSvgElement.getTabIndex": (element) => element.tabIndex,
+    "browser.htmlOrSvgElement.setTabIndex": (element, value) => {
+      element.tabIndex = value;
+    },
+    "browser.htmlDetailsElement.getOpen": (element) => element.open,
+    "browser.htmlDetailsElement.fromElement": (element) =>
+      hasNativeGetterBrand(element, globalThis.HTMLDetailsElement, "open") ? element : null,
+    "browser.htmlDetailsElement.setOpen": (element, value) => {
+      element.open = value;
+    },
   };
 }
 
@@ -161,9 +191,14 @@ export function createBrowserViewportHostBindings() {
     "browser.domRect.getHeight": (rect) => rect.height,
     "browser.domRect.getX": (rect) => rect.x,
     "browser.domRect.getY": (rect) => rect.y,
+    "browser.domRectList.getLength": (rects) => rects.length,
+    "browser.domRectList.item": (rects, index) => rects.item(index),
     "browser.resizeObserver.create": (callback) => new ResizeObserver(callback),
     "browser.resizeObserver.observe": (observer, element) => observer.observe(element),
+    "browser.resizeObserver.unobserve": (observer, element) => observer.unobserve(element),
     "browser.resizeObserver.disconnect": (observer) => observer.disconnect(),
+    "browser.resizeObserverEntry.getTarget": (entry) => entry.target,
+    "browser.resizeObserverEntry.getContentRect": (entry) => entry.contentRect,
   };
 }
 

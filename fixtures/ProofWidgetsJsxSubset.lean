@@ -267,7 +267,7 @@ def nativePrimitiveChildren (node : Js.Nullable (Js Node)) (absent : Js.Undefine
 def nativeNodeArray (values : Js.Array (Js.UndefinedOr (Js.Nullable (Js String)))) :
     Js Node := Node.ofJs values
 
-def nativeRender (root : Js Root)
+def nativeRender (root : Root)
     (values : Js.Array (Js.UndefinedOr (Js.Nullable (Js String)))) : DomM Unit :=
   Root.render root values
 

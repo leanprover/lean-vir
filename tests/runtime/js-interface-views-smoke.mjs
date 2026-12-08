@@ -171,6 +171,8 @@ attribute [vir_js_interface] EarlyView
 
 @[vir_js_interface] structure NominalRef (_α : Type) where
   handle : JsHandle
+abbrev WrappedObject := Js.Object
+@[vir_js "views.wrapped"] opaque wrapped (value : Js WrappedObject) : RuntimeM Unit
 @[vir_js "js.leanRef"] private opaque nominalBox {α : Type} (value : @& α) :
     RuntimeM (NominalRef α)
 @[vir_js "js.leanRef.value"] private opaque nominalUnbox {α : Type} (value : @& NominalRef α) :
@@ -385,6 +387,7 @@ run_meta do
   assert.notEqual(rejected.status, 0);
   const diagnostics = rejected.stderr + rejected.stdout;
   for (const pattern of [
+    /wrapped.*JavaScript view `Lean\.Vir\.Js\.Object` must appear directly/,
     /ViewClass.*JavaScript interfaces cannot be typeclasses/,
     /TooMany.*exactly one runtime-relevant object field/,
     /WrongField.*runtime field must have type Lean.Vir.JsHandle/,

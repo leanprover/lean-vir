@@ -534,7 +534,8 @@ marker inside `Js` have the same kind as `JSL`.
 
 Containers such as `Js.Array (Js String)` describe exact native values.
 Their view parameters are Lean types and add no runtime resource fields.
-Browser markers such as `Lean.Vir.Browser.Element` cross as `Js Element`.
+Nominal browser views carry their declaration in the resource descriptor.
+The `Element` view crosses as the exact JavaScript element.
 
 `leanObject` serves `Lean.Vir.LeanRef.toJSL` / `fromJSL`. Its `JSL α` handle
 retains an opaque Lean value and stays distinct from JavaScript-shaped `Js α`.

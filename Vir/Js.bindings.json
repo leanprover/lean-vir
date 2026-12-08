@@ -7,7 +7,21 @@
   "lean": { "modules": ["Vir.Js", "Vir.Js.Generated"] },
   "generation": {
     "output": "Vir/Js/Generated.lean",
-    "imports": ["Vir.Js.Types"],
+    "imports": ["Vir.Js.BufferViews"],
+    "views": {
+      "output": "Vir/Js/BufferViews.lean",
+      "namespace": "Lean.Vir.Js",
+      "imports": ["Vir.Js.Types"],
+      "objects": ["ArrayBuffer", "Float32Array", "Uint16Array", "Uint32Array", "Uint8Array", "Uint8ClampedArray"],
+      "parents": {
+        "ArrayBufferView": [],
+        "Float32Array": ["ArrayBufferView"],
+        "Uint16Array": ["ArrayBufferView"],
+        "Uint32Array": ["ArrayBufferView"],
+        "Uint8Array": ["ArrayBufferView"],
+        "Uint8ClampedArray": ["ArrayBufferView"]
+      }
+    },
     "namespace": "Lean.Vir",
     "abiProfile": {
       "id": "vir-javascript-protocol-v1",
@@ -26,6 +40,7 @@
     },
     "resources": {},
     "protocolOperations": [
+      {"id": "js.strictEqual", "group": "object", "target": "js.strictEqual", "lean": "Lean.Vir.Js.strictEqual", "marker": "vir_js", "reason": "Compares exact native values with JavaScript strict equality.", "upstreamRelation": {"kind": "vir-owned"}, "effect": {"id": "runtime", "lean": "RuntimeM"}, "typeParameters": ["α", "β"], "viewParameters": ["α", "β"], "arguments": [{"name": "left", "type": {"lean": "α", "representation": "js-resource"}}, {"name": "right", "type": {"lean": "β", "representation": "js-resource"}}], "result": {"type": {"lean": "Bool", "representation": "immediate"}}},
       {
         "id": "js.array.ofFloats", "group": "array", "target": "js.array.ofFloats",
         "lean": "Lean.Vir.Js.Array.ofFloats", "marker": "vir_js_explicit_conversion",
@@ -44,7 +59,7 @@
         "upstreamRelation": {"kind": "vir-owned"},
         "effect": {"id": "runtime", "lean": "RuntimeM"},
         "arguments": [
-          {"name": "value", "type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Uint8ClampedArray", "representation": "js-resource"}}
+          {"name": "value", "type": {"lean": "Lean.Vir.Js.Uint8ClampedArray", "representation": "js-resource"}}
         ],
         "result": {"type": {"lean": "ByteArray", "representation": "lean-owned"}}
       },
@@ -57,7 +72,7 @@
         "arguments": [
           {"name": "bytes", "type": {"lean": "ByteArray", "representation": "lean-owned"}}
         ],
-        "result": {"type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Uint8ClampedArray", "representation": "js-resource"}}
+        "result": {"type": {"lean": "Lean.Vir.Js.Uint8ClampedArray", "representation": "js-resource"}}
       },
       {
         "id": "js.uint8ClampedArray.create", "group": "numeric-buffers", "target": "js.uint8ClampedArray.create",
@@ -68,7 +83,7 @@
         "arguments": [
           {"name": "length", "type": { "lean": "Float", "representation": "immediate" }}
         ],
-        "result": {"type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Uint8ClampedArray", "representation": "js-resource"}}
+        "result": {"type": {"lean": "Lean.Vir.Js.Uint8ClampedArray", "representation": "js-resource"}}
       },
       {
         "id": "js.uint8Array.toBytes", "group": "numeric-buffers", "target": "js.uint8Array.toBytes",
@@ -77,7 +92,7 @@
         "upstreamRelation": {"kind": "vir-owned"},
         "effect": {"id": "runtime", "lean": "RuntimeM"},
         "arguments": [
-          {"name": "value", "type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Uint8Array", "representation": "js-resource"}}
+          {"name": "value", "type": {"lean": "Lean.Vir.Js.Uint8Array", "representation": "js-resource"}}
         ],
         "result": {"type": {"lean": "ByteArray", "representation": "lean-owned"}}
       },
@@ -90,7 +105,7 @@
         "arguments": [
           {"name": "bytes", "type": {"lean": "ByteArray", "representation": "lean-owned"}}
         ],
-        "result": {"type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Uint8Array", "representation": "js-resource"}}
+        "result": {"type": {"lean": "Lean.Vir.Js.Uint8Array", "representation": "js-resource"}}
       },
       {
         "id": "js.uint8Array.create", "group": "numeric-buffers", "target": "js.uint8Array.create",
@@ -101,7 +116,7 @@
         "arguments": [
           {"name": "length", "type": { "lean": "Float", "representation": "immediate" }}
         ],
-        "result": {"type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Uint8Array", "representation": "js-resource"}}
+        "result": {"type": {"lean": "Lean.Vir.Js.Uint8Array", "representation": "js-resource"}}
       },
       {
         "id": "js.uint32Array.toArray", "group": "numeric-buffers", "target": "js.uint32Array.toArray",
@@ -110,7 +125,7 @@
         "upstreamRelation": {"kind": "vir-owned"},
         "effect": {"id": "runtime", "lean": "RuntimeM"},
         "arguments": [
-          {"name": "value", "type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Uint32Array", "representation": "js-resource"}}
+          {"name": "value", "type": {"lean": "Lean.Vir.Js.Uint32Array", "representation": "js-resource"}}
         ],
         "result": {"type": {"lean": "_root_.Array UInt32", "representation": "lean-owned"}}
       },
@@ -123,7 +138,7 @@
         "arguments": [
           {"name": "values", "type": {"lean": "_root_.Array UInt32", "representation": "lean-owned"}}
         ],
-        "result": {"type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Uint32Array", "representation": "js-resource"}}
+        "result": {"type": {"lean": "Lean.Vir.Js.Uint32Array", "representation": "js-resource"}}
       },
       {
         "id": "js.uint32Array.toBytes", "group": "numeric-buffers", "target": "js.uint32Array.toBytes",
@@ -132,7 +147,7 @@
         "upstreamRelation": {"kind": "vir-owned"},
         "effect": {"id": "runtime", "lean": "RuntimeM"},
         "arguments": [
-          {"name": "value", "type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Uint32Array", "representation": "js-resource"}}
+          {"name": "value", "type": {"lean": "Lean.Vir.Js.Uint32Array", "representation": "js-resource"}}
         ],
         "result": {"type": {"lean": "ByteArray", "representation": "lean-owned"}}
       },
@@ -145,7 +160,7 @@
         "arguments": [
           {"name": "bytes", "type": {"lean": "ByteArray", "representation": "lean-owned"}}
         ],
-        "result": {"type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Uint32Array", "representation": "js-resource"}}
+        "result": {"type": {"lean": "Lean.Vir.Js.Uint32Array", "representation": "js-resource"}}
       },
       {
         "id": "js.uint32Array.create", "group": "numeric-buffers", "target": "js.uint32Array.create",
@@ -156,7 +171,7 @@
         "arguments": [
           {"name": "length", "type": { "lean": "Float", "representation": "immediate" }}
         ],
-        "result": {"type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Uint32Array", "representation": "js-resource"}}
+        "result": {"type": {"lean": "Lean.Vir.Js.Uint32Array", "representation": "js-resource"}}
       },
       {
         "id": "js.uint16Array.toArray", "group": "numeric-buffers", "target": "js.uint16Array.toArray",
@@ -165,7 +180,7 @@
         "upstreamRelation": {"kind": "vir-owned"},
         "effect": {"id": "runtime", "lean": "RuntimeM"},
         "arguments": [
-          {"name": "value", "type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Uint16Array", "representation": "js-resource"}}
+          {"name": "value", "type": {"lean": "Lean.Vir.Js.Uint16Array", "representation": "js-resource"}}
         ],
         "result": {"type": {"lean": "_root_.Array UInt16", "representation": "lean-owned"}}
       },
@@ -178,7 +193,7 @@
         "arguments": [
           {"name": "values", "type": {"lean": "_root_.Array UInt16", "representation": "lean-owned"}}
         ],
-        "result": {"type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Uint16Array", "representation": "js-resource"}}
+        "result": {"type": {"lean": "Lean.Vir.Js.Uint16Array", "representation": "js-resource"}}
       },
       {
         "id": "js.uint16Array.toBytes", "group": "numeric-buffers", "target": "js.uint16Array.toBytes",
@@ -187,7 +202,7 @@
         "upstreamRelation": {"kind": "vir-owned"},
         "effect": {"id": "runtime", "lean": "RuntimeM"},
         "arguments": [
-          {"name": "value", "type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Uint16Array", "representation": "js-resource"}}
+          {"name": "value", "type": {"lean": "Lean.Vir.Js.Uint16Array", "representation": "js-resource"}}
         ],
         "result": {"type": {"lean": "ByteArray", "representation": "lean-owned"}}
       },
@@ -200,7 +215,7 @@
         "arguments": [
           {"name": "bytes", "type": {"lean": "ByteArray", "representation": "lean-owned"}}
         ],
-        "result": {"type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Uint16Array", "representation": "js-resource"}}
+        "result": {"type": {"lean": "Lean.Vir.Js.Uint16Array", "representation": "js-resource"}}
       },
       {
         "id": "js.uint16Array.create", "group": "numeric-buffers", "target": "js.uint16Array.create",
@@ -211,7 +226,7 @@
         "arguments": [
           {"name": "length", "type": { "lean": "Float", "representation": "immediate" }}
         ],
-        "result": {"type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Uint16Array", "representation": "js-resource"}}
+        "result": {"type": {"lean": "Lean.Vir.Js.Uint16Array", "representation": "js-resource"}}
       },
       {
         "id": "js.float32Array.toArray", "group": "numeric-buffers", "target": "js.float32Array.toArray",
@@ -220,7 +235,7 @@
         "upstreamRelation": {"kind": "vir-owned"},
         "effect": {"id": "runtime", "lean": "RuntimeM"},
         "arguments": [
-          {"name": "value", "type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Float32Array", "representation": "js-resource"}}
+          {"name": "value", "type": {"lean": "Lean.Vir.Js.Float32Array", "representation": "js-resource"}}
         ],
         "result": {"type": {"lean": "_root_.Array Float", "representation": "lean-owned"}}
       },
@@ -233,7 +248,7 @@
         "arguments": [
           {"name": "values", "type": {"lean": "_root_.Array Float", "representation": "lean-owned"}}
         ],
-        "result": {"type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Float32Array", "representation": "js-resource"}}
+        "result": {"type": {"lean": "Lean.Vir.Js.Float32Array", "representation": "js-resource"}}
       },
       {
         "id": "js.float32Array.toBytes", "group": "numeric-buffers", "target": "js.float32Array.toBytes",
@@ -242,7 +257,7 @@
         "upstreamRelation": {"kind": "vir-owned"},
         "effect": {"id": "runtime", "lean": "RuntimeM"},
         "arguments": [
-          {"name": "value", "type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Float32Array", "representation": "js-resource"}}
+          {"name": "value", "type": {"lean": "Lean.Vir.Js.Float32Array", "representation": "js-resource"}}
         ],
         "result": {"type": {"lean": "ByteArray", "representation": "lean-owned"}}
       },
@@ -255,7 +270,7 @@
         "arguments": [
           {"name": "bytes", "type": {"lean": "ByteArray", "representation": "lean-owned"}}
         ],
-        "result": {"type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Float32Array", "representation": "js-resource"}}
+        "result": {"type": {"lean": "Lean.Vir.Js.Float32Array", "representation": "js-resource"}}
       },
       {
         "id": "js.float32Array.create", "group": "numeric-buffers", "target": "js.float32Array.create",
@@ -266,7 +281,7 @@
         "arguments": [
           {"name": "length", "type": { "lean": "Float", "representation": "immediate" }}
         ],
-        "result": {"type": {"lean": "Lean.Vir.Js Lean.Vir.Js.Float32Array", "representation": "js-resource"}}
+        "result": {"type": {"lean": "Lean.Vir.Js.Float32Array", "representation": "js-resource"}}
       },
       {
         "id": "js.arrayBuffer.toBytes", "group": "numeric-buffers", "target": "js.arrayBuffer.toBytes",
@@ -275,7 +290,7 @@
         "upstreamRelation": {"kind": "vir-owned"},
         "effect": {"id": "runtime", "lean": "RuntimeM"},
         "arguments": [
-          {"name": "value", "type": {"lean": "Lean.Vir.Js Lean.Vir.Js.ArrayBuffer", "representation": "js-resource"}}
+          {"name": "value", "type": {"lean": "Lean.Vir.Js.ArrayBuffer", "representation": "js-resource"}}
         ],
         "result": {"type": {"lean": "ByteArray", "representation": "lean-owned"}}
       },
@@ -288,7 +303,7 @@
         "arguments": [
           {"name": "bytes", "type": {"lean": "ByteArray", "representation": "lean-owned"}}
         ],
-        "result": {"type": {"lean": "Lean.Vir.Js Lean.Vir.Js.ArrayBuffer", "representation": "js-resource"}}
+        "result": {"type": {"lean": "Lean.Vir.Js.ArrayBuffer", "representation": "js-resource"}}
       },
       {
         "id": "js.arrayBuffer.create", "group": "numeric-buffers", "target": "js.arrayBuffer.create",
@@ -299,7 +314,7 @@
         "arguments": [
           {"name": "length", "type": { "lean": "Float", "representation": "immediate" }}
         ],
-        "result": {"type": {"lean": "Lean.Vir.Js Lean.Vir.Js.ArrayBuffer", "representation": "js-resource"}}
+        "result": {"type": {"lean": "Lean.Vir.Js.ArrayBuffer", "representation": "js-resource"}}
       },
       {
         "id": "javascript.string.is-string", "group": "primitive-conversions", "target": "js.string.isString",
@@ -1256,8 +1271,8 @@
     {
       "id": "object",
       "title": "Object",
-      "targets": ["js.object.*"],
-      "lean": { "public": ["Lean.Vir.Js.Object"] },
+      "targets": ["js.object.*", "js.strictEqual"],
+      "lean": { "public": ["Lean.Vir.Js.Object", "Lean.Vir.Js.strictEqual"] },
       "upstream": { "kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.es5.d.ts"], "roots": ["Object"] }
     },
     {

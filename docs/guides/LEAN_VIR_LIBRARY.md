@@ -85,16 +85,20 @@ downstream project, follow [Lake integration](PACKAGES.md).
 
 ## JavaScript Values And Collections
 
-`Js α` carries an exact JavaScript value. Its phantom parameter describes
-the expected shape; it neither decodes that value as Lean `α` nor validates
-an arbitrary incoming value. DOM markers therefore appear as `Js Element`
-or `Js Event`, rather than naked Lean marker types.
+`Js α` carries an exact JavaScript value such as `Js String`. Its phantom
+parameter describes the expected shape. Browser objects use nominal views
+such as `Element`, `Event`, and `Js.Uint8Array` directly. Both representations
+preserve the underlying JavaScript value.
 
-`Js α` is an irreducible phantom alias over one opaque handle type. Ordinary
-type checking keeps shapes distinct; explicit casts unfold the alias and return
-the same handle. The built-in widenings and JSX-generated casts use these
-identity terms, without cast axioms, unsafe implementations or runtime wrappers.
-This is static API discipline, not a proof of a JavaScript value's shape.
+The primary inheritance chain supports dot notation and argument coercion.
+For example, an `HTMLCanvasElement` can call `getAttribute` and can be
+passed to an operation on `DOMNode`. Mixins provide methods and explicit
+parent projections. Checked downcasts use the native object brand.
+
+To register an event listener for the capture phase, use
+`addEventListenerWithCapture event listener true`. Remove it with
+`removeEventListenerWithCapture`, passing the same listener and capture flag.
+`Js.strictEqual` compares the original JavaScript values with `===`.
 
 Use `JSL α` when JavaScript should store an opaque Lean-owned value.
 `LeanRef.toJSL` creates this carrier and `LeanRef.fromJSL` recovers the
@@ -108,9 +112,9 @@ JavaScript collections are indexed by the full Lean view of an element.
 
 | Type | Container and entries |
 | --- | --- |
-| `Js.Array (Js Element)` | Native JavaScript array whose entries use `Js Element`. |
-| `Js.NodeList (Js Element)` | Native DOM NodeList; its parameter is the complete Lean view of an entry. |
-| `Array (Js Element)` | Lean-owned array containing handles to the exact JS elements. |
+| `Js.Array Element` | Native JavaScript array whose entries use `Element`. |
+| `Js.NodeList Element` | Native DOM NodeList whose entries use `Element`. |
+| `Array Element` | Lean-owned array containing handles to the exact JS elements. |
 
 `Js.NodeList.toArray` copies the JavaScript container into a `Js.Array α`;
 it does not materialize a Lean array. `Js.Array.toLeanArray` and
@@ -325,8 +329,8 @@ elements. Typed-array constructors such as `Js.Float32Array.create` take a
 For WebGL2, `HTMLCanvasElement.getContextWebGL2` returns the native context
 or null. `Js.Nullable.toOption` checks for null and preserves the same
 resource for a present value. Constants such as `WebGL2RenderingContext.TRIANGLES`
-are Lean `Float` values that can be passed directly. Widen a typed array with
-its `toView` helper for `bufferData` and `readPixels`. Readback
+are Lean `Float` values that can be passed directly. Typed arrays coerce to
+`Js.ArrayBufferView` for `bufferData` and `readPixels`. Readback
 mutates the destination view. Use `toBytes` to copy those pixels into Lean.
 Release the GPU objects you create with the corresponding WebGL deletion
 operations. Dropping Lean handles releases VIR's references.

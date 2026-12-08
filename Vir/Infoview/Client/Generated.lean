@@ -77,7 +77,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js "infoview.clientRequestOptions.setAbortSignal"]
 opaque setAbortSignal
     (options : @& Lean.Vir.Js Infoview.ClientRequestOptions)
-    (signal : @& Lean.Vir.Js Browser.AbortSignal) :
+    (signal : @& Browser.AbortSignal) :
     Lean.Vir.RuntimeM Unit
 
 end Infoview.ClientRequestOptions

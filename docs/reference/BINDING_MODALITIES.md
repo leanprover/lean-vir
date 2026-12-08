@@ -210,8 +210,9 @@ Each generated library has a named `generation.abiProfile` in its
   needed.
 
 Binding-library configuration format version 2 makes semantic policy explicit.
-Only exactly identical resource marker names may use the short string form.
-Qualified or renamed Lean markers, and every host-global receiver choice, must
+Only exactly identical phantom marker names may use the short string form.
+Nominal resources specify `representation: "view"`. Qualified or renamed Lean
+types, and every host-global receiver choice, must
 instead carry `semantics` plus `reason`. These are
 operation-policy facts: a changing fact makes the generated operation an
 adapter, while only identity mappings and explicitly preserving facts can
@@ -395,12 +396,17 @@ JavaScript reachability and official React own their normal lifetime.
 
 The TypeScript compiler extracts declaration display text, JSDoc, source
 locations, and documentation links into the descriptor. Generation copies
-those fields into the generated binding operation and emits the JSDoc plus an
-upstream source link on the public Lean declaration. The explorer consumes the
+those fields into the operation record. Browser bindings are emitted by API
+family with compact docstrings linking to their upstream declarations.
+The explorer consumes the
 same descriptor and operation record: it renders JSDoc paragraphs and links,
 TypeScript and Lean code with language-aware token classes, and the exact
 conversion policy that produced each generated declaration. No separate
 handwritten method documentation database is involved.
+
+The nominal view generator reads TypeScript inheritance from the pinned
+declarations. It orders the unique constructor parent first, retains
+the other parents as mixins, and reports overlapping inherited method names.
 
 The explorer documents the generated operation's derived policy and provenance.
 Provider behavior remains a separately tested runtime claim; it is never

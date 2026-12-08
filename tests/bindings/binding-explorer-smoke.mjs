@@ -210,7 +210,8 @@ assert.equal(
   report.summary.generation.semanticRelations.unreviewed,
 );
 const expectedReadOnlyMembers = [
-  "Document.body", "Location.hash", "URL.hash", "URL.href", "URL.pathname", "URL.search",
+  "Document.body", "Element.scrollLeft", "Element.scrollTop",
+  "Location.hash", "URL.hash", "URL.href", "URL.pathname", "URL.search",
   "Window.location",
 ];
 assert.deepEqual(
@@ -228,19 +229,19 @@ assert.equal(publicEntries.has("Lean.Vir.Browser.Element.setTextContentString"),
 for (const [declaration, expectedType] of [
   [
     "Lean.Vir.Browser.Element.getInnerHTML",
-    "Lean.Vir.Js Lean.Vir.Browser.Element → Lean.Vir.Browser.DomM (Lean.Vir.Js String)",
+    "Lean.Vir.Browser.Element → Lean.Vir.Browser.DomM (Lean.Vir.Js String)",
   ],
   [
     "Lean.Vir.Browser.Element.setInnerHTML",
-    "Lean.Vir.Js Lean.Vir.Browser.Element → Lean.Vir.Js String → Lean.Vir.Browser.DomM Unit",
+    "Lean.Vir.Browser.Element → Lean.Vir.Js String → Lean.Vir.Browser.DomM Unit",
   ],
   [
     "Lean.Vir.Browser.Element.getTextContent",
-    "Lean.Vir.Js Lean.Vir.Browser.Element → Lean.Vir.Browser.DomM (Lean.Vir.Js String)",
+    "Lean.Vir.Browser.Element → Lean.Vir.Browser.DomM (Lean.Vir.Js String)",
   ],
   [
     "Lean.Vir.Browser.Element.setTextContent",
-    "Lean.Vir.Js Lean.Vir.Browser.Element → Lean.Vir.Js.Nullable (Lean.Vir.Js String) → Lean.Vir.Browser.DomM Unit",
+    "Lean.Vir.Browser.Element → Lean.Vir.Js.Nullable (Lean.Vir.Js String) → Lean.Vir.Browser.DomM Unit",
   ],
 ]) {
   assert.equal(
@@ -297,7 +298,7 @@ const documentTitleGetter = documentRoot?.generatedOperations.find(
 assert.equal(documentTitleGetter?.receiver.kind, "argument");
 assert.equal(
   documentTitleGetter?.receiver.argument.type,
-  "Lean.Vir.Js Document",
+  "Document",
 );
 assert.deepEqual(documentTitleGetter?.result.modalities, {
   representation: "js-resource",
@@ -344,14 +345,14 @@ assert.deepEqual(elementRoot?.analysis, {
   scope: "complete-upstream-surface",
 });
 assert.deepEqual(elementRoot?.coverage.summary, {
-  derived: 28,
-  "protocol-linked": 2,
+  derived: 31,
+  "protocol-linked": 5,
   "contract-linked": 0,
   unreviewed: 0,
   suggested: 0,
   ambiguous: 0,
-  missing: 824,
-  mappedTargets: 34,
+  missing: 818,
+  mappedTargets: 42,
   ambiguousTargets: 0,
   unmatchedTargets: 0,
   noParityTargets: 3,
@@ -423,7 +424,7 @@ assert.equal(
     operation.semantics.relation === "unreviewed").length,
 );
 assert.equal(generatedFillStyleGetter?.receiver.argument.name, "ctx");
-assert.equal(generatedFillStyleGetter?.result.lean, "Lean.Vir.Js CanvasStyle");
+assert.equal(generatedFillStyleGetter?.result.lean, "CanvasStyle");
 assert.match(generatedFillStyleGetter?.exception.reason, /full string, CanvasGradient, and CanvasPattern union/u);
 assert.equal(generatedFillStyleGetter?.semantics.relation, "preserving");
 assert.deepEqual(canvasFillStyle?.generation.semanticCoverage, {
@@ -431,7 +432,7 @@ assert.deepEqual(canvasFillStyle?.generation.semanticCoverage, {
   relations: ["preserving"],
 });
 assert.equal(generatedFillStyleSetter?.arguments[0].name, "style");
-assert.equal(generatedFillStyleSetter?.arguments[0].type, "Lean.Vir.Js CanvasStyle");
+assert.equal(generatedFillStyleSetter?.arguments[0].type, "CanvasStyle");
 assert.ok(canvasRoot?.generatedOperations.some((operation) =>
   operation.host.target === "js.value.browser.canvasStyle.string" &&
   operation.protocol?.upstreamRelation.kind === "vir-owned"));
@@ -460,17 +461,17 @@ const generatedTextMetricsWidth = canvasRoot?.generatedOperations.find((operatio
   operation.host.target === "browser.canvas2d.textMetrics.getWidth");
 assert.equal(generatedMeasureText?.receiver.argument.name, "ctx");
 assert.equal(generatedMeasureText?.arguments[0].type, "Lean.Vir.Js String");
-assert.equal(generatedMeasureText?.result.lean, "Lean.Vir.Js TextMetrics");
+assert.equal(generatedMeasureText?.result.lean, "TextMetrics");
 assert.equal(generatedTextMetricsWidth?.receiver.argument.name, "metrics");
 assert.equal(generatedTextMetricsWidth?.result.lean, "Float");
 assert.equal(
   publicEntries.get("Lean.Vir.Browser.CanvasRenderingContext2D.measureText")?.type,
-  "Lean.Vir.Js Lean.Vir.Browser.CanvasRenderingContext2D → Lean.Vir.Js String → " +
-    "Lean.Vir.Browser.DomM (Lean.Vir.Js Lean.Vir.Browser.TextMetrics)",
+  "Lean.Vir.Browser.CanvasRenderingContext2D → Lean.Vir.Js String → " +
+    "Lean.Vir.Browser.DomM Lean.Vir.Browser.TextMetrics",
 );
 assert.equal(
   publicEntries.get("Lean.Vir.Browser.TextMetrics.getWidth")?.type,
-  "Lean.Vir.Js Lean.Vir.Browser.TextMetrics → Lean.Vir.Browser.DomM Float",
+  "Lean.Vir.Browser.TextMetrics → Lean.Vir.Browser.DomM Float",
 );
 
 const canvasElementRoot = roots.find((root) =>
@@ -482,7 +483,7 @@ assert.deepEqual(generatedContext2D?.typescript.signaturePolicy.fixedArguments, 
 });
 assert.deepEqual(generatedContext2D?.arguments, []);
 assert.equal(generatedContext2D?.receiver.argument.name, "canvas");
-assert.equal(generatedContext2D?.result.lean, "Lean.Vir.Js.Nullable (Lean.Vir.Js CanvasRenderingContext2D)");
+assert.equal(generatedContext2D?.result.lean, "Lean.Vir.Js.Nullable CanvasRenderingContext2D");
 const elementTextContent = elementRoot?.coverage.members.find(
   (member) => member.id === "Element.textContent",
 );
@@ -685,9 +686,13 @@ assert.match(style, /data-js-wrapper="highlight"/u);
 assert.match(app, /Required action/u);
 assert.match(app, /Unselected upstream entries are documentation coverage/u);
 assert.match(style, /\.work-item/u);
-const dataMatch = html.match(/<script id="report-data" type="application\/json">([\s\S]*?)<\/script>/u);
-assert.ok(dataMatch, "explorer should embed its machine report");
-assert.deepEqual(JSON.parse(dataMatch[1]).summary, report.summary);
+const reportTag = '<script id="report-data" type="application/json">';
+const reportStart = html.indexOf(reportTag);
+assert.notEqual(reportStart, -1, "explorer should embed its machine report");
+const jsonStart = reportStart + reportTag.length;
+const jsonEnd = html.indexOf("</script>", jsonStart);
+assert.notEqual(jsonEnd, -1, "explorer should close its machine report script");
+assert.deepEqual(JSON.parse(html.slice(jsonStart, jsonEnd)).summary, report.summary);
 Function(app);
 
 console.log(

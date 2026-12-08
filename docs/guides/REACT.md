@@ -150,7 +150,7 @@ Lean arrays (including arrays of actions) are not JSX children.
 Ordinary node-taking calls use the same closed membership rule:
 
 ```lean
-def renderLabels (root : Js Root) (values : Js.Array (Js String)) : DomM Unit :=
+def renderLabels (root : Root) (values : Js.Array (Js String)) : DomM Unit :=
   Root.render root values
 ```
 
@@ -309,7 +309,7 @@ it does not schedule, wrap or execute the callback.
 Refs are the actual callback or `{ current }` object; React can write a DOM node
 or `null` to `current`. Event props store the exact handler function and receive
 the React event unchanged, typed as `Js React.SyntheticEvent`, not
-`Js Browser.Event`. `SyntheticEvent.nativeEvent` exposes the underlying DOM
+`Browser.Event`. `SyntheticEvent.nativeEvent` exposes the underlying DOM
 event explicitly. `target`, `currentTarget`, `defaultPrevented`,
 `preventDefault` and `stopPropagation` access the native React object directly.
 The supported type is TypeScript's `SyntheticEvent<EventTarget, Event>`;

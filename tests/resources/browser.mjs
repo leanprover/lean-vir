@@ -394,19 +394,58 @@ try {
         events[0][0] === window && events[0][1] === window &&
         events[1][0] === document && events[1][1] === document;
 
+      const captureTrace = [];
+      const capture = event => captureTrace.push(event.eventPhase);
+      child.addEventListener('vir-capture', event => captureTrace.push(event.eventPhase));
+      call('addCapture', parent, 'vir-capture', capture);
+      child.dispatchEvent(new Event('vir-capture', { bubbles: true }));
+      call('removeCapture', parent, 'vir-capture', capture);
+      child.dispatchEvent(new Event('vir-capture', { bubbles: true }));
+
+      const div = document.createElement('div');
+      const appended = call('appendNominalChild', parent, div);
+      const moved = call('moveNominalChild', parent, div, child);
+      let nativeError = false;
+      try { call('appendNominalChild', div, div); }
+      catch (error) { nativeError = error.name === 'HierarchyRequestError'; }
+      const nominalChild = appended === div && moved === div && div.nextSibling === child &&
+        call('sameNode', parent, parent) && !call('sameNode', parent, child) && nativeError;
+      const [mouseTarget, focusTarget, mouseDetail, focusDetail, x, y] = call(
+        'inspectNominalEvents',
+        new MouseEvent('click', {relatedTarget: parent, detail: 4, clientX: 12, clientY: 23}),
+        new FocusEvent('focus', {relatedTarget: child, detail: 2}),
+      );
+      const nominalEvents = mouseTarget === parent && focusTarget === child &&
+        [mouseDetail, focusDetail, x, y].join() === '4,2,12,23' &&
+        call('inspectNominalEvents', new Event('click'), new FocusEvent('focus')).length === 0;
+      const details = parent.appendChild(document.createElement('details'));
+      const [closed, open, connected, offset, metrics, clientRect] =
+        call('inspectNominalGeometry', child, details);
+      const nativeRects = child.getClientRects();
+      const nativeMetrics = [
+        child.tabIndex, child.clientLeft, child.clientTop, child.scrollLeft, child.scrollTop,
+        nativeRects.length,
+      ];
+      const nominalGeometry = !closed && open && details.open && connected &&
+        offset === child.offsetParent && child.tabIndex === 3 &&
+        metrics.join() === nativeMetrics.join() && clientRect?.width === nativeRects[0]?.width &&
+        call('inspectNominalGeometry', child, div).length === 0;
+
       let notifications = 0;
-      const resized = await new Promise((resolve, reject) => {
+      const entry = await new Promise((resolve, reject) => {
         timer = setTimeout(() => reject(new Error('no ResizeObserver delivery')), 5000);
         observer = call('observePrioritySize', parent, (entries, source) => {
           notifications++;
-          resolve(source === observer && entries[0].target === parent);
+          resolve(source === observer ? entries[0] : null);
         });
       });
       clearTimeout(timer);
-      call('disconnectPrioritySize', observer);
+      const [observed, observedWidth] = call('inspectResizeEntry', entry);
+      call('unobservePrioritySize', observer, parent);
       const delivered = notifications;
       parent.style.width = '200px';
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      call('disconnectPrioritySize', observer);
 
       const relative = './priority.json?wire=exact#hash';
       const url = new URL(relative, originalUrl);
@@ -429,8 +468,10 @@ try {
       catch (error) { signalRetained = error.name === 'AbortError'; }
       return {
         layout: layout.every((value, i) => value === nativeLayout[i]) && layout.length === nativeLayout.length,
-        dom, replacement, listenerIdentity,
-        resize: resized && observer instanceof ResizeObserver && notifications === delivered,
+        dom, replacement, listenerIdentity, nominalChild, nominalEvents, nominalGeometry,
+        capture: captureTrace.join() === '1,2,2',
+        resize: observed === parent && observedWidth === entry.contentRect.width &&
+          observer instanceof ResizeObserver && notifications === delivered,
         url: JSON.stringify(urlFields) === JSON.stringify([url.href, url.pathname, url.search, url.hash]),
         fetch: fetchPromise instanceof Promise && response instanceof Response && ok && status === 200,
         nativeBodies: jsonPromise instanceof Promise && textPromise instanceof Promise &&
@@ -449,6 +490,7 @@ try {
   })()`);
   assert.deepEqual(browserBindings, {
     layout: true, dom: true, replacement: true, listenerIdentity: true,
+    nominalChild: true, nominalEvents: true, nominalGeometry: true, capture: true,
     resize: true, url: true, fetch: true, nativeBodies: true, signalRetained: true,
   });
   outcomes.push("generated browser bindings: native DOM/layout, listeners, resize, URL, and Fetch PASS");

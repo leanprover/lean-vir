@@ -277,7 +277,7 @@ example [JsHandleView α] [React.Node.Shape α] (value : α) : Js React.Node := 
 example [JsHandleView α] [React.Node.Shape α] (value : α) :
     Js.erase (React.Node.ofJs value) = Js.erase value := rfl
 
-example (root : Js React.Root) (values : Js.Array (Js.UndefinedOr (Js.Nullable (Js String)))) :
+example (root : React.Root) (values : Js.Array (Js.UndefinedOr (Js.Nullable (Js String)))) :
     DomM Unit := React.Root.render root values
 
 example (tag : Js React.ElementType) (props : React.Props) (values : Js.Array (Js String)) :
@@ -289,7 +289,7 @@ example (props : React.Props) (values : Js.Array (Js String)) :
 example (props : React.Props) : React.ReactM (Js React.Node) := do
   React.Node.fragment props (← Js.Array.empty)
 
-example (_root : Js React.Root) (_props : React.Props) (_object : Js.Object)
+example (_root : React.Root) (_props : React.Props) (_object : Js.Object)
     (_values : Js.Array Js.Any) : True := by
   fail_if_success have _ := React.Root.render _root _object
   fail_if_success have _ := React.Node.fragment _props _values
@@ -536,16 +536,16 @@ example (_component : React.FunctionComponent (Js (React.Props.WithData String))
   trivial
 
 -- The short names preserve the native value boundary, not Lean conversions.
-example (console : Js Console) (message : Js String) : RuntimeM Unit :=
+example (console : Console) (message : Js String) : RuntimeM Unit :=
   Console.log console message
 
-example (ctx : Js CanvasRenderingContext2D) (x y width height : Float) : DomM Unit :=
+example (ctx : CanvasRenderingContext2D) (x y width height : Float) : DomM Unit :=
   CanvasRenderingContext2D.fillRect ctx x y width height
 
-example (callback : DomM Unit) (delay : Float) : DomM (Js Timeout) :=
+example (callback : DomM Unit) (delay : Float) : DomM (Timeout) :=
   Timer.setTimeout callback delay
 
-example (callback : Float → DomM Unit) : DomM (Js AnimationFrame) :=
+example (callback : Float → DomM Unit) : DomM (AnimationFrame) :=
   Animation.requestAnimationFrame callback
 
 example (array : Js.Array (Js α)) (index : Float) : RuntimeM (Js α) :=
@@ -582,6 +582,15 @@ example (s : Js String) (n : Js Float) (b : Js Bool) : RuntimeM (Js String) :=
 
 example (value : Js.Any) : RuntimeM (Option (Js String)) := Js.cast? value
 example (value : Js.Any) : RuntimeM (Option (Js Float)) := Js.cast? value
+
+example (value : HTMLCanvasElement) : DOMNode := value
+
+example (value : HTMLElement) : DomM CSSStyleDeclaration := value.getStyle
+
+example (element : HTMLElement) (token : Timeout) : True := by
+  fail_if_success have _ : ElementCSSInlineStyle := element
+  fail_if_success have _ : Js.ObjectRef := token
+  trivial
 example (value : Js.Any) : RuntimeM (Except Js.TypeConvError (Js Bool)) := Js.cast value
 
 example (_value : Js.Any) : True := by
@@ -594,7 +603,7 @@ example (_event : Js React.SyntheticEvent) : True := by
   fail_if_success have _ : DomM Unit := Browser.Event.preventDefault _event
   trivial
 
-example (event : Js React.SyntheticEvent) : RuntimeM (Js Browser.Event) :=
+example (event : Js React.SyntheticEvent) : RuntimeM (Browser.Event) :=
   React.SyntheticEvent.nativeEvent event
 
 example (_s : String) : True := by
@@ -624,11 +633,11 @@ example (_reducer : React.Reducer (Js String) (Js Bool)) (_initial : Js Float)
   fail_if_success have _ := React.Hooks.useReducerWithInit _reducer _initial _initialize
   trivial
 
-example (initial : Js.Nullable (Js Element)) :
-    React.ReactM (Js (React.Ref (Js.Nullable (Js Element)))) := React.Hooks.useRef initial
+example (initial : Js.Nullable (Element)) :
+    React.ReactM (Js (React.Ref (Js.Nullable (Element)))) := React.Hooks.useRef initial
 
-example (initial : Js.UndefinedOr (Js Element)) :
-    React.ReactM (Js (React.Ref (Js.UndefinedOr (Js Element)))) := React.Hooks.useRef initial
+example (initial : Js.UndefinedOr (Element)) :
+    React.ReactM (Js (React.Ref (Js.UndefinedOr (Element)))) := React.Hooks.useRef initial
 
 -- useCallback preserves the supported native call shape, including its result.
 example (f : Js.Function0 (Js String)) (deps : React.DependencyList) :
@@ -677,10 +686,10 @@ example (_n : Js Nat) (_f : Js Float) (_s : String) : True := by
   fail_if_success have _ : RuntimeM Bool := Js.Number.equal _f _f
   trivial
 
-example (_console : Js Console) (_message : String) : True := by
+example (_console : Console) (_message : String) : True := by
   fail_if_success have _ := Console.log _console _message
   trivial
 
-example (_ctx : Js CanvasRenderingContext2D) (_x _y _width _height : Js Float) : True := by
+example (_ctx : CanvasRenderingContext2D) (_x _y _width _height : Js Float) : True := by
   fail_if_success have _ := CanvasRenderingContext2D.fillRect _ctx _x _y _width _height
   trivial

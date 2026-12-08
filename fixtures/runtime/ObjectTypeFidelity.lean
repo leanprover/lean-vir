@@ -24,7 +24,7 @@ def checkedStringField {object : Type} (value : Js object) (name : Js String) : 
   Js.String.fromAny (← Js.Object.get value name)
 
 -- A concrete upstream field contract still provides a typed read directly.
-def declaredTitle (document : Js Browser.Document) : Browser.DomM (Js String) :=
+def declaredTitle (document : Browser.Document) : Browser.DomM (Js String) :=
   Browser.Document.getTitle document
 
 -- Compile only: neither the dynamic read nor its expected result type supplies

@@ -546,10 +546,10 @@ run_elab do
       ((← reduceTypeAliases (mkApp (.lam `key (mkConst ``Nat) ty .default) (.bvar 0))) == ty)
   let element := mkConst ``Lean.Vir.Browser.Element
   rejected "naked internal handle" (mkConst ``Lean.Vir.JsHandle)
-  rejected "naked resource marker" (project (mkApp (mkConst ``Carrier.mk) element))
   let jsElement := mkApp (mkConst ``Lean.Vir.Js) element
+  rejected "wrapped nominal resource" (project (mkApp (mkConst ``Carrier.mk) jsElement))
   expectType "projected resource"
-    (project (mkApp (mkConst ``Carrier.mk) jsElement))
+    (project (mkApp (mkConst ``Carrier.mk) element))
     (.resource ``Lean.Vir.Browser.Element "Element" .value)
   for (name, effect) in #[( ``IO, InterfaceEffect.io), (``Lean.Vir.RuntimeM, .runtime),
       (``Lean.Vir.Browser.DomM, .dom), (``Lean.Vir.React.ReactM, .react)] do

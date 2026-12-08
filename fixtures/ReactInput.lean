@@ -141,7 +141,7 @@ def selectTextareaComponent : RuntimeM (FunctionComponent Props) :=
       <span id="react-select-textarea-output">{Node.text (← JsValue.ofString label)}</span>
     </main>}
 
-def renderAttributesInto (root : Js Root) : DomM Unit := do
+def renderAttributesInto (root : Root) : DomM Unit := do
   let node ← ReactM.run do
     let style ← js%{ "color" := (← js#"rgb(1, 2, 3)"), "marginTop" := (← js#"4px") }
     jsx%{<div id="react-attributes-widget" role="group" aria-label="React attribute fixture"

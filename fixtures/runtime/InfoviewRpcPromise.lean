@@ -19,9 +19,9 @@ def eraseExact (value : Lean.Vir.Js Request) : Lean.Vir.Js.Any :=
 /-- Exercise the generic checked-cast class while preserving successful identity. -/
 def castElementOr
     (value : Lean.Vir.Js.Any)
-    (fallback : Lean.Vir.Js Lean.Vir.Browser.Element) :
-    Lean.Vir.Browser.DomM (Lean.Vir.Js Lean.Vir.Browser.Element) := do
-  match ← Lean.Vir.Js.cast (target := Lean.Vir.Js Lean.Vir.Browser.Element) value with
+    (fallback : Lean.Vir.Browser.Element) :
+    Lean.Vir.Browser.DomM (Lean.Vir.Browser.Element) := do
+  match ← Lean.Vir.Js.cast (target := Lean.Vir.Browser.Element) value with
   | .ok element => pure element
   | .error _ => pure fallback
 
@@ -29,14 +29,14 @@ def castElementOr
 def callExact
     (session : Lean.Vir.Js Lean.Vir.Infoview.RpcSession)
     (request : Lean.Vir.Js Request) :
-    Lean.Vir.RuntimeM (Lean.Vir.Js.Promise (Lean.Vir.Js Response)) := do
+    Lean.Vir.RuntimeM (Lean.Vir.Js.Promise (Response)) := do
   let method ← Lean.Vir.JsValue.ofString "Vir.Fixtures.InfoviewRpcPromise.echo"
   Lean.Vir.Infoview.RpcSession.call session method request
 
 /-- Call through the exact RPC session returned by the infoview hook. -/
 def callHookExact
     (request : Lean.Vir.Js Request) :
-    Lean.Vir.React.ReactM (Lean.Vir.Js.Promise (Lean.Vir.Js Response)) := do
+    Lean.Vir.React.ReactM (Lean.Vir.Js.Promise (Response)) := do
   callExact (← Lean.Vir.Infoview.useRpcSession) request
 
 /--
@@ -59,8 +59,8 @@ def callMessage
 def recover
     (session : Lean.Vir.Js Lean.Vir.Infoview.RpcSession)
     (request : Lean.Vir.Js Request)
-    (fallback : Lean.Vir.Js Response) :
-    Lean.Vir.RuntimeM (Lean.Vir.Js.Promise (Lean.Vir.Js Response)) := do
+    (fallback : Response) :
+    Lean.Vir.RuntimeM (Lean.Vir.Js.Promise (Response)) := do
   let pending ← callExact session request
   let recoverWithFallback ← Lean.Vir.Js.Function.ofLean
     (α := Lean.Vir.Js.Any) fun _ => pure fallback
@@ -68,43 +68,43 @@ def recover
 
 /-- Pass an exact native state-setter-shaped function to native `Promise.then`. -/
 def settleIntoState
-    (pending : Lean.Vir.Js.Promise (Lean.Vir.Js Response))
-    (setter : Lean.Vir.React.StateSetter (Lean.Vir.Js Response)) :
+    (pending : Lean.Vir.Js.Promise (Response))
+    (setter : Lean.Vir.React.StateSetter (Response)) :
     Lean.Vir.RuntimeM (Lean.Vir.Js.Promise Lean.Vir.Js.Undefined) := do
   -- A React setter accepts values or updaters; this Promise supplies only values.
-  let fulfill : Lean.Vir.Js.Function1 (Lean.Vir.Js Response) Unit :=
+  let fulfill : Lean.Vir.Js.Function1 (Response) Unit :=
     Lean.Vir.JsHandleView.unsafeCast setter
   Lean.Vir.Js.Promise.thenVoid pending fulfill
 
 /-- Expose native Promise assimilation without a VIR scheduler or wrapper. -/
 def thenPromiseExact
-    (pending : Lean.Vir.Js.Promise (Lean.Vir.Js Response))
-    (next : Lean.Vir.Js.Function1 (Lean.Vir.Js Response) (Lean.Vir.Js.Promise (Lean.Vir.Js String))) :
+    (pending : Lean.Vir.Js.Promise (Response))
+    (next : Lean.Vir.Js.Function1 (Response) (Lean.Vir.Js.Promise (Lean.Vir.Js String))) :
     Lean.Vir.RuntimeM (Lean.Vir.Js.Promise (Lean.Vir.Js String)) :=
   Lean.Vir.Js.Promise.thenPromise pending next
 
 def thenBothValue
-    (pending : Lean.Vir.Js.Promise (Lean.Vir.Js Response))
-    (onFulfilled : Lean.Vir.Js.Function1 (Lean.Vir.Js Response) (Lean.Vir.Js Response))
-    (onRejected : Lean.Vir.Js.Function1 Lean.Vir.Js.Any (Lean.Vir.Js Response)) :
-    Lean.Vir.RuntimeM (Lean.Vir.Js.Promise (Lean.Vir.Js Response)) :=
+    (pending : Lean.Vir.Js.Promise (Response))
+    (onFulfilled : Lean.Vir.Js.Function1 (Response) (Response))
+    (onRejected : Lean.Vir.Js.Function1 Lean.Vir.Js.Any (Response)) :
+    Lean.Vir.RuntimeM (Lean.Vir.Js.Promise (Response)) :=
   Lean.Vir.Js.Promise.thenValueWithRejection pending onFulfilled onRejected
 
 def thenBothVoid
-    (pending : Lean.Vir.Js.Promise (Lean.Vir.Js Response))
-    (onFulfilled : Lean.Vir.Js.Function1 (Lean.Vir.Js Response) Unit)
+    (pending : Lean.Vir.Js.Promise (Response))
+    (onFulfilled : Lean.Vir.Js.Function1 (Response) Unit)
     (onRejected : Lean.Vir.Js.Function1 Lean.Vir.Js.Any Unit) :
     Lean.Vir.RuntimeM (Lean.Vir.Js.Promise Lean.Vir.Js.Undefined) :=
   Lean.Vir.Js.Promise.thenVoidWithRejection pending onFulfilled onRejected
 
-def createAbortController : Lean.Vir.Browser.DomM (Lean.Vir.Js Lean.Vir.Browser.AbortController) :=
+def createAbortController : Lean.Vir.Browser.DomM (Lean.Vir.Browser.AbortController) :=
   Lean.Vir.Browser.AbortController.create
 
-def abortSignal (controller : Lean.Vir.Js Lean.Vir.Browser.AbortController) :
-    Lean.Vir.Browser.DomM (Lean.Vir.Js Lean.Vir.Browser.AbortSignal) :=
+def abortSignal (controller : Lean.Vir.Browser.AbortController) :
+    Lean.Vir.Browser.DomM (Lean.Vir.Browser.AbortSignal) :=
   Lean.Vir.Browser.AbortController.getSignal controller
 
-def abort (controller : Lean.Vir.Js Lean.Vir.Browser.AbortController) :
+def abort (controller : Lean.Vir.Browser.AbortController) :
     Lean.Vir.Browser.DomM Unit :=
   Lean.Vir.Browser.AbortController.abort controller
 

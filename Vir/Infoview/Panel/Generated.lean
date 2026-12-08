@@ -221,7 +221,7 @@ This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "infoview.hover.modifier"]
 opaque modifier
-    (event : @& Lean.Vir.Js Browser.Event)
+    (event : @& Browser.Event)
     (key : @& Lean.Vir.Js String) :
     Lean.Vir.Browser.DomM (Lean.Vir.Js Bool)
 
@@ -238,7 +238,7 @@ This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "infoview.hover.rect"]
 opaque rect
-    (element : @& Lean.Vir.Js Browser.Element) :
+    (element : @& Browser.Element) :
     Lean.Vir.Browser.DomM (Lean.Vir.Js Infoview.HoverRect)
 
 /--
@@ -270,8 +270,8 @@ This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "infoview.hover.observe"]
 opaque observe
-    (reference : @& Lean.Vir.Js Browser.Element)
-    (popup : @& Lean.Vir.Js Browser.Element)
+    (reference : @& Browser.Element)
+    (popup : @& Browser.Element)
     (callback : @& Lean.Vir.Js.Function1 Lean.Vir.Js.Any Unit) :
     Lean.Vir.Browser.DomM (Lean.Vir.Js.Function1 Lean.Vir.Js.Any Unit)
 

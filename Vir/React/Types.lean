@@ -27,8 +27,17 @@ def run (action : ReactM α) : Lean.Vir.Browser.DomM α :=
 
 end ReactM
 
-/-- React root object class created from a browser container element. -/
-opaque Root : Type
+/-- React root token created from a browser container element. -/
+@[vir_js_interface "ReactRoot"]
+structure Root where
+  private mk ::
+  handle : Lean.Vir.JsHandle
+
+@[inline] def Root.unsafeFromHandle (handle : Lean.Vir.JsHandle) : Root := ⟨handle⟩
+
+@[inline] instance : Lean.Vir.JsHandleView Root where
+  toHandle := Root.handle
+  unsafeFromHandle := Root.unsafeFromHandle
 
 /-- React element type accepted by `React.createElement`. -/
 opaque ElementType : Type

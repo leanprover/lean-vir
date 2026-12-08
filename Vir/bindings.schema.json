@@ -46,6 +46,26 @@
           "items": { "type": "string", "minLength": 1 }
         },
         "namespace": { "type": "string", "minLength": 1 },
+        "families": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/nonemptyNames" }
+        },
+        "views": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["output", "imports", "objects"],
+          "properties": {
+            "output": { "type": "string", "minLength": 1 },
+            "imports": { "$ref": "#/$defs/nonemptyNames" },
+            "namespace": { "type": "string", "minLength": 1 },
+            "objects": { "$ref": "#/$defs/nonemptyNames" },
+            "standalone": { "$ref": "#/$defs/nonemptyNames" },
+            "parents": {
+              "type": "object",
+              "additionalProperties": { "$ref": "#/$defs/nonemptyNames" }
+            }
+          }
+        },
         "numericConstantInterfaces": {
           "type": "array",
           "uniqueItems": true,
@@ -70,6 +90,11 @@
           "items": { "$ref": "#/$defs/protocolOperation" }
         }
       }
+    },
+    "nonemptyNames": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
     },
     "protocolOperation": {
       "type": "object",

@@ -76,27 +76,6 @@ def optParamType? (e : Lean.Expr) : Option Lean.Expr := do
   else
     none
 
-def jsResourceMarker? (e : Lean.Expr) : Option (Name × String) := do
-  let name ← e.consumeMData.constName?
-  match name with
-  | `Lean.Vir.Browser.CSSStyleDeclaration => some (name, "CSSStyleDeclaration")
-  | `Lean.Vir.Browser.Element => some (name, "Element")
-  | `Lean.Vir.Browser.DOMTokenList => some (name, "DOMTokenList")
-  | `Lean.Vir.Browser.ElementCSSInlineStyle => some (name, "ElementCSSInlineStyle")
-  | `Lean.Vir.Browser.Event => some (name, "Event")
-  | `Lean.Vir.Browser.KeyboardEvent => some (name, "KeyboardEvent")
-  | `Lean.Vir.Browser.EventListener => some (name, "EventListener")
-  | `Lean.Vir.Browser.HTMLInputElement => some (name, "HTMLInputElement")
-  | `Lean.Vir.Browser.HTMLCanvasElement => some (name, "HTMLCanvasElement")
-  | `Lean.Vir.Browser.CanvasRenderingContext2D => some (name, "CanvasRenderingContext2D")
-  | `Lean.Vir.Browser.TextMetrics => some (name, "TextMetrics")
-  | `Lean.Vir.Browser.CanvasStyle => some (name, "CanvasStyle")
-  | `Lean.Vir.Browser.Timeout => some (name, "Timeout")
-  | `Lean.Vir.Browser.Interval => some (name, "Interval")
-  | `Lean.Vir.Browser.AnimationFrame => some (name, "AnimationFrame")
-  | `Lean.Vir.React.Root => some (name, "ReactRoot")
-  | _ => none
-
 /-- Inductive proofs have no runtime constructor representation, including Sort-polymorphic ones. -/
 def isPropInductiveType (env : Environment) (e : Lean.Expr) : CoreM Bool := do
   match e.consumeMData.getAppFn with
@@ -171,7 +150,8 @@ private partial def jsViewKind (e : Lean.Expr) : CoreM JsKind := do
       jsViewKind (← reduceJsViewHead inner)
   | _ => return .value
 
-def resourceInterfaceType? (env : Environment) (e : Lean.Expr) : CoreM (Option InterfaceType) := do
+def resourceInterfaceType? (env : Environment) (e : Lean.Expr) :
+    ExceptT InterfaceClassifierError CoreM (Option InterfaceType) := do
   let (fn, args) := e.consumeMData.getAppFnArgs
   match fn with
   | `Lean.Vir.Js =>
@@ -179,8 +159,8 @@ def resourceInterfaceType? (env : Environment) (e : Lean.Expr) : CoreM (Option I
         let reduced ← reduceJsViewHead marker
         if reduced.getAppFn.isConstOf `Lean.Vir.LeanRef.Handle then
           return some (.resource `Lean.Vir.JSL "JSL" .leanRef)
-        if let some (name, label) := jsResourceMarker? marker then
-          return some (.resource name label .value)
+        if let some (name, _) := jsInterfaceForType? env reduced then
+          throwThe InterfaceClassifierError (.wrappedJsView name)
       return some (.resource `Lean.Vir.Js "Js" .value)
   | _ =>
       let some (name, info) := jsInterfaceForType? env e | return none

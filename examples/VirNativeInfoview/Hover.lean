@@ -28,7 +28,7 @@ structure Parent where
 structure Control where
   setter : StateSetter (Lean.Vir.JSL State)
   value : RuntimeRef State
-  timer : RuntimeRef (Option (Js Browser.Timeout))
+  timer : RuntimeRef (Option (Browser.Timeout))
   live : RuntimeRef Bool
   parent : Parent
 
@@ -79,7 +79,7 @@ def toggle (control : Control) : Browser.DomM Unit := do
   cancel control
   if (← control.value.get).pinned then close control else pin control
 
-def over (control : Control) (event : Js Browser.Event) : Browser.DomM Unit := do
+def over (control : Control) (event : Browser.Event) : Browser.DomM Unit := do
   Browser.Event.stopPropagation event
   cancel control
   control.parent.enter
@@ -88,12 +88,12 @@ def over (control : Control) (event : Js Browser.Event) : Browser.DomM Unit := d
     if ← JsValue.toBool (← HoverDom.modifier event (← JsValue.ofString key)) then return
   later control 500 fun state => { state with visible := true }
 
-def out (control : Control) (event : Js Browser.Event) : Browser.DomM Unit := do
+def out (control : Control) (event : Browser.Event) : Browser.DomM Unit := do
   Browser.Event.stopPropagation event
   change control fun state => { state with highlighted := false }
   hideLater control
 
-def focus (control : Control) (event : Js Browser.Event) : Browser.DomM Unit := do
+def focus (control : Control) (event : Browser.Event) : Browser.DomM Unit := do
   Browser.Event.stopPropagation event
   enterPopup control
   change control fun state => { state with visible := true, highlighted := true }
@@ -122,7 +122,7 @@ def useControl (parent : Parent) : ReactM (Control × State) := do
   Hooks.useEffect lifetime (Js.UndefinedOr.ofJs (← Js.Array.empty))
   return (control, ← LeanRef.fromJSL state)
 
-private def byId (id : Js String) : Browser.DomM (Option (Js Browser.Element)) := do
+private def byId (id : Js String) : Browser.DomM (Option (Browser.Element)) := do
   let document ← Browser.Document.current
   return Js.Nullable.toOption (← Browser.Document.querySelector document
     (← JsValue.ofString ("[id=\"" ++ (← JsValue.toString id) ++ "\"]")))

@@ -700,9 +700,9 @@ function receiverFor(member, identity, generation, profile, exception, defaultNa
         throw new Error(`${identity.id} has no Lean resource mapping for receiver ${owner}`);
       }
       return translatedType(
-        `${profile.resource.constructor} ${marker}`,
+        mapping.representation === "view" ? marker : `${profile.resource.constructor} ${marker}`,
         "js-resource",
-        [typeProvenance(`generation.resources.${owner}`, `receiver uses Lean marker ${marker}`)],
+        [typeProvenance(`generation.resources.${owner}`, `receiver uses Lean type ${marker}`)],
         marker,
       );
     })()

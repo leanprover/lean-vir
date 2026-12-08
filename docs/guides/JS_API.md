@@ -738,7 +738,7 @@ def titleRoundtrip (title : String) : Lean.Vir.Browser.DomM String := do
 ```
 
 `Document.title` is exposed as the faithful `getTitle`/`setTitle` property
-pair with an explicit `Js Document` receiver. `Document.current` separately
+pair with an explicit `Document` receiver. `Document.current` separately
 retrieves the host-global document as an exact JavaScript value. Applications
 choose where to place conversions or other policy; the binding layer does not
 hide global receiver selection inside the upstream operation.

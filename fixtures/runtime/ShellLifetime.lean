@@ -31,7 +31,7 @@ opaque context : RuntimeM Unit
 @[vir_js "test.shell.capture"]
 opaque capture
     (success failure : Js.Function1 Js.Any Unit)
-    (schedule : Js EventListener)
+    (schedule : EventListener)
     (payload : JSL String) : RuntimeM Unit
 
 def continuation (stale : RuntimeRef Bool) (owner kind : String) (_ : Js.Any) : RuntimeM Unit := do
@@ -41,7 +41,7 @@ def continuation (stale : RuntimeRef Bool) (owner kind : String) (_ : Js.Any) : 
   else
     record ("mutation:" ++ kind ++ ":" ++ owner)
 
-def schedule (owner : String) (_ : Js Event) : DomM Unit := do
+def schedule (owner : String) (_ : Event) : DomM Unit := do
   let token ← Timer.setTimeout (record ("timer:" ++ owner)) 60000
   Timer.clearTimeout token
   record ("scheduled:" ++ owner)

@@ -158,8 +158,8 @@ position from the surrounding infoview context, which may differ from
 | --- | --- |
 | `RpcSession.call session method params` | `session.call(method, params)` |
 | `RpcSession.callWithOptions session method params options` | `session.call(method, params, options)` |
-| `Js.Promise (Js Response)` | The exact returned Promise, not an awaited or decoded reply |
-| `Js Response` | The exact response graph, including registered server references |
+| `Js.Promise (Response)` | The exact returned Promise, not an awaited or decoded reply |
+| `Response` | The exact response graph, including registered server references |
 
 Pass the JavaScript wire value expected by the server as request data.
 `ClientRequestOptions.empty` constructs an ordinary empty JavaScript options
@@ -221,7 +221,7 @@ official RPC client registers the reference objects it receives; copying a token
 into a Lean record or JSON string would not keep that registered object alive.
 
 ```text
-Js Response → externref root → exact response → exact nested RpcPtr objects
+Response → externref root → exact response → exact nested RpcPtr objects
 ```
 
 Property access must preserve the exact nested reference. Passive fields can be

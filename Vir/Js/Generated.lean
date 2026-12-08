@@ -8,11 +8,43 @@ Author: Emilio J. Gallego Arias
 
 module
 
-public import Vir.Js.Types
+public import Vir.Js.BufferViews
 
 public section
 
 namespace Lean.Vir
+
+namespace Js
+
+@[vir_js "js.strictEqual"]
+private opaque strictEqualRaw
+    (left : @& Lean.Vir.Js.Any)
+    (right : @& Lean.Vir.Js.Any) :
+    RuntimeM (Bool)
+
+/--
+Generated binding for reviewed VIR protocol `js.strictEqual`.
+
+Compares exact native values with JavaScript strict equality.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; left js-resource/borrowed/call; right js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[inline]
+def strictEqual
+    {α : Type}
+    {β : Type}
+    [Lean.Vir.JsHandleView α]
+    [Lean.Vir.JsHandleView β]
+    (left : @& α)
+    (right : @& β) :
+    RuntimeM (Bool) :=
+  strictEqualRaw (Lean.Vir.JsHandleView.unsafeCast left) (Lean.Vir.JsHandleView.unsafeCast right)
+
+end Js
 
 namespace Js.Array
 
@@ -329,7 +361,7 @@ This declaration is generated; edit the binding configuration.
 -/
 @[vir_js_explicit_conversion "js.arrayBuffer.toBytes"]
 opaque toBytes
-    (value : @& Lean.Vir.Js Lean.Vir.Js.ArrayBuffer) :
+    (value : @& Lean.Vir.Js.ArrayBuffer) :
     RuntimeM (ByteArray)
 
 /--
@@ -346,7 +378,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js_explicit_conversion "js.arrayBuffer.ofBytes"]
 opaque ofBytes
     (bytes : @& ByteArray) :
-    RuntimeM (Lean.Vir.Js Lean.Vir.Js.ArrayBuffer)
+    RuntimeM (Lean.Vir.Js.ArrayBuffer)
 
 /--
 Generated binding for reviewed VIR protocol `js.arrayBuffer.create`.
@@ -362,7 +394,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js "js.arrayBuffer.create"]
 opaque create
     (length : Float) :
-    RuntimeM (Lean.Vir.Js Lean.Vir.Js.ArrayBuffer)
+    RuntimeM (Lean.Vir.Js.ArrayBuffer)
 
 end Js.ArrayBuffer
 
@@ -549,7 +581,7 @@ This declaration is generated; edit the binding configuration.
 -/
 @[vir_js_explicit_conversion "js.float32Array.toArray"]
 opaque toArray
-    (value : @& Lean.Vir.Js Lean.Vir.Js.Float32Array) :
+    (value : @& Lean.Vir.Js.Float32Array) :
     RuntimeM (_root_.Array Float)
 
 /--
@@ -566,7 +598,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js_explicit_conversion "js.float32Array.ofArray"]
 opaque ofArray
     (values : @& _root_.Array Float) :
-    RuntimeM (Lean.Vir.Js Lean.Vir.Js.Float32Array)
+    RuntimeM (Lean.Vir.Js.Float32Array)
 
 /--
 Generated binding for reviewed VIR protocol `js.float32Array.toBytes`.
@@ -581,7 +613,7 @@ This declaration is generated; edit the binding configuration.
 -/
 @[vir_js_explicit_conversion "js.float32Array.toBytes"]
 opaque toBytes
-    (value : @& Lean.Vir.Js Lean.Vir.Js.Float32Array) :
+    (value : @& Lean.Vir.Js.Float32Array) :
     RuntimeM (ByteArray)
 
 /--
@@ -598,7 +630,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js_explicit_conversion "js.float32Array.ofBytes"]
 opaque ofBytes
     (bytes : @& ByteArray) :
-    RuntimeM (Lean.Vir.Js Lean.Vir.Js.Float32Array)
+    RuntimeM (Lean.Vir.Js.Float32Array)
 
 /--
 Generated binding for reviewed VIR protocol `js.float32Array.create`.
@@ -614,7 +646,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js "js.float32Array.create"]
 opaque create
     (length : Float) :
-    RuntimeM (Lean.Vir.Js Lean.Vir.Js.Float32Array)
+    RuntimeM (Lean.Vir.Js.Float32Array)
 
 end Js.Float32Array
 
@@ -2063,7 +2095,7 @@ This declaration is generated; edit the binding configuration.
 -/
 @[vir_js_explicit_conversion "js.uint16Array.toArray"]
 opaque toArray
-    (value : @& Lean.Vir.Js Lean.Vir.Js.Uint16Array) :
+    (value : @& Lean.Vir.Js.Uint16Array) :
     RuntimeM (_root_.Array UInt16)
 
 /--
@@ -2080,7 +2112,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js_explicit_conversion "js.uint16Array.ofArray"]
 opaque ofArray
     (values : @& _root_.Array UInt16) :
-    RuntimeM (Lean.Vir.Js Lean.Vir.Js.Uint16Array)
+    RuntimeM (Lean.Vir.Js.Uint16Array)
 
 /--
 Generated binding for reviewed VIR protocol `js.uint16Array.toBytes`.
@@ -2095,7 +2127,7 @@ This declaration is generated; edit the binding configuration.
 -/
 @[vir_js_explicit_conversion "js.uint16Array.toBytes"]
 opaque toBytes
-    (value : @& Lean.Vir.Js Lean.Vir.Js.Uint16Array) :
+    (value : @& Lean.Vir.Js.Uint16Array) :
     RuntimeM (ByteArray)
 
 /--
@@ -2112,7 +2144,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js_explicit_conversion "js.uint16Array.ofBytes"]
 opaque ofBytes
     (bytes : @& ByteArray) :
-    RuntimeM (Lean.Vir.Js Lean.Vir.Js.Uint16Array)
+    RuntimeM (Lean.Vir.Js.Uint16Array)
 
 /--
 Generated binding for reviewed VIR protocol `js.uint16Array.create`.
@@ -2128,7 +2160,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js "js.uint16Array.create"]
 opaque create
     (length : Float) :
-    RuntimeM (Lean.Vir.Js Lean.Vir.Js.Uint16Array)
+    RuntimeM (Lean.Vir.Js.Uint16Array)
 
 end Js.Uint16Array
 
@@ -2147,7 +2179,7 @@ This declaration is generated; edit the binding configuration.
 -/
 @[vir_js_explicit_conversion "js.uint32Array.toArray"]
 opaque toArray
-    (value : @& Lean.Vir.Js Lean.Vir.Js.Uint32Array) :
+    (value : @& Lean.Vir.Js.Uint32Array) :
     RuntimeM (_root_.Array UInt32)
 
 /--
@@ -2164,7 +2196,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js_explicit_conversion "js.uint32Array.ofArray"]
 opaque ofArray
     (values : @& _root_.Array UInt32) :
-    RuntimeM (Lean.Vir.Js Lean.Vir.Js.Uint32Array)
+    RuntimeM (Lean.Vir.Js.Uint32Array)
 
 /--
 Generated binding for reviewed VIR protocol `js.uint32Array.toBytes`.
@@ -2179,7 +2211,7 @@ This declaration is generated; edit the binding configuration.
 -/
 @[vir_js_explicit_conversion "js.uint32Array.toBytes"]
 opaque toBytes
-    (value : @& Lean.Vir.Js Lean.Vir.Js.Uint32Array) :
+    (value : @& Lean.Vir.Js.Uint32Array) :
     RuntimeM (ByteArray)
 
 /--
@@ -2196,7 +2228,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js_explicit_conversion "js.uint32Array.ofBytes"]
 opaque ofBytes
     (bytes : @& ByteArray) :
-    RuntimeM (Lean.Vir.Js Lean.Vir.Js.Uint32Array)
+    RuntimeM (Lean.Vir.Js.Uint32Array)
 
 /--
 Generated binding for reviewed VIR protocol `js.uint32Array.create`.
@@ -2212,7 +2244,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js "js.uint32Array.create"]
 opaque create
     (length : Float) :
-    RuntimeM (Lean.Vir.Js Lean.Vir.Js.Uint32Array)
+    RuntimeM (Lean.Vir.Js.Uint32Array)
 
 end Js.Uint32Array
 
@@ -2231,7 +2263,7 @@ This declaration is generated; edit the binding configuration.
 -/
 @[vir_js_explicit_conversion "js.uint8Array.toBytes"]
 opaque toBytes
-    (value : @& Lean.Vir.Js Lean.Vir.Js.Uint8Array) :
+    (value : @& Lean.Vir.Js.Uint8Array) :
     RuntimeM (ByteArray)
 
 /--
@@ -2248,7 +2280,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js_explicit_conversion "js.uint8Array.ofBytes"]
 opaque ofBytes
     (bytes : @& ByteArray) :
-    RuntimeM (Lean.Vir.Js Lean.Vir.Js.Uint8Array)
+    RuntimeM (Lean.Vir.Js.Uint8Array)
 
 /--
 Generated binding for reviewed VIR protocol `js.uint8Array.create`.
@@ -2264,7 +2296,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js "js.uint8Array.create"]
 opaque create
     (length : Float) :
-    RuntimeM (Lean.Vir.Js Lean.Vir.Js.Uint8Array)
+    RuntimeM (Lean.Vir.Js.Uint8Array)
 
 end Js.Uint8Array
 
@@ -2283,7 +2315,7 @@ This declaration is generated; edit the binding configuration.
 -/
 @[vir_js_explicit_conversion "js.uint8ClampedArray.toBytes"]
 opaque toBytes
-    (value : @& Lean.Vir.Js Lean.Vir.Js.Uint8ClampedArray) :
+    (value : @& Lean.Vir.Js.Uint8ClampedArray) :
     RuntimeM (ByteArray)
 
 /--
@@ -2300,7 +2332,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js_explicit_conversion "js.uint8ClampedArray.ofBytes"]
 opaque ofBytes
     (bytes : @& ByteArray) :
-    RuntimeM (Lean.Vir.Js Lean.Vir.Js.Uint8ClampedArray)
+    RuntimeM (Lean.Vir.Js.Uint8ClampedArray)
 
 /--
 Generated binding for reviewed VIR protocol `js.uint8ClampedArray.create`.
@@ -2316,7 +2348,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js "js.uint8ClampedArray.create"]
 opaque create
     (length : Float) :
-    RuntimeM (Lean.Vir.Js Lean.Vir.Js.Uint8ClampedArray)
+    RuntimeM (Lean.Vir.Js.Uint8ClampedArray)
 
 end Js.Uint8ClampedArray
 
