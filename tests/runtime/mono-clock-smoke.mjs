@@ -6,6 +6,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { mock } from "node:test";
+import { pathToFileURL } from "node:url";
 import { createVirRuntime } from "../../web/src/vir-runtime-node.js";
 import { assert, generateIrPackage, join, readFile, writeRuntimeFixture } from "./shared.mjs";
 
@@ -42,7 +43,7 @@ export function checkMonoClock(runtime) {
   if (end <= next) throw new Error(`clock did not advance: ${next} to ${end} ns`);
 }
 
-if (import.meta.main) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const irPackageSet = [await buildMonoClockPackage()];
   for (const profile of wasmProfiles) {
     const wasmBytes = await readFile(new URL(`../../web/public/${profile}`, import.meta.url));

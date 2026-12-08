@@ -6,7 +6,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "esbuild";
 import { buildMonoClockPackage, checkMonoClock, wasmProfiles } from "../runtime/mono-clock-smoke.mjs";
 import { evaluate, launchChromium, openChromiumPage } from "./harness.mjs";
@@ -52,7 +52,7 @@ export async function smokeBrowserMonoClock(
   }
 }
 
-if (import.meta.main) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const chromium = await launchChromium();
   let cdp;
   try {
