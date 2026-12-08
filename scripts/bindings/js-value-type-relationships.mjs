@@ -31,7 +31,8 @@ export function validateJsValueTypeRelationships(protocol, symbols) {
     "js.promise.thenVoid": "void",
     "js.promise.thenValueWithRejection": "both-value",
     "js.promise.thenVoidWithRejection": "both-void",
-    "js.promise.catchValue": "catch",
+    "js.promise.catchValue": "catch-value",
+    "js.promise.catchPromise": "catch-promise",
   }[protocol.target];
   const dynamicContract = {
     "js.object.get": "dynamic property result",
@@ -92,7 +93,7 @@ export function validateJsValueTypeRelationships(protocol, symbols) {
   }
 
   if (promiseOperation !== undefined) {
-    const catching = promiseOperation === "catch";
+    const catching = promiseOperation.startsWith("catch-");
     const voidResult = promiseOperation.endsWith("void");
     const both = promiseOperation.startsWith("both-");
     const member = catching ? "Promise.catch" : "Promise.then";
@@ -104,8 +105,10 @@ export function validateJsValueTypeRelationships(protocol, symbols) {
     const [input, output] = parameters;
     const promise = (inner) => resource(`Lean.Vir.Js.Promise ${inner}`);
     const result = promise(voidResult ? "Lean.Vir.Js.Undefined" : catching ? input : output);
-    const callbackResult = voidResult ? "Unit" : promiseOperation === "promise" ?
-      promise(output).lean : catching ? input : output;
+    const callbackValue = catching ? input : output;
+    const returnsPromise = promiseOperation.endsWith("promise");
+    const callbackResult = voidResult ? "Unit" :
+      returnsPromise ? promise(callbackValue).lean : callbackValue;
     const callback = (argument) => {
       const args = `${group(argument)} ${group(callbackResult)}`;
       return resource(`Lean.Vir.Js.Function1 ${args}`);

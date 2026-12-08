@@ -17,7 +17,8 @@ import { renderLeanBindings } from "../../scripts/bindings/typescript-to-lean.mj
 
 const config = await loadBindingConfig(new URL("../../Vir/Js.bindings.json", import.meta.url).pathname);
 const generation = { ...config.generation,
-  protocolOperations: config.generation.protocolOperations.filter((op) => op.group === "promise") };
+  protocolOperations: config.generation.protocolOperations.filter(
+    (op) => op.upstreamRelation.member?.startsWith("Promise.")) };
 const descriptor = await generateDescriptorFile({
   files: [new URL("../../node_modules/typescript/lib/lib.es5.d.ts", import.meta.url).pathname],
   anchors: null, anchorsData: { version: 1, anchors: [] }, symbols: new Set(["Promise"]),
@@ -31,7 +32,7 @@ test("pinned Promise relationships render the shipped generic signatures and cat
   const text = render();
   const shipped = await readFile(new URL("../../Vir/Js/Generated.lean", import.meta.url), "utf8");
   const declarations = [...text.matchAll(/opaque [^]*?RuntimeM \([^\n]+\)/gu)];
-  assert.equal(declarations.length, 6);
+  assert.equal(declarations.length, 7);
   for (const declaration of declarations) {
     assert.ok(shipped.includes(declaration[0]), declaration[0]);
   }
@@ -46,7 +47,7 @@ for (const [label, mutate] of [
   ["erased result", (op) => { op.result.type.lean = "Lean.Vir.Js.Promise Lean.Vir.Js.Any"; }],
   ["extra runtime argument", (op) => op.arguments.push(structuredClone(op.arguments[1]))],
 ]) {
-  test(`all selected Promise operations reject ${label}`, () => {
+  test(`all selected Promise reactions reject ${label}`, () => {
     for (const original of generation.protocolOperations) {
       const policy = structuredClone(generation);
       mutate(policy.protocolOperations.find((op) => op.id === original.id));
@@ -56,7 +57,7 @@ for (const [label, mutate] of [
 }
 
 test("rejection callbacks cannot claim a typed error or an unrelated branch result", () => {
-  for (const target of ["catchValue", "thenValueWithRejection", "thenVoidWithRejection"]) {
+  for (const target of ["catchValue", "catchPromise", "thenValueWithRejection", "thenVoidWithRejection"]) {
     for (const type of ["Lean.Vir.Js.Function1 Lean.Vir.Js.String (Lean.Vir.Js α)",
       "Lean.Vir.Js.Function1 Lean.Vir.Js.Any (Lean.Vir.Js Unrelated)"]) {
       const policy = structuredClone(generation);
@@ -212,6 +213,7 @@ export function value<A, B>(p: Promise<A>, f: (a: A) => B): Promise<B> { return 
 export function promise<A, B>(p: Promise<A>, f: (a: A) => Promise<B>): Promise<B> { return p.then<B>(f); }
 export function both<A, B>(p: Promise<A>, f: (a: A) => B, g: (e: unknown) => B): Promise<B> { return p.then<B, B>(f, g); }
 export function recover<A>(p: Promise<A>, g: (e: unknown) => A): Promise<A> { return p.catch<A>(g); }
+export function recoverPromise<A>(p: Promise<A>, g: (e: unknown) => Promise<A>): Promise<A> { return p.catch<A>(g); }
 export function discard<A>(p: Promise<A>, f: (a: A) => undefined): Promise<undefined> { return p.then<undefined>(f); }
 export function discardBoth<A>(p: Promise<A>, f: (a: A) => undefined, g: (e: unknown) => undefined): Promise<undefined> { return p.then<undefined, undefined>(f, g); }
 declare const input: Promise<number>;
