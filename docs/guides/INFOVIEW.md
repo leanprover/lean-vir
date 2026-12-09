@@ -173,7 +173,12 @@ value or changing cancellation behavior.
 For a closed Lean response type, generate a `json-safe-v1` writer on the
 server and a decoder in the client. A server RPC can return the writer's
 `Lean.Json` directly. The infoview session delivers the parsed JavaScript
-value, which `Js.decode?` materializes inside the current `RuntimeM`.
+value, which `Js.decode?` materializes inside the current `RuntimeM`. Keep
+shared protocol types in a pure Lean module without `Vir.Js.*` imports so the
+native LSP server compiles cleanly; see
+[Data boundaries](DATA_BOUNDARIES.md#sharing-types-across-the-lsp-widget-boundary)
+for how wire replies, browser-local `JSL` state, and server `RpcPtr` references
+fit together.
 
 ```lean
 -- Server module
