@@ -6,6 +6,7 @@ Author: Emilio J. Gallego Arias
 
 const textEncoder = new TextEncoder();
 const utf8Region = 3;
+const maxUtf8ScratchBytes = 64 * 1024;
 
 // Temporary buffers for one lowering operation. Constructors consume their
 // object fields. These buffers never own those fields or outlive the call.
@@ -19,7 +20,8 @@ export class ConstructorScratch {
     if (size === 0) return 0;
     const region = (this.regions[index] ??= { ptr: 0, capacity: 0 });
     if (size > region.capacity) {
-      const capacity = Math.max(size, region.capacity * 2);
+      const limit = index === utf8Region ? maxUtf8ScratchBytes : Infinity;
+      const capacity = Math.max(size, Math.min(region.capacity * 2, limit));
       const ptr = this.runtime.allocByteLength(capacity, "constructor scratch");
       if (region.ptr !== 0) this.runtime.freeBytes(region.ptr);
       region.ptr = ptr;
@@ -42,6 +44,11 @@ export class ConstructorScratch {
   }
 
   withUtf8(text, use) {
+    // UTF-8 needs at most three bytes per UTF-16 code unit. Encode larger
+    // strings into an exact-size temporary that is freed after the constructor.
+    if (text.length * 3 > maxUtf8ScratchBytes)
+      return this.runtime.withWasmUtf8(text, use);
+
     const ptr = this.reserve(utf8Region, Math.max(1, text.length));
     const region = this.regions[utf8Region];
     const buffer = this.runtime.exports.memory.buffer;
@@ -50,8 +57,7 @@ export class ConstructorScratch {
     const { read, written } = textEncoder.encodeInto(text, region.view);
     if (read === text.length) return use(ptr, written);
 
-    // Measure the exact size on growth. A worst-case UTF-8 reservation can
-    // overallocate a large mostly-ASCII string.
+    // Grow to the actual UTF-8 length when the encoded text needs more space.
     const bytes = textEncoder.encode(text);
     const largerPtr = this.reserve(utf8Region, bytes.byteLength);
     new Uint8Array(this.runtime.exports.memory.buffer, largerPtr, bytes.byteLength).set(bytes);

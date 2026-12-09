@@ -107,6 +107,70 @@ function checkHeapGrowth(runtime) {
   }
 }
 
+// Rewrite only the defined memory section of a test copy. Use real runtime
+// binaries with a smaller memory budget without rebuilding either profile.
+function withMemoryLimit(wasmBytes, maxPages) {
+  let offset = 8; // Wasm magic and version
+  function readU32() {
+    let value = 0;
+    for (let shift = 0; shift < 35; shift += 7) {
+      const byte = wasmBytes[offset++];
+      value |= (byte & 0x7f) << shift;
+      if (byte < 0x80) return value >>> 0;
+    }
+    throw new Error("invalid Wasm u32");
+  }
+  while (offset < wasmBytes.length) {
+    const start = offset;
+    const id = wasmBytes[offset++];
+    const size = readU32();
+    const end = offset + size;
+    if (id !== 5) { // Memory section
+      offset = end;
+      continue;
+    }
+    assert.equal(readU32(), 1, "expected one defined memory");
+    const flags = readU32();
+    assert.ok(flags === 0 || flags === 1, "expected unshared wasm32 memory");
+    const minStart = offset;
+    const minPages = readU32();
+    const minimum = wasmBytes.subarray(minStart, offset);
+    assert.ok(minPages <= maxPages && maxPages >= 128 && maxPages < 16384);
+    if (flags === 1) assert.ok(readU32() >= maxPages);
+    assert.equal(offset, end, "unexpected trailing memory section bytes");
+    // The test maxima fit in two ULEB128 bytes.
+    const maximum = [(maxPages & 0x7f) | 0x80, maxPages >> 7];
+    const memory = [1, 1, ...minimum, ...maximum];
+    const section = Buffer.from([id, memory.length, ...memory]);
+    return Buffer.concat([wasmBytes.subarray(0, start), section, wasmBytes.subarray(end)]);
+  }
+  throw new Error("missing Wasm memory section");
+}
+
+async function checkCappedStrings(wasmBytes, packageBytes) {
+  const text = "x".repeat(2 * 1024 * 1024);
+  const input = { kind: "group", value: [
+    { kind: "text", value: text },
+    { kind: "text", value: text + "y" },
+  ] };
+  for (const maxPages of [160, 192]) { // 10 MiB and 12 MiB
+    const factory = createVirRuntimeFactory({ wasmBytes: withMemoryLimit(wasmBytes, maxPages) });
+    const runtime = await factory.createRuntime({ irPackageSet: [packageBytes] });
+    try {
+      assert.deepEqual(
+        runtime.callWith(jsonRoundTrip, "ObjectCodecScaling.documentIdentity", input),
+        input,
+      );
+      assert.equal(
+        runtime.callWith(jsonSafe, "ObjectCodecScaling.documentWidth", { kind: "group", value: [] }),
+        0n,
+      );
+    } finally {
+      runtime.dispose();
+    }
+  }
+}
+
 function run(runtime) {
   const indices = Array.from({ length: rows }, (_, i) => i);
   const cases = [];
@@ -140,7 +204,7 @@ function run(runtime) {
   const unicode = { kind: "group", value: [
     { kind: "text", value: "" },
     { kind: "text", value: "α雪😀\u0000".repeat(8192) },
-    { kind: "text", value: "tail" },
+    { kind: "text", value: "tail α雪😀\u0000" },
   ] };
   assert.deepEqual(
     runtime.callWith(jsonRoundTrip, "ObjectCodecScaling.documentIdentity", unicode),
@@ -174,7 +238,9 @@ try {
     new URL("../../web/public/vir-upstream.dev.wasm", import.meta.url),
   ];
   for (const profile of options["emit-package"] ? [] : profiles) {
-    const factory = createVirRuntimeFactory({ wasmBytes: await readFile(profile) });
+    const wasmBytes = await readFile(profile);
+    if (options.runs === undefined) await checkCappedStrings(wasmBytes, packageBytes);
+    const factory = createVirRuntimeFactory({ wasmBytes });
     const runtime = await factory.createRuntime({ irPackageSet: [packageBytes] });
     try {
       if (options.runs === undefined) checkHeapGrowth(runtime);
