@@ -220,9 +220,10 @@ and [cleanup rules](HOST_BINDINGS.md#ui-cleanup-versus-runtime-disposal).
 The package-set transaction inside the fresh instance is:
 
 1. `vir_begin_ir_package_set` clears candidate state.
-2. `vir_append_ir_package` decodes each format-12 member transactionally.
-   Duplicate declarations, initializer globals, host imports and export
-   summaries are rejected before append.
+2. `vir_append_ir_package` validates each format-13 member and retains its
+   declaration payloads. It decodes the intern tables, extern signatures and
+   call metadata eagerly. Duplicate declarations, initializer globals, host
+   imports and export summaries are rejected before append.
 3. `vir_prepare_ir_package_set` builds aggregate indices and resolves each public
    export against all appended declarations without running user initializers.
    Missing declarations and required boxed wrappers are rejected here. Call slots
@@ -236,6 +237,10 @@ The package-set transaction inside the fresh instance is:
    interpreter's upstream `run_init`
    once for a successful set. Generated descriptors order members dependency-first,
    with each member retaining its owning initializer metadata.
+
+The interpreter decodes and caches each function payload when it first looks up
+that declaration. This also applies to lookups by initializers. A malformed
+reached payload raises a declaration diagnostic and retires the Wasm instance.
 
 Preparation also rejects an extern declaration that this runtime cannot resolve
 through its native registry or the package set's host imports, naming the

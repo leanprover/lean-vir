@@ -12,6 +12,7 @@ Author: Emilio J. Gallego Arias
 #include "package_ir_builders.h"
 #include "runtime/name_identity.h"
 #include "runtime/name_utils.h"
+#include "runtime/exception.h"
 #include "runtime/io_error.h"
 #include "runtime/native_symbol_lookup.h"
 
@@ -35,6 +36,8 @@ using host_dispatch_decls = std::array<object_ref, max_host_import_arity + 1>;
 enum class package_phase { idle, appending, prepared, initializing, ready, failed, retired };
 
 struct package_state {
+    // Declaration slices borrow this storage until the interpreter is reset.
+    std::vector<std::unique_ptr<package_ir_storage>> members;
     // Reuse the decoder's owned records and cleanup for the aggregate package.
     decoded_ir_package records;
     std::unique_ptr<name_hash_map<uint32_t>> decl_index;
@@ -43,7 +46,6 @@ struct package_state {
     std::vector<uint32_t> call_decl_indices;
     host_dispatch_decls dispatchers;
     package_phase phase = package_phase::idle;
-    size_t member_count = 0;
     std::string last_error;
 
     void clear() {
@@ -56,7 +58,7 @@ struct package_state {
         call_decl_indices.clear();
         dispatchers = {};
         records.clear();
-        member_count = 0;
+        members.clear();
         phase = package_phase::idle;
     }
 };
@@ -114,6 +116,15 @@ static decl_entry const * find_indexed_decl(
         return nullptr;
     }
     return &g_package.records.entries[found->second];
+}
+
+static object * lookup_ir_decl(decl_entry const * entry) {
+    if (entry == nullptr) return nullptr;
+    std::string error;
+    if (auto decl = materialize_ir_decl(*entry, error)) return decl;
+    // Do not turn malformed IR into a miss that can reach the native resolver.
+    // The existing interpreter exception path retires a Wasm instance.
+    throw exception("invalid IR declaration `" + lean_name_string(entry->name.raw()) + "`: " + error);
 }
 
 static bool build_call_table() {
@@ -223,13 +234,6 @@ static bool validate_named_entries(
 }
 
 static bool validate_decoded_package(decoded_ir_package const & decoded) {
-    if (g_package.member_count != 0 && decoded.format_version != g_package.records.format_version) {
-        g_package.last_error =
-            "IR package set mixes format versions " + std::to_string(g_package.records.format_version) +
-            " and " + std::to_string(decoded.format_version);
-        return false;
-    }
-
     if (!validate_named_entries(g_package.records.entries, decoded.entries, "IR declaration") ||
         !validate_named_entries(g_package.records.init_entries, decoded.init_entries, "initializer global") ||
         !validate_named_entries(g_package.records.host_imports, decoded.host_imports, "JavaScript host import") ||
@@ -258,12 +262,12 @@ static bool append_decoded_package(decoded_ir_package & decoded) {
         return false;
     }
 
+    g_package.members.push_back(std::move(decoded.storage));
     append_owned_entries(g_package.records.entries, decoded.entries);
     append_owned_entries(g_package.records.init_entries, decoded.init_entries);
     append_owned_entries(g_package.records.host_imports, decoded.host_imports);
     append_owned_entries(g_package.records.export_summaries, decoded.export_summaries);
     g_package.records.interface_manifest = std::move(decoded.interface_manifest);
-    ++g_package.member_count;
     g_package.records.format_version = decoded.format_version;
     return true;
 }
@@ -389,7 +393,7 @@ bool prepare_package_set() {
         g_package.last_error = "IR package set is not open";
         return false;
     }
-    if (g_package.member_count == 0) {
+    if (g_package.members.empty()) {
         g_package.last_error = "IR package set contains no packages";
         return false;
     }
@@ -492,13 +496,11 @@ b_lean_obj_res find_package_decl(b_lean_obj_arg n) {
         object * dispatcher = g_package.dispatchers[*arity].raw();
         return lean_is_scalar(dispatcher) ? nullptr : dispatcher;
     }
-    decl_entry const * entry = find_indexed_decl(g_package.decl_index.get(), n);
-    return entry == nullptr ? nullptr : entry->decl.raw();
+    return lookup_ir_decl(find_indexed_decl(g_package.decl_index.get(), n));
 }
 
 b_lean_obj_res find_package_boxed_decl(b_lean_obj_arg n) {
-    decl_entry const * entry = find_indexed_decl(g_package.boxed_decl_index.get(), n);
-    return entry == nullptr ? nullptr : entry->decl.raw();
+    return lookup_ir_decl(find_indexed_decl(g_package.boxed_decl_index.get(), n));
 }
 
 b_lean_obj_res find_package_init_name(b_lean_obj_arg n) {

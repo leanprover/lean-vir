@@ -16,9 +16,11 @@ import { assert, createRuntimeModuleProject, join, readFile } from "./shared.mjs
 const directory = await mkdtemp(join(tmpdir(), "vir-name-identity-"));
 try {
   const source = await readFile(new URL("../../fixtures/runtime/EscapedCallNames.lean", import.meta.url), "utf8");
+  const numerals = [4294967295n, 4294967296n, (1n << 64n) - 2n, (1n << 64n) - 1n, 1n << 128n];
+  const numeralNames = numerals.map(n => "Lean.Name.num `Large " + n + ",").join(" ");
   const project = await createRuntimeModuleProject(join(directory, "modules"), {
-    NameIdentity: (source + '\n@[vir_export] def boxedIdentity (n : UInt64) : UInt64 := n\n').replace("Lean.Name.num `Numeral 1,", "Lean.Name.num `Numeral 1, Lean.Name.num `Large 4294967295,"),
-    TooLargeName: source.replace("Lean.Name.num `Numeral 1,", "Lean.Name.num `Numeral 1, Lean.Name.num `TooLarge 4294967296,"),
+    NameIdentity: (source + '\n@[vir_export] def boxedIdentity (n : UInt64) : UInt64 := n\n')
+      .replace("Lean.Name.num `Numeral 1,", "Lean.Name.num `Numeral 1, " + numeralNames),
   });
   const built = project.build();
   assert.equal(built.status, 0, `${built.stderr}\n${built.stdout}`);
@@ -35,7 +37,7 @@ try {
     ["«foo.bar»", ["foo.bar"], 1],
     ["Numeric.«1»", ["Numeric", "1"], 2],
     ["Numeral.1", ["Numeral", { num: "1" }], 2],
-    ["Large.4294967295", ["Large", { num: "4294967295" }], 2],
+    ...numerals.map(n => [`Large.${n}`, ["Large", { num: n.toString() }], 2]),
     ["café", ["café"], 3],
     ["αβ₁", ["αβ₁"], 4],
     ["Empty.«»", ["Empty", ""], 2],
@@ -126,11 +128,6 @@ try {
         assert.equal(runtime.call("café", 10), 13n);
       } finally { runtime.dispose(); }
     }
-  });
-  await test("package numeral components above the binary u32 domain reject explicitly", () => {
-    const result = project.runVirIrpkg([join(directory, "large.irpkg"), join(directory, "large.report.md"), "--target-marked-module", "TooLargeName"]);
-    assert.notEqual(result.status, 0);
-    assert.match(`${result.stderr}\n${result.stdout}`, /package format stores this field as u32, but got 4294967296/);
   });
 } finally { await rm(directory, { recursive: true, force: true }); }
 
