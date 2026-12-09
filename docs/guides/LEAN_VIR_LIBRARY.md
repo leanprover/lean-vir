@@ -18,14 +18,17 @@ effects and reviewed protocol operations.
 
 ## Choose a boundary representation
 
+For the full locality and transport decision map (in-memory handles vs.
+network/storage codecs vs. LSP widgets), see [Data boundaries](DATA_BOUNDARIES.md).
 Minimal interop lets you choose where a value lives and when to convert it:
 
 | Need | Use | What crosses the boundary |
 | --- | --- | --- |
 | Call a basic Lean function from JavaScript | An exported `String` or `Nat` function, as in the [application example](EMBEDDED_RESOURCES.md) | The runtime constructs Lean arguments and reads the result using the manifest's representation. |
-| Pass a JavaScript value to Lean and back | `Js α` | The exact JavaScript value; object identity is preserved. The phantom `α` describes the expected shape. |
-| Store a Lean value in JavaScript without decoding its contents | `JSL α`, using `LeanRef.toJSL` / `LeanRef.fromJSL` | An opaque JavaScript carrier retaining the Lean value. |
+| Pass a JavaScript value to Lean and back | Nominal `@[vir_js_interface]` views (`Js.String`, `Js.Any`, `Element`, `Js.Array α`) or `Js α` | The exact JavaScript value; object identity is preserved within the same runtime. |
+| Store a Lean value in JavaScript without decoding its contents | `JSL α`, using `LeanRef.toJSL` / `LeanRef.fromJSL` | An opaque runtime-local JavaScript carrier retaining the Lean value (not serializable). |
 | Let JavaScript invoke a Lean closure | Explicit `Js.Function.ofLean` / `ofLeanVoid` conversions and their arity variants | A JavaScript function backed by the Lean closure, within the [callback signature limits](#packages-and-host-imports). |
+| Decode a parsed `json-safe-v1` RPC or `fetch` reply in Lean | `Js.decode?` with a generated `Js.FromJsonSafe` decoder (experimental) | Materializes the parsed `Js.Any` value into Lean inside `RuntimeM`, returning `Except String α` on wire mismatches. |
 | Construct or inspect Lean objects in a custom host | The [object API](../reference/OBJECT_ABI.md) | Lean objects with explicit construction, inspection and ownership rules. |
 
 For example, `String`, `Js.String` and `JSL String` are different contracts:

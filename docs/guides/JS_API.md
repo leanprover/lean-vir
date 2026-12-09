@@ -12,7 +12,9 @@ through a generic JavaScript call API without requiring callers to manage WASM
 memory. A focused `.irpkg` is loaded as a one-member set.
 
 Applications use `createProgram` with library-prepared runtime and program
-manifests; start with [application setup](EMBEDDED_RESOURCES.md).
+manifests; start with [application setup](EMBEDDED_RESOURCES.md) and
+[data boundaries](DATA_BOUNDARIES.md) to choose between in-memory handles,
+native calls, and `json-safe-v1` wire codecs.
 This page documents the underlying runtime API for contributors and existing
 hosts. [Direct runtime calls](CALL_LEAN_FROM_JS.md) is a repository development
 example, not another application workflow.
