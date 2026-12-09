@@ -124,6 +124,9 @@ both Wasm profiles together. Refresh stale browser/deployment caches so they
 serve that same build. VIR contributors should follow the
 [repository setup and artifact commands](../HARNESS.md).
 
+The resource loader expects compatibility 14 for both runtime and program
+bundles.
+
 Mixing old JavaScript with new Wasm, or the reverse, is unsupported and has
 undefined behavior. Instantiation may succeed without establishing compatible
 execution or disposal. An unchanged runtime ABI version number does not make
