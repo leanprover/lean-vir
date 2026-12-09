@@ -176,13 +176,16 @@ server and a decoder in the client. A server RPC can return the writer's
 value, which `Js.decode?` materializes inside the current `RuntimeM`.
 
 ```lean
--- Server module, with meta import Vir.Compiler.Interface.JsonSafeWriter.
-run_elab Vir.Interface.JsonSafeWriter.generateJson
-  `Preview.write (Lean.mkConst ``Preview.Page)
+-- Server module
+import Vir.Package.JsonSafeWriter
+meta import Vir.Compiler.Interface.JsonSafeWriter
+
+run_elab
+  Vir.Interface.JsonSafeWriter.generateJson `Preview.write (Lean.mkConst ``Preview.Page)
 
 -- Client module, with meta import Vir.Compiler.Interface.JsonSafeDecoder.
-run_elab Vir.Interface.JsonSafeDecoder.generate
-  `Preview.decode (Lean.mkConst ``Preview.Page)
+run_elab
+  Vir.Interface.JsonSafeDecoder.generate `Preview.decode (Lean.mkConst ``Preview.Page)
 
 instance : Lean.Vir.Js.FromJsonSafe Preview.Page where
   decode := Preview.decode

@@ -104,9 +104,9 @@ function requireLeanObjectHandle(resource, runtime, label) {
   return requireLiveLeanObjectCell(cell, runtime, label);
 }
 
-export function requireString(value, label) {
+export function requireString(value, label, scope) {
   if (typeof value !== "string") {
-    throw new ValueConversionError(`${label} must be a string`);
+    throw new ValueConversionError(`${label} must be a string`, scope);
   }
   return value;
 }
@@ -144,7 +144,7 @@ export class ObjectRuntime {
   }
 
   withWasmString(value, label, callback, scratch) {
-    return this.withWasmUtf8(requireString(value, label), callback, scratch);
+    return this.withWasmUtf8(requireString(value, label, scratch?.mismatchScope), callback, scratch);
   }
 
   withWasmUtf8(text, callback, scratch) {

@@ -186,6 +186,7 @@ export function withObjectValues(Base) {
 
     makeObjectValue(type, value, label, options) {
       const scratch = new ConstructorScratch(this);
+      scratch.mismatchScope = options?.mismatchScope;
       let object;
       try {
         object = this.nativeValueCodec(type, options).lower(value, label, scratch);

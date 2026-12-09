@@ -25,6 +25,7 @@ public inductive HostImportBoundaryError where
   | invalidExplicitConversion (target : String)
   | invalidLeanReferenceIntrinsic (target : String)
   | invalidJsonSafeDecoderIntrinsic
+  | unsupportedJsonSafeDecoderType (type : InterfaceType)
   deriving BEq, Repr
 
 private def hostBoundaryKind : InterfaceType → String
@@ -70,6 +71,8 @@ public def HostImportBoundaryError.toMessageData : HostImportBoundaryError → L
       m!"reserved JavaScript target `{target}` requires an object-handle signature with `Lean.Vir.JSL` on the JavaScript side"
   | .invalidJsonSafeDecoderIntrinsic =>
       m!"reserved JavaScript target `js.jsonSafeV1.decode` requires a generated `Js.Any → RuntimeM (Except String α)` decoder"
+  | .unsupportedJsonSafeDecoderType type =>
+      m!"unsupported JSON-safe decoder domain: {type.label}"
 
 /-- A semantic failure from host-import signature analysis or boundary policy. -/
 public inductive HostImportValidationError where
@@ -144,19 +147,16 @@ private def isLeanObjectHandleSignature
           isLeanObjectHandle signature.result
     | _, _ => false
 
-private def isJsonSafeDecoderSignature (signature : ClassifiedSignature) : Bool :=
-  signature.effect == .runtime && signature.args.size == 1 &&
-    let input : Option InterfaceType := signature.args[0]?.map (·.type)
-    match input, signature.result with
-    | some (.resource _ _ .any), .customInductive name _ constructors =>
-        name == ``Except && constructors.size == 2 &&
-          match constructors.find? (·.constructorName == ``Except.error) with
-          | some ctor => ctor.fields.size == 1 &&
-              match ctor.fields[0]? with
-              | some field => field.type == .string
-              | none => false
-          | none => false
-    | _, _ => false
+private def jsonSafeDecoderDomain (signature : ClassifiedSignature) : Option InterfaceType := do
+  guard (signature.effect == .runtime && signature.args.size == 1)
+  let .resource _ _ .any := (← signature.args[0]?).type | none
+  let .customInductive name _ constructors := signature.result | none
+  guard (name == ``Except && constructors.size == 2)
+  let errorCtor ← constructors.find? (·.constructorName == ``Except.error)
+  let okCtor ← constructors.find? (·.constructorName == ``Except.ok)
+  guard (errorCtor.fields.size == 1 && okCtor.fields.size == 1)
+  guard ((← errorCtor.fields[0]?).type == .string)
+  return (← okCtor.fields[0]?).type
 
 /-- Apply VIR's JavaScript host-boundary policy to a classified signature. -/
 public def validateHostImportBoundary
@@ -168,10 +168,12 @@ public def validateHostImportBoundary
     else
       .error (.invalidLeanReferenceIntrinsic target)
   else if target == "js.jsonSafeV1.decode" then
-    if marker == .explicitConversion && isJsonSafeDecoderSignature signature then
-      .ok .explicitConversion
-    else
-      .error .invalidJsonSafeDecoderIntrinsic
+    match marker, jsonSafeDecoderDomain signature with
+    | .explicitConversion, some domain =>
+        match domain.unsupportedJsonSafeDecoderType? with
+        | some unsupported => .error (.unsupportedJsonSafeDecoderType unsupported)
+        | none => .ok .explicitConversion
+    | _, _ => .error .invalidJsonSafeDecoderIntrinsic
   else
     match marker with
     | .explicitConversion =>

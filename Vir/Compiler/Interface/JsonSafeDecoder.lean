@@ -13,21 +13,6 @@ public section
 open Lean Elab
 namespace Vir.Interface.JsonSafeDecoder
 
--- Check the complete domain before declaring the import. The runtime binds
--- packed layout capabilities against its own admitted descriptor.
-private partial def requireDomain (type : InterfaceType) : CoreM Unit := do
-  match type with
-  | .unit | .nat | .int | .string | .bool | .uint8 | .uint16 | .uint32
-  | .uint64 | .usize | .byteArray | .simpleEnum .. | .recursiveRef .. => pure ()
-  | .array element => requireDomain element
-  | .structure _ _ descriptor =>
-      for field in descriptor.fields do requireDomain field.type
-  | .customInductive _ _ constructors =>
-      for ctor in constructors do
-        for field in ctor.fields do requireDomain field.type
-  | .libraryAdapter _ _ descriptor => requireDomain descriptor.wire
-  | _ => throwError "unsupported JSON-safe decoder domain: {type.label}"
-
 /-- Generate a named decoder for a closed type. Install it as a
 `Js.FromJsonSafe` instance to use `Js.decode?`. The input is an already parsed
 native JS value. Its type is materialized by the current runtime's codec. -/
@@ -41,7 +26,8 @@ def generate (name : Name) (type : Expr) : TermElabM Unit := do
   let model ← match ← interfaceType type with
     | .ok model => pure model
     | .error error => throwError error.toMessageData
-  requireDomain model
+  if let some unsupported := model.unsupportedJsonSafeDecoderType? then
+    throwError "unsupported JSON-safe decoder domain: {unsupported.label}"
   let typeSyntax ← Term.exprToSyntax type
   let declaration ← `(command|
     @[vir_js_explicit_conversion "js.jsonSafeV1.decode"]

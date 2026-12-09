@@ -73,6 +73,26 @@ try {
       const failure = new Error("reply getter failed");
       const accessor = { ...reply, get title() { throw failure; } };
       assert.throws(() => callback(accessor), error => error === failure);
+
+      const separate = await createRuntime();
+      try {
+        for (const nested of [runtime, separate]) {
+          let nestedError;
+          const nestedAccessor = {
+            ...reply,
+            get title() {
+              try { return nested.call("CastTypedRpcValues.onlyString", 42); }
+              catch (error) { nestedError = error; throw error; }
+            },
+          };
+          assert.throws(() => callback(nestedAccessor), error => error === nestedError);
+          assert.match(nestedError.message, /must be a string/);
+          assert.equal(runtime.exports.vir_resource_roots_active(), roots);
+          assert.equal(runtime.failure, null);
+          assert.equal(nested.failure, null);
+          assert.equal(callback(reply), "ok");
+        }
+      } finally { separate.dispose(); }
     } finally { runtime.dispose(); }
     assert.throws(() => callback(reply), /disposed|fresh runtime/);
     assert.equal(runtime.exports.vir_resource_roots_active(), 0);

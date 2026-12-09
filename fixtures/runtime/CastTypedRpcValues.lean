@@ -84,6 +84,8 @@ private def observe (document : Document) : String :=
 @[vir_export] def checkNat (reply : @& Js.Any) : RuntimeM Bool := do
   return (← Js.decode? (α := Nat) reply).toOption == some 900719925474099312345
 
+@[vir_export] def onlyString (value : String) : String := value
+
 abbrev Model := RuntimeRef (Option Document)
 
 @[vir_export] def newModel : RuntimeM (JSL Model) := do
@@ -108,11 +110,18 @@ abbrev Model := RuntimeRef (Option Document)
   | none => pure "absent"
   | some present => retained present
 
+/--
+error: invalid `@[vir_js_explicit_conversion]` declaration `CastTypedRpcValues.unsupportedImport`: unsupported JSON-safe decoder domain: Float
+-/
+#guard_msgs in
+@[vir_js_explicit_conversion "js.jsonSafeV1.decode"]
+opaque unsupportedImport (value : @& Js.Any) : RuntimeM (Except String (Array Float))
+
 run_elab do
   let before := (← getEnv).constants.toList.length
   let name := `CastTypedRpcValues.unsupported
   let rejected ← try
-    Vir.Interface.JsonSafeDecoder.generate name (mkConst ``Float)
+    Vir.Interface.JsonSafeDecoder.generate name (mkApp (mkConst ``Array [.zero]) (mkConst ``Float))
     pure false
   catch error =>
     unless (← error.toMessageData.toString).contains "unsupported JSON-safe decoder domain" do

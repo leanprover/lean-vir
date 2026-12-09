@@ -273,14 +273,17 @@ export class VirHostState {
     }
     const [arg] = this.readObjectArgv(argvPtr, argc);
     const value = runtime.liftJsObjectValue(entry.args[0].type, arg, "JSON-safe decoder input");
-    const lower = outcome => runtime.makeObjectValue(entry.result, outcome, "JSON-safe decoder result", options);
+    // A reply getter can start another conversion. Its errors belong to that call.
+    const mismatchScope = {};
+    const lower = (outcome, loweringOptions = options) =>
+      runtime.makeObjectValue(entry.result, outcome, "JSON-safe decoder result", loweringOptions);
     requireLive();
     let result;
     try {
-      result = lower({ kind: "ok", value });
+      result = lower({ kind: "ok", value }, { ...options, mismatchScope });
     } catch (error) {
       requireLive();
-      if (!isValueConversionError(error)) throw error;
+      if (!isValueConversionError(error, mismatchScope)) throw error;
       result = lower({ kind: "error", value: error.message });
     }
     try {

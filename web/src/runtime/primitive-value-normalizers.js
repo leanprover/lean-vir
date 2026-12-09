@@ -4,43 +4,43 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
-// Only explicit checks of supplied values use this marker. Inspecting an
-// arbitrary thrown value (even with instanceof) could invoke application code.
-const valueConversionErrors = new WeakSet();
+// A recoverable check records the lowering operation that performed it.
+// WeakMap lookup does not inspect a thrown value's prototype or properties.
+const errorScopes = new WeakMap();
 export class ValueConversionError extends Error {
-  constructor(message) {
+  constructor(message, scope) {
     super(message);
-    valueConversionErrors.add(this);
+    if (scope !== undefined) errorScopes.set(this, scope);
   }
 }
 
-export function isValueConversionError(error) {
-  return valueConversionErrors.has(error);
+export function isValueConversionError(error, scope) {
+  return scope !== undefined && errorScopes.get(error) === scope;
 }
 
 export function normalizeDecimal(value, label, { signed }) {
   return String(normalizeIntegerInput(value, label, { signed }));
 }
 
-function normalizeIntegerInput(value, label, { signed }) {
+function normalizeIntegerInput(value, label, { signed }, scope) {
   if (typeof value === "bigint") {
-    if (!signed && value < 0n) throw new ValueConversionError(`${label} must be non-negative`);
+    if (!signed && value < 0n) throw new ValueConversionError(`${label} must be non-negative`, scope);
     return value;
   }
   if (typeof value === "number") {
     if (!Number.isSafeInteger(value))
-      throw new ValueConversionError(`${label} must be a safe integer or decimal string`);
-    if (!signed && value < 0) throw new ValueConversionError(`${label} must be non-negative`);
+      throw new ValueConversionError(`${label} must be a safe integer or decimal string`, scope);
+    if (!signed && value < 0) throw new ValueConversionError(`${label} must be non-negative`, scope);
     return value;
   }
   if (typeof value === "string") {
     const decimal = value.trim();
     const pattern = signed ? /^-?\d+$/ : /^\d+$/;
     if (!pattern.test(decimal))
-      throw new ValueConversionError(`${label} must be a decimal string`);
+      throw new ValueConversionError(`${label} must be a decimal string`, scope);
     return decimal;
   }
-  throw new ValueConversionError(`${label} must be an integer, BigInt, or decimal string`);
+  throw new ValueConversionError(`${label} must be an integer, BigInt, or decimal string`, scope);
 }
 
 export function normalizeBoundedUnsignedDecimal(value, label, max, typeName) {
@@ -49,16 +49,16 @@ export function normalizeBoundedUnsignedDecimal(value, label, max, typeName) {
   return decimal;
 }
 
-export function normalizeBoundedUnsignedBigInt(value, label, max, typeName) {
+export function normalizeBoundedUnsignedBigInt(value, label, max, typeName, scope) {
   const normalized = BigInt(
-    normalizeIntegerInput(value, label, { signed: false }),
+    normalizeIntegerInput(value, label, { signed: false }, scope),
   );
-  return requireUnsignedBound(normalized, label, max, typeName);
+  return requireUnsignedBound(normalized, label, max, typeName, scope);
 }
 
-function requireUnsignedBound(value, label, max, typeName) {
+function requireUnsignedBound(value, label, max, typeName, scope) {
   if (value > max) {
-    throw new ValueConversionError(`${label} is out of range for ${typeName}`);
+    throw new ValueConversionError(`${label} is out of range for ${typeName}`, scope);
   }
   return value;
 }
@@ -70,9 +70,9 @@ export function normalizeFloat(value, label) {
   return value;
 }
 
-export function normalizeInteger(value, label, min, max) {
+export function normalizeInteger(value, label, min, max, scope) {
   if (!Number.isInteger(value) || value < min || value > max) {
-    throw new ValueConversionError(`${label} must be an integer in ${min}..${max}`);
+    throw new ValueConversionError(`${label} must be an integer in ${min}..${max}`, scope);
   }
   return value;
 }
