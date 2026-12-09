@@ -11,6 +11,7 @@ Author: Emilio J. Gallego Arias
 
 #include <string>
 #include <string_view>
+#include <type_traits>
 
 namespace lean::vir {
 
@@ -111,6 +112,7 @@ public:
 
     template <typename T>
     T uleb() {
+        static_assert(std::is_unsigned_v<T>);
         constexpr unsigned bits = sizeof(T) * 8;
         T value = 0;
         for (unsigned shift = 0; shift < bits; shift += 7) {
@@ -123,7 +125,10 @@ public:
             }
             value |= payload << shift;
             if ((byte & 0x80) == 0) {
-                if (shift != 0 && payload == 0) fail("non-canonical ULEB128 integer");
+                if (shift != 0 && payload == 0) {
+                    fail("non-canonical ULEB128 integer");
+                    return 0;
+                }
                 return value;
             }
         }

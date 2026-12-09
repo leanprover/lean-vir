@@ -141,11 +141,24 @@ for (const [field, offset, value] of [
 }
 const badPackage = encodeInvalidMagicPackage();
 assertFailedCleanly(badPackageRuntime, badPackage, /invalid IR package magic/);
+for (const [length, expected] of [
+  [7, /unexpected end of IR package/],
+  [null, /string length .* exceeds remaining package bytes/],
+]) {
+  // Leave following bytes in the file but shorten the manifest's own span.
+  const bytes = Uint8Array.from(defaultPackageBytes);
+  const view = dataView(bytes);
+  const section = findPackageSection(view, IR_PACKAGE_SECTION.INTERFACE_MANIFEST);
+  const originalLength = view.getUint32(section.byteLengthOffset, true);
+  view.setUint32(section.byteLengthOffset, length ?? originalLength - 1, true);
+  assertFailedCleanly(badPackageRuntime, bytes, expected);
+}
 for (const [kind, contents, error] of [
   [IR_PACKAGE_SECTION.STRINGS, [0x80], /unexpected end/],
   [IR_PACKAGE_SECTION.STRINGS, [0x80, 0], /non-canonical ULEB128/],
   [IR_PACKAGE_SECTION.STRINGS, [0xff, 0xff, 0xff, 0xff, 0x10], /ULEB128 integer overflow/],
   [IR_PACKAGE_SECTION.STRINGS, [1, 1, 0xff], /invalid UTF-8/],
+  [IR_PACKAGE_SECTION.NAMES, [1, 0xff, 1, 0], /unsupported name table node tag/],
   [IR_PACKAGE_SECTION.NAMES, [1, 1, 1, 0], /name table index out of bounds/],
   [IR_PACKAGE_SECTION.NAMES, [1, 1, 0, ...uleb(0xffffffff)], /string table index out of bounds/],
   [IR_PACKAGE_SECTION.DECLARATIONS, [0, 0, 0, 0], /declaration count/],

@@ -442,15 +442,17 @@ static void read_names(reader & r, package_ir_storage & storage) {
     names.emplace_back(); // Name.anonymous
     for (uint32_t i = 0; i < count && r.ok; i++) {
         auto tag = static_cast<tags::name_tag>(r.u8());
+        if (tag != tags::name_tag::String && tag != tags::name_tag::Numeral) {
+            r.fail("unsupported name table node tag");
+            break;
+        }
         object_ref prefix(r.name());
         if (tag == tags::name_tag::String) {
             auto part = r.string_entry();
             if (r.ok) names.emplace_back(mk_name_str(prefix.steal(), part->to_obj_arg()));
-        } else if (tag == tags::name_tag::Numeral) {
+        } else {
             object_ref value(r.ir_nat());
             if (r.ok) names.emplace_back(mk_name_num(prefix.steal(), value.steal()));
-        } else {
-            r.fail("unsupported name table node tag");
         }
     }
 }

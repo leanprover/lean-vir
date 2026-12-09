@@ -354,8 +354,10 @@ The erased parameter prefix and the IO world token occupy IR parameters
 outside that limit. Preparation checks arity and the matching extern declaration
 before initialization. Structural name keys
 identify declarations and the stored display names appear in diagnostics.
-Synthetic dispatch externs use numeric Lean names above the largest numeral
-encodable in the package format. The fixed C symbols remain allowlisted.
+Preparation chooses a block of synthetic numeric Lean names disjoint from all
+loaded declarations and boxed bases. Only installed dispatchers resolve to the
+fixed allowlisted C symbols. Package extern admission checks the native
+registry after host import wrappers are installed.
 
 The wrapper boxes scalar arguments and passes owned references to the
 dispatcher. The dispatcher lends them to `env.vir_js_call_objects` and releases

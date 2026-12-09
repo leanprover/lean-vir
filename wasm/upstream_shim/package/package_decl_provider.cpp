@@ -151,9 +151,28 @@ static bool build_call_table() {
     return true;
 }
 
-static bool install_host_import_wrappers() {
+static nat select_host_dispatch_base() {
+    // Find a free block without narrowing any package Name numeral. After a
+    // collision, the next possible start is immediately after that name.
+    nat base(1ULL << 32);
+    for (size_t arity = 0; arity <= max_host_import_arity;) {
+        nat candidate = base + nat(arity);
+        name n(name(), candidate);
+        if (g_package.decl_index->find(n) != g_package.decl_index->end() ||
+            g_package.boxed_decl_index->find(n) != g_package.boxed_decl_index->end()) {
+            base = candidate + nat(1);
+            arity = 0;
+        } else {
+            ++arity;
+        }
+    }
+    return base;
+}
+
+static bool install_host_import_wrappers(host_dispatch_decls & dispatchers) {
     using namespace package_ir;
-    host_dispatch_decls dispatchers;
+    if (g_package.records.host_imports.empty()) return true;
+    nat base = select_host_dispatch_base();
     std::vector<std::pair<uint32_t, object_ref>> wrappers;
     wrappers.reserve(g_package.records.host_imports.size());
     for (size_t slot = 0; slot < g_package.records.host_imports.size(); ++slot) {
@@ -184,7 +203,7 @@ static bool install_host_import_wrappers() {
         }
         auto & dispatcher = dispatchers[arity];
         if (lean_is_scalar(dispatcher.raw())) {
-            dispatcher = mk_host_dispatch_decl(mk_host_dispatch_name(arity), arity);
+            dispatcher = mk_host_dispatch_decl(name(name(), base + nat(arity)), arity);
         }
         auto const & decl = g_package.records.entries[found->second];
         if (lean_array_size(lean_ctor_get(decl.decl.raw(), 1)) != host.arity) {
@@ -206,7 +225,6 @@ static bool install_host_import_wrappers() {
         decl.decl = std::move(wrapper);
         decl.is_extern = false;
     }
-    g_package.dispatchers = std::move(dispatchers);
     return true;
 }
 
@@ -398,10 +416,12 @@ bool prepare_package_set() {
         return false;
     }
     g_package.phase = package_phase::failed;
-    if (!build_decl_indices() || !install_host_import_wrappers() ||
+    host_dispatch_decls dispatchers;
+    if (!build_decl_indices() || !install_host_import_wrappers(dispatchers) ||
         !validate_extern_implementations() || !build_call_table()) {
         return false;
     }
+    g_package.dispatchers = std::move(dispatchers);
     g_package.phase = package_phase::prepared;
     return true;
 }
@@ -491,12 +511,21 @@ bool validate_package_contract(uint8_t const * data, size_t size) {
     return true;
 }
 
-b_lean_obj_res find_package_decl(b_lean_obj_arg n) {
-    if (auto arity = host_dispatch_arity(name(n, true))) {
-        object * dispatcher = g_package.dispatchers[*arity].raw();
-        return lean_is_scalar(dispatcher) ? nullptr : dispatcher;
+std::optional<size_t> host_dispatch_arity(name const & n) {
+    if (!n.is_numeral() || !n.is_atomic()) return std::nullopt;
+    for (size_t arity = 0; arity < g_package.dispatchers.size(); ++arity) {
+        b_lean_obj_arg dispatcher = g_package.dispatchers[arity].raw();
+        if (!lean_is_scalar(dispatcher) && lean_name_eq(n.raw(), lean_ctor_get(dispatcher, 0))) {
+            return arity;
+        }
     }
-    return lookup_ir_decl(find_indexed_decl(g_package.decl_index.get(), n));
+    return std::nullopt;
+}
+
+b_lean_obj_res find_package_decl(b_lean_obj_arg n) {
+    if (auto entry = find_indexed_decl(g_package.decl_index.get(), n)) return lookup_ir_decl(entry);
+    if (auto arity = host_dispatch_arity(name(n, true))) return g_package.dispatchers[*arity].raw();
+    return nullptr;
 }
 
 b_lean_obj_res find_package_boxed_decl(b_lean_obj_arg n) {

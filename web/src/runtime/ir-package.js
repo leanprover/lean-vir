@@ -152,18 +152,16 @@ export function readIrPackageInfo(input, { path = null } = {}) {
     sections,
     IR_PACKAGE_SECTION.INTERFACE_MANIFEST,
   );
-  const expectedManifestChecksum = readU64(bytes, manifestSection.offset);
-  const manifestString = readString(bytes, manifestSection.offset + 8);
-  if (
-    manifestString.nextOffset !==
-    manifestSection.offset + manifestSection.byteLength
-  ) {
+  const manifestPayload = bytes.subarray(
+    manifestSection.offset,
+    manifestSection.offset + manifestSection.byteLength,
+  );
+  const expectedManifestChecksum = readU64(manifestPayload, 0);
+  const manifestString = readString(manifestPayload, 8);
+  if (manifestString.nextOffset !== manifestPayload.byteLength) {
     throw new Error("interface manifest section has trailing bytes");
   }
-  const manifestBytes = bytes.subarray(
-    manifestSection.offset + 12,
-    manifestString.nextOffset,
-  );
+  const manifestBytes = manifestPayload.subarray(12);
   if (irPackageManifestChecksum(manifestBytes) !== expectedManifestChecksum) {
     throw new Error(
       "IR package interface manifest checksum mismatch",
