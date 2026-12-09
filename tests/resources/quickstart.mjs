@@ -19,14 +19,21 @@ cpSync(join(root, "examples/tutorials/quickstart"), app, {
   recursive: true,
   filter: path => ![".lake", "_site", "lake-manifest.json"].includes(basename(path)),
 });
-// The copy-out project pins landed VIR. This one test-only substitution exercises
-// the candidate checkout with the exact same authored program/publisher/page.
-// Its compiler must follow that candidate too, rather than the historical pin.
+// The copy-out example uses its published dependency and toolchain. Test the
+// candidate by updating the dependency, toolchain and resource API in this copy.
 cpSync(join(root, "lean-toolchain"), join(app, "lean-toolchain"));
 const lakefile = join(app, "lakefile.lean");
 writeFileSync(lakefile, replaceFixture(readFileSync(lakefile, "utf8"),
   'require lean_vir from git "https://github.com/leanprover/lean-vir.git" @\n  "aa465b873387a0bf46669031da1af99f59b0f3b9"',
   `require lean_vir from ${JSON.stringify(root)}`));
+const publisher = join(app, "Main.lean");
+writeFileSync(publisher, replaceFixture(readFileSync(publisher, "utf8"),
+  '("programManifest", Lean.toJson site.programManifests[0]!)',
+  '("programPack", Lean.toJson site.programPacks[0]!)'));
+const entry = join(app, "web/main.js");
+writeFileSync(entry, replaceFixture(readFileSync(entry, "utf8"),
+  "programManifestUrl: new URL(config.programManifest, configUrl)",
+  "programPackUrl: new URL(config.programPack, configUrl)"));
 const site = join(evidence, "site");
 function publish(label) {
   const result = spawnSync("lake", ["exe", "publish", site], {
@@ -50,7 +57,6 @@ const initial = await identities();
 publish("warm");
 assert.deepEqual(await identities(), initial);
 
-const entry = join(app, "web/main.js");
 const entrySource = readFileSync(entry, "utf8");
 writeFileSync(entry, entrySource + "\n// Authored frontend edit.\n");
 const frontendEdit = publish("frontend-edit");

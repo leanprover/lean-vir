@@ -792,6 +792,76 @@ for (const path of [
       assert.equal(s.instances, 0);
     }));
 
+for (const [heldPath, phase] of [
+  ["/runtime/bundle.json", "runtime-manifest"],
+  ["/program.virres", "program-pack"],
+]) {
+  test(`abort reports the still-pending ${phase}`, async () => fixture(async s => {
+    const { controller, listeners } = trackedController();
+    const siblingHashed = deferred();
+    const decoder = new TextDecoder();
+    const digest = crypto.subtle.digest.bind(crypto.subtle);
+    mock.method(crypto.subtle, "digest", async (algorithm, bytes) => {
+      const result = await digest(algorithm, bytes);
+      if (decoder.decode(bytes).startsWith("vir-resource-bundle-v2\n"))
+        siblingHashed.resolve();
+      return result;
+    });
+    s.fetchOverride = (url, { signal }) => new URL(url).pathname === heldPath
+      ? new Promise((_, reject) => signal.addEventListener("abort",
+        () => reject(signal.reason), { once: true }))
+      : s.respond(url);
+    const reason = new Error("cancel remaining fetch");
+    const pending = createProgram({ ...s.options, signal: controller.signal });
+    const rejected = assert.rejects(pending, error =>
+      error.name === "AbortError" && error.phase === phase && error.cause === reason);
+    await siblingHashed.promise;
+    // Let the sibling finish its post-digest manifest or pack validation.
+    await new Promise(resolve => setImmediate(resolve));
+    controller.abort(reason);
+    await rejected;
+    assert.equal(s.instances, 0);
+    assert.equal(listeners.size, 0);
+  }));
+}
+
+for (const [file, cancellation] of [
+  ["dependency.irpkg", "abort"],
+  ["set.json", "timeout"],
+]) {
+  test(`${cancellation} during the ${file} digest starts no further digests`, async () => fixture(async s => {
+    const { controller, listeners } = trackedController();
+    const target = s.programFiles.get(file);
+    const entered = deferred(), release = deferred();
+    const digest = crypto.subtle.digest.bind(crypto.subtle);
+    let stopped = false, lateDigests = 0;
+    mock.method(crypto.subtle, "digest", async (algorithm, bytes) => {
+      if (stopped) lateDigests++;
+      const result = digest(algorithm, bytes);
+      if (bytes.length === target.length && target.every((byte, index) => byte === bytes[index])) {
+        entered.resolve();
+        await release.promise;
+      }
+      return result;
+    });
+    const reason = new Error("cancel pack digest");
+    const pending = createProgram({ ...s.options, signal: controller.signal });
+    const rejected = assert.rejects(pending, error => error.phase === "integrity" &&
+      (cancellation === "abort"
+        ? error.name === "AbortError" && error.cause === reason
+        : error.name === "TimeoutError" && /resource acquisition timeout/.test(error.cause.message)));
+    await entered.promise;
+    stopped = true;
+    if (cancellation === "abort") controller.abort(reason);
+    else [...s.timers.values()][0].callback();
+    release.resolve();
+    await rejected;
+    assert.equal(lateDigests, 0);
+    assert.equal(s.instances, 0);
+    assert.equal(listeners.size, 0);
+  }));
+}
+
 for (const cleanup of [
   new Error("cleanup"),
   undefined,

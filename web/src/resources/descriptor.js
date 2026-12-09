@@ -174,7 +174,8 @@ export async function verifyResourceFile(bytes, info) {
 
 // The v1 pack contains its canonical descriptor and concatenated payloads.
 // As in Lean's decoder, the descriptor determines the content identity.
-export async function decodeResourcePack(bytes) {
+export async function decodeResourcePack(bytes, signal) {
+  signal?.throwIfAborted();
   if (bytes.length > RESOURCE_PACK_LIMIT) fail("PACK_LIMIT");
   if (bytes.length < PACK_HEADER_BYTES) fail("TRUNCATED_PACK");
   if (!PACK_MAGIC.every((byte, index) => byte === bytes[index])) fail("PACK_VERSION");
@@ -195,12 +196,16 @@ export async function decodeResourcePack(bytes) {
   const files = new Map();
   let offset = descriptorEnd;
   for (const info of descriptor.files) {
+    signal?.throwIfAborted();
     const file = bytes.subarray(offset, offset + info.byteLength);
     await verifyResourceFile(file, info);
     files.set(info.path, file);
     offset += info.byteLength;
   }
-  return { contentId: await encodedContentId(encoded), descriptor, files };
+  signal?.throwIfAborted();
+  const contentId = await encodedContentId(encoded);
+  signal?.throwIfAborted();
+  return { contentId, descriptor, files };
 }
 
 function normalizeEntries(value, files) {

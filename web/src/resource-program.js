@@ -115,7 +115,7 @@ async function fetchProgramPack(url, signal, perform) {
   const bytes = await perform("program-pack", () =>
     fetchBounded(url, RESOURCE_PACK_LIMIT, signal),
   );
-  const pack = await perform("integrity", () => decodeResourcePack(bytes), { bundle: "program" });
+  const pack = await perform("integrity", () => decodeResourcePack(bytes, signal), { bundle: "program" });
   await perform("program-pack", () => {
     if (pack.descriptor.kind !== "program")
       throw new Error("incorrect resource bundle kind");

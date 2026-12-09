@@ -6,7 +6,7 @@ cancellation or overlapping loads. None is required for the first greeting call.
 UI mounting is an experimental integration; see [support scope](../SUPPORT.md).
 The generic creation, status and disposal APIs retain their documented behavior.
 
-The examples assume the runtime and program manifest URLs supplied by the
+The examples assume the runtime manifest and program pack URLs supplied by the
 publisher. Keep the exact resource files together when deploying them.
 
 ## Independent callable contracts
