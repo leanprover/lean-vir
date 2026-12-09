@@ -297,6 +297,12 @@ key. Follow [custom host targets](../reference/HOST_BINDINGS.md#custom-targets) 
 [JavaScript runtime composition](JS_API.md#host-bindings) for provider setup.
 [HostInterop](../../examples/HostInterop.lean) supplies executable Lean examples.
 
+For parsed structured replies, `Js.decode?` uses the generated
+`Js.FromJsonSafe` decoder for a closed type. Pair it with a
+`Vir.Interface.JsonSafeWriter.generateJson` server writer. The selected
+`json-safe-v1` representation preserves tagged options and exact integers.
+[Structured typed replies](INFOVIEW.md#structured-typed-replies)
+
 ### Native promises
 
 `Js.Promise.resolve` and `Js.Promise.reject` use the native constructors.

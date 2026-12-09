@@ -7,7 +7,7 @@ Author: Emilio J. Gallego Arias
 import { compileConstructorValueInterface } from "./constructor-value-interface.js";
 import { compilePrimitiveValueCodec } from "./primitive-values.js";
 import { objectArgumentSupported, objectResultSupported } from "./object-abi.js";
-import { normalizeBoundedUnsignedBigInt } from "./primitive-value-normalizers.js";
+import { normalizeBoundedUnsignedBigInt, ValueConversionError } from "./primitive-value-normalizers.js";
 
 // Precondition: immutable admitted compiler facts and a supported selected view.
 // Bind those facts to the selected JS representation.
@@ -46,7 +46,7 @@ export function compileLibraryValueAdapter(runtime, { decode, encode }, wireCode
             throw new Error(`${label}: adapter returned an invalid Except constructor`);
           const payload = runtime.ownedObjectField(result, 0, label);
           if (tag === 1) return payload; // Acquired ref survives outer Except cleanup.
-          try { throw new Error(`${label}: ${runtime.readObjectString(payload)}`); }
+          try { throw new ValueConversionError(`${label}: ${runtime.readObjectString(payload)}`); }
           finally { runtime.exports.vir_obj_dec(payload); }
         });
       } finally {
@@ -415,7 +415,7 @@ function checkedFieldCodec(codec, check) {
   function validate(value, label) {
     if (check.tag === "unicodeScalar") {
       if (!Number.isInteger(value) || value < 0 || value >= 0x110000 || (value >= 0xd800 && value <= 0xdfff))
-        throw new Error(`${label} must be a Unicode scalar value`);
+        throw new ValueConversionError(`${label} must be a Unicode scalar value`);
     } else normalizeBoundedUnsignedBigInt(value, label, max, `Fin ${check.bound}`);
     return value;
   }
@@ -458,11 +458,16 @@ function compileChain(runtime, constructors, view, scope, compile) {
   };
 }
 
-function requireArray(value, label) { if (!Array.isArray(value)) throw new Error(`${label} must be an array`); }
+function requireArray(value, label) {
+  if (!Array.isArray(value)) throw new ValueConversionError(`${label} must be an array`);
+}
 function requireRecord(value, keys, label) {
-  if (value === null || typeof value !== "object" || Array.isArray(value)) throw new Error(`${label} must be a record`);
-  for (const key of Object.keys(value)) if (!keys.has(key)) throw new Error(`${label}.${key} is unexpected`);
-  for (const key of keys) if (!Object.hasOwn(value, key)) throw new Error(`${label}.${key} is missing`);
+  if (value === null || typeof value !== "object" || Array.isArray(value))
+    throw new ValueConversionError(`${label} must be a record`);
+  for (const key of Object.keys(value))
+    if (!keys.has(key)) throw new ValueConversionError(`${label}.${key} is unexpected`);
+  for (const key of keys)
+    if (!Object.hasOwn(value, key)) throw new ValueConversionError(`${label}.${key} is missing`);
 }
 function own(target, key, value) {
   Object.defineProperty(target, key, { value, writable: true, enumerable: true, configurable: true });

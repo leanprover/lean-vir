@@ -4,6 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
+import { ValueConversionError } from "./primitive-value-normalizers.js";
+
 import {
   directJsArgumentSupported,
   directJsResultSupported,
@@ -104,7 +106,7 @@ function requireLeanObjectHandle(resource, runtime, label) {
 
 export function requireString(value, label) {
   if (typeof value !== "string") {
-    throw new Error(`${label} must be a string`);
+    throw new ValueConversionError(`${label} must be a string`);
   }
   return value;
 }

@@ -24,6 +24,7 @@ public inductive HostImportBoundaryError where
   | unsupportedResult (type : InterfaceType)
   | invalidExplicitConversion (target : String)
   | invalidLeanReferenceIntrinsic (target : String)
+  | invalidJsonSafeDecoderIntrinsic
   deriving BEq, Repr
 
 private def hostBoundaryKind : InterfaceType → String
@@ -67,6 +68,8 @@ public def HostImportBoundaryError.toMessageData : HostImportBoundaryError → L
         convert between exactly one `Lean.Vir.Js ...` resource and one Lean value"
   | .invalidLeanReferenceIntrinsic target =>
       m!"reserved JavaScript target `{target}` requires an object-handle signature with `Lean.Vir.JSL` on the JavaScript side"
+  | .invalidJsonSafeDecoderIntrinsic =>
+      m!"reserved JavaScript target `js.jsonSafeV1.decode` requires a generated `Js.Any → RuntimeM (Except String α)` decoder"
 
 /-- A semantic failure from host-import signature analysis or boundary policy. -/
 public inductive HostImportValidationError where
@@ -141,6 +144,20 @@ private def isLeanObjectHandleSignature
           isLeanObjectHandle signature.result
     | _, _ => false
 
+private def isJsonSafeDecoderSignature (signature : ClassifiedSignature) : Bool :=
+  signature.effect == .runtime && signature.args.size == 1 &&
+    let input : Option InterfaceType := signature.args[0]?.map (·.type)
+    match input, signature.result with
+    | some (.resource _ _ .any), .customInductive name _ constructors =>
+        name == ``Except && constructors.size == 2 &&
+          match constructors.find? (·.constructorName == ``Except.error) with
+          | some ctor => ctor.fields.size == 1 &&
+              match ctor.fields[0]? with
+              | some field => field.type == .string
+              | none => false
+          | none => false
+    | _, _ => false
+
 /-- Apply VIR's JavaScript host-boundary policy to a classified signature. -/
 public def validateHostImportBoundary
     (marker : HostImportMarker) (target : String) (signature : ClassifiedSignature) :
@@ -150,6 +167,11 @@ public def validateHostImportBoundary
       .ok .objectHandle
     else
       .error (.invalidLeanReferenceIntrinsic target)
+  else if target == "js.jsonSafeV1.decode" then
+    if marker == .explicitConversion && isJsonSafeDecoderSignature signature then
+      .ok .explicitConversion
+    else
+      .error .invalidJsonSafeDecoderIntrinsic
   else
     match marker with
     | .explicitConversion =>

@@ -4,29 +4,43 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
+// Only explicit checks of supplied values use this marker. Inspecting an
+// arbitrary thrown value (even with instanceof) could invoke application code.
+const valueConversionErrors = new WeakSet();
+export class ValueConversionError extends Error {
+  constructor(message) {
+    super(message);
+    valueConversionErrors.add(this);
+  }
+}
+
+export function isValueConversionError(error) {
+  return valueConversionErrors.has(error);
+}
+
 export function normalizeDecimal(value, label, { signed }) {
   return String(normalizeIntegerInput(value, label, { signed }));
 }
 
 function normalizeIntegerInput(value, label, { signed }) {
   if (typeof value === "bigint") {
-    if (!signed && value < 0n) throw new Error(`${label} must be non-negative`);
+    if (!signed && value < 0n) throw new ValueConversionError(`${label} must be non-negative`);
     return value;
   }
   if (typeof value === "number") {
     if (!Number.isSafeInteger(value))
-      throw new Error(`${label} must be a safe integer or decimal string`);
-    if (!signed && value < 0) throw new Error(`${label} must be non-negative`);
+      throw new ValueConversionError(`${label} must be a safe integer or decimal string`);
+    if (!signed && value < 0) throw new ValueConversionError(`${label} must be non-negative`);
     return value;
   }
   if (typeof value === "string") {
     const decimal = value.trim();
     const pattern = signed ? /^-?\d+$/ : /^\d+$/;
     if (!pattern.test(decimal))
-      throw new Error(`${label} must be a decimal string`);
+      throw new ValueConversionError(`${label} must be a decimal string`);
     return decimal;
   }
-  throw new Error(`${label} must be an integer, BigInt, or decimal string`);
+  throw new ValueConversionError(`${label} must be an integer, BigInt, or decimal string`);
 }
 
 export function normalizeBoundedUnsignedDecimal(value, label, max, typeName) {
@@ -44,7 +58,7 @@ export function normalizeBoundedUnsignedBigInt(value, label, max, typeName) {
 
 function requireUnsignedBound(value, label, max, typeName) {
   if (value > max) {
-    throw new Error(`${label} is out of range for ${typeName}`);
+    throw new ValueConversionError(`${label} is out of range for ${typeName}`);
   }
   return value;
 }
@@ -58,7 +72,7 @@ export function normalizeFloat(value, label) {
 
 export function normalizeInteger(value, label, min, max) {
   if (!Number.isInteger(value) || value < min || value > max) {
-    throw new Error(`${label} must be an integer in ${min}..${max}`);
+    throw new ValueConversionError(`${label} must be an integer in ${min}..${max}`);
   }
   return value;
 }

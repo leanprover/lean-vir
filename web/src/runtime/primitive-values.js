@@ -11,6 +11,7 @@ import {
   normalizeDecimal,
   normalizeFloat,
   normalizeInteger,
+  ValueConversionError,
 } from "./primitive-value-normalizers.js";
 
 import { ObjectRuntime } from "./object-core.js";
@@ -269,15 +270,26 @@ function immediateView(constructors, view, jsonSafe) {
   const count = constructors.length;
   let encode, decode;
   if (view.tag === "unit") {
-    encode = (value, label) => { if (jsonSafe ? value !== null : value !== undefined && value !== null) throw new Error(`${label} must be Unit${jsonSafe ? " (null)" : ""}`); return 0; };
+    encode = (value, label) => {
+      if (value !== null && (jsonSafe || value !== undefined))
+        throw new ValueConversionError(`${label} must be Unit${jsonSafe ? " (null)" : ""}`);
+      return 0;
+    };
     decode = () => jsonSafe ? null : undefined;
   } else if (view.tag === "boolean") {
     const no = view.false, yes = view.true;
-    encode = (value, label) => { if (typeof value !== "boolean") throw new Error(`${label} must be a boolean`); return value ? yes : no; };
+    encode = (value, label) => {
+      if (typeof value !== "boolean") throw new ValueConversionError(`${label} must be a boolean`);
+      return value ? yes : no;
+    };
     decode = value => value === yes;
   } else {
     const names = [...view.cases], ordinals = new Map(names.map((name, index) => [name, index]));
-    encode = (value, label) => { const index = ordinals.get(value); if (index === undefined) throw new Error(`${label} has unknown enum value`); return index; };
+    encode = (value, label) => {
+      const index = ordinals.get(value);
+      if (index === undefined) throw new ValueConversionError(`${label} has unknown enum value`);
+      return index;
+    };
     decode = value => names[value];
   }
   return { encode, decode(index, label) {
@@ -306,10 +318,10 @@ function requireCanonicalDecimal(value, label, signed) {
   const pattern = signed ? /^(?:0|-?[1-9][0-9]*)$/ : /^(?:0|[1-9][0-9]*)$/;
   // JS's $ anchor also matches before a final line terminator.
   if (typeof value !== "string" || !pattern.test(value) || value.trim() !== value)
-    throw new Error(`${label} must be a canonical ${signed ? "signed" : "unsigned"} decimal string`);
+    throw new ValueConversionError(`${label} must be a canonical ${signed ? "signed" : "unsigned"} decimal string`);
 }
 function jsonBytes(value, label) {
-  if (!Array.isArray(value)) throw new Error(`${label} must be a byte array`);
+  if (!Array.isArray(value)) throw new ValueConversionError(`${label} must be a byte array`);
   const bytes = new Uint8Array(value.length);
   for (let index = 0; index < value.length; index++)
     bytes[index] = normalizeInteger(value[index], `${label}[${index}]`, 0, 255);
