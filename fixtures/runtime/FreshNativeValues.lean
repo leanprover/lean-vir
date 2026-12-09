@@ -109,6 +109,18 @@ def call3Void (fn : Js.Function3 Js.Any Js.Any Js.Any Unit) (a0 : Js.Any) (a1 : 
 def promiseResolve (value : Js.Any) : RuntimeM (Js.Promise Js.Any) :=
   Js.Promise.resolve value
 
+def promiseResolveKnown (value : Js.Promise Js.String) : RuntimeM (Js.Promise Js.String) := do
+  let resolved ← Js.Promise.resolve value
+  resolved.thenValue (← Js.Function.ofLean fun text => text.trim)
+
+def promiseResolveOptional (value : Js.UndefinedOr (Js.Promise Js.String)) :
+    RuntimeM (Js.Promise (Js.UndefinedOr Js.String)) := do
+  let resolved ← Js.Promise.resolve value
+  resolved.thenValue (← Js.Function.ofLean fun input => do
+    match ← input.toOption with
+    | none => pure input
+    | some text => Js.UndefinedOr.ofJs <$> text.trim)
+
 def promiseReject (reason : Js.Any) : RuntimeM (Js.Promise Js.Any) :=
   Js.Promise.reject reason
 

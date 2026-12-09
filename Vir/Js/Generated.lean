@@ -1758,7 +1758,7 @@ private opaque resolveRaw
 /--
 Generated binding for reviewed VIR protocol `js.promise.resolve`.
 
-Resolves the exact native value with the native Promise constructor. Thenables follow native assimilation; the selected value view does not compute Awaited.
+Resolves the exact native value. The Awaited relation selects the settlement view for typed inputs, including nested native promises and absence wrappers.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -1769,9 +1769,11 @@ This declaration is generated; edit the binding configuration.
 @[inline]
 def resolve
     {α : Type}
+    {β : Type}
     [Lean.Vir.JsHandleView α]
+    [Lean.Vir.Js.Promise.Awaited α β]
     (value : @& α) :
-    RuntimeM (Lean.Vir.Js.Promise α) :=
+    RuntimeM (Lean.Vir.Js.Promise β) :=
   do
   return Lean.Vir.JsHandleView.unsafeCast (← resolveRaw (Lean.Vir.JsHandleView.unsafeCast value))
 

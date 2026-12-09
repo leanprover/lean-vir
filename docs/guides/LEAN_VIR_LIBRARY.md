@@ -300,12 +300,15 @@ key. Follow [custom host targets](../reference/HOST_BINDINGS.md#custom-targets) 
 ### Native promises
 
 `Js.Promise.resolve` and `Js.Promise.reject` use the native constructors.
+`resolve` infers the fulfillment view for primitive inputs, recursively
+unwrapping native promises and retaining `Nullable` and `UndefinedOr`.
+For an opaque value or a custom thenable, pass `Js.erase value` to get a
+`Js.Promise Js.Any` and narrow the fulfillment value as needed.
 `Js.Promise.all` takes a `Js.Array (Js.Promise α)` and fulfills with a
 `Js.Array α` in input order. Rejections preserve the exact reason.
 `catchPromise` recovers through a returned promise with the same fulfillment
-view. Native resolution assimilates thenables, so use the fulfillment view
-that describes the resolved value. VIR does not compute TypeScript's
-`Awaited` type or check the eventual payload.
+view. Native resolution assimilates thenables. The fulfillment view is a
+static contract, and VIR does not check the eventual payload.
 
 ## Browser And Widget Workflows
 

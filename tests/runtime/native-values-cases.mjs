@@ -34,6 +34,10 @@ export async function runNativeValuesSmoke({ freshDir, wasmBytes }) {
     const native = Promise.resolve(fulfilledValue);
     assert.equal(runtime.call("promiseResolve", native), native);
     assert.equal(await runtime.call("promiseResolve", fulfilledValue), fulfilledValue);
+    const textPromise = Promise.resolve("  exact  ");
+    assert.equal(await runtime.call("promiseResolveKnown", textPromise), "exact");
+    assert.equal(await runtime.call("promiseResolveOptional", textPromise), "exact");
+    assert.equal(await runtime.call("promiseResolveOptional", undefined), undefined);
     const joined = runtime.call("promiseAll", [pending, native]);
     resolveFirst("first");
     const joinedValues = await joined;

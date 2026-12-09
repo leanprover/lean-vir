@@ -43,14 +43,15 @@
       {
         "id": "js.promise.resolve", "group": "promise", "target": "js.promise.resolve",
         "lean": "Lean.Vir.Js.Promise.resolve", "marker": "vir_js",
-        "reason": "Resolves the exact native value with the native Promise constructor. Thenables follow native assimilation; the selected value view does not compute Awaited.",
+        "reason": "Resolves the exact native value. The Awaited relation selects the settlement view for typed inputs, including nested native promises and absence wrappers.",
         "upstreamRelation": {"kind": "upstream-adapter", "member": "PromiseConstructor.resolve", "semantics": "preserving"},
-        "typeParameters": ["α"], "viewParameters": ["α"],
+        "typeParameters": ["α", "β"], "viewParameters": ["α", "β"],
+        "proofParameters": ["Lean.Vir.Js.Promise.Awaited α β"],
         "effect": {"id": "runtime", "lean": "RuntimeM"},
         "arguments": [
           {"name": "value", "type": {"lean": "α", "representation": "js-resource"}}
         ],
-        "result": {"type": {"lean": "Lean.Vir.Js.Promise α", "representation": "js-resource"}}
+        "result": {"type": {"lean": "Lean.Vir.Js.Promise β", "representation": "js-resource"}}
       },
       {
         "id": "js.promise.reject", "group": "promise", "target": "js.promise.reject",
