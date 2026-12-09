@@ -17,7 +17,9 @@ try {
   const path = join(directory, "document.irpkg");
   await generateIrPackage("CastTypedRpcValues", source, path, "marked");
   const bytes = await readFile(path);
-  const envelope = execFileSync("lake", ["env", "lean", "--run", source], { encoding: "utf8" });
+  const envelopePath = join(directory, "envelope.json");
+  execFileSync("lake", ["env", "lean", "--run", source, envelopePath], { encoding: "utf8" });
+  const envelope = await readFile(envelopePath, "utf8");
   const { result: reply } = JSON.parse(envelope);
   assert.equal(typeof reply, "object");
   assert.equal(reply.precise, "-900719925474099312345");

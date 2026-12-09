@@ -133,6 +133,9 @@ run_elab do
 end CastTypedRpcValues
 
 -- Exercise the ordinary RPC encoder for Json in a native Lean process.
-def main : IO Unit := do
+def main (args : List String) : IO Unit := do
   let (result, _) := (Lean.Server.rpcEncode (CastTypedRpcValues.writeDocument CastTypedRpcValues.sample)).run {}
-  IO.println (Lean.Json.mkObj [("jsonrpc", .str "2.0"), ("id", .num 1), ("result", result)]).compress
+  let envelope := (Lean.Json.mkObj [("jsonrpc", .str "2.0"), ("id", .num 1), ("result", result)]).compress
+  match args with
+  | [path] => IO.FS.writeFile path envelope
+  | _ => IO.println envelope

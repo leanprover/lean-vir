@@ -6,7 +6,7 @@ module
 
 public import Vir.Compiler.Interface.Classify.Core
 import Vir.Compiler.Interface.Classify.Reduce
-public import Vir.Js.Types
+public import Vir.Host
 public import Lean
 
 public section
@@ -32,8 +32,8 @@ def generate (name : Name) (type : Expr) : TermElabM Unit := do
   let declaration ← `(command|
     @[vir_js_explicit_conversion "js.jsonSafeV1.decode"]
     public opaque $(mkIdent <| `_root_ ++ name)
-      (value : @& Lean.Vir.Js.Any) :
-      Lean.Vir.RuntimeM (Except String $typeSyntax))
+      (value : @& $(mkIdent `_root_.Lean.Vir.Js.Any)) :
+      $(mkIdent `_root_.Lean.Vir.RuntimeM) (Except String $typeSyntax))
   let modifiers ← elabModifiers ⟨declaration.raw[0]⟩
   let view ← liftCommandElabM (Command.mkDefViewOfOpaque modifiers declaration.raw[1])
   Term.elabMutualDef #[] { header := "" } #[view]
