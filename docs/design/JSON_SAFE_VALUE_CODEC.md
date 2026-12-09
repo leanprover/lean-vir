@@ -71,43 +71,6 @@ Each runtime caches native and JSON-safe plans separately by immutable admitted
 pair identity. There is no application pointer API or whole-value adaptation
 pass before the normal constructor plan.
 
-## Structured `Lean.Json` replies and Lean-side `Js.decode?`
-
-When the transport already frames and parses JSON — such as Lean Infoview's
-`RpcSession.callWithOptions` or `fetch().then(r => r.json())` — avoid
-double-encoding JSON text inside a JSON string. Use
-`Vir.Interface.JsonSafeWriter.generateJson` on the native server to emit
-`T → Lean.Json` directly, and generate a client decoder with
-`Vir.Interface.JsonSafeDecoder.generate`:
-
-```lean
--- Native server module (no Vir.Js.* imports)
-public import Vir.Package.JsonSafeWriter
-meta import Vir.Compiler.Interface.JsonSafeWriter
-
-run_elab
-  Vir.Interface.JsonSafeWriter.generateJson `Preview.write (Lean.mkConst ``Preview.Document)
-
--- Browser client module (imports Vir.Js + meta import Vir.Compiler.Interface.JsonSafeDecoder)
-run_elab
-  Vir.Interface.JsonSafeDecoder.generate `Preview.decode (Lean.mkConst ``Preview.Document)
-
-instance : Lean.Vir.Js.FromJsonSafe Preview.Document where
-  decode := Preview.decode
-```
-
-Inside a `RuntimeM` callback, `Js.decode? (α := Preview.Document) reply`
-materializes the already-parsed `Js.Any` value using the same `json-safe-v1`
-descriptor and construction kernel. Wire/schema and adapter mismatches return
-`Except.error msg`, while operational failures (disposed runtime, throwing JS
-getters, allocation failures, retired callbacks) continue propagating through
-`RuntimeM`.
-
-Client-to-server Lean-driven `Js.encode` (`ToJsonSafe`) and server-side
-`JsonSafeReader` decoding are not yet implemented; see
-[Data boundaries](../guides/DATA_BOUNDARIES.md#sharing-types-across-the-lsp-widget-boundary)
-for the complete locality map and planned symmetry follow-up.
-
 ## Wire values
 
 Records, variants, tagged Options, enums, booleans and sequences keep their
@@ -188,6 +151,43 @@ surrogates and values at or above 0x110000. Fin100 accepts exactly 0..99. These
 checks apply to native and JSON-safe conversion, including packed fields.
 Arbitrary proof-bearing domains remain unsupported; erased storage is not a
 proof of a value invariant.
+
+## Structured `Lean.Json` replies and Lean-side `Js.decode?`
+
+When the transport already frames and parses JSON — such as Lean Infoview's
+`RpcSession.callWithOptions` or `fetch().then(r => r.json())` — avoid
+double-encoding JSON text inside a JSON string. Use
+`Vir.Interface.JsonSafeWriter.generateJson` on the native server to emit
+`T → Lean.Json` directly, and generate a client decoder with
+`Vir.Interface.JsonSafeDecoder.generate`:
+
+```lean
+-- Native server module (no Vir.Js.* imports)
+public import Vir.Package.JsonSafeWriter
+meta import Vir.Compiler.Interface.JsonSafeWriter
+
+run_elab
+  Vir.Interface.JsonSafeWriter.generateJson `Preview.write (Lean.mkConst ``Preview.Document)
+
+-- Browser client module (imports Vir.Js + meta import Vir.Compiler.Interface.JsonSafeDecoder)
+run_elab
+  Vir.Interface.JsonSafeDecoder.generate `Preview.decode (Lean.mkConst ``Preview.Document)
+
+instance : Lean.Vir.Js.FromJsonSafe Preview.Document where
+  decode := Preview.decode
+```
+
+Inside a `RuntimeM` callback, `Js.decode? (α := Preview.Document) reply`
+materializes the already-parsed `Js.Any` value using the same `json-safe-v1`
+descriptor and construction kernel. Wire/schema and adapter mismatches return
+`Except.error msg`, while operational failures (disposed runtime, throwing JS
+getters, allocation failures, retired callbacks) continue propagating through
+`RuntimeM`.
+
+Client-to-server Lean-driven `Js.encode` (`ToJsonSafe`) and server-side
+`JsonSafeReader` decoding are not yet implemented; see
+[Data boundaries](../guides/DATA_BOUNDARIES.md#sharing-types-across-the-lsp-widget-boundary)
+for the complete locality map and planned symmetry follow-up.
 
 ## Qualification and performance scope
 
