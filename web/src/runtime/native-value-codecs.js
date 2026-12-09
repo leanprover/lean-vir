@@ -13,12 +13,12 @@ import { normalizeBoundedUnsignedBigInt, ValueConversionError } from "./primitiv
 // Bind those facts to the selected JS representation.
 // Plans reuse managed allocation/ownership and construct values directly.
 // No intermediate normalized tree or second descriptor interpretation is needed.
-export function compileNativeValueCodec(runtime, pair, { representation = "native" } = {}) {
+export function compileNativeValueCodec(runtime, pair, { representation = "native", jsonSafeDecoder = false } = {}) {
   if (representation !== "native" && representation !== "json-safe-v1")
     throw new Error(`unsupported value representation ${representation}`);
   const jsonSafe = representation === "json-safe-v1";
   if (jsonSafe) {
-    requireJsonSafeDomain(pair.native, pair.value, "interface");
+    requireJsonSafeDomain(pair.native, pair.value, "interface", jsonSafeDecoder);
     if (!objectArgumentSupported(pair) || !objectResultSupported(pair))
       throw new Error("interface has unsupported packed conversion for json-safe-v1");
   }
@@ -97,11 +97,175 @@ function constructorOperation(runtime, ctor) {
   return operation;
 }
 
+// The compiler checks the shallow Json and Prod layouts. Number and map
+// payloads go through typed Lean operations, which own their representations.
+function compileJsonCodec(runtime, operations) {
+  const { exports } = runtime;
+  const entry = role => runtime.interfaceManifest.codecOperations.find(
+    entry => entry.nameKey === operations[role]);
+  const makeNumber = compileLibraryConstructor(runtime, entry("number"));
+  const makeObject = compileLibraryConstructor(runtime, entry("object"));
+  const inspectNumber = entry("decimal"), numberCache = runtime.callCacheFor(inspectNumber);
+  const inspectObject = entry("entries"), objectCache = runtime.callCacheFor(inspectObject);
+  const tags = { null: 0, bool: 1, num: 2, str: 3, arr: 4, obj: 5 };
+
+  function withOwned(use) {
+    const owned = [];
+    try { return use(owned); }
+    finally { runtime.releaseOwnedObjects(owned); }
+  }
+
+  function inspect(entry, cache, obj, read) {
+    runtime.requireLiveRuntime();
+    return withOwned(owned => {
+      exports.vir_obj_inc(obj);
+      owned.push(obj);
+      return runtime.callResolvedObjects(entry, cache, owned, read);
+    });
+  }
+
+  function lowerString(value, label, scratch) {
+    if (/[\uD800-\uDFFF]/u.test(value))
+      throw new ValueConversionError(`${label} contains an unpaired UTF-16 surrogate`, scratch?.mismatchScope);
+    return runtime.makeObjectString(value, label, scratch);
+  }
+
+  function lower(value, label, scratch, active) {
+    const mismatch = message => new ValueConversionError(`${label} ${message}`, scratch?.mismatchScope);
+    if (value === null) return runtime.makeObjectScalar(tags.null, label);
+    switch (typeof value) {
+      case "boolean":
+        return scratch.create(tags.bool, {
+          objectFields: [], usizeFields: [], scalarBytes: Uint8Array.of(Number(value)),
+        }, label);
+      case "number": {
+        if (!Number.isFinite(value)) throw mismatch("must be a finite JSON number");
+        const [mantissa, exponent] = jsonNumberParts(value);
+        return withOwned(owned => {
+          owned.push(runtime.makeObjectDecimal("vir_obj_int", mantissa, label, scratch));
+          owned.push(runtime.makeObjectScalar(exponent, label));
+          return makeNumber(owned, label);
+        });
+      }
+      case "string":
+        return withOwned(owned => {
+          owned.push(lowerString(value, label, scratch));
+          return scratch.createObjects(tags.str, owned, label);
+        });
+      case "object":
+        break;
+      default:
+        throw mismatch("must be a JSON value");
+    }
+
+    if (active.has(value)) throw mismatch("contains a cyclic JSON value");
+    active.add(value);
+    try {
+      return withOwned(payload => {
+        if (Array.isArray(value)) {
+          payload.push(withOwned(elements => {
+            const length = value.length;
+            for (let i = 0; i < length; i++) {
+              const childLabel = `${label}[${i}]`;
+              if (!Object.hasOwn(value, i))
+                throw new ValueConversionError(`${childLabel} must be a JSON value`, scratch?.mismatchScope);
+              elements.push(lower(value[i], childLabel, scratch, active));
+            }
+            return runtime.makeObjectArrayFromOwnedElements(elements, label);
+          }));
+          return scratch.createObjects(tags.arr, payload, label);
+        }
+        const proto = Object.getPrototypeOf(value);
+        if (proto !== Object.prototype && proto !== null) throw mismatch("must be a plain JSON object");
+        payload.push(withOwned(entries => {
+          for (const key of Object.keys(value)) {
+            const childLabel = `${label}.${key}`;
+            entries.push(withOwned(fields => {
+              fields.push(lowerString(key, childLabel, scratch));
+              fields.push(lower(value[key], childLabel, scratch, active));
+              return scratch.createObjects(0, fields, childLabel);
+            }));
+          }
+          return runtime.makeObjectArrayFromOwnedElements(entries, label);
+        }));
+        return makeObject(payload, label);
+      });
+    } finally { active.delete(value); }
+  }
+
+  function visitArray(obj, label, visit) {
+    const size = exports.vir_obj_array_size(obj);
+    for (let i = 0; i < size; i++) {
+      const childLabel = `${label}[${i}]`;
+      const child = exports.vir_obj_array_get(obj, i);
+      if (child === 0) throw new Error(`${childLabel} is unavailable`);
+      try { visit(child, childLabel, i); }
+      finally { exports.vir_obj_dec(child); }
+    }
+  }
+
+  function lift(obj, label) {
+    if (exports.vir_obj_is_scalar(obj)) {
+      if (exports.vir_obj_scalar_value(obj) === tags.null) return null;
+      throw new Error(`${label} has an invalid immediate JSON constructor`);
+    }
+    switch (exports.vir_obj_tag(obj)) {
+      case tags.bool: {
+        const ptr = exports.vir_obj_ctor_scalar_data(obj, 0) >>> 0;
+        if (ptr === 0) throw new Error(`${label} has no Boolean field`);
+        const value = new DataView(exports.memory.buffer).getUint8(ptr);
+        if (value > 1) throw new Error(`${label} has an invalid Boolean field`);
+        return value === 1;
+      }
+      case tags.num:
+        return inspect(inspectNumber, numberCache, obj, result => {
+          const value = Number(runtime.readObjectString(result));
+          if (!Number.isFinite(value)) throw new Error(`${label} is outside the finite JSON number range`);
+          return value;
+        });
+      case tags.str:
+        return runtime.withOwnedObjectField(obj, 0, label, field => runtime.readObjectString(field));
+      case tags.arr:
+        return runtime.withOwnedObjectField(obj, 0, label, array => {
+          const values = [];
+          visitArray(array, label, (child, path, i) => own(values, i, lift(child, path)));
+          return values;
+        });
+      case tags.obj:
+        return inspect(inspectObject, objectCache, obj, array => {
+          const value = {};
+          visitArray(array, label, (pair, path) => {
+            runtime.withOwnedObjectFields(pair, [0, 1], path, ([key, child]) => {
+              const name = runtime.readObjectString(key);
+              own(value, name, lift(child, `${label}.${name}`));
+            });
+          });
+          return value;
+        });
+      default:
+        throw new Error(`${label} has an invalid JSON constructor`);
+    }
+  }
+
+  return { lower: (value, label, scratch) => lower(value, label, scratch, new Set()), lift };
+}
+
+function jsonNumberParts(value) {
+  const text = String(value);
+  if (Number.isSafeInteger(value)) return [text, 0];
+  const [digits, power = "0"] = text.split("e");
+  const [integer, fractional = ""] = digits.split(".");
+  const exponent = fractional.length - Number(power);
+  const mantissa = BigInt(integer + fractional).toString();
+  return [mantissa + "0".repeat(Math.max(0, -exponent)), Math.max(0, exponent)];
+}
+
 // This checks profile eligibility, not descriptor grammar (already admitted).
 // Reject the complete domain before binding, rather than only visited values.
-function requireJsonSafeDomain(native, view, label) {
+function requireJsonSafeDomain(native, view, label, jsonSafeDecoder) {
   function valueDomain(value, path) {
-    if (["jsReference", "leanReference", "function", "expr"].includes(value.tag))
+    if ((!jsonSafeDecoder && value.tag === "jsReference") ||
+        ["leanReference", "function", "expr"].includes(value.tag))
       throw new Error(`${path}: ${value.tag} is unsupported by json-safe-v1`);
     if (value.element) valueDomain(value.element, `${path}[]`);
     if (value.wire) valueDomain(value.wire, `${path}.wire`);
@@ -114,6 +278,8 @@ function requireJsonSafeDomain(native, view, label) {
   }
   function nativeDomain(type, path) {
     if (type.ref !== undefined) return;
+    if (jsonSafeDecoder && type.type.tag === "resource" && type.metadata.jsKind === "any" &&
+        ["Lean.Vir.Js.Any", "Lean.Vir.Js.Lazy"].includes(type.metadata.declaration)) return;
     if (["float", "resource"].includes(type.type.tag))
       throw new Error(`${path}: ${type.type.tag} is unsupported by json-safe-v1`);
     if (type.metadata?.arrayElement) nativeDomain(type.metadata.arrayElement, `${path}[]`);
@@ -152,6 +318,7 @@ function compileValueCodec(runtime, native, view, bindings = [], jsonSafe = fals
         codec.lift = (obj, label) => runtime.liftObjectExpr(obj, label);
         break;
       }
+      if (view.tag === "json") return compileJsonCodec(runtime, native.metadata.jsonOperations);
       if (view.tag === "function") {
         const callType = Object.freeze({ native, value: view });
         codec.lower = (_value, label) => { throw new Error(`${label} cannot be a JavaScript function at this boundary`); };

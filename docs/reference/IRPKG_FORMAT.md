@@ -393,6 +393,12 @@ metadata form: `adapter: { wire, decode, encode }`. Its selected value interface
 is `{ tag: "adapted", wire: <ValueInterface> }`. The adapter's wire descriptor
 starts a fresh closed recursive scope.
 
+The exclusive `jsonOperations: { number, decimal, object, entries }` form
+requires declaration `Lean.Json`. It selects four distinct codec operations
+and the `{ tag: "json" }` view. The number constructor consumes two opaque
+arguments. The other operations consume one each. All return an opaque
+Lean object.
+
 Operation references are canonical `nameKey` strings selecting pure, non-startup
 entries in the optional manifest `codecOperations` array. That array uses the
 same callable records and package-local interface indices as `exports`, but
@@ -401,7 +407,7 @@ arity and opaque-object ABI. Computed constructors consume opaque arguments and
 return an opaque object; library decoders return the admitted `Except String`
 object protocol, and encoders return an opaque wire object.
 
-This SDK uses manifest 15 and resource compatibility 15. Format 12 and
+This SDK uses manifest 16 and resource compatibility 15. Format 12 and
 earlier packages fail the version check. Rebuild applications with the matching
 SDK and deploy its runtime alongside the regenerated packages.
 The [JSON-safe contract](../design/JSON_SAFE_VALUE_CODEC.md) describes the value
@@ -428,8 +434,9 @@ optional. `declaration` identifies or labels the Lean
 type; `constructors` describes object layouts; `arrayElement` identifies a
 compiler-confirmed native Lean array element; and `signature` describes a
 callable. A signature contains native `args`, native `result` and `effect`.
-Constructor, array and signature facts are mutually exclusive and require
-`leanObject`; declaration identity may also accompany primitives/resources.
+Constructor, array, signature, adapter, and JSON operation facts are mutually
+exclusive and require `leanObject`. Declaration identity may also accompany
+primitives and resources.
 Native fields and array elements hold `DescriptorRef` values. Callable
 argument/result positions start closed NativeDescriptor roots, with no reference
 to an enclosing aggregate. None of these facts contain JavaScript mappings.
@@ -483,6 +490,7 @@ selector. Each pair admits only its specified spelling and shape.
 | `jsReference`, `leanReference` | Exact JavaScript resource and opaque Lean-object views. |
 | `function` | Per-argument mappings and a result mapping, paired with native signature metadata. |
 | `expr` | The explicit structural `Lean.Expr` representation. |
+| `json` | A JSON value tree, paired with the dedicated `Lean.Json` metadata. |
 
 A record or named variant field mapping has a JavaScript `key`, a logical
 `path`, and a nested `value` interface. Path components index declaration-order
