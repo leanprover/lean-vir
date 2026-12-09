@@ -170,7 +170,10 @@ for the current symmetry scope.
 A `Lean.Json` field uses ordinary JSON values in both `call` and `callWith`.
 The structured writer inserts the field directly. The text writer compresses
 it as JSON. Lowering accepts null, booleans, finite numbers, Unicode strings,
-dense arrays, and plain objects. Own enumerable string keys, including
+dense arrays (including cross-realm arrays), and plain objects whose prototype
+is the runtime realm's `Object.prototype` or `null` (cross-realm objects from
+another iframe must be copied into the runtime realm or given a `null`
+prototype). Own enumerable string keys, including
 `"__proto__"`, are preserved. Cycles, unpaired UTF-16 surrogates, and values
 outside that domain yield conversion errors. Each finite JS number becomes
 the exact Lean decimal denoted by its shortest JS spelling. Both signs of zero

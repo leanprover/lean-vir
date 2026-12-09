@@ -271,9 +271,9 @@ Wasm. The pinned Wasm decoder derives the canonical key from its decoded Lean
 `Name`; the contract succeeds only when those structural identities agree.
 These checks use structural keys rather than parsing display names.
 
-Manifest 15 is the only supported schema. The current SDK contract is runtime
+Manifest 16 is the only supported schema. The current SDK contract is runtime
 ABI 4 with package format 13, so regenerate `.irpkg` members and descriptors
-with the manifest-15 generator and install the matching JavaScript and Wasm SDK
+with the manifest-16 generator and install the matching JavaScript and Wasm SDK
 artifacts together when the generator or runtime revision changes.
 
 The modes are `explicit`, `packageOnly`, `all`, `marked` and `markedModule`.
