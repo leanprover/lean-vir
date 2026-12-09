@@ -154,83 +154,26 @@ proof of a value invariant.
 
 ## Structured `Lean.Json` replies and Lean-side `Js.decode?`
 
-When the transport already frames and parses JSON — such as Lean Infoview's
-`RpcSession.callWithOptions` or `fetch().then(r => r.json())` — avoid
-double-encoding JSON text inside a JSON string. Use
-`Vir.Interface.JsonSafeWriter.generateJson` on the native server to emit
-`T → Lean.Json` directly, and generate a client decoder with
-`Vir.Interface.JsonSafeDecoder.generate`:
-
-```lean
--- Native server module (no Vir.Js.* imports)
-public import Vir.Package.JsonSafeWriter
-meta import Vir.Compiler.Interface.JsonSafeWriter
-
-run_elab
-  Vir.Interface.JsonSafeWriter.generateJson `Preview.write (Lean.mkConst ``Preview.Document)
-
--- Browser client module (imports Vir.Js + meta import Vir.Compiler.Interface.JsonSafeDecoder)
-run_elab
-  Vir.Interface.JsonSafeDecoder.generate `Preview.decode (Lean.mkConst ``Preview.Document)
-
-instance : Lean.Vir.Js.FromJsonSafe Preview.Document where
-  decode := Preview.decode
-```
-
-Inside a `RuntimeM` callback, `Js.decode? (α := Preview.Document) reply`
-materializes the already-parsed `Js.Any` value using the same `json-safe-v1`
-descriptor and construction kernel. Wire/schema and adapter mismatches return
-`Except.error msg`, while operational failures (disposed runtime, throwing JS
-getters, allocation failures, retired callbacks) continue propagating through
-`RuntimeM`.
-
-Client-to-server Lean-driven `Js.encode` (`ToJsonSafe`) and server-side
-`JsonSafeReader` decoding are not yet implemented; see
+When the transport already frames and parses JSON (such as Infoview's
+`RpcSession.callWithOptions` or `fetch().then(r => r.json())`), generate a
+server-side `T → Lean.Json` writer with
+`Vir.Interface.JsonSafeWriter.generateJson` and a client-side decoder with
+`Vir.Interface.JsonSafeDecoder.generate` + `Js.FromJsonSafe`. Inside `RuntimeM`,
+`Js.decode? (α := T) reply` materializes the already-parsed `Js.Any` value
+without JSON-in-JSON escaping or Wasm JSON parsing: wire/adapter mismatches
+return `Except.error`, while operational errors propagate through `RuntimeM`.
+See [Infoview structured replies](../guides/INFOVIEW.md#structured-typed-replies)
+for the complete server/client snippet and
 [Data boundaries](../guides/DATA_BOUNDARIES.md#sharing-types-across-the-lsp-widget-boundary)
-for the complete locality map and planned symmetry follow-up.
+for the current symmetry scope.
 
-## Qualification and performance scope
+## Qualification
 
-Writer preparation is the compiler-private capability boundary. It pairs the
-classified field model with its instantiated Lean expression, removes discarded
-constructor dependencies under applications and lambda arguments, and requires
-closed helper types. Closed expressions keep their identities for adapter
-selection and recursion. Genuine dependencies remain unsupported. Preparation
-resolves recursive owners and explicit adapter application and completes every
-helper body before emission adds declarations. The runtime descriptor contains
-no elaborator expressions; native classification alone does not promise writer
-support.
-
-The bounded completion checks are:
-
-| Guarantee | Maintained checks |
-|---|---|
-| Closed helper preparation | Direct, container and lambda constant families in `JsonSafeWriterValues`; independently expected JSON text |
-| Identity and unsupported dependency policy | Closed aliases, recursive/metadata expressions, genuine `Fin key` in `InterfaceReduction` |
-| Accepted adapters remain callable | Explicit, implicit/aliased encoders and acyclic/cyclic adapter traversal |
-| Recursive input scopes | Compiler-generated inherited-parent and byte cases through the production runner parser and independent Lean observations |
-| End-to-end meaning and ownership | Writer → JSON parse → `callWith` → Lean observations on both Wasm profiles |
-
-`npm run test:interface`, `npm run test:writer:native` and
-`node tests/runtime/library-adapter-imports-smoke.mjs` need only pinned Lean and
-Node. The independent CI `contracts` job runs them and runtime unit tests even
-when published-runtime acquisition fails. The existing Wasm smoke tests remain
-dependent on built matching assets, and ordinary published acquisition remains
-a separate landing requirement. Passing native or JavaScript checks does not
-substitute for either integration obligation.
-
-Maintained fixtures exercise generated writers, recursive and private fields,
-large integers, bytes, library adapters, unsupported-domain rejection, recovery
-and ownership on both Wasm profiles. Lean observations independently check the
-constructed values; a round trip alone is insufficient.
-
-A local full `Verso.Doc.Part Verso.Genre.Manual` exercise additionally covered
-all 15 current metadata fields and extension payloads with a library-provided
-NameMap rule. It is an eligibility test, not a published consumer integration.
-The normal descriptor and registered rules determine the accepted domain; this
-is not the existing Verso `ToJson` schema.
-
-This path avoids an intermediate Lean.Json graph and whole-value JavaScript
-adaptation. That does not imply a smaller payload or lower end-to-end latency.
-Measure server encoding, payload size, client parsing and construction, and
-rendering separately using the actual consumer operation.
+Writer and decoder preparation resolve closed helper types, recursive owners,
+and library adapters before emission; unsupported domains fail closed without
+emitted declarations. Maintained checks (`npm run test:interface`,
+`npm run test:writer:native`, `tests/runtime/library-adapter-imports-smoke.mjs`,
+and `tests/runtime/cast-typed-rpc-smoke.mjs`) verify closed-helper preparation,
+adapter conflict/cycle rejection, wire mismatches, recovery, and end-to-end
+materialization on both Wasm profiles. Measure server encoding, payload size,
+client parsing/construction, and rendering separately for each consumer.
