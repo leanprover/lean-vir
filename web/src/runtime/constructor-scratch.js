@@ -4,8 +4,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
-// Temporary argument buffers for one lowering operation. Constructors consume
-// their object fields; these buffers never own those fields or outlive the call.
+const textEncoder = new TextEncoder();
+const utf8Region = 3;
+
+// Temporary buffers for one lowering operation. Constructors consume their
+// object fields. These buffers never own those fields or outlive the call.
 export class ConstructorScratch {
   constructor(runtime) {
     this.runtime = runtime;
@@ -36,6 +39,23 @@ export class ConstructorScratch {
       region.view = new DataView(buffer, ptr, region.capacity);
     for (let i = 0; i < fields.length; i++)
       region.view.setUint32(i * 4, fields[i], true);
+  }
+
+  withUtf8(text, use) {
+    const ptr = this.reserve(utf8Region, Math.max(1, text.length));
+    const region = this.regions[utf8Region];
+    const buffer = this.runtime.exports.memory.buffer;
+    if (region.view === undefined || region.view.buffer !== buffer)
+      region.view = new Uint8Array(buffer, ptr, region.capacity);
+    const { read, written } = textEncoder.encodeInto(text, region.view);
+    if (read === text.length) return use(ptr, written);
+
+    // Measure the exact size on growth. A worst-case UTF-8 reservation can
+    // overallocate a large mostly-ASCII string.
+    const bytes = textEncoder.encode(text);
+    const largerPtr = this.reserve(utf8Region, bytes.byteLength);
+    new Uint8Array(this.runtime.exports.memory.buffer, largerPtr, bytes.byteLength).set(bytes);
+    return use(largerPtr, bytes.byteLength);
   }
 
   createObjects(tag, fields, label) {
