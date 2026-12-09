@@ -238,6 +238,7 @@ fi
 lean_stage0_support_root="$src/stage0/stdlib/Init"
 runtime_bignum_sources=("$src/src/runtime/mpn.cpp" "$src/src/runtime/mpz.cpp")
 lean_stage0_bignum_sources=()
+bignum_basic_flags=()
 if [ -f "$lean_stage0_support_root/Data/Nat/BigRuntime.c" ]; then
   # Lean replaced the old mpn/mpz runtime with generated Lean bignum providers.
   runtime_bignum_sources=()
@@ -249,6 +250,8 @@ if [ -f "$lean_stage0_support_root/Data/Nat/BigRuntime.c" ]; then
     "$lean_stage0_support_root/Data/Nat/Big/Int.c"
     "$lean_stage0_support_root/Data/ByteArray/Basic.c"
   )
+  # BigNat.toDecimal formats small chunks without initializing the full Repr module.
+  bignum_basic_flags=(-Dl_Nat_reprFast=vir_bignum_nat_repr)
 fi
 
 runtime_sources=(
@@ -371,6 +374,9 @@ compile_stamp_tmp="$compile_stamp.tmp"
   wasm_compile_helper_stamp "$compile_helper"
   printf 'flag=%s\n' "${common_flags[@]}"
   printf 'object_cpp_flag=%s\n' "${once_provider_flags[@]}"
+  if [ "${#bignum_basic_flags[@]}" -ne 0 ]; then
+    printf 'bignum_basic_flag=%s\n' "${bignum_basic_flags[@]}"
+  fi
 } > "$compile_stamp_tmp"
 if ! cmp -s "$compile_stamp_tmp" "$compile_stamp"; then
   mv "$compile_stamp_tmp" "$compile_stamp"
@@ -400,6 +406,8 @@ compile_one() {
     fi
     if [ "$source" = "$src/src/runtime/object.cpp" ]; then
       language_flags+=("${once_provider_flags[@]}")
+    elif [ "$source" = "$lean_stage0_support_root/Data/Nat/Big/Basic.c" ]; then
+      language_flags+=("${bignum_basic_flags[@]}")
     fi
     mkdir -p "$(dirname "$object")"
     echo "compile $source"

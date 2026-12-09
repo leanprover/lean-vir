@@ -102,6 +102,13 @@ double scientific_to_double(b_lean_obj_arg mantissa, bool negative_exponent, b_l
 
 } // namespace
 
+#ifdef VIR_LEAN_BIGNUM_RUNTIME
+extern "C" lean_obj_res vir_bignum_nat_repr(b_lean_obj_arg value) {
+    if (lean_is_scalar(value)) return lean_string_of_usize(lean_unbox(value));
+    return lean_nat_big_to_decimal(value);
+}
+#endif
+
 extern "C" double lean_float_of_nat(lean_obj_arg a) {
     double result = nat_to_double(a);
     lean_dec(a);
