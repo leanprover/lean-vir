@@ -235,13 +235,28 @@ else
   rm "$githash_tmp"
 fi
 
+lean_stage0_support_root="$src/stage0/stdlib/Init"
+runtime_bignum_sources=("$src/src/runtime/mpn.cpp" "$src/src/runtime/mpz.cpp")
+lean_stage0_bignum_sources=()
+if [ -f "$lean_stage0_support_root/Data/Nat/BigRuntime.c" ]; then
+  # Lean replaced the old mpn/mpz runtime with generated Lean bignum providers.
+  runtime_bignum_sources=()
+  lean_stage0_bignum_sources=(
+    "$lean_stage0_support_root/Data/Nat/BigRuntime.c"
+    "$lean_stage0_support_root/Data/Nat/Big/Basic.c"
+    "$lean_stage0_support_root/Data/Nat/Big/Mul.c"
+    "$lean_stage0_support_root/Data/Nat/Big/Div.c"
+    "$lean_stage0_support_root/Data/Nat/Big/Int.c"
+    "$lean_stage0_support_root/Data/ByteArray/Basic.c"
+  )
+fi
+
 runtime_sources=(
   "$src/src/runtime/alloc.cpp"
   "$src/src/runtime/apply.cpp"
   "$src/src/runtime/exception.cpp"
   "$src/src/runtime/hash.cpp"
-  "$src/src/runtime/mpn.cpp"
-  "$src/src/runtime/mpz.cpp"
+  "${runtime_bignum_sources[@]}"
   "$src/src/runtime/object.cpp"
   "$src/src/runtime/object_ref.cpp"
   "$src/src/runtime/platform.cpp"
@@ -259,9 +274,8 @@ support_sources=(
   "$src/src/library/const_cache.cpp"
 )
 
-lean_stage0_support_root="$src/stage0/stdlib/Init"
 lean_stage0_support_manifest="wasm/upstream_shim/native-support-sources.txt"
-lean_stage0_support_sources=()
+lean_stage0_support_sources=("${lean_stage0_bignum_sources[@]}")
 while IFS= read -r relative_path; do
   case "$relative_path" in
     "" | \#*) continue ;;
@@ -331,6 +345,9 @@ common_flags=(
   -ffunction-sections
   -fdata-sections
 )
+if [ "${#lean_stage0_bignum_sources[@]}" -ne 0 ]; then
+  common_flags+=(-DVIR_LEAN_BIGNUM_RUNTIME=1)
+fi
 
 # Only object.cpp defines these upstream providers. Keep its source unchanged
 # while selecting the local single-threaded implementation at the WASI boundary.
