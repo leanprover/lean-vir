@@ -22,7 +22,7 @@ const stringInterface = {
 };
 const program = await createProgram({
   runtimeManifestUrl,
-  programManifestUrl,
+  programPackUrl,
   signal: pending.signal,
   expectedExports: {
     "Client.Program.greet": {
@@ -198,7 +198,7 @@ async function mount() {
   setStatus("Loading");
   let candidate;
   try {
-    candidate = await createProgram({ runtimeManifestUrl, programManifestUrl });
+    candidate = await createProgram({ runtimeManifestUrl, programPackUrl });
   } catch (error) {
     if (mine === generation) setStatus("Failed");
     throw error;

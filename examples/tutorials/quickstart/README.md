@@ -29,13 +29,18 @@ content types can serve `_site`.
 No npm installation, WASI SDK, supplied runtime pack or VIR website build is
 needed. The ordinary Lake build acquires the runtime selected by the pinned VIR
 dependency. Missing acquisition is an error, not an implicit Wasm source build.
-You can copy this whole directory out of the repository and use the same command.
+A copy-out build of this version needs a published VIR revision with
+compatibility 15. During development, the repository smoke test substitutes
+the candidate checkout and uses its matching runtime pack.
 
 ## Publish and call
 
 [Main.lean](Main.lean) calls `forSite`, writes its files and derives every browser
 URL from the returned paths. It also writes the page and JavaScript embedded
 through Lean's standard `include_str`; Lake's web-source dependency tracks edits.
+`app.json` points to the runtime's `bundle.json` and the program's single
+`.virres` file. The browser fetches that pack once, including all its package
+members.
 [main.js](web/main.js) initializes once, calls `QuickstartApp.Program.greet`,
 displays the result or original failure, and disposes the finite program.
 There is no retry, recreation or alternate backend.

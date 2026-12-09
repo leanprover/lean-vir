@@ -4,6 +4,7 @@ import { spawnSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { decodeResourcePack } from "../../web/src/resources/descriptor.js";
 import { replaceFixture } from "./fixture-edit.mjs";
 import { launchChromium, openChromiumPage, navigate, evaluate, serveDist } from "../browser/harness.mjs";
 import { waitForBrowserState } from "../browser/page-actions.mjs";
@@ -37,15 +38,17 @@ function publish(label) {
   assert.equal(result.status, 0, log);
   return log;
 }
-function identities() {
+async function identities() {
   const config = JSON.parse(readFileSync(join(site, "app.json")));
-  return [config.runtimeManifest, config.programManifest].map(path =>
-    JSON.parse(readFileSync(join(site, path))).contentId);
+  const runtime = JSON.parse(readFileSync(join(site, config.runtimeManifest)));
+  const program = await decodeResourcePack(readFileSync(join(site, config.programPack)));
+  assert.equal(config.programPack.split("/").at(-1), `${program.contentId}.virres`);
+  return [runtime.contentId, program.contentId];
 }
 publish("cold");
-const initial = identities();
+const initial = await identities();
 publish("warm");
-assert.deepEqual(identities(), initial);
+assert.deepEqual(await identities(), initial);
 
 const entry = join(app, "web/main.js");
 const entrySource = readFileSync(entry, "utf8");
@@ -53,14 +56,14 @@ writeFileSync(entry, entrySource + "\n// Authored frontend edit.\n");
 const frontendEdit = publish("frontend-edit");
 assert.equal(readFileSync(join(site, "main.js"), "utf8"), readFileSync(entry, "utf8"),
   "ordinary build must refresh the embedded frontend");
-assert.deepEqual(identities(), initial);
+assert.deepEqual(await identities(), initial);
 assert.doesNotMatch(frontendEdit, /Built.*:virProgram/);
 
 const program = join(app, "QuickstartApp/Program.lean");
 const programSource = readFileSync(program, "utf8");
 writeFileSync(program, replaceFixture(programSource, '"Hello, "', '"Hello again, "'));
 publish("program-edit");
-const edited = identities();
+const edited = await identities();
 assert.equal(edited[0], initial[0], "program edit must not change the runtime");
 assert.notEqual(edited[1], initial[1]);
 
@@ -98,5 +101,5 @@ if (browser) {
 writeFileSync(program, programSource);
 writeFileSync(entry, entrySource);
 publish("restored");
-assert.deepEqual(identities(), initial);
+assert.deepEqual(await identities(), initial);
 console.log(`authored quickstart: cold/warm, frontend/program edits${browser ? ", nested real-Wasm call and initialization failure" : ""} PASS`);

@@ -76,8 +76,8 @@ lake exe publish _site
 python3 -m http.server --directory _site 8000
 ```
 
-Open <http://localhost:8000/> to see **Hello, world**. You can copy the project
-out of the repository; its configuration pins a compatible VIR revision and
+Open <http://localhost:8000/> to see **Hello, world**. Copy-out builds use a
+published VIR pin with compatibility 15 and the matching
 [toolchain](../../examples/tutorials/quickstart/lean-toolchain). Lean/Elan, Git
 and `curl` are build prerequisites. Python is only the example HTTP server.
 No npm, WASI SDK, supplied pack or repository website build is needed.
@@ -87,7 +87,10 @@ No npm, WASI SDK, supplied pack or repository website build is needed.
 [Main.lean](../../examples/tutorials/quickstart/Main.lean) imports `Vir.Resources`
 and calls `resources.forSite "lib/vir"`. It writes the returned `files` through
 ordinary filesystem operations and encodes the returned runtime/program paths
-as `app.json`. An existing application's asset writer can consume that same
+as `app.json`. The runtime uses a directory containing its ESM module and
+Wasm. Each program is a single `.virres` file, including its package set and
+members. Use `site.programPacks` for the program paths. An existing application's
+asset writer can consume that same
 inventory. Do not reconstruct manifests or content-ID directory names.
 
 `forSite` performs no I/O. The host owns other-asset conflicts, stale files and
