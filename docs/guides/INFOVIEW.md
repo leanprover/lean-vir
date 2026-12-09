@@ -177,7 +177,7 @@ value, which `Js.decode?` materializes inside the current `RuntimeM`.
 
 ```lean
 -- Server module
-import Vir.Package.JsonSafeWriter
+public import Vir.Package.JsonSafeWriter
 meta import Vir.Compiler.Interface.JsonSafeWriter
 
 run_elab
