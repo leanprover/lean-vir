@@ -87,7 +87,7 @@ No npm, WASI SDK, supplied pack or repository website build is needed.
 [Main.lean](../../examples/tutorials/quickstart/Main.lean) calls
 `resources.forSite "lib/vir"`, writes the returned `files`, and records the
 returned loader paths in `app.json`. The authored example follows its published
-pin. Application hosts using compatibility 15 read program paths from
+pin. Application hosts using compatibility 16 read program paths from
 `site.programPacks` and pass each selected path as `programPackUrl`. The runtime
 uses a directory containing its ESM module and Wasm. Each program uses a single
 `.virres` file containing its package set and all its members. Existing asset
