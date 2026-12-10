@@ -36,10 +36,10 @@ ownership, and value conversion.
 For a JavaScript-to-Lean call:
 
 1. The runtime resolves the export descriptor from the loaded package set.
-2. The selected primitive or optional converter lowers inputs into real Lean objects.
+2. The value codec lowers inputs into real Lean objects.
 3. The upstream IR interpreter executes the declaration.
 4. The object ABI lifts the Lean result back to JavaScript.
-5. Temporary Lean objects are decremented on both success and failure paths.
+5. Temporary Lean objects are decremented on success and recoverable failure paths; after a fatal Wasm trap, `vir_obj_dec`, `vir_free_bytes`, and `vir_abort_ir_package_set` skip native Wasm re-entry.
 
 For a Lean-to-JavaScript host import:
 
