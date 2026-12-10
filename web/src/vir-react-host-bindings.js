@@ -10,33 +10,37 @@ import { methodBindings, propertyGetters, propertySetters } from "./host/vir-js-
 import * as ReactDOMClient from "./vir-react-dom-client.js";
 import { createReactRootHostBindings } from "./react/vir-react-root.js";
 
+const REACT_BINDINGS = Object.freeze({
+  "react.node.createElement": (elementType, props, children) =>
+    React.createElement(elementType, props, ...children),
+  "infoview.hover.portal": node => createPortal(node, document.body),
+  "react.props.withData.make": (data) => ({ data }),
+  ...propertyGetters("react.props.withData", { get: "data", children: "children" }),
+  "react.node.fragment": (props, children) =>
+    React.createElement(React.Fragment, props, ...children),
+  ...propertyGetters("react.syntheticEvent", {
+    nativeEvent: "nativeEvent", target: "target", currentTarget: "currentTarget",
+    defaultPrevented: "defaultPrevented",
+  }),
+  ...methodBindings("react.syntheticEvent", { preventDefault: 0, stopPropagation: 0 }),
+  "react.useState": (initial) => React.useState(initial),
+  "react.useReducer": (reducer, initial) =>
+    React.useReducer(reducer, initial),
+  "react.useReducerWithInit": (reducer, initial, initialize) =>
+    React.useReducer(reducer, initial, initialize),
+  "react.useRef": (initial) => React.useRef(initial),
+  "react.useId": () => React.useId(),
+  "react.useMemo": (calculate, deps) => React.useMemo(calculate, deps),
+  "react.useCallback": (callback, deps) => React.useCallback(callback, deps),
+  "react.useContext": (context) => React.useContext(context),
+  "react.useEffect": (setup, deps) => React.useEffect(setup, deps),
+  ...propertyGetters("react.ref", { get: "current" }),
+  ...propertySetters("react.ref", { set: "current" }),
+});
+
 export function createBrowserReactHostBindings(lifecycle) {
   return {
     ...createReactRootHostBindings(lifecycle, ReactDOMClient.createRoot),
-    "react.node.createElement": (elementType, props, children) =>
-      React.createElement(elementType, props, ...children),
-    "infoview.hover.portal": node => createPortal(node, document.body),
-    "react.props.withData.make": (data) => ({ data }),
-    ...propertyGetters("react.props.withData", { get: "data", children: "children" }),
-    "react.node.fragment": (props, children) =>
-      React.createElement(React.Fragment, props, ...children),
-    ...propertyGetters("react.syntheticEvent", {
-      nativeEvent: "nativeEvent", target: "target", currentTarget: "currentTarget",
-      defaultPrevented: "defaultPrevented",
-    }),
-    ...methodBindings("react.syntheticEvent", { preventDefault: 0, stopPropagation: 0 }),
-    "react.useState": (initial) => React.useState(initial),
-    "react.useReducer": (reducer, initial) =>
-      React.useReducer(reducer, initial),
-    "react.useReducerWithInit": (reducer, initial, initialize) =>
-      React.useReducer(reducer, initial, initialize),
-    "react.useRef": (initial) => React.useRef(initial),
-    "react.useId": () => React.useId(),
-    "react.useMemo": (calculate, deps) => React.useMemo(calculate, deps),
-    "react.useCallback": (callback, deps) => React.useCallback(callback, deps),
-    "react.useContext": (context) => React.useContext(context),
-    "react.useEffect": (setup, deps) => React.useEffect(setup, deps),
-    ...propertyGetters("react.ref", { get: "current" }),
-    ...propertySetters("react.ref", { set: "current" }),
+    ...REACT_BINDINGS,
   };
 }

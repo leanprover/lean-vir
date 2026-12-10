@@ -11,150 +11,164 @@ import {
   propertySetters,
 } from "./vir-js-value-bindings.js";
 
+export const DOM_TOKEN_LIST_BINDINGS = Object.freeze(
+  methodBindings("browser.domTokenList", { add: 1, remove: 1, toggle: 1, contains: 1 }),
+);
+
 export function createDOMTokenListHostBindings() {
-  return methodBindings("browser.domTokenList", { add: 1, remove: 1, toggle: 1, contains: 1 });
+  return { ...DOM_TOKEN_LIST_BINDINGS };
 }
+
+export const EVENT_BINDINGS = Object.freeze({
+  ...nativeGetterBrands({
+    "browser.pointerEvent.fromEvent": ["PointerEvent", "pointerId"],
+    "browser.mouseEvent.fromEvent": ["MouseEvent", "clientX"],
+    "browser.focusEvent.fromEvent": ["FocusEvent", "relatedTarget"],
+    "browser.keyboardEvent.fromEvent": ["KeyboardEvent", "key"],
+    "browser.wheelEvent.fromEvent": ["WheelEvent", "deltaY"],
+  }),
+  ...propertyGetters("browser.mouseEvent", {
+    getClientX: "clientX", getClientY: "clientY", getRelatedTarget: "relatedTarget",
+  }),
+  ...propertyGetters("browser.focusEvent", { getRelatedTarget: "relatedTarget" }),
+  ...propertyGetters("browser.uiEvent", { getDetail: "detail" }),
+  ...methodBindings("browser.eventTarget", { addEventListener: 3, removeEventListener: 3 }),
+  ...propertyGetters("browser.pointerEvent", {
+    getButtons: "buttons", getPointerId: "pointerId",
+  }),
+  ...propertyGetters("browser.wheelEvent", {
+    getDeltaX: "deltaX", getDeltaY: "deltaY", getCtrlKey: "ctrlKey",
+  }),
+  "browser.abortController.create": () => new AbortController(),
+  ...propertyGetters("browser.abortController", { getSignal: "signal" }),
+  ...methodBindings("browser.abortController", { abort: 0 }),
+  ...identityBindings("js.value.browser", ["eventListener"]),
+  ...propertyGetters("browser.keyboardEvent", { getKey: "key" }),
+  ...propertyGetters("browser.event", { target: "target", currentTarget: "currentTarget" }),
+  "browser.eventTarget.asElement": (target) =>
+    isElement(target) ? target : null,
+  ...methodBindings("browser.event", { preventDefault: 0, stopPropagation: 0 }),
+  "browser.event.formValue": (event) => formControlEventValue(event),
+});
 
 export function createBrowserEventHostBindings() {
-  return {
-    ...nativeGetterBrands({
-      "browser.pointerEvent.fromEvent": ["PointerEvent", "pointerId"],
-      "browser.mouseEvent.fromEvent": ["MouseEvent", "clientX"],
-      "browser.focusEvent.fromEvent": ["FocusEvent", "relatedTarget"],
-      "browser.keyboardEvent.fromEvent": ["KeyboardEvent", "key"],
-      "browser.wheelEvent.fromEvent": ["WheelEvent", "deltaY"],
-    }),
-    ...propertyGetters("browser.mouseEvent", {
-      getClientX: "clientX", getClientY: "clientY", getRelatedTarget: "relatedTarget",
-    }),
-    ...propertyGetters("browser.focusEvent", { getRelatedTarget: "relatedTarget" }),
-    ...propertyGetters("browser.uiEvent", { getDetail: "detail" }),
-    ...methodBindings("browser.eventTarget", { addEventListener: 3, removeEventListener: 3 }),
-    ...propertyGetters("browser.pointerEvent", {
-      getButtons: "buttons", getPointerId: "pointerId",
-    }),
-    ...propertyGetters("browser.wheelEvent", {
-      getDeltaX: "deltaX", getDeltaY: "deltaY", getCtrlKey: "ctrlKey",
-    }),
-    "browser.abortController.create": () => new AbortController(),
-    ...propertyGetters("browser.abortController", { getSignal: "signal" }),
-    ...methodBindings("browser.abortController", { abort: 0 }),
-    ...identityBindings("js.value.browser", ["eventListener"]),
-    ...propertyGetters("browser.keyboardEvent", { getKey: "key" }),
-    ...propertyGetters("browser.event", { target: "target", currentTarget: "currentTarget" }),
-    "browser.eventTarget.asElement": (target) =>
-      isElement(target) ? target : null,
-    ...methodBindings("browser.event", { preventDefault: 0, stopPropagation: 0 }),
-    "browser.event.formValue": (event) => formControlEventValue(event),
-  };
+  return { ...EVENT_BINDINGS };
 }
+
+export const ELEMENT_BINDINGS = Object.freeze({
+  ...propertyGetters("browser.svgSvgElement", { getViewBox: "viewBox" }),
+  ...propertyGetters("browser.svgAnimatedRect", { getBaseVal: "baseVal" }),
+  ...methodBindings("browser.svgGraphicsElement", { getBBox: 0 }),
+  ...propertyGetters("browser.svgRect", {
+    getX: "x", getY: "y", getWidth: "width", getHeight: "height",
+  }),
+  ...nativeGetterBrands({
+    "browser.svgElement.fromElementNullable": ["SVGElement", "ownerSVGElement"],
+    "browser.svgSvgElement.fromSVGElementNullable": ["SVGSVGElement", "viewBox"],
+    "browser.svgGraphicsElement.fromSVGElementNullable": ["SVGGraphicsElement", "transform"],
+    "browser.htmlElement.fromElement": ["HTMLElement", "hidden"],
+    "browser.htmlDetailsElement.fromElement": ["HTMLDetailsElement", "open"],
+  }),
+  ...methodBindings("browser.element", {
+    setPointerCapture: 1, releasePointerCapture: 1, querySelector: 1, querySelectorAll: 1,
+    getAttribute: 1, setAttribute: 2, getBoundingClientRect: 0, removeAttribute: 1,
+    getAttributeNames: 0, hasAttribute: 1, matches: 1, closest: 1, cloneNode: 1,
+    appendChild: 1, getClientRects: 0, remove: 0,
+  }),
+  "browser.element.fromAny": (value) => (isElement(value) ? value : null),
+  "browser.elementCSSInlineStyle.fromElement": (element) =>
+    isElementCSSInlineStyle(element) ? element : null,
+  ...propertyGetters("browser.elementCSSInlineStyle", { getStyle: "style" }),
+  ...propertySetters("browser.elementCSSInlineStyle", { setStyle: "style" }),
+  ...methodBindings("browser.cssStyleDeclaration", {
+    setProperty: 2, getPropertyValue: 1, removeProperty: 1,
+  }),
+  "browser.domParser.create": () => new DOMParser(),
+  ...methodBindings("browser.domParser", { parseFromString: 2 }),
+  ...propertyGetters("browser.element", {
+    getOuterHTML: "outerHTML", getTagName: "tagName", getInnerHTML: "innerHTML",
+    getTextContent: "textContent", getClassList: "classList",
+    getParentElement: "parentElement", getClientLeft: "clientLeft",
+    getClientTop: "clientTop", getScrollLeft: "scrollLeft", getScrollTop: "scrollTop",
+  }),
+  ...propertySetters("browser.element", {
+    setInnerHTML: "innerHTML", setTextContent: "textContent", setClassList: "classList",
+  }),
+  ...methodBindings("browser.node", { contains: 1, removeChild: 1, insertBefore: 2 }),
+  "browser.element.replaceChildren": (element, children) =>
+    element.replaceChildren(...children),
+  ...propertyGetters("browser.node", { isConnected: "isConnected" }),
+  ...propertyGetters("browser.htmlElement", {
+    getHidden: "hidden", getDataset: "dataset", getOffsetParent: "offsetParent",
+  }),
+  ...propertySetters("browser.htmlElement", { setHidden: "hidden" }),
+  ...methodBindings("browser.htmlElement", { focus: 0, blur: 0 }),
+  ...propertyGetters("browser.htmlOrSvgElement", { getTabIndex: "tabIndex" }),
+  ...propertySetters("browser.htmlOrSvgElement", { setTabIndex: "tabIndex" }),
+  ...propertyGetters("browser.htmlDetailsElement", { getOpen: "open" }),
+  ...propertySetters("browser.htmlDetailsElement", { setOpen: "open" }),
+});
 
 export function createBrowserElementHostBindings() {
-  return {
-    ...propertyGetters("browser.svgSvgElement", { getViewBox: "viewBox" }),
-    ...propertyGetters("browser.svgAnimatedRect", { getBaseVal: "baseVal" }),
-    ...methodBindings("browser.svgGraphicsElement", { getBBox: 0 }),
-    ...propertyGetters("browser.svgRect", {
-      getX: "x", getY: "y", getWidth: "width", getHeight: "height",
-    }),
-    ...nativeGetterBrands({
-      "browser.svgElement.fromElementNullable": ["SVGElement", "ownerSVGElement"],
-      "browser.svgSvgElement.fromSVGElementNullable": ["SVGSVGElement", "viewBox"],
-      "browser.svgGraphicsElement.fromSVGElementNullable": ["SVGGraphicsElement", "transform"],
-      "browser.htmlElement.fromElement": ["HTMLElement", "hidden"],
-      "browser.htmlDetailsElement.fromElement": ["HTMLDetailsElement", "open"],
-    }),
-    ...methodBindings("browser.element", {
-      setPointerCapture: 1, releasePointerCapture: 1, querySelector: 1, querySelectorAll: 1,
-      getAttribute: 1, setAttribute: 2, getBoundingClientRect: 0, removeAttribute: 1,
-      getAttributeNames: 0, hasAttribute: 1, matches: 1, closest: 1, cloneNode: 1,
-      appendChild: 1, getClientRects: 0, remove: 0,
-    }),
-    "browser.element.fromAny": (value) => (isElement(value) ? value : null),
-    "browser.elementCSSInlineStyle.fromElement": (element) =>
-      isElementCSSInlineStyle(element) ? element : null,
-    ...propertyGetters("browser.elementCSSInlineStyle", { getStyle: "style" }),
-    ...propertySetters("browser.elementCSSInlineStyle", { setStyle: "style" }),
-    ...methodBindings("browser.cssStyleDeclaration", {
-      setProperty: 2, getPropertyValue: 1, removeProperty: 1,
-    }),
-    "browser.domParser.create": () => new DOMParser(),
-    ...methodBindings("browser.domParser", { parseFromString: 2 }),
-    ...propertyGetters("browser.element", {
-      getOuterHTML: "outerHTML", getTagName: "tagName", getInnerHTML: "innerHTML",
-      getTextContent: "textContent", getClassList: "classList",
-      getParentElement: "parentElement", getClientLeft: "clientLeft",
-      getClientTop: "clientTop", getScrollLeft: "scrollLeft", getScrollTop: "scrollTop",
-    }),
-    ...propertySetters("browser.element", {
-      setInnerHTML: "innerHTML", setTextContent: "textContent", setClassList: "classList",
-    }),
-    ...methodBindings("browser.node", { contains: 1, removeChild: 1, insertBefore: 2 }),
-    "browser.element.replaceChildren": (element, children) =>
-      element.replaceChildren(...children),
-    ...propertyGetters("browser.node", { isConnected: "isConnected" }),
-    ...propertyGetters("browser.htmlElement", {
-      getHidden: "hidden", getDataset: "dataset", getOffsetParent: "offsetParent",
-    }),
-    ...propertySetters("browser.htmlElement", { setHidden: "hidden" }),
-    ...methodBindings("browser.htmlElement", { focus: 0, blur: 0 }),
-    ...propertyGetters("browser.htmlOrSvgElement", { getTabIndex: "tabIndex" }),
-    ...propertySetters("browser.htmlOrSvgElement", { setTabIndex: "tabIndex" }),
-    ...propertyGetters("browser.htmlDetailsElement", { getOpen: "open" }),
-    ...propertySetters("browser.htmlDetailsElement", { setOpen: "open" }),
-  };
+  return { ...ELEMENT_BINDINGS };
 }
+
+export const VIEWPORT_BINDINGS = Object.freeze({
+  ...propertyGetters("browser.window", {
+    getDevicePixelRatio: "devicePixelRatio", getInnerWidth: "innerWidth",
+    getInnerHeight: "innerHeight", getScrollX: "scrollX", getScrollY: "scrollY",
+    getLocation: "location",
+  }),
+  "browser.window.current": () => {
+    const current = globalThis.window;
+    if (current == null)
+      throw new Error("browser.window.current requires a browser window");
+    return current;
+  },
+  ...methodBindings("browser.window", { getComputedStyle: 1 }),
+  ...propertyGetters("browser.location", { getHref: "href", getHash: "hash" }),
+  ...propertyGetters("browser.domRect", {
+    getLeft: "left", getTop: "top", getRight: "right", getBottom: "bottom",
+    getWidth: "width", getHeight: "height", getX: "x", getY: "y",
+  }),
+  ...propertyGetters("browser.domRectList", { getLength: "length" }),
+  ...methodBindings("browser.domRectList", { item: 1 }),
+  "browser.resizeObserver.create": (callback) => new ResizeObserver(callback),
+  ...methodBindings("browser.resizeObserver", { observe: 1, unobserve: 1, disconnect: 0 }),
+  ...propertyGetters("browser.resizeObserverEntry", {
+    getTarget: "target", getContentRect: "contentRect",
+  }),
+});
 
 export function createBrowserViewportHostBindings() {
-  return {
-    ...propertyGetters("browser.window", {
-      getDevicePixelRatio: "devicePixelRatio", getInnerWidth: "innerWidth",
-      getInnerHeight: "innerHeight", getScrollX: "scrollX", getScrollY: "scrollY",
-      getLocation: "location",
-    }),
-    "browser.window.current": () => {
-      const current = globalThis.window;
-      if (current == null)
-        throw new Error("browser.window.current requires a browser window");
-      return current;
-    },
-    ...methodBindings("browser.window", { getComputedStyle: 1 }),
-    ...propertyGetters("browser.location", { getHref: "href", getHash: "hash" }),
-    ...propertyGetters("browser.domRect", {
-      getLeft: "left", getTop: "top", getRight: "right", getBottom: "bottom",
-      getWidth: "width", getHeight: "height", getX: "x", getY: "y",
-    }),
-    ...propertyGetters("browser.domRectList", { getLength: "length" }),
-    ...methodBindings("browser.domRectList", { item: 1 }),
-    "browser.resizeObserver.create": (callback) => new ResizeObserver(callback),
-    ...methodBindings("browser.resizeObserver", { observe: 1, unobserve: 1, disconnect: 0 }),
-    ...propertyGetters("browser.resizeObserverEntry", {
-      getTarget: "target", getContentRect: "contentRect",
-    }),
-  };
+  return { ...VIEWPORT_BINDINGS };
 }
+
+export const FETCH_BINDINGS = Object.freeze({
+  "browser.fetch": (url, init) => globalThis.fetch(url, init),
+  ...propertyGetters("browser.response", { getOk: "ok", getStatus: "status" }),
+  ...methodBindings("browser.response", { text: 0, json: 0 }),
+  "browser.url.createAbsolute": (url) => new URL(url),
+  "browser.url.create": (relative, base) => new URL(relative, base),
+  ...propertyGetters("browser.url", {
+    getHref: "href", getPathname: "pathname", getSearch: "search", getHash: "hash",
+  }),
+  ...propertySetters("browser.url", { setHash: "hash" }),
+});
 
 export function createBrowserFetchHostBindings() {
-  return {
-    "browser.fetch": (url, init) => globalThis.fetch(url, init),
-    ...propertyGetters("browser.response", { getOk: "ok", getStatus: "status" }),
-    ...methodBindings("browser.response", { text: 0, json: 0 }),
-    "browser.url.createAbsolute": (url) => new URL(url),
-    "browser.url.create": (relative, base) => new URL(relative, base),
-    ...propertyGetters("browser.url", {
-      getHref: "href", getPathname: "pathname", getSearch: "search", getHash: "hash",
-    }),
-    ...propertySetters("browser.url", { setHash: "hash" }),
-  };
+  return { ...FETCH_BINDINGS };
 }
 
+export const HTML_INPUT_ELEMENT_BINDINGS = Object.freeze({
+  "browser.htmlInputElement.fromElement": (element) =>
+    isInputElement(element) ? element : null,
+  ...propertyGetters("browser.htmlInputElement", { getChecked: "checked", getValue: "value" }),
+  ...propertySetters("browser.htmlInputElement", { setChecked: "checked", setValue: "value" }),
+});
+
 export function createBrowserHtmlInputElementHostBindings() {
-  return {
-    "browser.htmlInputElement.fromElement": (element) =>
-      isInputElement(element) ? element : null,
-    ...propertyGetters("browser.htmlInputElement", { getChecked: "checked", getValue: "value" }),
-    ...propertySetters("browser.htmlInputElement", { setChecked: "checked", setValue: "value" }),
-  };
+  return { ...HTML_INPUT_ELEMENT_BINDINGS };
 }
 
 function isElementCSSInlineStyle(value) {

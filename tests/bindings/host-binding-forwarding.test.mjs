@@ -8,8 +8,39 @@ import test from "node:test";
 import {
   createBrowserCanvasHostBindings,
   createBrowserEventHostBindings,
+  createBrowserHostBindings,
 } from "../../web/src/vir-host-bindings.js";
+import { VIR_HOST_DISPOSE } from "../../web/src/host-boundary.js";
 import { createJsCollectionHostBindings } from "../../web/src/host/vir-js-collection-bindings.js";
+
+test("binding maps are independently mutable and reuse only their passive handlers", t => {
+  const target = "browser.canvas2d.drawImageRegion";
+  const passive = createBrowserCanvasHostBindings();
+  const otherPassive = createBrowserCanvasHostBindings();
+  const browser = createBrowserHostBindings();
+  const otherBrowser = createBrowserHostBindings();
+  t.after(() => {
+    browser[VIR_HOST_DISPOSE]();
+    otherBrowser[VIR_HOST_DISPOSE]();
+  });
+
+  assert.notEqual(passive, otherPassive);
+  assert.notEqual(browser, otherBrowser);
+  assert.equal(Object.getPrototypeOf(otherPassive), Object.prototype);
+  assert.equal(Object.getPrototypeOf(otherBrowser), Object.prototype);
+  const forward = passive[target];
+  assert.equal(browser[target], forward);
+  assert.equal(otherPassive[target], forward);
+  assert.equal(otherBrowser[target], forward);
+  assert.notEqual(browser["browser.timer.setTimeout"], otherBrowser["browser.timer.setTimeout"]);
+  assert.notEqual(browser[VIR_HOST_DISPOSE], otherBrowser[VIR_HOST_DISPOSE]);
+
+  passive[target] = () => {};
+  delete browser[target];
+  assert.equal(otherPassive[target], forward);
+  assert.equal(otherBrowser[target], forward);
+  assert.equal(createBrowserCanvasHostBindings()[target], forward);
+});
 
 test("Canvas aliases forward exactly the declared arguments to the live receiver", () => {
   const bindings = createBrowserCanvasHostBindings();

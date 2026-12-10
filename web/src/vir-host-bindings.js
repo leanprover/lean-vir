@@ -10,19 +10,16 @@ import {
   createTimerHostBindings,
 } from "./host/vir-active-host-bindings.js";
 import {
-  createBrowserElementHostBindings,
-  createBrowserEventHostBindings,
-  createBrowserFetchHostBindings,
-  createBrowserHtmlInputElementHostBindings,
-  createBrowserViewportHostBindings,
-  createDOMTokenListHostBindings,
+  DOM_TOKEN_LIST_BINDINGS,
+  ELEMENT_BINDINGS,
+  EVENT_BINDINGS,
+  FETCH_BINDINGS,
+  HTML_INPUT_ELEMENT_BINDINGS,
+  VIEWPORT_BINDINGS,
 } from "./host/vir-dom-host-bindings.js";
 import { createInfoviewHostBindings } from "./host/vir-infoview-host-bindings.js";
 import { createInfoviewPanelBindings } from "./host/vir-infoview-panel-bindings.js";
-import {
-  createCommonHostBindings,
-  createConsoleHostBindings,
-} from "./host/vir-common-host-bindings.js";
+import { COMMON_BINDINGS, CONSOLE_BINDINGS } from "./host/vir-common-host-bindings.js";
 import {
   identityBindings,
   methodBindings,
@@ -47,85 +44,87 @@ export {
 } from "./host/vir-dom-host-bindings.js";
 export { createInfoviewHostBindings } from "./host/vir-infoview-host-bindings.js";
 
+const DOCUMENT_BINDINGS = Object.freeze({
+  ...methodBindings("browser.document", {
+    createElementNS: 2, querySelector: 1, querySelectorAll: 1, createElement: 1,
+    getElementById: 1,
+  }),
+  ...propertyGetters("browser.document", {
+    getBaseURI: "baseURI", getTitle: "title", getBody: "body",
+    getDocumentElement: "documentElement", getActiveElement: "activeElement",
+  }),
+  "browser.document.current": () => browserDocument(),
+  ...propertySetters("browser.document", { setTitle: "title" }),
+});
+
 export function createBrowserDocumentHostBindings() {
-  return {
-    ...methodBindings("browser.document", {
-      createElementNS: 2, querySelector: 1, querySelectorAll: 1, createElement: 1,
-      getElementById: 1,
-    }),
-    ...propertyGetters("browser.document", {
-      getBaseURI: "baseURI", getTitle: "title", getBody: "body",
-      getDocumentElement: "documentElement", getActiveElement: "activeElement",
-    }),
-    "browser.document.current": () => browserDocument(),
-    ...propertySetters("browser.document", { setTitle: "title" }),
-  };
+  return { ...DOCUMENT_BINDINGS };
 }
+
+const CANVAS_BINDINGS = Object.freeze({
+  ...methodBindings("browser.canvas2d", {
+    setLineDash: 1, fillPath: [2, "fill"], scale: 2, resetTransform: 0, clip: 0,
+    quadraticCurveTo: 4, rect: 4, strokeText: 3, createLinearGradient: 4,
+    createImageData: 2, getImageData: 4, putImageData: 3, setTransform: 6, bezierCurveTo: 6,
+    createRadialGradient: 6, ellipse: 8, roundRect: 5, clipPath: [2, "clip"],
+    strokePath: [1, "stroke"], drawImage: 3, drawImageScaled: [5, "drawImage"],
+    drawImageRegion: [9, "drawImage"], clearRect: 4, fillRect: 4, strokeRect: 4,
+    beginPath: 0, closePath: 0, moveTo: 2, lineTo: 2, measureText: 1, arc: 5, fill: 0,
+    stroke: 0, save: 0, restore: 0, translate: 2, rotate: 1,
+  }),
+  ...propertyGetters("browser.canvas2d", {
+    getGlobalAlpha: "globalAlpha", getGlobalCompositeOperation: "globalCompositeOperation",
+    getLineCap: "lineCap", getLineJoin: "lineJoin", getShadowColor: "shadowColor",
+    getShadowBlur: "shadowBlur", getShadowOffsetX: "shadowOffsetX",
+    getShadowOffsetY: "shadowOffsetY", getTextAlign: "textAlign",
+    getTextBaseline: "textBaseline", getFillStyle: "fillStyle",
+    getStrokeStyle: "strokeStyle", getLineWidth: "lineWidth",
+  }),
+  ...propertySetters("browser.canvas2d", {
+    setGlobalAlpha: "globalAlpha", setGlobalCompositeOperation: "globalCompositeOperation",
+    setLineCap: "lineCap", setLineJoin: "lineJoin", setShadowColor: "shadowColor",
+    setShadowBlur: "shadowBlur", setShadowOffsetX: "shadowOffsetX",
+    setShadowOffsetY: "shadowOffsetY", setTextAlign: "textAlign",
+    setTextBaseline: "textBaseline", setFillStyleValue: "fillStyle",
+    setStrokeStyleValue: "strokeStyle", setLineWidth: "lineWidth",
+  }),
+  ...methodBindings("browser.htmlCanvasElement", { toDataURL: 0 }),
+  ...methodBindings("browser.canvasGradient", { addColorStop: 2 }),
+  ...methodBindings("browser.path2D", { moveTo: 2, lineTo: 2, rect: 4, closePath: 0 }),
+  "browser.path2D.create": () => new Path2D(),
+  "browser.path2D.fromString": (path) => new Path2D(path),
+  ...propertyGetters("browser.imageData", { getWidth: "width", getHeight: "height" }),
+  "browser.imageData.create": (data, width, height) => new ImageData(data, width, height),
+  "browser.imageData.getRGBA8Data": (image) => {
+    const pixels = image.data;
+    return image.pixelFormat === "rgba-float16" ? null : pixels;
+  },
+  ...identityBindings("js.value.browser.canvasStyle", ["string"]),
+  "browser.htmlCanvasElement.fromElement": (element) =>
+    isCanvasElement(element) ? element : null,
+  ...propertyGetters("browser.htmlCanvasElement", { getWidth: "width", getHeight: "height" }),
+  ...propertySetters("browser.htmlCanvasElement", { setWidth: "width", setHeight: "height" }),
+  "browser.htmlCanvasElement.getContext2D": (canvas) =>
+    canvas.getContext("2d"),
+  "browser.htmlCanvasElement.getContextWebGL2": (canvas) => canvas.getContext("webgl2"),
+  ...propertyGetters("browser.canvas2d.textMetrics", { getWidth: "width" }),
+});
 
 export function createBrowserCanvasHostBindings() {
-  return {
-    ...methodBindings("browser.canvas2d", {
-      setLineDash: 1, fillPath: [2, "fill"], scale: 2, resetTransform: 0, clip: 0,
-      quadraticCurveTo: 4, rect: 4, strokeText: 3, createLinearGradient: 4,
-      createImageData: 2, getImageData: 4, putImageData: 3, setTransform: 6, bezierCurveTo: 6,
-      createRadialGradient: 6, ellipse: 8, roundRect: 5, clipPath: [2, "clip"],
-      strokePath: [1, "stroke"], drawImage: 3, drawImageScaled: [5, "drawImage"],
-      drawImageRegion: [9, "drawImage"], clearRect: 4, fillRect: 4, strokeRect: 4,
-      beginPath: 0, closePath: 0, moveTo: 2, lineTo: 2, measureText: 1, arc: 5, fill: 0,
-      stroke: 0, save: 0, restore: 0, translate: 2, rotate: 1,
-    }),
-    ...propertyGetters("browser.canvas2d", {
-      getGlobalAlpha: "globalAlpha", getGlobalCompositeOperation: "globalCompositeOperation",
-      getLineCap: "lineCap", getLineJoin: "lineJoin", getShadowColor: "shadowColor",
-      getShadowBlur: "shadowBlur", getShadowOffsetX: "shadowOffsetX",
-      getShadowOffsetY: "shadowOffsetY", getTextAlign: "textAlign",
-      getTextBaseline: "textBaseline", getFillStyle: "fillStyle",
-      getStrokeStyle: "strokeStyle", getLineWidth: "lineWidth",
-    }),
-    ...propertySetters("browser.canvas2d", {
-      setGlobalAlpha: "globalAlpha", setGlobalCompositeOperation: "globalCompositeOperation",
-      setLineCap: "lineCap", setLineJoin: "lineJoin", setShadowColor: "shadowColor",
-      setShadowBlur: "shadowBlur", setShadowOffsetX: "shadowOffsetX",
-      setShadowOffsetY: "shadowOffsetY", setTextAlign: "textAlign",
-      setTextBaseline: "textBaseline", setFillStyleValue: "fillStyle",
-      setStrokeStyleValue: "strokeStyle", setLineWidth: "lineWidth",
-    }),
-    ...methodBindings("browser.htmlCanvasElement", { toDataURL: 0 }),
-    ...methodBindings("browser.canvasGradient", { addColorStop: 2 }),
-    ...methodBindings("browser.path2D", { moveTo: 2, lineTo: 2, rect: 4, closePath: 0 }),
-    "browser.path2D.create": () => new Path2D(),
-    "browser.path2D.fromString": (path) => new Path2D(path),
-    ...propertyGetters("browser.imageData", { getWidth: "width", getHeight: "height" }),
-    "browser.imageData.create": (data, width, height) => new ImageData(data, width, height),
-    "browser.imageData.getRGBA8Data": (image) => {
-      const pixels = image.data;
-      return image.pixelFormat === "rgba-float16" ? null : pixels;
-    },
-    ...identityBindings("js.value.browser.canvasStyle", ["string"]),
-    "browser.htmlCanvasElement.fromElement": (element) =>
-      isCanvasElement(element) ? element : null,
-    ...propertyGetters("browser.htmlCanvasElement", { getWidth: "width", getHeight: "height" }),
-    ...propertySetters("browser.htmlCanvasElement", { setWidth: "width", setHeight: "height" }),
-    "browser.htmlCanvasElement.getContext2D": (canvas) =>
-      canvas.getContext("2d"),
-    "browser.htmlCanvasElement.getContextWebGL2": (canvas) => canvas.getContext("webgl2"),
-    ...propertyGetters("browser.canvas2d.textMetrics", { getWidth: "width" }),
-  };
+  return { ...CANVAS_BINDINGS };
 }
 
-function createBrowserWebGL2HostBindings() {
-  return methodBindings("browser.webgl2", {
-    createShader: 1, shaderSource: 2, compileShader: 1, getShaderParameter: 2,
-    getShaderInfoLog: 1, createProgram: 0, attachShader: 2, linkProgram: 1,
-    getProgramParameter: 2, getProgramInfoLog: 1, useProgram: 1, deleteShader: 1,
-    deleteProgram: 1, getUniformLocation: 2, getAttribLocation: 2, createBuffer: 0,
-    bindBuffer: 2, deleteBuffer: 1, createVertexArray: 0, bindVertexArray: 1,
-    deleteVertexArray: 1, enableVertexAttribArray: 1, uniform1f: 2, uniform2f: 3,
-    uniform3f: 4, uniform4f: 5, uniform1i: 2, viewport: 4, clearColor: 4, clear: 1,
-    enable: 1, disable: 1, blendFunc: 2, depthFunc: 1, drawArrays: 3, drawElements: 4,
-    getError: 0, bufferData: 3, vertexAttribPointer: 6, uniformMatrix4fv: 3, readPixels: 7,
-  });
-}
+const WEBGL2_BINDINGS = Object.freeze(methodBindings("browser.webgl2", {
+  createShader: 1, shaderSource: 2, compileShader: 1, getShaderParameter: 2,
+  getShaderInfoLog: 1, createProgram: 0, attachShader: 2, linkProgram: 1,
+  getProgramParameter: 2, getProgramInfoLog: 1, useProgram: 1, deleteShader: 1,
+  deleteProgram: 1, getUniformLocation: 2, getAttribLocation: 2, createBuffer: 0,
+  bindBuffer: 2, deleteBuffer: 1, createVertexArray: 0, bindVertexArray: 1,
+  deleteVertexArray: 1, enableVertexAttribArray: 1, uniform1f: 2, uniform2f: 3,
+  uniform3f: 4, uniform4f: 5, uniform1i: 2, viewport: 4, clearColor: 4, clear: 1,
+  enable: 1, disable: 1, blendFunc: 2, depthFunc: 1, drawArrays: 3, drawElements: 4,
+  getError: 0, bufferData: 3, vertexAttribPointer: 6, uniformMatrix4fv: 3, readPixels: 7,
+}));
 
 export function createBrowserAnimationHostBindings(lifecycle) {
   const requestFrame = (callback) => {
@@ -137,6 +136,20 @@ export function createBrowserAnimationHostBindings(lifecycle) {
     browserAnimationFunction("cancelAnimationFrame")(frame);
   return createAnimationHostBindings(lifecycle, { requestFrame, cancelFrame });
 }
+
+const PASSIVE_BROWSER_HOST_BINDINGS = Object.freeze({
+  ...COMMON_BINDINGS,
+  ...CONSOLE_BINDINGS,
+  ...DOCUMENT_BINDINGS,
+  ...EVENT_BINDINGS,
+  ...ELEMENT_BINDINGS,
+  ...DOM_TOKEN_LIST_BINDINGS,
+  ...HTML_INPUT_ELEMENT_BINDINGS,
+  ...VIEWPORT_BINDINGS,
+  ...FETCH_BINDINGS,
+  ...CANVAS_BINDINGS,
+  ...WEBGL2_BINDINGS,
+});
 
 export function createBrowserHostBindings({
   infoviewUseRpcSession = null,
@@ -153,17 +166,7 @@ export function createBrowserHostBindings({
       ? {}
       : createReactHostBindings(reactHostBindings, lifecycle);
   return {
-    ...createCommonHostBindings(),
-    ...createConsoleHostBindings(),
-    ...createBrowserDocumentHostBindings(),
-    ...createBrowserEventHostBindings(),
-    ...createBrowserElementHostBindings(),
-    ...createDOMTokenListHostBindings(),
-    ...createBrowserHtmlInputElementHostBindings(),
-    ...createBrowserViewportHostBindings(),
-    ...createBrowserFetchHostBindings(),
-    ...createBrowserCanvasHostBindings(),
-    ...createBrowserWebGL2HostBindings(),
+    ...PASSIVE_BROWSER_HOST_BINDINGS,
     ...createTimerHostBindings(lifecycle),
     ...createBrowserAnimationHostBindings(lifecycle),
     ...createInfoviewHostBindings({
