@@ -1,37 +1,28 @@
 # Managed runtime composition
 
-The public browser and Node factories use the full runtime composition.
-Applications can keep Lean values and functions opaque through `JSL` using
-those factories. Ownership and invocation machinery are separate from optional
-structural conversion. The internal primitive composition exercises that
-dependency boundary; it is excluded from public package exports and the SDK.
-
-Both compositions share these modules:
+The public browser and Node factories instantiate one flat `VirRuntime`
+through `VirRuntimeFactory`. Applications can keep Lean values and functions
+opaque through `JSL` or pass structured values through the same runtime.
+Lifecycle, ownership, and value conversion stay separated by module without an
+inheritance chain:
 
 | Module | Responsibility |
 | --- | --- |
-| `factory-core.js` | Wasm acquisition, one host state per instance, package-set creation and construction-failure cleanup |
-| `managed-core.js` | Package admission, startup, calls, argument transfer, failed-generation quarantine and retirement |
-| `object-core.js` | Object transport and consuming calls, exact JavaScript resources and the single retained-value ownership registry for JSL and converted callbacks |
-| `primitive-values.js` | Unit, resources, booleans, numeric values, strings and byte-array conversion |
+| `factory.js`, `factory-core.js` | Wasm acquisition, one host state per instance, package-set helpers, and construction-failure cleanup |
+| `core.js` | Single `VirRuntime` class: package admission, startup, calls, argument transfer, failed-generation quarantine, and retirement |
+| `object-core.js` | Object transport and consuming calls, exact JavaScript resources, and the single retained-value ownership registry for JSL and converted callbacks |
+| `primitive-values.js` | Unit, resources, booleans, numeric values, strings, and byte-array conversion |
+| `object-values.js` | Arrays, lists, options, pairs, structures, inductives, JSON, and automatic Lean-function conversion to JavaScript callables |
+| `expr-values.js` | `Lean.Expr`, `Level`, `Name`, and `Literal` marshalling |
 | `object-boundary.js` | Boxed-boundary requirements used by package admission |
-| `host-state.js` | Host-call transactions, shared retained-value tracking and binding-provider cleanup |
+| `host-state.js` | Host-call transactions, shared retained-value tracking, and binding-provider cleanup |
 
-The full `core.js` composition adds `object-values.js`: arrays, lists, options,
-pairs, structures, inductives, `Lean.Expr` and automatic Lean-function conversion
-to JavaScript callables, including their creation and typed invocation. The
-retained cell holds the sole calling descriptor; the shared owner manages
-lifetime. Its primitive cases
-delegate to the shared implementation.
-Owned collection and constructor builders also stay in this optional layer.
-The internal `primitive-factory.js` imports none of those structural converters
-or their layout/normalization modules. It uses the same factory and lifecycle;
-it does not establish a separate raw construction or retirement protocol.
-
-The internal primitive composition uses the existing host-binding factory options,
-including a fresh default builder when required. Public browser and Node entries
-continue selecting their usual providers. Imports remain declarative: there is
-no mutable codec registry or runtime feature flag.
+`core.js` installs the non-enumerable methods from `object-core.js`,
+`primitive-values.js`, `object-values.js`, and `expr-values.js` once onto
+`VirRuntime.prototype`. The retained cell holds the sole calling descriptor;
+the shared owner manages lifetime. Public browser and Node entries select
+their respective default binding providers declaratively, with no mutable
+codec registry or runtime feature flag.
 
 Conversion consumes the installed, validated and deeply frozen manifest directly.
 `interface-manifest.js` owns descriptor-shape validation; the converters do not
@@ -86,11 +77,10 @@ interrupt a synchronous Lean call. Neither composition adds per-value public dis
 cycle collection or post-trap interpreter re-entry. The existing four permitted
 retirement-safe Wasm exports and native-cleanup quarantine are unchanged.
 
-`tests/runtime/entry-composition.test.mjs` checks that the primitive import graph
-omits optional conversion modules. `tests/runtime/primitive-composition.test.mjs`
-checks that both compositions share their ownership and ordinary call methods.
-The existing unit and Wasm smoke suites exercise the full composition. SDK
+`tests/runtime/entry-composition.test.mjs` checks that the Node entry import
+graph omits browser and Infoview providers. `tests/runtime/runtime-composition.test.mjs`
+checks the flat `VirRuntime` prototype and liveness/call guard ordering. SDK
 payloads must include every extracted module needed by the existing entries.
 `tests/runtime/managed-core-smoke.mjs` compiles a small Lean fixture and exercises
-the primitive composition against both Wasm profiles, including function captures,
-reentry and terminal retirement.
+opaque `JSL` ownership, function captures, reentry, and terminal retirement
+against both Wasm profiles.
