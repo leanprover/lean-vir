@@ -77,7 +77,7 @@ python3 -m http.server --directory _site 8000
 ```
 
 Open <http://localhost:8000/> to see **Hello, world**. You can copy out the
-authored example with its published VIR pin and matching
+authored example with its VIR v4.37.0-rc2 release pin and matching
 [toolchain](../../examples/tutorials/quickstart/lean-toolchain). Lean/Elan, Git
 and `curl` are build prerequisites. Python is only the example HTTP server.
 No npm, WASI SDK, supplied pack or repository website build is needed.
@@ -86,9 +86,8 @@ No npm, WASI SDK, supplied pack or repository website build is needed.
 
 [Main.lean](../../examples/tutorials/quickstart/Main.lean) calls
 `resources.forSite "lib/vir"`, writes the returned `files`, and records the
-returned loader paths in `app.json`. The authored example follows its published
-pin. Application hosts using compatibility 16 read program paths from
-`site.programPacks` and pass each selected path as `programPackUrl`. The runtime
+returned loader paths in `app.json`. The Quickstart reads its program path from
+`site.programPacks` and passes it as `programPackUrl`. The runtime
 uses a directory containing its ESM module and Wasm. Each program uses a single
 `.virres` file containing its package set and all its members. Existing asset
 writers can write the returned inventory directly.
