@@ -32,7 +32,7 @@ export function compileConstructorValueInterface(view) {
         if (!Object.hasOwn(value, "fields"))
           throw new ValueConversionError(`${label}.${kind} is missing fields`, scope);
         const payload = value.fields;
-        requireObject(payload, `${label}.${kind}.fields`, scope);
+        requireObject(payload, label, scope, kind);
         requireKeys(payload, fieldKeys, label, expected, scope);
         for (const key of fieldKeys) {
           if (!Object.hasOwn(payload, key))
@@ -65,9 +65,10 @@ export function compileConstructorValueInterface(view) {
   });
 }
 
-function requireObject(value, label, scope) {
+function requireObject(value, label, scope, kind) {
   if (value === null || typeof value !== "object" || Array.isArray(value)) {
-    throw new ValueConversionError(`${label} must be an object`, scope);
+    const path = kind === undefined ? label : `${label}.${kind}.fields`;
+    throw new ValueConversionError(`${path} must be an object`, scope);
   }
 }
 

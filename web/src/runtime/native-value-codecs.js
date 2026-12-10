@@ -5,23 +5,21 @@ Author: Emilio J. Gallego Arias
 */
 
 import { compileConstructorValueInterface } from "./constructor-value-interface.js";
-import { compilePrimitiveValueCodec } from "./primitive-values.js";
+import { compilePrimitiveValueCodec, valuePath } from "./primitive-values.js";
 import { objectArgumentSupported, objectResultSupported } from "./object-abi.js";
 import { normalizeBoundedUnsignedBigInt, ValueConversionError } from "./primitive-value-normalizers.js";
 
-function withOwned(runtime, use) {
-  const owned = [];
+export function withOwned(runtime, use, owned = []) {
   try { return use(owned); }
   finally { runtime.releaseOwnedObjects(owned); }
 }
 
-// Precondition: immutable admitted compiler facts and a supported selected view.
+// Precondition: immutable admitted compiler facts and a representation mode
+// selected by the runtime. Check that the selected view has a supported codec.
 // Bind those facts to the selected JS representation.
 // Plans reuse managed allocation/ownership and construct values directly.
 // No intermediate normalized tree or second descriptor interpretation is needed.
 export function compileNativeValueCodec(runtime, pair, { representation = "native" } = {}) {
-  if (representation !== "native" && representation !== "json-safe-v1" && representation !== "json-safe-v1-decode")
-    throw new Error(`unsupported value representation ${representation}`);
   const jsonSafe = representation !== "native";
   const jsonSafeDecoder = representation === "json-safe-v1-decode";
   if (jsonSafe) {
@@ -124,8 +122,11 @@ function compileJsonCodec(runtime, operations) {
     return runtime.makeObjectString(value, label, scratch);
   }
 
+  function mismatch(label, message, scratch) {
+    return new ValueConversionError(`${label} ${message}`, scratch?.mismatchScope);
+  }
+
   function lower(value, label, scratch, active) {
-    const mismatch = message => new ValueConversionError(`${label} ${message}`, scratch?.mismatchScope);
     if (value === null) return runtime.makeObjectScalar(tags.null, label);
     switch (typeof value) {
       case "boolean":
@@ -133,7 +134,7 @@ function compileJsonCodec(runtime, operations) {
           objectFields: [], usizeFields: [], scalarBytes: Uint8Array.of(Number(value)),
         }, label);
       case "number": {
-        if (!Number.isFinite(value)) throw mismatch("must be a finite JSON number");
+        if (!Number.isFinite(value)) throw mismatch(label, "must be a finite JSON number", scratch);
         const [mantissa, exponent] = jsonNumberParts(value);
         return withOwned(runtime, payload => {
           payload.push(withOwned(runtime, fields => {
@@ -152,10 +153,10 @@ function compileJsonCodec(runtime, operations) {
       case "object":
         break;
       default:
-        throw mismatch("must be a JSON value");
+        throw mismatch(label, "must be a JSON value", scratch);
     }
 
-    if (active.has(value)) throw mismatch("contains a cyclic JSON value");
+    if (active.has(value)) throw mismatch(label, "contains a cyclic JSON value", scratch);
     active.add(value);
     try {
       return withOwned(runtime, payload => {
@@ -163,7 +164,7 @@ function compileJsonCodec(runtime, operations) {
           payload.push(withOwned(runtime, elements => {
             const length = value.length;
             for (let i = 0; i < length; i++) {
-              const childLabel = `${label}[${i}]`;
+              const childLabel = valuePath(label, i);
               if (!Object.hasOwn(value, i))
                 throw new ValueConversionError(`${childLabel} must be a JSON value`, scratch?.mismatchScope);
               elements.push(lower(value[i], childLabel, scratch, active));
@@ -173,10 +174,11 @@ function compileJsonCodec(runtime, operations) {
           return scratch.createObjects(tags.arr, payload, label);
         }
         const proto = Object.getPrototypeOf(value);
-        if (proto !== Object.prototype && proto !== null) throw mismatch("must be a plain JSON object");
+        if (proto !== Object.prototype && proto !== null)
+          throw mismatch(label, "must be a plain JSON object", scratch);
         payload.push(withOwned(runtime, entries => {
           for (const key of Object.keys(value)) {
-            const childLabel = `${label}.${key}`;
+            const childLabel = valuePath(label, key);
             entries.push(withOwned(runtime, fields => {
               fields.push(lowerString(key, childLabel, scratch));
               fields.push(lower(value[key], childLabel, scratch, active));
@@ -193,7 +195,7 @@ function compileJsonCodec(runtime, operations) {
   function visitArray(obj, label, visit) {
     const size = exports.vir_obj_array_size(obj);
     for (let i = 0; i < size; i++) {
-      const childLabel = `${label}[${i}]`;
+      const childLabel = valuePath(label, i);
       const child = exports.vir_obj_array_get(obj, i);
       if (child === 0) throw new Error(`${childLabel} is unavailable`);
       try { visit(child, childLabel, i); }
@@ -235,7 +237,7 @@ function compileJsonCodec(runtime, operations) {
           visitArray(array, label, (pair, path) => {
             runtime.withOwnedObjectFields(pair, [0, 1], path, ([key, child]) => {
               const name = runtime.readObjectString(key);
-              own(value, name, lift(child, `${label}.${name}`));
+              own(value, name, lift(child, valuePath(label, name)));
             });
           });
           return value;
@@ -328,18 +330,17 @@ function compileValueCodec(runtime, native, view, bindings = [], jsonSafe = fals
         const element = compile(elementType, view.element);
         codec.lower = (value, label, scratch) => {
           requireArray(value, label, scratch?.mismatchScope);
-          const objects = [];
-          try {
-            for (let i = 0; i < value.length; i++) objects.push(element.lower(value[i], `${label}[${i}]`, scratch));
+          return withOwned(runtime, objects => {
+            for (let i = 0; i < value.length; i++) objects.push(element.lower(value[i], valuePath(label, i), scratch));
             return runtime.makeObjectArrayFromOwnedElements(objects, label);
-          } finally { runtime.releaseOwnedObjects(objects); }
+          });
         };
         codec.lift = (obj, label) => {
           const values = [], size = runtime.exports.vir_obj_array_size(obj);
           for (let i = 0; i < size; i++) {
             const child = runtime.exports.vir_obj_array_get(obj, i);
             if (child === 0) throw new Error(`${label}[${i}] is unavailable`);
-            try { own(values, i, element.lift(child, `${label}[${i}]`)); }
+            try { own(values, i, element.lift(child, valuePath(label, i))); }
             finally { runtime.exports.vir_obj_dec(child); }
           }
           return values;
@@ -455,42 +456,36 @@ function constructorKernel(runtime, ctor, mappings, scope, compile, reader, sing
   // Admission requires the operation; binding reuses its consuming call plan.
   // Weak keys are this runtime's descriptors, not global type names.
   const construct = constructorOperation(runtime, ctor);
-  const lowerConstructed = construct === undefined ? undefined : (_index, value, label, scratch) => {
-    const owned = [];
-    try {
+  const lowerConstructed = construct === undefined ? undefined : (_index, value, label, scratch) =>
+    withOwned(runtime, owned => {
       // Helpers take logical arguments in source order, each boxed by its codec.
       // Physical storage (including computed fields) belongs to the helper.
       for (const entry of fields)
-        owned.push(entry.codec.lower(entry.read(value), `${label}.${entry.field.name}`, scratch));
+        owned.push(entry.codec.lower(entry.read(value), valuePath(label, entry.field.name), scratch));
       return construct(owned, label);
-    } finally { runtime.releaseOwnedObjects(owned); }
-  };
+    });
   // Physical slots are admitted facts. Bind the common small object layouts
   // once instead of branching on every field's location at every value.
   const objectFields = objectOnly ? [...fields].sort((a, b) => a.field.location.index - b.field.location.index) : null;
   const lowerObjectField = (entry, value, label, scratch) => entry.codec.lower(
-    entry.read(value), `${label}.${entry.field.name}`, scratch);
+    entry.read(value), valuePath(label, entry.field.name), scratch);
   let lowerObjects;
   if (objectOnly && objectFields.length === storage.objectFieldCount) {
     if (objectFields.length === 1) {
       const first = objectFields[0];
-      lowerObjects = (index, value, label, scratch) => {
-        const objects = [0];
-        try {
+      lowerObjects = (index, value, label, scratch) =>
+        withOwned(runtime, objects => {
           objects[0] = lowerObjectField(first, value, label, scratch);
           return scratch.createObjects(index, objects, label);
-        } finally { runtime.releaseOwnedObjects(objects); }
-      };
+        }, [0]);
     } else if (objectFields.length === 2) {
       const [first, second] = objectFields;
-      lowerObjects = (index, value, label, scratch) => {
-        const objects = [0, 0];
-        try {
+      lowerObjects = (index, value, label, scratch) =>
+        withOwned(runtime, objects => {
           objects[0] = lowerObjectField(first, value, label, scratch);
           objects[1] = lowerObjectField(second, value, label, scratch);
           return scratch.createObjects(index, objects, label);
-        } finally { runtime.releaseOwnedObjects(objects); }
-      };
+        }, [0, 0]);
     }
   }
   function liftField({ field, codec }, obj, label) {
@@ -513,7 +508,7 @@ function constructorKernel(runtime, ctor, mappings, scope, compile, reader, sing
       const { field, codec } = entry;
       const index = field.location.index, name = field.name;
       return { ...entry, lift(obj, label) {
-        const fieldLabel = `${label}.${name}`;
+        const fieldLabel = valuePath(label, name);
         const child = runtime.ownedObjectField(obj, index, fieldLabel);
         try { return codec.lift(child, fieldLabel); }
         finally { runtime.exports.vir_obj_dec(child); }
@@ -544,23 +539,23 @@ function constructorKernel(runtime, ctor, mappings, scope, compile, reader, sing
       const bytes = objectOnly ? null : new Uint8Array(storage.scalarByteSize);
       const scalars = objectOnly ? null : new DataView(bytes.buffer);
       const mismatchScope = scratch?.mismatchScope;
-      try {
+      return withOwned(runtime, () => {
         for (const entry of fields) {
           const at = entry.field.location, child = entry.read(value);
-          const fieldLabel = `${label}.${entry.field.name}`;
+          const fieldLabel = valuePath(label, entry.field.name);
           if (at.tag === "object") objects[at.index] = entry.codec.lower(child, fieldLabel, scratch);
           else if (at.tag === "usize") usize[at.index] = entry.codec.usize.write(child, fieldLabel, mismatchScope);
           else entry.codec.scalar.write(scalars, at.offset, at.size, child, fieldLabel, mismatchScope);
         }
         return objectOnly ? scratch.createObjects(index, objects, label)
           : scratch.create(index, { objectFields: objects, usizeFields: usize, scalarBytes: bytes }, label);
-      } finally { runtime.releaseOwnedObjects(objects); }
+      }, objects);
     }),
     lift: liftObjects ?? (single ? (obj, label) => build(liftField(fields[0], obj, label))
       : (obj, label) => {
           const output = { ...outputTemplate };
           for (const entry of fields)
-            append(output, entry, liftField(entry, obj, `${label}.${entry.field.name}`));
+            append(output, entry, liftField(entry, obj, valuePath(label, entry.field.name)));
           return build(output);
         }),
   };
@@ -612,18 +607,17 @@ function compileChain(runtime, constructors, view, scope, compile) {
       let cursor = runtime.makeObjectScalar(nil, label);
       try {
         for (let i = value.length - 1; i >= 0; i--) {
-          const objects = [0, 0];
-          try {
-            objects[construct === undefined ? headIndex : head] = element.lower(value[i], `${label}[${i}]`, scratch);
+          withOwned(runtime, objects => {
+            objects[construct === undefined ? headIndex : head] = element.lower(value[i], valuePath(label, i), scratch);
             objects[construct === undefined ? tailIndex : tail] = cursor; cursor = 0;
             cursor = construct === undefined ? scratch.createObjects(cons, objects, label) : construct(objects, label);
-          } finally { runtime.releaseOwnedObjects(objects); }
+          }, [0, 0]);
         }
         const result = cursor; cursor = 0; return result;
       } finally { if (cursor !== 0) runtime.exports.vir_obj_dec(cursor); }
     },
     lift: (obj, label) => runtime.liftObjectConstructorList(obj, label,
-      (child, index) => element.lift(child, `${label}[${index}]`),
+      (child, index) => element.lift(child, valuePath(label, index)),
       { nilTag: nil, consTag: cons, headIndex, tailIndex }),
   };
 }
