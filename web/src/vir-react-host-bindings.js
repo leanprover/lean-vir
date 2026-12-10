@@ -6,6 +6,7 @@ Author: Emilio J. Gallego Arias
 
 import * as React from "react";
 import { createPortal } from "react-dom";
+import { methodBindings, propertyGetters, propertySetters } from "./host/vir-js-value-bindings.js";
 import * as ReactDOMClient from "./vir-react-dom-client.js";
 import { createReactRootHostBindings } from "./react/vir-react-root.js";
 
@@ -16,16 +17,14 @@ export function createBrowserReactHostBindings(lifecycle) {
       React.createElement(elementType, props, ...children),
     "infoview.hover.portal": node => createPortal(node, document.body),
     "react.props.withData.make": (data) => ({ data }),
-    "react.props.withData.get": (props) => props.data,
-    "react.props.withData.children": (props) => props.children,
+    ...propertyGetters("react.props.withData", { get: "data", children: "children" }),
     "react.node.fragment": (props, children) =>
       React.createElement(React.Fragment, props, ...children),
-    "react.syntheticEvent.nativeEvent": (event) => event.nativeEvent,
-    "react.syntheticEvent.target": (event) => event.target,
-    "react.syntheticEvent.currentTarget": (event) => event.currentTarget,
-    "react.syntheticEvent.defaultPrevented": (event) => event.defaultPrevented,
-    "react.syntheticEvent.preventDefault": (event) => event.preventDefault(),
-    "react.syntheticEvent.stopPropagation": (event) => event.stopPropagation(),
+    ...propertyGetters("react.syntheticEvent", {
+      nativeEvent: "nativeEvent", target: "target", currentTarget: "currentTarget",
+      defaultPrevented: "defaultPrevented",
+    }),
+    ...methodBindings("react.syntheticEvent", { preventDefault: 0, stopPropagation: 0 }),
     "react.useState": (initial) => React.useState(initial),
     "react.useReducer": (reducer, initial) =>
       React.useReducer(reducer, initial),
@@ -37,10 +36,7 @@ export function createBrowserReactHostBindings(lifecycle) {
     "react.useCallback": (callback, deps) => React.useCallback(callback, deps),
     "react.useContext": (context) => React.useContext(context),
     "react.useEffect": (setup, deps) => React.useEffect(setup, deps),
-    "react.ref.get": (ref) => ref.current,
-    "react.ref.set": (ref, value) => {
-      ref.current = value;
-      return undefined;
-    },
+    ...propertyGetters("react.ref", { get: "current" }),
+    ...propertySetters("react.ref", { set: "current" }),
   };
 }

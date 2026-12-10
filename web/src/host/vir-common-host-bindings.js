@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
-import { createJsValueHostBindings } from "./vir-js-value-bindings.js";
+import { createJsValueHostBindings, methodBindings } from "./vir-js-value-bindings.js";
 import { createJsCollectionHostBindings } from "./vir-js-collection-bindings.js";
 
 export function createCommonHostBindings() {
@@ -18,8 +18,7 @@ export function createCommonHostBindings() {
 export function createConsoleHostBindings() {
   return {
     "browser.console.current": () => browserConsole(),
-    "browser.console.error": (consoleValue, message) => consoleValue.error(message),
-    "browser.console.log": (consoleValue, message) => consoleValue.log(message),
+    ...methodBindings("browser.console", { error: 1, log: 1 }),
   };
 }
 

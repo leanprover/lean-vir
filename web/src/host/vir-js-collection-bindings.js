@@ -4,6 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
+import { identityBindings, methodBindings, propertyGetters } from "./vir-js-value-bindings.js";
+
 // Literal lowering needs own data properties, not assignment through inherited
 // setters. This uses the mutable JS Object.defineProperty function, not the
 // unobservable ECMA-262 CreateDataPropertyOrThrow abstract operation: a caller
@@ -91,14 +93,10 @@ export function createJsCollectionHostBindings() {
       return undefined;
     },
     "js.object.get": (object, name) => object[name],
-    "js.value.function.unary": (callback) => callback,
-    "js.value.function.nullary": (callback) => callback,
-    "js.value.function.nullaryVoid": (callback) => callback,
-    "js.value.function.binary": (callback) => callback,
-    "js.value.function.ternary": (callback) => callback,
-    "js.value.function.binaryVoid": (callback) => callback,
-    "js.value.function.ternaryVoid": (callback) => callback,
-    "js.value.function.unaryVoid": (callback) => callback,
+    ...identityBindings("js.value.function", [
+      "unary", "nullary", "nullaryVoid", "binary", "ternary", "binaryVoid", "ternaryVoid",
+      "unaryVoid",
+    ]),
     "js.function.call": (fn, argument) => fn(argument),
     "js.function.callVoid": (fn, argument) => {
       fn(argument);
@@ -122,32 +120,23 @@ export function createJsCollectionHostBindings() {
     "js.promise.resolve": (value) => Promise.resolve(value),
     "js.promise.reject": (reason) => Promise.reject(reason),
     "js.promise.all": (values) => Promise.all(values),
-    "js.promise.catchPromise": (promise, onRejected) => promise.catch(onRejected),
-    "js.promise.thenValue": (promise, onFulfilled) => promise.then(onFulfilled),
-    "js.promise.thenPromise": (promise, onFulfilled) => promise.then(onFulfilled),
-    "js.promise.thenVoid": (promise, onFulfilled) => promise.then(onFulfilled),
-    "js.promise.thenValueWithRejection": (promise, onFulfilled, onRejected) =>
-      promise.then(onFulfilled, onRejected),
-    "js.promise.thenVoidWithRejection": (promise, onFulfilled, onRejected) =>
-      promise.then(onFulfilled, onRejected),
-    "js.promise.catchValue": (promise, onRejected) => promise.catch(onRejected),
+    ...methodBindings("js.promise", {
+      catchPromise: [1, "catch"], thenValue: [1, "then"], thenPromise: [1, "then"],
+      thenVoid: [1, "then"], thenValueWithRejection: [2, "then"],
+      thenVoidWithRejection: [2, "then"], catchValue: [1, "catch"],
+    }),
     "js.array.isArray": (value) => Array.isArray(value),
     "js.array.empty": () => [],
-    "js.array.ofFloats": (values) => values,
-    "js.array.push": (array, value) => array.push(value),
-    "js.array.map": (array, callback) => array.map(callback),
-    "js.array.filter": (array, callback) => array.filter(callback),
-    "js.array.find": (array, callback) => array.find(callback),
-    "js.array.some": (array, callback) => array.some(callback),
-    "js.array.every": (array, callback) => array.every(callback),
-    "js.array.forEach": (array, callback) => array.forEach(callback),
-    "js.array.join": (array, separator) => array.join(separator),
-    "js.array.length": (array) => array.length,
+    ...identityBindings("js.array", ["ofFloats"]),
+    ...methodBindings("js.array", {
+      push: 1, map: 1, filter: 1, find: 1, some: 1, every: 1, forEach: 1, join: 1,
+    }),
+    ...propertyGetters("js.array", { length: "length" }),
     "js.array.item": (array, index) => array[index],
     "js.tuple2.first": (tuple) => tuple[0],
     "js.tuple2.second": (tuple) => tuple[1],
-    "js.nodeList.length": (nodeList) => nodeList.length,
-    "js.nodeList.item": (nodeList, index) => nodeList.item(index),
+    ...propertyGetters("js.nodeList", { length: "length" }),
+    ...methodBindings("js.nodeList", { item: 1 }),
     "js.nodeList.toArray": (nodeList) => Array.from(nodeList),
   };
 }

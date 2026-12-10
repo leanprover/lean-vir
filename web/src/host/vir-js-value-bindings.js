@@ -4,6 +4,45 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
+// Shared by the passive providers. Each binding evaluates the member on the
+// actual receiver, so native accessors and exceptions keep their behavior.
+export function propertyGetters(prefix, members) {
+  return Object.fromEntries(Object.entries(members).map(([target, property]) =>
+    [`${prefix}.${target}`, receiver => receiver[property]]));
+}
+
+export function propertySetters(prefix, members) {
+  return Object.fromEntries(Object.entries(members).map(([target, property]) =>
+    [`${prefix}.${target}`, (receiver, value) => { receiver[property] = value; }]));
+}
+
+// Each wrapper always passes exactly the declared arguments, including any
+// omitted values as undefined. Forward even the return from a native void method.
+const forwardMethod = {
+  0: method => receiver => receiver[method](),
+  1: method => (receiver, a) => receiver[method](a),
+  2: method => (receiver, a, b) => receiver[method](a, b),
+  3: method => (receiver, a, b, c) => receiver[method](a, b, c),
+  4: method => (receiver, a, b, c, d) => receiver[method](a, b, c, d),
+  5: method => (receiver, a, b, c, d, e) => receiver[method](a, b, c, d, e),
+  6: method => (receiver, a, b, c, d, e, f) => receiver[method](a, b, c, d, e, f),
+  7: method => (receiver, a, b, c, d, e, f, g) => receiver[method](a, b, c, d, e, f, g),
+  8: method => (receiver, a, b, c, d, e, f, g, h) => receiver[method](a, b, c, d, e, f, g, h),
+  9: method => (receiver, a, b, c, d, e, f, g, h, i) => receiver[method](a, b, c, d, e, f, g, h, i),
+};
+
+export function methodBindings(prefix, members) {
+  // Use [arity, method] when the binding target has a different name.
+  return Object.fromEntries(Object.entries(members).map(([target, spec]) => {
+    const [arity, method] = Array.isArray(spec) ? spec : [spec, target];
+    return [`${prefix}.${target}`, forwardMethod[arity](method)];
+  }));
+}
+
+export function identityBindings(prefix, names) {
+  return Object.fromEntries(names.map(name => [`${prefix}.${name}`, value => value]));
+}
+
 export function createJsValueHostBindings() {
   const bindings = {};
   for (const [target, codec] of Object.entries(jsValueCodecs)) {
@@ -11,19 +50,16 @@ export function createJsValueHostBindings() {
     bindings[`${target}.value`] = (value) => codec.fromJs(value);
   }
   bindings["js.string.owned"] = jsStringValue;
-  bindings["js.string.length"] = (value) => value.length;
+  Object.assign(bindings,
+    propertyGetters("js.string", { length: "length" }),
+    methodBindings("js.string", {
+      concat: 1, slice: 2, includes: 1, startsWith: 1, endsWith: 1,
+      trim: 0, toLowerCase: 0, toUpperCase: 0,
+    }),
+    methodBindings("js.number", { toString: 1 }),
+    methodBindings("js.nat", { toString: 1 }));
   bindings["js.string.equal"] = (left, right) => left === right;
-  bindings["js.string.concat"] = (value, suffix) => value.concat(suffix);
   bindings["js.string.interpolate"] = (prefix, value) => `${prefix}${value}`;
-  bindings["js.number.toString"] = (value, radix) => value.toString(radix);
-  bindings["js.nat.toString"] = (value, radix) => value.toString(radix);
-  bindings["js.string.slice"] = (value, start, end) => value.slice(start, end);
-  bindings["js.string.includes"] = (value, search) => value.includes(search);
-  bindings["js.string.startsWith"] = (value, search) => value.startsWith(search);
-  bindings["js.string.endsWith"] = (value, search) => value.endsWith(search);
-  bindings["js.string.trim"] = (value) => value.trim();
-  bindings["js.string.toLowerCase"] = (value) => value.toLowerCase();
-  bindings["js.string.toUpperCase"] = (value) => value.toUpperCase();
   bindings["js.nat.add"] = (left, right) => left + right;
   bindings["js.nat.mul"] = (left, right) => left * right;
   bindings["js.nat.equal"] = (left, right) => left === right;
