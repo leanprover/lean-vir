@@ -108,9 +108,9 @@ function harness() {
       return values;
     },
   };
-  function lower(codec, value, label = "argument") {
+  function lower(codec, value) {
     const scratch = new ConstructorScratch(runtime);
-    try { return codec.lower(value, label, scratch); } finally { scratch.dispose(); }
+    try { return codec.lower(value, "argument", scratch); } finally { scratch.dispose(); }
   }
   return { runtime, heap, buffers, lower, dec, set failConstructor(value) { failConstructor = value; },
     bind: pair => compileNativeValueCodec(runtime, validateBoundaryInterface(pair), jsonSafe),
@@ -125,23 +125,14 @@ function roundtrip(pair, value) {
   assert.equal(h.heap.size, 0); assert.equal(h.buffers.size, 0);
 }
 
-test("nested conversion paths format only when conversion fails", () => {
+test("nested conversion errors report the exact path and release completed siblings", () => {
   const counts = arrayBoundary(nat.native, nat.value);
   const row = record([["counts", counts]]);
   const h = harness();
   const codec = h.bind(arrayBoundary(row.native, row.value));
-  let formats = 0;
-  const label = { toString() { formats++; return "argument"; } };
-  const rows = [{ counts: ["0", "12"] }, { counts: ["3"] }];
-  const obj = h.lower(codec, rows, label);
-  try { assert.deepEqual(codec.lift(obj, label), rows); }
-  finally { h.dec(obj); }
-  assert.equal(formats, 0);
-
-  assert.throws(() => h.lower(codec, [...rows, { counts: ["7", "08"] }], label), {
-    message: "argument[2].counts[1] must be a canonical unsigned decimal string",
+  assert.throws(() => h.lower(codec, [{ counts: ["0"] }, { counts: ["7", "08"] }]), {
+    message: "argument[1].counts[1] must be a canonical unsigned decimal string",
   });
-  assert.equal(formats, 1);
   assert.equal(h.heap.size, 0);
   assert.equal(h.buffers.size, 0);
 });

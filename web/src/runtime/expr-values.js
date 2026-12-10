@@ -15,20 +15,17 @@ import { requireString } from "./object-core.js";
 const MAX_EXPR_BVAR_INDEX = 1048574n;
 
 const exprValueMethods = {
-  makeObjectStringConstructor(
-    constructorName,
-    value,
-    stringLabel,
-    objectLabel,
-  ) {
+  makeObjectStringConstructor(constructorName, value, label, isName) {
+    const fieldLabel = isName ? `${label}.name` : `${label}.value`;
+    const text = isName ? encodeObjectName(value, fieldLabel) : requireString(value, fieldLabel);
     return this.withWasmString(
-      requireString(value, stringLabel),
-      stringLabel,
+      text,
+      fieldLabel,
       (inputPtr, inputLen) => {
         const obj = this.exports[constructorName](inputPtr, inputLen);
         if (obj === 0) {
           throw new Error(
-            `${objectLabel} could not be lowered to a Lean object`,
+            `${label} could not be lowered to a Lean object`,
           );
         }
         return obj;
@@ -108,9 +105,9 @@ const exprValueMethods = {
       case "mvar":
         return this.makeObjectStringConstructor(
           expr.kind === "fvar" ? "vir_obj_expr_fvar" : "vir_obj_expr_mvar",
-          encodeObjectName(expr.name, `${label}.name`),
-          `${label}.name`,
+          expr.name,
           label,
+          true,
         );
       case "sort": {
         let level = this.makeObjectLevel(expr.level, `${label}.level`);
@@ -182,7 +179,8 @@ const exprValueMethods = {
 
   makeObjectLevel(value, label) {
     const level = value;
-    switch (level?.kind) {
+    const kind = level?.kind;
+    switch (kind) {
       case "zero": {
         const obj = this.exports.vir_obj_level_zero();
         if (obj === 0)
@@ -206,36 +204,20 @@ const exprValueMethods = {
         }
       }
       case "max":
-        return this.makeObjectLevelBinary(
-          "vir_obj_level_max",
-          level.left,
-          `${label}.left`,
-          level.right,
-          `${label}.right`,
-          label,
-        );
       case "imax":
         return this.makeObjectLevelBinary(
-          "vir_obj_level_imax",
+          kind === "max" ? "vir_obj_level_max" : "vir_obj_level_imax",
           level.left,
-          `${label}.left`,
           level.right,
-          `${label}.right`,
           label,
         );
       case "param":
-        return this.makeObjectStringConstructor(
-          "vir_obj_level_param",
-          encodeObjectName(level.name, `${label}.name`),
-          `${label}.name`,
-          label,
-        );
       case "mvar":
         return this.makeObjectStringConstructor(
-          "vir_obj_level_mvar",
-          encodeObjectName(level.name, `${label}.name`),
-          `${label}.name`,
+          kind === "param" ? "vir_obj_level_param" : "vir_obj_level_mvar",
+          level.name,
           label,
+          true,
         );
       default:
         throw new Error(
@@ -273,8 +255,8 @@ const exprValueMethods = {
         return this.makeObjectStringConstructor(
           "vir_obj_literal_string",
           literal.value,
-          `${label}.value`,
           label,
+          false,
         );
       default:
         throw new Error(
@@ -286,15 +268,13 @@ const exprValueMethods = {
   makeObjectLevelBinary(
     constructorName,
     leftValue,
-    leftLabel,
     rightValue,
-    rightLabel,
     label,
   ) {
-    let left = this.makeObjectLevel(leftValue, leftLabel);
+    let left = this.makeObjectLevel(leftValue, `${label}.left`);
     let right = 0;
     try {
-      right = this.makeObjectLevel(rightValue, rightLabel);
+      right = this.makeObjectLevel(rightValue, `${label}.right`);
       const obj = this.exports[constructorName](left, right);
       if (obj === 0)
         throw new Error(
@@ -465,35 +445,21 @@ const exprValueMethods = {
           of: this.liftObjectLevel(child, `${label}.of`),
         }));
       case 2:
-        return this.withOwnedObjectFields(
-          obj,
-          [0, 1],
-          label,
-          ([left, right]) => ({
-            kind: "max",
-            left: this.liftObjectLevel(left, `${label}.left`),
-            right: this.liftObjectLevel(right, `${label}.right`),
-          }),
-        );
       case 3:
         return this.withOwnedObjectFields(
           obj,
           [0, 1],
           label,
           ([left, right]) => ({
-            kind: "imax",
+            kind: kind === 2 ? "max" : "imax",
             left: this.liftObjectLevel(left, `${label}.left`),
             right: this.liftObjectLevel(right, `${label}.right`),
           }),
         );
       case 4:
-        return this.withOwnedObjectField(obj, 0, label, (name) => ({
-          kind: "param",
-          name: this.readObjectName(name),
-        }));
       case 5:
         return this.withOwnedObjectField(obj, 0, label, (name) => ({
-          kind: "mvar",
+          kind: kind === 4 ? "param" : "mvar",
           name: this.readObjectName(name),
         }));
       default:
@@ -512,22 +478,11 @@ const exprValueMethods = {
 
   liftObjectLiteral(obj, label) {
     const kind = this.exports.vir_obj_tag(obj);
-    switch (kind) {
-      case 0:
-        return this.withOwnedObjectField(obj, 0, label, (value) => ({
-          kind: "nat",
-          value: this.readObjectNat(value),
-        }));
-      case 1:
-        return this.withOwnedObjectField(obj, 0, label, (value) => ({
-          kind: "string",
-          value: this.readObjectString(value),
-        }));
-      default:
-        throw new Error(
-          `${label} has unsupported Lean.Literal result kind ${kind}`,
-        );
-    }
+    if (kind !== 0 && kind !== 1)
+      throw new Error(`${label} has unsupported Lean.Literal result kind ${kind}`);
+    return this.withOwnedObjectField(obj, 0, label, (value) => kind === 0
+      ? { kind: "nat", value: this.readObjectNat(value) }
+      : { kind: "string", value: this.readObjectString(value) });
   },
 };
 
@@ -611,35 +566,17 @@ function decodeNameKey(key) {
   });
 }
 
+const binderInfos = ["default", "implicit", "strictImplicit", "instImplicit"];
+
 function normalizeBinderInfo(value, label) {
-  if (
-    typeof value === "number" &&
-    Number.isInteger(value) &&
-    value >= 0 &&
-    value <= 3
-  )
-    return value;
-  switch (value) {
-    case "default":
-      return 0;
-    case "implicit":
-      return 1;
-    case "strictImplicit":
-      return 2;
-    case "instImplicit":
-      return 3;
-    default:
-      throw new Error(
-        `${label} must be default, implicit, strictImplicit, or instImplicit`,
-      );
-  }
+  if (Number.isInteger(value) && value >= 0 && value < binderInfos.length) return value;
+  const index = binderInfos.indexOf(value);
+  if (index !== -1) return index;
+  throw new Error(`${label} must be default, implicit, strictImplicit, or instImplicit`);
 }
 
 function decodeBinderInfo(value) {
-  return (
-    ["default", "implicit", "strictImplicit", "instImplicit"][value] ??
-    String(value)
-  );
+  return binderInfos[value] ?? String(value);
 }
 
 function requireObjectName(value, label) {

@@ -11,7 +11,6 @@ import {
 } from "./object-abi.js";
 import { ConstructorScratch } from "./constructor-scratch.js";
 import { compileNativeValueCodec, withOwned } from "./native-value-codecs.js";
-import { valuePath } from "./primitive-values.js";
 import { installExprValueMethods } from "./expr-values.js";
 import { throwWithCleanup } from "./cleanup.js";
 
@@ -123,12 +122,15 @@ export function withObjectValues(Base) {
     }
 
     withOwnedObjectFields(obj, indexes, label, callback) {
-      return withOwned(this, fields => {
+      const fields = [];
+      try {
         for (const index of indexes) {
           fields.push(this.ownedObjectField(obj, index, label));
         }
         return callback(fields);
-      });
+      } finally {
+        this.releaseOwnedObjects(fields);
+      }
     }
 
     objectArgumentSupported(type) {
@@ -179,7 +181,7 @@ export function withObjectValues(Base) {
         if (elementObjs.length !== 0) {
           valuesPtr = this.allocByteLength(
             elementObjs.length * 4,
-            valuePath(label, "pointer array", " "),
+            `${label} pointer array`,
           );
           this.writePointerArray(valuesPtr, elementObjs);
         }
@@ -227,7 +229,7 @@ export function withObjectValues(Base) {
             );
           }
           const index = values.length;
-          const head = this.ownedObjectField(cursor, headIndex, valuePath(label, index));
+          const head = this.ownedObjectField(cursor, headIndex, `${label}[${index}]`);
           try {
             values.push(liftElement(head, index));
           } finally {
@@ -237,7 +239,7 @@ export function withObjectValues(Base) {
           let tail = this.ownedObjectField(
             cursor,
             tailIndex,
-            valuePath(label, index, " tail after index "),
+            `${label} tail after index ${index}`,
           );
           try {
             if (ownsCursor) {

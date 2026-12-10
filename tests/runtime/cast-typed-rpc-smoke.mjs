@@ -180,8 +180,7 @@ try {
       const allocate = runtime.allocByteLength;
       const exhausted = new Error("injected JSON pointer-array allocation failure");
       runtime.allocByteLength = function (size, label) {
-        const path = String(label);
-        if (path.startsWith("JSON-safe decoder result") && path.endsWith(" pointer array")) throw exhausted;
+        if (label.startsWith("JSON-safe decoder result") && label.endsWith(" pointer array")) throw exhausted;
         return allocate.call(this, size, label);
       };
       try {

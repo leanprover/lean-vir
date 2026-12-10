@@ -22,33 +22,6 @@ const MAX_WASM32_SCALAR_NAT = 0x7fffffffn;
 
 const primitiveViews = new Set(["bigint", "number", "string", "bytes", "unit", "boolean", "jsReference", "leanReference"]);
 
-// Labels are only formatted at a failing boundary. Each child retains its
-// segment without copying the path of its enclosing value.
-class ValuePath {
-  constructor(parent, segment, prefix) {
-    this.parent = parent;
-    this.segment = segment;
-    this.prefix = prefix;
-  }
-
-  toString() {
-    const parts = [];
-    let path = this;
-    while (path instanceof ValuePath) {
-      if (path.prefix === undefined && typeof path.segment === "number")
-        parts.push("]", path.segment, "[");
-      else parts.push(path.segment, path.prefix ?? ".");
-      path = path.parent;
-    }
-    parts.push(`${path}`);
-    return parts.reverse().join("");
-  }
-}
-
-export function valuePath(parent, segment, prefix) {
-  return new ValuePath(parent, segment, prefix);
-}
-
 export class PrimitiveObjectRuntime extends ObjectRuntime {
   objectArgumentSupported(pair) { return primitiveViews.has(pair?.value?.tag); }
   objectResultSupported(pair) { return primitiveViews.has(pair?.value?.tag); }
@@ -354,7 +327,7 @@ function jsonBytes(value, label, scope) {
   if (!Array.isArray(value)) throw new ValueConversionError(`${label} must be a byte array`, scope);
   const bytes = new Uint8Array(value.length);
   for (let index = 0; index < value.length; index++)
-    bytes[index] = normalizeInteger(value[index], valuePath(label, index), 0, 255, scope);
+    bytes[index] = normalizeInteger(value[index], `${label}[${index}]`, 0, 255, scope);
   return bytes;
 }
 function writeOrdinal(bytes, offset, size, value) {
