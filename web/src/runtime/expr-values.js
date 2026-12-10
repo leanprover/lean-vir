@@ -15,17 +15,20 @@ import { requireString } from "./object-core.js";
 const MAX_EXPR_BVAR_INDEX = 1048574n;
 
 const exprValueMethods = {
-  makeObjectStringConstructor(constructorName, value, label, isName) {
-    const fieldLabel = isName ? `${label}.name` : `${label}.value`;
-    const text = isName ? encodeObjectName(value, fieldLabel) : requireString(value, fieldLabel);
+  makeObjectStringConstructor(
+    constructorName,
+    value,
+    stringLabel,
+    objectLabel,
+  ) {
     return this.withWasmString(
-      text,
-      fieldLabel,
+      requireString(value, stringLabel),
+      stringLabel,
       (inputPtr, inputLen) => {
         const obj = this.exports[constructorName](inputPtr, inputLen);
         if (obj === 0) {
           throw new Error(
-            `${label} could not be lowered to a Lean object`,
+            `${objectLabel} could not be lowered to a Lean object`,
           );
         }
         return obj;
@@ -105,9 +108,9 @@ const exprValueMethods = {
       case "mvar":
         return this.makeObjectStringConstructor(
           expr.kind === "fvar" ? "vir_obj_expr_fvar" : "vir_obj_expr_mvar",
-          expr.name,
+          encodeObjectName(expr.name, `${label}.name`),
+          `${label}.name`,
           label,
-          true,
         );
       case "sort": {
         let level = this.makeObjectLevel(expr.level, `${label}.level`);
@@ -208,16 +211,18 @@ const exprValueMethods = {
         return this.makeObjectLevelBinary(
           kind === "max" ? "vir_obj_level_max" : "vir_obj_level_imax",
           level.left,
+          `${label}.left`,
           level.right,
+          `${label}.right`,
           label,
         );
       case "param":
       case "mvar":
         return this.makeObjectStringConstructor(
           kind === "param" ? "vir_obj_level_param" : "vir_obj_level_mvar",
-          level.name,
+          encodeObjectName(level.name, `${label}.name`),
+          `${label}.name`,
           label,
-          true,
         );
       default:
         throw new Error(
@@ -255,8 +260,8 @@ const exprValueMethods = {
         return this.makeObjectStringConstructor(
           "vir_obj_literal_string",
           literal.value,
+          `${label}.value`,
           label,
-          false,
         );
       default:
         throw new Error(
@@ -268,17 +273,19 @@ const exprValueMethods = {
   makeObjectLevelBinary(
     constructorName,
     leftValue,
+    leftLabel,
     rightValue,
-    label,
+    rightLabel,
+    objectLabel,
   ) {
-    let left = this.makeObjectLevel(leftValue, `${label}.left`);
+    let left = this.makeObjectLevel(leftValue, leftLabel);
     let right = 0;
     try {
-      right = this.makeObjectLevel(rightValue, `${label}.right`);
+      right = this.makeObjectLevel(rightValue, rightLabel);
       const obj = this.exports[constructorName](left, right);
       if (obj === 0)
         throw new Error(
-          `${label} could not be lowered to a Lean.Level object`,
+          `${objectLabel} could not be lowered to a Lean.Level object`,
         );
       left = 0;
       right = 0;
