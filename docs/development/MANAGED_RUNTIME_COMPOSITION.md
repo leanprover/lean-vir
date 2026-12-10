@@ -57,25 +57,23 @@ and summary results. The existing JSL identity, liveness and instance checks
 apply to state and function carriers alike.
 
 An unsupported structural entry is rejected before argument lowering or native
-execution. Package admission still validates the complete binary contract and
-metadata; omitting converters does not relax it. Ordinary managed callbacks
-retain their existing invocation metadata in the full composition. They share
-JSL's retained-value cell, finalizer and terminal tracking rather than using a
-second native ownership registry. The optional layer performs typed closure
-application through `vir_closure_apply_objects`; the shared host state owns
-retirement.
-Host imports that receive Lean callbacks as ordinary JavaScript functions also
-need the full callable converter. A primitive JSL client can instead schedule a
-JavaScript closure that calls its explicit Lean `invoke...` boundary with the
-opaque function carrier.
+execution. Package admission validates the complete binary contract and
+metadata. Ordinary managed callbacks retain their invocation metadata and share
+JSL's retained-value cell, finalizer, and terminal tracking rather than using a
+second native ownership registry. `core.js` owns the consuming named call and
+typed closure application (`callClosure` via `vir_closure_apply_objects`); the
+shared host state owns retirement.
 
 JavaScript reachability and terminal runtime disposal retain their current
 meaning; see [Lean-backed value lifetimes](../reference/HOST_BINDINGS.md#lean-backed-javascript-values)
 for provider-cleanup admission and healthy versus failed retirement.
 Canceling a timeout does not release a separately reachable carrier or
-interrupt a synchronous Lean call. Neither composition adds per-value public disposal,
-cycle collection or post-trap interpreter re-entry. The existing four permitted
-retirement-safe Wasm exports and native-cleanup quarantine are unchanged.
+interrupt a synchronous Lean call. The flat runtime does not add per-value
+public disposal, cycle collection, or post-trap interpreter re-entry: after a
+fatal Wasm trap, only the six retirement-safe Wasm exports (four resource-root
+operations and two diagnostic trap-message reads) remain callable while native
+deallocation (`vir_obj_dec`, `vir_free_bytes`, `vir_abort_ir_package_set`) is
+skipped under quarantine.
 
 `tests/runtime/entry-composition.test.mjs` checks that the Node entry import
 graph omits browser and Infoview providers. `tests/runtime/runtime-composition.test.mjs`
