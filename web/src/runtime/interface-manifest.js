@@ -143,7 +143,7 @@ function validateConstructorOperations(native, operations) {
     for (const [role, key] of Object.entries(metadata.jsonOperations)) {
       requireNameKey(key, `JSON codec ${role} reference`);
       const entry = operations.get(key);
-      if (entry?.args.length !== (role === "number" ? 2 : 1) ||
+      if (entry?.args.length !== 1 ||
           !entry.args.every(arg => opaqueInterface(arg.type)) || !opaqueInterface(entry.result))
         throw new Error(`Lean.Json requires its matching ${role} operation`);
     }

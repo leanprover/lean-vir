@@ -56,22 +56,17 @@ def jsonBytes (values : ByteArray) : Lean.Json := Id.run do
     out := out.push (.num (.fromNat values[index]!.toNat))
   return .arr out
 
-/-- Private package codec operations. The runtime supplies owned Lean values
-and uses these operations to keep JsonNumber and TreeMap storage in Lean. -/
-def jsonNumber (mantissa : Int) (exponent : Nat) : Lean.Json :=
-  .num ⟨mantissa, exponent⟩
+namespace Internal
 
-def jsonNumberDecimal (value : Lean.Json) : String :=
-  match value with
-  | .num number => Int.repr number.mantissa ++ "e-" ++ Nat.repr number.exponent
-  | _ => panic! "expected a JSON number"
-
+/-- Private package codec operations keeping `Std.TreeMap.Raw` storage in Lean. -/
 def jsonObject (entries : Array (String × Lean.Json)) : Lean.Json :=
   .obj (Std.TreeMap.Raw.ofArray entries)
 
 def jsonObjectEntries (value : Lean.Json) : Array (String × Lean.Json) :=
   match value with
   | .obj entries => entries.toArray
-  | _ => panic! "expected a JSON object"
+  | _ => #[]
+
+end Internal
 
 end Vir.JsonSafeWriter

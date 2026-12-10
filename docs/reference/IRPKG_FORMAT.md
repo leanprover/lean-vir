@@ -393,11 +393,10 @@ metadata form: `adapter: { wire, decode, encode }`. Its selected value interface
 is `{ tag: "adapted", wire: <ValueInterface> }`. The adapter's wire descriptor
 starts a fresh closed recursive scope.
 
-The exclusive `jsonOperations: { number, decimal, object, entries }` form
-requires declaration `Lean.Json`. It selects four distinct codec operations
-and the `{ tag: "json" }` view. The number constructor consumes two opaque
-arguments. The other operations consume one each. All return an opaque
-Lean object.
+The exclusive `jsonOperations: { object, entries }` form
+requires declaration `Lean.Json`. It selects two distinct codec operations
+for object-map construction and iteration and the `{ tag: "json" }` view.
+Each consumes one opaque argument and returns an opaque Lean object.
 
 Operation references are canonical `nameKey` strings selecting pure, non-startup
 entries in the optional manifest `codecOperations` array. That array uses the

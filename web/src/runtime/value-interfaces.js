@@ -62,7 +62,7 @@ function validateNative(native, owners, label) {
   if (storageForms.length > 1) fail(`${label}.metadata`, "has conflicting storage facts");
   if (metadata.jsonOperations !== undefined) {
     const at = `${label}.metadata.jsonOperations`;
-    const keys = ["number", "decimal", "object", "entries"];
+    const keys = ["object", "entries"];
     object(metadata.jsonOperations, keys, at);
     if (metadata.declaration !== "Lean.Json") fail(at, "requires Lean.Json metadata");
     for (const key of keys) string(metadata.jsonOperations[key], `${at}.${key}`);

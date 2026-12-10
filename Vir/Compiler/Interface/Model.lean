@@ -166,14 +166,12 @@ structure CodecOperation where
   args : Array InterfaceType
   result : InterfaceType
 
-/-- The private calls used by the Json leaf codec. All parameters use the
-boxed object ABI. The typed Lean implementations own their internal layouts. -/
+/-- The private calls used by the Json leaf codec to keep `Std.TreeMap.Raw`
+construction and iteration in Lean. All parameters use the boxed object ABI. -/
 def jsonCodecOperations : Array (String × CodecOperation) :=
   #[
-    ("number", ⟨``Vir.JsonSafeWriter.jsonNumber, #[.leanObject, .leanObject], .leanObject⟩),
-    ("decimal", ⟨``Vir.JsonSafeWriter.jsonNumberDecimal, #[.leanObject], .leanObject⟩),
-    ("object", ⟨``Vir.JsonSafeWriter.jsonObject, #[.leanObject], .leanObject⟩),
-    ("entries", ⟨``Vir.JsonSafeWriter.jsonObjectEntries, #[.leanObject], .leanObject⟩)
+    ("object", ⟨``Vir.JsonSafeWriter.Internal.jsonObject, #[.leanObject], .leanObject⟩),
+    ("entries", ⟨``Vir.JsonSafeWriter.Internal.jsonObjectEntries, #[.leanObject], .leanObject⟩)
   ]
 
 /-- Required closed codec operations, deduplicated by declaration identity.

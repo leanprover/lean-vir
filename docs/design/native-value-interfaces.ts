@@ -150,10 +150,8 @@ export type CompilerMetadata = DeclarationMetadata & (
       readonly arrayElement?: never;
       readonly signature?: never;
       readonly adapter?: never;
-      // Private pure operation nameKeys. number takes two arguments.
+      // Private pure operation nameKeys for Std.TreeMap.Raw construction/iteration.
       readonly jsonOperations: {
-        readonly number: string;
-        readonly decimal: string;
         readonly object: string;
         readonly entries: string;
       };

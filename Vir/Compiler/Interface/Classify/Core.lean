@@ -89,8 +89,8 @@ private def constructorStorage (layout : Lean.Compiler.LCNF.CtorLayout) : Constr
   usizeFieldCount := layout.ctorInfo.usize
   scalarByteSize := layout.ctorInfo.ssize }
 
-/-- The Json codec uses only the pinned shallow layout. Pure codec operations
-own number representation and object-map construction and inspection. -/
+/-- The Json codec uses only the pinned shallow `Json`, `JsonNumber`, and `Prod`
+layouts. Pure codec operations own object-map construction and inspection. -/
 private def jsonInterfaceType : ClassifyM InterfaceType := do
   let env ← getEnv
   for (name, tag) in (#[`Lean.Json.null, `Lean.Json.bool, `Lean.Json.num,
@@ -102,8 +102,10 @@ private def jsonInterfaceType : ClassifyM InterfaceType := do
   for (name, storage, fields) in (#[
       (`Lean.Json.null, ⟨0, 0, 0⟩, #[]),
       (`Lean.Json.bool, ⟨0, 0, 1⟩, #[.scalar 1 0]),
+      (`Lean.Json.num, ⟨1, 0, 0⟩, #[.object 0]),
       (`Lean.Json.str, ⟨1, 0, 0⟩, #[.object 0]),
       (`Lean.Json.arr, ⟨1, 0, 0⟩, #[.object 0]),
+      (`Lean.JsonNumber.mk, ⟨2, 0, 0⟩, #[.object 0, .object 1]),
       (`Prod.mk, ⟨2, 0, 0⟩, #[.object 0, .object 1])
     ] : Array (Name × ConstructorStorage × Array FieldLayout)) do
     let layout ← constructorLayout name (.constructorLayoutUnavailable name)

@@ -9,14 +9,21 @@ import { compilePrimitiveValueCodec } from "./primitive-values.js";
 import { objectArgumentSupported, objectResultSupported } from "./object-abi.js";
 import { normalizeBoundedUnsignedBigInt, ValueConversionError } from "./primitive-value-normalizers.js";
 
+function withOwned(runtime, use) {
+  const owned = [];
+  try { return use(owned); }
+  finally { runtime.releaseOwnedObjects(owned); }
+}
+
 // Precondition: immutable admitted compiler facts and a supported selected view.
 // Bind those facts to the selected JS representation.
 // Plans reuse managed allocation/ownership and construct values directly.
 // No intermediate normalized tree or second descriptor interpretation is needed.
-export function compileNativeValueCodec(runtime, pair, { representation = "native", jsonSafeDecoder = false } = {}) {
-  if (representation !== "native" && representation !== "json-safe-v1")
+export function compileNativeValueCodec(runtime, pair, { representation = "native" } = {}) {
+  if (representation !== "native" && representation !== "json-safe-v1" && representation !== "json-safe-v1-decode")
     throw new Error(`unsupported value representation ${representation}`);
-  const jsonSafe = representation === "json-safe-v1";
+  const jsonSafe = representation !== "native";
+  const jsonSafeDecoder = representation === "json-safe-v1-decode";
   if (jsonSafe) {
     requireJsonSafeDomain(pair.native, pair.value, "interface", jsonSafeDecoder);
     if (!objectArgumentSupported(pair) || !objectResultSupported(pair))
@@ -37,8 +44,7 @@ export function compileLibraryValueAdapter(runtime, { decode, encode }, wireCode
   return Object.freeze({
     lower(value, label, scratch) {
       runtime.requireLiveRuntime();
-      const owned = [];
-      try {
+      return withOwned(runtime, owned => {
         owned.push(wireCodec.lower(value, label, scratch));
         return runtime.callResolvedObjects(decode, decodeCache, owned, result => {
           const tag = runtime.exports.vir_obj_tag(result);
@@ -49,21 +55,17 @@ export function compileLibraryValueAdapter(runtime, { decode, encode }, wireCode
           try { throw new ValueConversionError(`${label}: ${runtime.readObjectString(payload)}`, scratch?.mismatchScope); }
           finally { runtime.exports.vir_obj_dec(payload); }
         });
-      } finally {
-        // Also covers failures before callResolvedObjects enters its consuming ABI.
-        runtime.releaseOwnedObjects(owned);
-      }
+      });
     },
     lift(obj, label) {
       runtime.requireLiveRuntime();
-      const owned = [];
-      try {
+      return withOwned(runtime, owned => {
         // The enclosing converter owns obj. Give the consuming helper its own ref.
         runtime.exports.vir_obj_inc(obj);
         owned.push(obj);
         return runtime.callResolvedObjects(encode, encodeCache, owned,
           result => wireCodec.lift(result, label));
-      } finally { runtime.releaseOwnedObjects(owned); }
+      });
     },
   });
 }
@@ -97,27 +99,19 @@ function constructorOperation(runtime, ctor) {
   return operation;
 }
 
-// The compiler checks the shallow Json and Prod layouts. Number and map
-// payloads go through typed Lean operations, which own their representations.
+// The compiler checks the shallow Json, JsonNumber, and Prod layouts.
+// Object-map payloads go through typed Lean operations, which own TreeMap.Raw.
 function compileJsonCodec(runtime, operations) {
   const { exports } = runtime;
   const entry = role => runtime.interfaceManifest.codecOperations.find(
     entry => entry.nameKey === operations[role]);
-  const makeNumber = compileLibraryConstructor(runtime, entry("number"));
   const makeObject = compileLibraryConstructor(runtime, entry("object"));
-  const inspectNumber = entry("decimal"), numberCache = runtime.callCacheFor(inspectNumber);
   const inspectObject = entry("entries"), objectCache = runtime.callCacheFor(inspectObject);
   const tags = { null: 0, bool: 1, num: 2, str: 3, arr: 4, obj: 5 };
 
-  function withOwned(use) {
-    const owned = [];
-    try { return use(owned); }
-    finally { runtime.releaseOwnedObjects(owned); }
-  }
-
   function inspect(entry, cache, obj, read) {
     runtime.requireLiveRuntime();
-    return withOwned(owned => {
+    return withOwned(runtime, owned => {
       exports.vir_obj_inc(obj);
       owned.push(obj);
       return runtime.callResolvedObjects(entry, cache, owned, read);
@@ -141,14 +135,17 @@ function compileJsonCodec(runtime, operations) {
       case "number": {
         if (!Number.isFinite(value)) throw mismatch("must be a finite JSON number");
         const [mantissa, exponent] = jsonNumberParts(value);
-        return withOwned(owned => {
-          owned.push(runtime.makeObjectDecimal("vir_obj_int", mantissa, label, scratch));
-          owned.push(runtime.makeObjectScalar(exponent, label));
-          return makeNumber(owned, label);
+        return withOwned(runtime, payload => {
+          payload.push(withOwned(runtime, fields => {
+            fields.push(runtime.makeObjectDecimal("vir_obj_int", mantissa, label, scratch));
+            fields.push(runtime.makeObjectScalar(exponent, label));
+            return scratch.createObjects(0, fields, label);
+          }));
+          return scratch.createObjects(tags.num, payload, label);
         });
       }
       case "string":
-        return withOwned(owned => {
+        return withOwned(runtime, owned => {
           owned.push(lowerString(value, label, scratch));
           return scratch.createObjects(tags.str, owned, label);
         });
@@ -161,9 +158,9 @@ function compileJsonCodec(runtime, operations) {
     if (active.has(value)) throw mismatch("contains a cyclic JSON value");
     active.add(value);
     try {
-      return withOwned(payload => {
+      return withOwned(runtime, payload => {
         if (Array.isArray(value)) {
-          payload.push(withOwned(elements => {
+          payload.push(withOwned(runtime, elements => {
             const length = value.length;
             for (let i = 0; i < length; i++) {
               const childLabel = `${label}[${i}]`;
@@ -177,10 +174,10 @@ function compileJsonCodec(runtime, operations) {
         }
         const proto = Object.getPrototypeOf(value);
         if (proto !== Object.prototype && proto !== null) throw mismatch("must be a plain JSON object");
-        payload.push(withOwned(entries => {
+        payload.push(withOwned(runtime, entries => {
           for (const key of Object.keys(value)) {
             const childLabel = `${label}.${key}`;
-            entries.push(withOwned(fields => {
+            entries.push(withOwned(runtime, fields => {
               fields.push(lowerString(key, childLabel, scratch));
               fields.push(lower(value[key], childLabel, scratch, active));
               return scratch.createObjects(0, fields, childLabel);
@@ -218,11 +215,12 @@ function compileJsonCodec(runtime, operations) {
         return value === 1;
       }
       case tags.num:
-        return inspect(inspectNumber, numberCache, obj, result => {
-          const value = Number(runtime.readObjectString(result));
-          if (!Number.isFinite(value)) throw new Error(`${label} is outside the finite JSON number range`);
-          return value;
-        });
+        return runtime.withOwnedObjectField(obj, 0, label, num =>
+          runtime.withOwnedObjectFields(num, [0, 1], label, ([mantissa, exponent]) => {
+            const value = Number(`${runtime.readObjectDecimal(mantissa, "vir_obj_int_decimal")}e-${runtime.readObjectNat(exponent)}`);
+            if (!Number.isFinite(value)) throw new Error(`${label} is outside the finite JSON number range`);
+            return value;
+          }));
       case tags.str:
         return runtime.withOwnedObjectField(obj, 0, label, field => runtime.readObjectString(field));
       case tags.arr:
