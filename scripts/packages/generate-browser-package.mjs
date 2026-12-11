@@ -19,6 +19,7 @@ import { elapsedSeconds, formatSeconds, timerStart } from "../timing-utils.mjs";
 import {
   browserPackageJobs,
   planBrowserPackage,
+  planBrowserPackageOutputs,
   runBrowserPackagePlans,
   selectBrowserPackages,
 } from "./browser-package-plan.mjs";
@@ -63,24 +64,15 @@ function parseArgs(argv) {
   return { packages, copyPublic };
 }
 
-function packagePathFor(spec) {
-  return `build/generated/${spec.file}`;
-}
-
-function publicPackagePathFor(spec) {
-  return `web/public/${spec.file}`;
-}
-
 const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
 const manifestFixtures = validateFixturePackageCoverage(
   validateFixtureManifest(manifest),
 );
-const plans = selectBrowserPackages(packageSpecs, args.packages).map(
-  (spec) => ({
-    spec,
-    ...planBrowserPackage(spec, manifestFixtures),
-  }),
-);
+const selected = selectBrowserPackages(packageSpecs, args.packages);
+const plans = planBrowserPackageOutputs(selected).map((output) => ({
+  ...output,
+  ...planBrowserPackage(output.spec, manifestFixtures),
+}));
 
 const jobs = Math.min(plans.length, browserPackageJobs(
   process.env.VIR_PACKAGE_JOBS, availableParallelism(), process.availableMemory(),
@@ -105,9 +97,8 @@ if (args.copyPublic) {
 }
 
 const packagesStart = timerStart();
-const results = await runBrowserPackagePlans(plans, jobs, async ({ spec, targetArgs }) => {
-  const packagePath = packagePathFor(spec);
-  const reportPath = spec.report ?? packagePath.replace(/\.irpkg$/, ".report.md");
+const results = await runBrowserPackagePlans(plans, jobs, async (plan) => {
+  const { spec, packagePath, reportPath, targetArgs } = plan;
   const started = timerStart();
   const result = await runAsync(
     generator.path,
@@ -129,11 +120,8 @@ if (failure) {
   process.exitCode = failure.status ?? 1;
 } else {
   if (args.copyPublic) {
-    for (const { spec } of results) {
-      await copyFile(
-        new URL(packagePathFor(spec), root),
-        new URL(publicPackagePathFor(spec), root),
-      );
+    for (const { packagePath, publicPath } of plans) {
+      await copyFile(new URL(packagePath, root), new URL(publicPath, root));
     }
   }
   const packageSummary = results

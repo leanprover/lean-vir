@@ -4,6 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
+import { resolve } from "node:path";
+import { repositoryRoot } from "../repository-paths.mjs";
 import { mapWithLimit } from "../process-utils.mjs";
 import { fixtureRoots } from "../../fixtures/fixture-manifest.mjs";
 
@@ -22,6 +24,26 @@ export function selectBrowserPackages(specs, selectors) {
     : specs.filter(
         (spec) => selectors.has(spec.id) || selectors.has(spec.file),
       );
+}
+
+/** Validate every destination before generators can write concurrently. */
+export function planBrowserPackageOutputs(specs) {
+  const owners = new Map();
+  return specs.map((spec) => {
+    const packagePath = `build/generated/${spec.file}`;
+    const reportPath = spec.report ?? packagePath.replace(/\.irpkg$/, ".report.md");
+    const publicPath = `web/public/${spec.file}`;
+    for (const path of [packagePath, reportPath, publicPath]) {
+      const key = resolve(repositoryRoot, path);
+      if (owners.has(key)) {
+        throw new Error(
+          `browser package output collision at ${JSON.stringify(path)}: ${owners.get(key)} conflicts with ${spec.id}`,
+        );
+      }
+      owners.set(key, spec.id);
+    }
+    return { spec, packagePath, reportPath, publicPath };
+  });
 }
 
 /** Pure root-union plan. Source paths select catalog entries, never compiler inputs. */
