@@ -134,6 +134,14 @@ maintainer requests a tracked fixture or report change.
 | Infoview JavaScript bundle under `build/generated/` | `lake build VirInfoview` requires npm dependencies. The default `Vir` library needs no npm bundle. |
 | Local `.irpkg` and reports | Follow [config-based local package preparation](guides/PACKAGES.md#generate-a-local-package). |
 
+`npm run generate:package` prepares compiled inputs once, then runs up to
+three independent generators. The default allows one worker per available CPU
+and per 2 GiB of available memory, with a minimum of one. Set
+`VIR_PACKAGE_JOBS=1` for serial generation or supply another positive integer
+to override the limit. The `packages` timing measures elapsed time across the
+batch. Individual package times can overlap. Logs stay in catalog order and
+`--copy-public` copies files only after all selected packages succeed.
+
 Other ignored outputs include object caches and reports under `build/`, package
 `.input.json` / `.report.md` files and `downloads/` under `web/public/`, the
 fetched Lean checkout, and local SDK/engine installs under `.tools/`. The probe

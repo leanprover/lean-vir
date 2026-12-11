@@ -6,6 +6,7 @@ Author: Emilio J. Gallego Arias
 
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
 import test from "node:test";
 
 import { validateFixtureManifest } from "../../fixtures/fixture-manifest.mjs";
@@ -51,6 +52,15 @@ test("checked-in fixture sources have exactly one browser package", async () => 
   for (const source of sources) {
     assert.match(config.packageFileForFixtureSource(source), /\.irpkg$/);
   }
+});
+
+test("concurrent browser generators have disjoint package and report paths", async () => {
+  const { packageSpecs } = await import("../../scripts/packages/browser-package-config.mjs");
+  const paths = packageSpecs.flatMap(({ file, report }) => {
+    const path = resolve("build/generated", file);
+    return [path, resolve(report ?? path.replace(/\.irpkg$/, ".report.md"))];
+  });
+  assert.equal(new Set(paths).size, paths.length);
 });
 
 test("browser package configs reject malformed containers and versions", () => {

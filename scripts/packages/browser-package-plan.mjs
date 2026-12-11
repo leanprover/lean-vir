@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
+import { mapWithLimit } from "../process-utils.mjs";
 import { fixtureRoots } from "../../fixtures/fixture-manifest.mjs";
 
 /** Select each package once, even when both its id and filename are requested. */
@@ -58,4 +59,28 @@ export function planBrowserPackage(spec, fixtures) {
     ]),
   ];
   return { modules, targetArgs };
+}
+
+// A single demo generator can use about 1 GiB. Allow room for the rest
+// of the build and cap automatic parallelism even on large machines.
+export function browserPackageJobs(configured, parallelism, availableBytes) {
+  if (!configured) {
+    const memoryLimit = Math.max(1, Math.floor(availableBytes / (2 * 1024 ** 3)));
+    return Math.min(3, parallelism, memoryLimit);
+  }
+  if (!/^[1-9]\d*$/.test(configured) || !Number.isSafeInteger(Number(configured)))
+    throw new Error("VIR_PACKAGE_JOBS must be a positive integer");
+  return Number(configured);
+}
+
+/** Stop scheduling on failure and drain the in-flight generators. Results
+ * stay in catalog order even when a later package finishes first. */
+export async function runBrowserPackagePlans(plans, jobs, generate) {
+  let failed = false;
+  return mapWithLimit(plans, jobs, async (plan) => {
+    if (failed) return;
+    const result = await generate(plan);
+    if (!result.ok) failed = true;
+    return result;
+  });
 }

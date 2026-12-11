@@ -7,7 +7,9 @@ Author: Emilio J. Gallego Arias
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  browserPackageJobs,
   planBrowserPackage,
+  runBrowserPackagePlans,
   selectBrowserPackages,
 } from "../../scripts/packages/browser-package-plan.mjs";
 
@@ -94,4 +96,45 @@ test("browser package filters deduplicate aliases and retain catalog order", () 
     () => selectBrowserPackages(specs, new Set([""])),
     /unknown package/,
   );
+});
+
+test("automatic generation accounts for available CPUs and memory", () => {
+  const GiB = 1024 ** 3;
+  assert.equal(browserPackageJobs(undefined, 20, 32 * GiB), 3);
+  assert.equal(browserPackageJobs("", 2, 32 * GiB), 2);
+  assert.equal(browserPackageJobs(undefined, 8, 4 * GiB), 2);
+  assert.equal(browserPackageJobs(undefined, 8, GiB), 1);
+  assert.equal(browserPackageJobs("1", 8, 16 * GiB), 1);
+  assert.equal(browserPackageJobs("5", 8, 16 * GiB), 5);
+});
+
+test("browser generation bounds concurrency and reports in catalog order", async () => {
+  const started = [];
+  const first = Promise.withResolvers();
+  const last = Promise.withResolvers();
+  const results = runBrowserPackagePlans(["a", "b", "c"], 2, async (id) => {
+    started.push(id);
+    if (id === "a") await first.promise;
+    if (id === "c") last.resolve();
+    return { id, ok: true };
+  });
+  assert.deepEqual(started, ["a", "b"]);
+  await last.promise;
+  assert.deepEqual(started, ["a", "b", "c"]);
+  first.resolve();
+  assert.deepEqual((await results).map(result => result.id), ["a", "b", "c"]);
+});
+
+test("a failed package stops new work and waits for running generators", async () => {
+  const started = [];
+  const running = Promise.withResolvers();
+  const results = runBrowserPackagePlans(["a", "b", "c"], 2, async (id) => {
+    started.push(id);
+    if (id === "a") await running.promise;
+    return { id, ok: id !== "b" };
+  });
+  await new Promise(resolve => setImmediate(resolve));
+  running.resolve();
+  assert.deepEqual(await results, [{ id: "a", ok: true }, { id: "b", ok: false }, undefined]);
+  assert.deepEqual(started, ["a", "b"]);
 });
