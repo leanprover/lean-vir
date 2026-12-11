@@ -33,6 +33,11 @@ contract. See [matching runtime assets](guides/JS_API.md#matching-runtime-assets
 
 The Wasm build defaults to 4 MiB initial memory and a 1 MiB stack. Set
 `VIR_WASM_INITIAL_MEMORY` and `VIR_WASM_STACK_SIZE` in bytes to change them.
+The probe compiles stale Wasm objects using up to eight workers, bounded
+by the CPUs available to Node. Set `VIR_WASM_JOBS=1` for serial compilation
+or choose a worker limit from 1 to 999. Changing this limit alone leaves
+cached objects valid. The build always links in the original source order.
+
 The size explorer additionally requires GNU `objdump`, `readelf` and `c++filt`
 from binutils.
 

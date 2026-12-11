@@ -19,9 +19,29 @@ wasm_compile_object() {
   shift
   # Clang emits make syntax, including escaped paths. Publish the object only
   # after a successful compile and leave its dependencies beside it.
-  "$@" -MMD -MF "$object.d.tmp" -MQ "$object" -o "$object.tmp"
+  "$@" -MMD -MF "$object.d.tmp" -MQ "$object" -o "$object.tmp" || return
   # A depfile without a recipe does not make make -q report an old target.
-  printf '\t@:\n' >> "$object.d.tmp"
-  mv -f "$object.d.tmp" "$object.d"
+  printf '\t@:\n' >> "$object.d.tmp" || return
+  mv -f "$object.d.tmp" "$object.d" || return
   mv -f "$object.tmp" "$object"
 }
+
+# Assign each stale object to one worker. Wait for every worker even after a
+# failure, so no compiler keeps publishing objects after the build returns.
+wasm_compile_batch() (
+  local count=$1 jobs=$2 compile=$3 worker i pid status=0
+  local pids=()
+  trap 'wait' EXIT
+  for ((worker = 0; worker < jobs && worker < count; worker++)); do
+    (
+      for ((i = worker; i < count; i += jobs)); do
+        "$compile" "$i" || exit "$?"
+      done
+    ) &
+    pids+=("$!")
+  done
+  for pid in "${pids[@]}"; do
+    wait "$pid" || status=$?
+  done
+  exit "$status"
+)

@@ -47,3 +47,45 @@ fi
 compile
 wasm_object_is_current "$object" compile.stamp
 echo "The compiler helper digest invalidates an otherwise warm object"
+
+# More jobs than stale objects, and a final partial group. Each index must
+# produce its own ordinary object and a usable dependency file exactly once.
+compile_provider() {
+  local dir="job $1"
+  mkdir "$dir" || return
+  wasm_compile_object "$dir/provider.o" "$clang" --target=wasm32-wasip1 -I"client headers" -c provider.c
+}
+wasm_compile_batch 0 3 false
+wasm_compile_batch 5 2 compile_provider
+for i in 0 1 2 3 4; do
+  cmp "$object" "job $i/provider.o"
+  wasm_object_is_current "job $i/provider.o" compile.stamp
+done
+wasm_compile_batch 1 4 compile
+wasm_object_is_current "$object" compile.stamp
+echo "Parallel and serial compilations produce equivalent objects"
+
+# A failed compiler can leave partial files. Preserve the prior object and
+# dependencies, and wait for the other worker before returning failure.
+cp "$object" previous.o
+cp "$object.d" previous.d
+fail_compiler() {
+  printf 'partial object' > "$object.tmp"
+  printf 'partial dependencies' > "$object.d.tmp"
+  return 37
+}
+fail_one() {
+  if [ "$1" = 0 ]; then
+    wasm_compile_object "$object" fail_compiler
+  else
+    sleep 0.1
+    touch finished
+  fi
+}
+status=0
+wasm_compile_batch 2 2 fail_one || status=$?
+test "$status" = 37
+test -f finished
+cmp "$object" previous.o
+cmp "$object.d" previous.d
+echo "A failed worker preserves the prior object and the build waits for its peers"
