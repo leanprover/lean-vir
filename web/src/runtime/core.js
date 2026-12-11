@@ -367,10 +367,12 @@ export class VirRuntime {
 
     const cache = this.callCacheFor(entry);
     if (cache.objectCallSupported === undefined) {
+      // Both the installed signature and this instance's Wasm export set are fixed.
       cache.objectCallSupported = this.objectResultSupported(entry.result) &&
-        entry.args.every((arg) => this.objectArgumentSupported(arg.type));
+        entry.args.every((arg) => this.objectArgumentSupported(arg.type)) &&
+        this.hasObjectValueExports();
     }
-    if (!cache.objectCallSupported || !this.hasObjectValueExports()) {
+    if (!cache.objectCallSupported) {
       throw new Error(
         `object ABI does not support interface entry ${entry.entry}`,
       );
