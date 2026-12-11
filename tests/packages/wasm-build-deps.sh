@@ -89,3 +89,28 @@ test -f finished
 cmp "$object" previous.o
 cmp "$object.d" previous.d
 echo "A failed worker preserves the prior object and the build waits for its peers"
+
+# A build manager may signal just the probe shell. It must not return while
+# workers can still publish files, or let workers pick up another object.
+slow_compile() {
+  touch "started-$1"
+  sleep 0.3
+  touch "finished-$1"
+}
+wasm_compile_batch 4 2 slow_compile &
+probe=$!
+for ((i = 0; i < 500; i++)); do
+  if [[ -f started-0 && -f started-1 ]]; then break; fi
+  sleep 0.01
+done
+test -f started-0
+test -f started-1
+kill -TERM "$probe"
+status=0
+wait "$probe" || status=$?
+test "$status" = 143
+test -f finished-0
+test -f finished-1
+test ! -f started-2
+test ! -f started-3
+echo "Stopping the probe drains only the active compiles before returning"

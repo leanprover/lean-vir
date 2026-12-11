@@ -28,20 +28,39 @@ wasm_compile_object() {
 
 # Assign each stale object to one worker. Wait for every worker even after a
 # failure, so no compiler keeps publishing objects after the build returns.
-wasm_compile_batch() (
-  local count=$1 jobs=$2 compile=$3 worker i pid status=0
+wasm_compile_batch() {
+  local count=$1 jobs=$2 compile=$3 worker i pid status=0 interrupted=0
   local pids=()
-  trap 'wait' EXIT
+  # Handle signals in the probe itself. Background shells ignore Ctrl-C, and
+  # a build manager may send TERM only to the probe while it is in wait.
+  trap 'interrupted=129' HUP
+  trap 'interrupted=130' INT
+  trap 'interrupted=143' TERM
   for ((worker = 0; worker < jobs && worker < count; worker++)); do
     (
+      # Finish the current object and depfile together, then stop.
+      exit_after_compile=0
+      trap 'exit_after_compile=1' TERM HUP
       for ((i = worker; i < count; i += jobs)); do
         "$compile" "$i" || exit "$?"
+        if ((exit_after_compile)); then exit 143; fi
       done
     ) &
     pids+=("$!")
+    if ((interrupted)); then break; fi
   done
   for pid in "${pids[@]}"; do
+    if ((interrupted)); then break; fi
     wait "$pid" || status=$?
   done
-  exit "$status"
-)
+  if ((interrupted)); then
+    trap '' HUP INT TERM
+    if ((${#pids[@]})); then
+      kill -TERM "${pids[@]}" 2>/dev/null || true
+      wait "${pids[@]}" 2>/dev/null || true
+    fi
+    status=$interrupted
+  fi
+  trap - HUP INT TERM
+  return "$status"
+}

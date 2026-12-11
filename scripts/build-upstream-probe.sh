@@ -14,7 +14,11 @@ if ! command -v make >/dev/null; then
   exit 1
 fi
 script_start=$SECONDS
-compile_jobs="${VIR_WASM_JOBS:-$(node -p 'Math.min(8, require("node:os").availableParallelism())')}"
+# Bound the default on shared hosts and memory-constrained containers.
+compile_jobs="${VIR_WASM_JOBS:-$(node -p '
+  Math.min(8, require("node:os").availableParallelism(),
+    Math.max(1, Math.floor(process.availableMemory() / (256 * 1024 ** 2))))
+')}"
 if [[ ! "$compile_jobs" =~ ^[1-9][0-9]{0,2}$ ]]; then
   echo "error: VIR_WASM_JOBS must be a positive integer from 1 to 999" >&2
   exit 1
