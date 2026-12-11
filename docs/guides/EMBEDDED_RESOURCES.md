@@ -161,3 +161,48 @@ first call; they are not additional application setup steps.
 
 [Build internals](BUILD_WORKFLOWS.md) account for retained developer tooling.
 DOM/React/editor integrations remain [experimental](../SUPPORT.md).
+
+### Show loading progress
+
+Pass `onProgress` to `createProgram` or `prepareProgramAssets`. The callback
+receives `{ phase, loaded, total }`.
+
+| Phase | Meaning |
+| --- | --- |
+| `runtime-manifest`, `program-pack` | Decoded bytes received for each response. These downloads run concurrently. |
+| `runtime-payloads` | Combined decoded bytes of the runtime's JavaScript and Wasm. The verified inventory supplies the total. |
+| `program-validation`, `compile`, `instantiate` | Start of validation, Wasm compilation or instance creation and installation. Both byte fields are `null`. |
+
+During a download, `loaded` is cumulative for its phase. `total` is `null`
+when the decoded length is unknown, including compressed responses without an
+inventory size. When the platform cannot stream a response, the callback
+reports the bytes together after reading it. The loader ignores callback
+errors and does not await its return value. Use `signal` to cancel.
+
+### Prepare once for interaction or workers
+
+Import `prepareProgramAssets` and `createProgram` from the generated
+`runtime.js`. Start preparation during idle time, then pass the returned
+handle when the application needs a program.
+
+```js
+const prepared = await prepareProgramAssets({ runtimeManifestUrl, programPackUrl });
+const program = await createProgram({ prepared, onProgress });
+```
+
+In the same realm, reuse that handle for any number of independent programs.
+For each application-owned worker, send a fresh one-shot port.
+
+```js
+const port = prepared.share();
+worker.postMessage({ prepared: port }, [port]);
+```
+
+In the worker, import `createProgram` from the same runtime URL and pass the
+received `prepared` port. The loader consumes and closes the accepted port
+even if creation is cancelled. Accept a port only from the trusted owner that
+prepared the assets. The first `share()` compacts the verified package members.
+Each worker receives a structured clone of those member bytes and the compiled
+`WebAssembly.Module`. Each creation
+instantiates and installs its own program, with independent Lean state and host
+configuration. Dispose each program when finished.

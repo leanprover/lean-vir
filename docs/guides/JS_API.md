@@ -26,7 +26,7 @@ interpreter:
 
 | Distribution | JavaScript entry | Available interface |
 | --- | --- | --- |
-| Library-prepared application resources | The runtime bundle's `runtime.js` | `createProgram` loads the runtime manifest and program pack and returns `status`, `call`, `callWith` and `dispose`. |
+| Library-prepared application resources | The runtime bundle's `runtime.js` | `createProgram` opens URLs or a prepared handle and returns `status`, `call`, `callWith` and `dispose`. `prepareProgramAssets` verifies and compiles reusable assets. |
 | SDK archive for custom hosts and existing integrations | `js/vir-runtime.js` or `js/vir-runtime-node.js` | `prepareRuntime` for owned programs; `createVirRuntime` and `createVirRuntimeFactory` for direct call, host-binding and object APIs. |
 
 SDK `prepareRuntime` verifies selected in-memory runtime bytes and returns a
@@ -34,7 +34,12 @@ reusable program creator. It additionally needs a matching resource runtime
 bundle's envelope and independently expected content ID;
 see [in-memory program admission](RESOURCE_LIFETIME.md#owned-programs-from-in-memory-bytes).
 
-Both URL-based `createProgram` and SDK `prepareRuntime` accept `hostBindings`,
+The resource entry accepts `onProgress` for downloads and startup phases.
+Call `createProgram({ runtimeManifestUrl, programPackUrl })` for one load,
+or pass `{ prepared }` from `prepareProgramAssets` for reuse in the same realm
+or through a one-shot port to a trusted worker. See the [progress and preparation guide](EMBEDDED_RESOURCES.md#show-loading-progress).
+
+Both resource `createProgram` and SDK `prepareRuntime` accept `hostBindings`,
 `defaultHostBindings`, and `imports` while keeping each owned program's runtime
 private. These options configure instantiation. The URL loader still verifies
 the acquired resources before creating the instance. Hosts needing
@@ -357,6 +362,10 @@ vir = next;
 previous.dispose();
 console.log(vir.call("SecondPackage.entry"));
 ```
+
+An SDK host that already owns a matching compiled module can supply
+`createVirRuntimeFactory({ wasmModule })`. The factory instantiates it using
+the same host configuration and runtime lifecycle as its byte and URL inputs.
 
 If creation of `next` fails, the existing `vir` remains usable because it has
 not been disposed. Dispose a generation only when its callbacks, handles and
