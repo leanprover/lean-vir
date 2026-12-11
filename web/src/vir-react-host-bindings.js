@@ -13,6 +13,7 @@ import { createReactRootHostBindings } from "./react/vir-react-root.js";
 const REACT_BINDINGS = Object.freeze({
   "react.node.createElement": (elementType, props, children) =>
     React.createElement(elementType, props, ...children),
+  "react.portal.create": (children, container) => createPortal(children, container),
   "infoview.hover.portal": node => createPortal(node, document.body),
   "react.props.withData.make": (data) => ({ data }),
   ...propertyGetters("react.props.withData", { get: "data", children: "children" }),

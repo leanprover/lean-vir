@@ -333,7 +333,8 @@ baseline is the [React 19.2 public reference](https://react.dev/reference/react)
 | `createElement(type, props, ...children)` | `Node.createElement` takes exact type/props and a JS child array. Tag/text/JSX helpers perform explicit construction above it. |
 | Function component | `FunctionComponent.ofLean` creates the native function once; external component values can be passed as `ElementType`. |
 | `Fragment` | `Node.fragment props children` takes exact props and a JS child array. |
-| `createRoot(container, options?)` | `Root.create` selects an `Element` container and default options; other container types and root options are not exposed. |
+| `createRoot(container, options?)` | `Root.create` uses React's default options for an `Element` container. `Root.createWithPrefix container prefix` sets `identifierPrefix` explicitly. |
+| `createPortal(children, container, key?)` | `createPortal children container` returns the exact portal as a `Node`, with an `Element` destination and React's default key. |
 | `root.render(node)` / `root.unmount()` | `Root.render` / `Root.unmount` call the native methods. |
 | `useState(initial)` | Closed membership with initializer-first default inference; explicit/contextual state types are preserved. The no-argument overload is not exposed. |
 | `useReducer(reducer, initialArg, init?)` | `Hooks.useReducer` passes state directly; `Hooks.useReducerWithInit` passes the exact input and initializer. Both return the native tuple; the supported reducer takes one action. |
@@ -347,12 +348,13 @@ baseline is the [React 19.2 public reference](https://react.dev/reference/react)
 
 Dependencies are native arrays of arbitrary `Js` values, constructed with
 `js#[...]`. React compares their entries as usual.
-Root options, reducer initialization and broader context/external-library
-bindings are not exposed. External components use the host's React instance.
+External components use the host's React instance.
 
-Use `useId` inside components for accessibility relationships, not list keys or
-persistent application identities. The binding does not add hydration or root
-options such as `identifierPrefix`.
+Use `useId` inside components for accessibility relationships. Pass distinct
+prefixes to `Root.createWithPrefix` when roots on the same page need separate
+ID namespaces. Use `createPortal` to place a subtree in another DOM element
+while keeping its React parent and lifetime. Render the returned portal as a
+child of that parent.
 
 ## Host implementation and validation
 

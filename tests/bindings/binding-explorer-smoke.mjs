@@ -606,7 +606,17 @@ assert.deepEqual(reactDomRoot?.analysis, {
   scope: "complete-upstream-surface",
 });
 assert.equal(reactDomRoot?.findingStatus, "none");
-assert.equal(reactDomRoot?.summary.roadmap, 3);
+assert.equal(reactDomRoot?.summary.roadmap, 5);
+const reactRootPrefix = reactDomRoot?.generatedOperations.find((operation) =>
+  operation.host.target === "react.root.createWithPrefix");
+assert.equal(reactRootPrefix?.protocol.upstreamRelation.member, "createRoot");
+assert.equal(reactRootPrefix?.activeEffect, "register");
+assert.deepEqual(reactRootPrefix?.arguments.map((argument) => argument.type), [
+  "Lean.Vir.Browser.Element", "Lean.Vir.Js.String",
+]);
+const reactPortal = roots.find((root) => root.library === "react" && root.id === "react-dom-portal");
+assert.equal(reactPortal?.generatedOperations[0]?.typescript.member, "createPortal");
+assert.equal(reactPortal?.generatedOperations[0]?.host.target, "react.portal.create");
 const reactRootRender = reactDomRoot?.generatedOperations.find((operation) =>
   operation.host.target === "react.root.renderNode");
 const reactRootRenderCoverage = reactDomRoot?.coverage.members.find((member) =>
@@ -621,10 +631,8 @@ assert.equal(
   reactDomRoot?.roadmap.find((entry) => entry.typescript === "hydrateRoot")?.scope,
   "symbol",
 );
-const inheritedUnsupported = reactDomRoot?.coverage.members.find((member) =>
-  member.id !== "RootOptions" && member.generation.unsupported?.source === "RootOptions");
-assert.equal(inheritedUnsupported?.generation.unsupported.scope, "surface");
-assert.equal(inheritedUnsupported?.generation.unsupported.inherited, true);
+assert.ok(reactDomRoot?.roadmap.some((entry) => entry.typescript === "RootOptions.onCaughtError"));
+assert.ok(!reactDomRoot?.roadmap.some((entry) => entry.typescript === "RootOptions.identifierPrefix"));
 assert.equal(
   reactDomRoot?.workItems.filter((item) =>
     item.code === "semantic-fidelity-review-required").length,
