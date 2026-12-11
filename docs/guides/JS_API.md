@@ -131,7 +131,7 @@ both Wasm profiles together. Refresh stale browser/deployment caches so they
 serve that same build. VIR contributors should follow the
 [repository setup and artifact commands](../HARNESS.md).
 
-The resource loader expects compatibility 16 for both runtime and program
+The resource loader expects compatibility 17 for both runtime and program
 bundles.
 
 Mixing old JavaScript with new Wasm, or the reverse, is unsupported and has
@@ -239,7 +239,7 @@ console.log(vir.call("fib", 12));
 console.log(vir.call("SortDemo.demo"));
 console.log(vir.call("SortDemo.demoFromArray", [4, 1, 3, 2]));
 console.log(vir.call("Vir.Fixtures.Basic.stringUtf8RoundtripScore", "Aé∀Z"));
-console.log(vir.call("Vir.Fixtures.Basic.byteArrayInputScore", [65, 66, 67]));
+console.log(vir.call("Vir.Fixtures.Basic.byteArrayInputScore", Uint8Array.of(65, 66, 67)));
 console.log(hostVir.call("HostInterop.titleHandshake", "browser handshake"));
 console.log(
   prettyVir.call(
@@ -483,7 +483,7 @@ generation with a specific diagnostic. The current schema describes inline
 object, usize and scalar storage only.
 
 Implemented interface types are `Unit`, `Nat`, `Int`, `Bool`, `String`, `Float`,
-`Float32`, `UInt8`, `UInt16`, `UInt32`, `UInt64`, `USize`, `ByteArray`,
+`Float32`, `UInt8`, `UInt16`, `UInt32`, `UInt64`, `USize`, `ByteArray`, `FloatArray`,
 recursive `Array α`, `List α`, `Option α`, `α × β`, `Sum α β`, and `Except ε α`
 shapes over accepted types, non-indexed user-defined structures including
 parameterized instances, nullary inductive enums, non-indexed custom inductives
@@ -542,9 +542,26 @@ const json = JSON.stringify({ result }, (_key, value) =>
 schema can recover `BigInt(parsed.result)`; ordinary text fields stay strings.
 The runtime returns values directly and does not serialize call results.
 
-ByteArray results are returned as `Uint8Array`; `Float` and `Float32` values are
-JavaScript numbers. Top-level `Float`, `Float32`, `UInt64`, and trivial wrappers over them
-use generated Lean `_boxed` declarations automatically.
+`ByteArray` uses `Uint8Array` and `FloatArray` uses `Float64Array` in both
+directions of the native codec. `FloatArray` receives the bits from the input
+view, including NaN payloads, infinities and negative zero. It requires an
+attached `Float64Array` and is outside the `json-safe-v1` domain.
+For native inputs, VIR copies typed-array views of its own Wasm memory before
+lowering can grow memory. This includes views passed directly or in own data
+properties of structural inputs. An accessor that returns a view into Wasm
+memory should create it when read, or return a caller-owned copy.
+
+Each lifted `ByteArray` or `FloatArray` owns its own standalone, non-shared
+`ArrayBuffer`, including for empty arrays. The view starts at offset zero
+and spans the entire buffer. In a worker, use
+`postMessage({ values }, [values.buffer])` to transfer it directly.
+Transferring detaches the sender's view and leaves Wasm memory and other
+lifted values usable. This guarantee applies to native codec results from
+Lean arrays. Exact JavaScript resource views retain their original buffers.
+
+`Float` and `Float32` values are JavaScript numbers. Top-level `Float`, `Float32`,
+`UInt64`, and trivial wrappers over them use generated Lean `_boxed`
+declarations automatically.
 
 `Float32` arguments narrow to binary32 before Lean receives them, including
 overflow to infinity and underflow to signed zero; results are returned as
@@ -589,7 +606,8 @@ container owners. The managed foundation still owns calls and references.
 
 Products use
 `{ fst, snd }` in both directions. Arrays and lists use JavaScript arrays,
-`ByteArray` uses `Uint8Array`, floats use JavaScript numbers, and `Sum`/`Except`
+`ByteArray` uses `Uint8Array`, `FloatArray` uses `Float64Array`, scalar floats
+use JavaScript numbers, and `Sum`/`Except`
 values use `{ kind, value }`. Sum and Except are classified and converted through
 the same constructor descriptors as other inductives.
 Constructor spellings and payload forms match in both directions; numeric input
