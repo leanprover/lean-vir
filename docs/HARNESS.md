@@ -163,8 +163,10 @@ lake build VirInfoview
 npm run test:infoview
 ```
 
-Keep the override in the same shell for tutorial and browser checks. Rebuild
-after editing the widget and unset `VIR_RUNTIME_PACK` before switching revisions.
+Keep the override in the same shell for tutorial and browser checks.
+`npm run check:package` and `npm run build:demo-package` also import the widget
+through the native Infoview example. Rebuild after editing the widget and
+unset `VIR_RUNTIME_PACK` before switching revisions.
 See the [Infoview guide](guides/INFOVIEW.md) for downstream projects.
 
 ## Smallest Useful Check
@@ -212,7 +214,8 @@ when live progress is needed. Focused checks: `npm run test:quiet`.
   checks the classifier and export attributes locally and through a compiled
   module import, without Wasm or npm dependencies.
 - Configuration, browser package catalog or output planning:
-  `npm run test:packages:unit`. Add `npm run check:package` and runtime/browser
+  `npm run test:packages:unit`. [Select a matching pack](#testing-an-unpublished-infoview-widget)
+  before adding `npm run check:package` and runtime/browser
   checks against refreshed packages for catalog/root-selection changes. Fixture
   module changes also need the host/Wasm oracle suite.
 - Compiled-module input and source re-elaboration regressions:
@@ -297,7 +300,9 @@ when live progress is needed. Focused checks: `npm run test:quiet`.
 - Site bundle or SDK/local archive shape: `npm run test:site` builds and checks
   the site. DOM, React, timers, animation and page interactions additionally
   need [Browser Smoke](#browser-smoke).
-- React hooks, refs and component identity: `npm run build:demo-package`, then
+- For React hooks, refs and component identity,
+  [select a matching pack](#testing-an-unpublished-infoview-widget),
+  run `npm run build:demo-package`, then
   `CHROMIUM=/path/to/chromium node tests/browser/react-lifetimes.mjs`.
   Requires matching `web/public/vir-upstream.wasm` and npm dependencies, not a
   site build. Includes actual Lean/Wasm `useId` calls, committed rerender

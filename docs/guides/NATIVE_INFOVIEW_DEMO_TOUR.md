@@ -1,5 +1,10 @@
 # Five-minute native infoview tour
 
+For an unpublished revision, [build and select the local runtime pack](../HARNESS.md#testing-an-unpublished-infoview-widget)
+before starting VS Code. The Lean server must inherit `VIR_RUNTIME_PACK`.
+Launch the editor from the shell where you exported it, closing any existing
+VS Code process first.
+
 Open the VIR checkout in VS Code with the Lean 4 extension enabled.
 No browser development server is needed for these experimental widgets.
 If VS Code asks about workspace trust, review and approve it yourself to enable
