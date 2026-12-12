@@ -46,6 +46,14 @@ export function planBrowserPackageOutputs(specs) {
   });
 }
 
+/** Validate the entire catalog before returning the requested output plans. */
+export function planSelectedBrowserPackageOutputs(specs, selectors) {
+  const selected = selectBrowserPackages(specs, selectors);
+  const outputs = planBrowserPackageOutputs(specs);
+  const outputBySpec = new Map(outputs.map((output) => [output.spec, output]));
+  return selected.map((spec) => outputBySpec.get(spec));
+}
+
 /** Pure root-union plan. Source paths select catalog entries, never compiler inputs. */
 export function planBrowserPackage(spec, fixtures) {
   const exported = new Map();

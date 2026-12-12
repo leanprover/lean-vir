@@ -19,9 +19,8 @@ import { elapsedSeconds, formatSeconds, timerStart } from "../timing-utils.mjs";
 import {
   browserPackageJobs,
   planBrowserPackage,
-  planBrowserPackageOutputs,
+  planSelectedBrowserPackageOutputs,
   runBrowserPackagePlans,
-  selectBrowserPackages,
 } from "./browser-package-plan.mjs";
 
 const root = repositoryRootUrl;
@@ -68,14 +67,17 @@ const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
 const manifestFixtures = validateFixturePackageCoverage(
   validateFixtureManifest(manifest),
 );
-const selected = selectBrowserPackages(packageSpecs, args.packages);
-const plans = planBrowserPackageOutputs(selected).map((output) => ({
+const plans = planSelectedBrowserPackageOutputs(
+  packageSpecs,
+  args.packages,
+).map((output) => ({
   ...output,
   ...planBrowserPackage(output.spec, manifestFixtures),
 }));
 
+const availableBytes = process.availableMemory?.() ?? 0;
 const jobs = Math.min(plans.length, browserPackageJobs(
-  process.env.VIR_PACKAGE_JOBS, availableParallelism(), process.availableMemory(),
+  process.env.VIR_PACKAGE_JOBS, availableParallelism(), availableBytes,
 ));
 
 const lakeTargets = [

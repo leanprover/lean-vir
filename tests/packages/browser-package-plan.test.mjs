@@ -9,6 +9,7 @@ import test from "node:test";
 import {
   browserPackageJobs,
   planBrowserPackage,
+  planSelectedBrowserPackageOutputs,
   runBrowserPackagePlans,
   selectBrowserPackages,
 } from "../../scripts/packages/browser-package-plan.mjs";
@@ -104,8 +105,21 @@ test("automatic generation accounts for available CPUs and memory", () => {
   assert.equal(browserPackageJobs("", 2, 32 * GiB), 2);
   assert.equal(browserPackageJobs(undefined, 8, 4 * GiB), 2);
   assert.equal(browserPackageJobs(undefined, 8, GiB), 1);
+  assert.equal(browserPackageJobs(undefined, 8, 0), 1);
   assert.equal(browserPackageJobs("1", 8, 16 * GiB), 1);
   assert.equal(browserPackageJobs("5", 8, 16 * GiB), 5);
+  assert.equal(browserPackageJobs("5", 8, 0), 5);
+});
+
+test("selected package plans validate collisions with filtered-out packages", () => {
+  const specs = [
+    { id: "a", file: "a.irpkg" },
+    { id: "b", file: "b.irpkg", report: "web/public/a.irpkg" },
+  ];
+  assert.throws(
+    () => planSelectedBrowserPackageOutputs(specs, new Set(["b"])),
+    /browser package output collision .*a conflicts with b/,
+  );
 });
 
 test("browser generation bounds concurrency and reports in catalog order", async () => {
