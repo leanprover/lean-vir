@@ -101,7 +101,6 @@ jobs:
       - *install-node-deps
       - run: npm run test:lake:facets
       - run: npm run test:generator:imports
-      - run: npm run test:generator:memory
 
   wasm-contracts:
     runs-on: ubuntu-latest
@@ -338,6 +337,8 @@ jobs:
           test "${#packs[@]}" -eq 1
           echo "VIR_RUNTIME_PACK=${packs[0]}" >> "$GITHUB_ENV"
       - *download-demo
+      # The full demo-host workload includes the ReactProofWidgetHello tutorial.
+      - run: npm run test:generator:memory
       - run: npm run test:tutorials
       - run: npm run test:infoview
       - uses: actions/download-artifact@v4

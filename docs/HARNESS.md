@@ -225,7 +225,10 @@ when live progress is needed. Focused checks: `npm run test:quiet`.
   contexts to Lean's independent imports, including private visibility and
   import-level upgrades. It repeats these checks with relocated resolved
   artifacts and conventional project lookup disabled, including region reuse
-  and a fresh-context missing-root control. On Linux with GNU `/usr/bin/time`,
+  and a fresh-context missing-root control. For the memory check,
+  [select a matching runtime pack](#testing-an-unpublished-infoview-widget)
+  because demo-host includes the ReactProofWidgetHello tutorial.
+  On Linux with GNU `/usr/bin/time`,
   `npm run test:generator:memory` measures the full demo-host generator and
   enforces an 8 GiB peak-RSS budget, retaining logs/package/results under
   `build/generator-memory-*`. Its `-- --no-build` option reuses prepared inputs.
