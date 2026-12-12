@@ -235,6 +235,28 @@ else
   rm "$githash_tmp"
 fi
 
+# Interpreter callbacks changed ownership during the 4.38 nightly series.
+# Read the actual call boundary, since version numbers do not distinguish it.
+abi_h="$overlay_include/vir_interpreter_abi.h"
+{
+  echo '#pragma once'
+  if grep -Eq 'lean_ir_find_env_decl\([[:space:]]*b_obj_arg' "$upstream"; then
+    echo '#define VIR_IR_BORROWS_LOOKUPS 1'
+  else
+    echo '#define VIR_IR_BORROWS_LOOKUPS 0'
+  fi
+  if grep -Eq 'lean_float_of_nat\([[:space:]]*b_lean_obj_arg' "$upstream"; then
+    echo '#define VIR_IR_BORROWS_FLOAT_NAT 1'
+  else
+    echo '#define VIR_IR_BORROWS_FLOAT_NAT 0'
+  fi
+} > "$abi_h.tmp"
+if ! cmp -s "$abi_h.tmp" "$abi_h"; then
+  mv "$abi_h.tmp" "$abi_h"
+else
+  rm "$abi_h.tmp"
+fi
+
 lean_stage0_support_root="$src/stage0/stdlib/Init"
 generated_modules=(Lean/Level Lean/Expr)
 runtime_bignum_sources=("$src/src/runtime/mpn.cpp" "$src/src/runtime/mpz.cpp")
