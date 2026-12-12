@@ -122,28 +122,14 @@ cat > "$allowed_undefined" <<'EOF'
 vir_js_call_objects
 EOF
 
-package_start=$SECONDS
 skip_packages="${VIR_SKIP_PACKAGES:-0}"
 case "$skip_packages" in
-  0)
-    npm run --silent generate:package
-    for package in "${browser_packages[@]}"; do
-      generated_package="build/generated/$package"
-      demo_package="web/public/$package"
-      if ! cmp -s "$generated_package" "$demo_package"; then
-        cp "$generated_package" "$demo_package"
-      fi
-    done
-    ;;
-  1)
-    echo "skip browser package generation (VIR_SKIP_PACKAGES=1)"
-    ;;
+  0 | 1) ;;
   *)
     echo "error: VIR_SKIP_PACKAGES must be 0 or 1, got '$skip_packages'" >&2
     exit 1
     ;;
 esac
-package_seconds=$((SECONDS - package_start))
 
 wrapper_generation_start=$SECONDS
 lake build vir_native_wrappers
@@ -720,6 +706,24 @@ if [ "$strict_status" = "0" ]; then
   fi
   node tests/packages/wasm-profile-names.mjs "${profile_checks[@]}"
 fi
+
+package_start=$SECONDS
+if [ "$skip_packages" = "0" ] && [ "$strict_status" = "0" ]; then
+  # Infoview examples import Widget, which embeds the shell from this pack.
+  lake build vir_resource_pack
+  node scripts/resources/pack-runtime.mjs "$demo_wasm" "$wasm_build_identity" build/upstream-probe/runtime.virres --local
+  VIR_RUNTIME_PACK=build/upstream-probe/runtime.virres npm run --silent generate:package
+  for package in "${browser_packages[@]}"; do
+    generated_package="build/generated/$package"
+    demo_package="web/public/$package"
+    if ! cmp -s "$generated_package" "$demo_package"; then
+      cp "$generated_package" "$demo_package"
+    fi
+  done
+elif [ "$skip_packages" = "1" ]; then
+  echo "skip browser package generation (VIR_SKIP_PACKAGES=1)"
+fi
+package_seconds=$((SECONDS - package_start))
 
 if command -v wasm-objdump >/dev/null 2>&1; then
   wasm_objdump=wasm-objdump

@@ -42,7 +42,6 @@ jobs:
       - run: npm run test:packages:unit
       - run: npm run test:generator:diagnostics
       - run: npm run test:native:unit
-      - run: npm run test:tutorials
       - run: npm run check:bindings
       - run: npm run check:type-anchors
       - run: npm run test:bench
@@ -90,7 +89,6 @@ jobs:
           test ! -e .lake/build/lib/lean/Vir/Infoview.olean
           test ! -e .lake/build/lib/lean/Vir/Resources/Runtime.olean
           test ! -e .vir-generated
-          test ! -e build/generated/infoview
           test ! -e .lake/build/vir/sdk
           LAKE
 
@@ -340,6 +338,7 @@ jobs:
           test "${#packs[@]}" -eq 1
           echo "VIR_RUNTIME_PACK=${packs[0]}" >> "$GITHUB_ENV"
       - *download-demo
+      - run: npm run test:tutorials
       - run: npm run test:infoview
       - uses: actions/download-artifact@v4
         with:

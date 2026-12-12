@@ -79,9 +79,9 @@ To refresh the built workspace and browser demo packages from its terminal:
 ```sh
 lake build Vir VirInfoview VirExamples +VirNativeInfoview.Comparison
 npm run build:demo-package
-npm run check:infoview-bundle
 ```
 
-The existing compatible `web/public/vir-upstream.wasm` is reused; these commands
-do not rebuild the Wasm runtime. After editing an imported Lean module, rebuild
-it and restart the Lean server so dependent files see the new version.
+These commands reuse the existing compatible `web/public/vir-upstream.wasm`.
+On an unpublished VIR revision, set `VIR_RUNTIME_PACK` to the matching pack
+before running them. After editing an imported Lean module, rebuild it and
+restart the Lean server so dependent files see the new version.
