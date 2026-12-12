@@ -96,9 +96,11 @@ ownership with the writer. Completion ends the write reservation.
 Use these optional fields for a checkpoint. Verify current Git state before
 resuming or accepting work.
 
-- `worktree` is `.worktrees/<slug>` or `none`. Include `branch`, `base` and
-  `head` where applicable. Use 7–64 hexadecimal digits for commit IDs.
-  Include `worktree-state` (`clean` or `dirty`) only for an actual worktree.
+- On claims and handoffs, `owner` names the responsible `project/agent`.
+- `worktree` is `.worktrees/<slug>` or `none`. Include `worktree-state`
+  (`clean` or `dirty`) only for an actual worktree.
+- For an implementation `branch`, give the starting commit in `base` and
+  the current commit in `head`. Use 7–64 hexadecimal digits per commit ID.
 - `publication` records `local-only`, `pushed` (branch only), `draft-pr` or
   `published` (public review). [Approval rules](../../CONTRIBUTING.md#landing-and-completion)
   still apply to publication, landing and release. Worktree removal and

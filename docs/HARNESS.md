@@ -66,11 +66,12 @@ is active, record the backport PR, reason to skip or pending decision in the
 source PR. Give deferred items an owner and revisit trigger on the private
 board or, for ordinary clones, in the source PR or tracking issue.
 
-For a selected fix, set `line` to the active branch, `slug` to a short name,
-`commit` to the landed SHA and `pr` to the source PR number.
+For a selected fix, set the four variables below in your shell first.
 Include necessary tests, harness changes and prerequisites in dependency order.
 
 ```bash
+# line = active maintenance branch, slug = short name for the fix
+# commit = landed main SHA, pr = source PR number
 git fetch origin
 git worktree add -b "fix/backport-$slug" ".worktrees/backport-$slug" "origin/$line"
 cd ".worktrees/backport-$slug"

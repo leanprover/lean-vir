@@ -41,7 +41,8 @@ and workflow.
 
 ## Worktrees
 
-For multi-step implementation work, prefer one linked worktree per task:
+For multi-step implementation work, prefer one linked worktree per task.
+For example, start a browser events feature from `main` with
 
 ```bash
 git worktree add -b feat/browser-events .worktrees/browser-events main
