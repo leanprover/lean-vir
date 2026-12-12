@@ -5,6 +5,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -31,4 +34,16 @@ test("startup benchmark rejects invalid workloads and sample counts", () => {
     assert.equal(result.status, 1, result.stderr);
     assert.match(result.stderr, message);
   }
+});
+
+test("startup benchmark rejects an existing report before sampling", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "vir-startup-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const path = join(dir, "report.json");
+  writeFileSync(path, "{}");
+  const result = run("--json", path);
+  assert.equal(readFileSync(path, "utf8"), "{}");
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /already exists/);
+  assert.equal(result.stdout, "");
 });

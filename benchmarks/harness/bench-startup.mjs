@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 */
 
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { cpus } from "node:os";
 import { dirname } from "node:path";
@@ -58,6 +59,10 @@ const workload = workloads.get(values.package);
 if (workload === undefined) throw new Error(`unknown package ${values.package}`);
 const warmup = parseNonnegativeInt(values.warmup, "--warmup");
 const samples = parsePositiveInt(values.samples, "--samples");
+if (values.json !== undefined) {
+  if (!values.json) throw new Error("--json requires a path");
+  if (existsSync(values.json)) throw new Error(`report already exists: ${values.json}`);
+}
 
 async function readArtifact(path) {
   try {
