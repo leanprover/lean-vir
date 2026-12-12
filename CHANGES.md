@@ -1,6 +1,19 @@
 # unreleased
 ------------------------------
 
+ - [infoview] Import the widget from Lean without installing Node or npm.
+   The widget uses the matching runtime pack. Core and binding imports
+   work without a pack (#323, #334).
+ - [build] Compile independent Wasm objects and generate browser packages
+   in parallel. Set `VIR_WASM_JOBS=1` or `VIR_PACKAGE_JOBS=1` to run the
+   corresponding phase serially (#328, #329).
+ - [runtime] Reduce startup work when checking package manifests and
+   preparing calls. Quickstart now displays initialization errors
+   (#330, #331, #332).
+ - [react] Render portals, set a root identifier prefix and decode
+   JSON-safe arrays and lists. The new host bindings require a matching
+   runtime with resource compatibility 19 (#333).
+
  - [lean] Support Lean 4.37.0-rc2 with matching browser runtime and SDK builds.
 
  - [lean] Support Lean 4.37.0-rc1 with a matching browser runtime and SDK.
