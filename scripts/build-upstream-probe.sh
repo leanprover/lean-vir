@@ -236,14 +236,16 @@ else
 fi
 
 lean_stage0_support_root="$src/stage0/stdlib/Init"
+generated_modules=(Lean/Level Lean/Expr)
 runtime_bignum_sources=("$src/src/runtime/mpn.cpp" "$src/src/runtime/mpz.cpp")
 lean_stage0_bignum_sources=()
 bignum_basic_flags=()
-if [ -f "$lean_stage0_support_root/Data/Nat/BigRuntime.c" ]; then
-  # Lean replaced the old mpn/mpz runtime with generated Lean bignum providers.
+if [ -f "$src/src/Init/Data/Nat/BigRuntime.lean" ]; then
+  # BigRuntime exports the primitives expected by this revision's object.cpp.
+  # The bootstrap C can still use the previous names and ownership conventions.
   runtime_bignum_sources=()
+  generated_modules+=(Init/Data/Nat/BigRuntime)
   lean_stage0_bignum_sources=(
-    "$lean_stage0_support_root/Data/Nat/BigRuntime.c"
     "$lean_stage0_support_root/Data/Nat/Big/Basic.c"
     "$lean_stage0_support_root/Data/Nat/Big/Mul.c"
     "$lean_stage0_support_root/Data/Nat/Big/Div.c"
@@ -295,12 +297,12 @@ local_native_support_sources=(
   "wasm/upstream_shim/runtime/native_symbols.cpp"
 )
 
-# Constructor metadata depends on the active compiler's deriving handlers.
-# Bootstrap C can encode different hashes even in the matching source checkout.
+# Generate ABI-sensitive providers with the active compiler. In particular,
+# constructor hashes in Level and Expr depend on its deriving handlers.
 lean_module_providers=()
-for module in Level Expr; do
-  source="$src/src/Lean/$module.lean"
-  generated="$generated_dir/Lean-$module.c"
+for module in "${generated_modules[@]}"; do
+  source="$src/src/$module.lean"
+  generated="$generated_dir/${module//\//-}.c"
   if [ ! -f "$generated" ] || [ "$source" -nt "$generated" ] ||
       [ "$wasm_build_identity" -nt "$generated" ]; then
     echo "generate $generated"
