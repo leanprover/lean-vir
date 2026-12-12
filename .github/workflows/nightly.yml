@@ -120,6 +120,7 @@ jobs:
           lake check-test
           lake check-lint
           lake build
+          lake env lean tests/packages/ByteArrayLiteral.lean
           lake test
           lake lint
           test ! -e .lake/build/lib/lean/Vir/Infoview.olean
