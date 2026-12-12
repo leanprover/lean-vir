@@ -120,8 +120,8 @@
       {
         "id": "react.root.createWithPrefix", "group": "react-dom-root", "target": "react.root.createWithPrefix",
         "lean": "Lean.Vir.React.Root.createWithPrefix", "marker": "vir_js",
-        "reason": "Selects the Element container and sets only RootOptions.identifierPrefix, preserving React's exact Root and useId behavior.",
-        "upstreamRelation": { "kind": "upstream-adapter", "member": "createRoot", "semantics": "preserving" },
+        "reason": "Root.createWithPrefix calls createRoot on an Element with only RootOptions.identifierPrefix set. React supplies the Root and useId values.",
+        "upstreamRelation": { "kind": "upstream-adapter", "member": "RootOptions.identifierPrefix", "semantics": "preserving" },
         "effect": { "id": "dom", "lean": "Lean.Vir.Browser.DomM" },
         "activeEffect": "register",
         "arguments": [

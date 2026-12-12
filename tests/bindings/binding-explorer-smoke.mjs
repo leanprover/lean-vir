@@ -609,7 +609,8 @@ assert.equal(reactDomRoot?.findingStatus, "none");
 assert.equal(reactDomRoot?.summary.roadmap, 5);
 const reactRootPrefix = reactDomRoot?.generatedOperations.find((operation) =>
   operation.host.target === "react.root.createWithPrefix");
-assert.equal(reactRootPrefix?.protocol.upstreamRelation.member, "createRoot");
+assert.equal(reactRootPrefix?.protocol.upstreamRelation.member, "RootOptions.identifierPrefix");
+assert.equal(reactRootPrefix?.protocol.upstreamRelation.accessor, undefined);
 assert.equal(reactRootPrefix?.activeEffect, "register");
 assert.deepEqual(reactRootPrefix?.arguments.map((argument) => argument.type), [
   "Lean.Vir.Browser.Element", "Lean.Vir.Js.String",
@@ -632,7 +633,13 @@ assert.equal(
   "symbol",
 );
 assert.ok(reactDomRoot?.roadmap.some((entry) => entry.typescript === "RootOptions.onCaughtError"));
-assert.ok(!reactDomRoot?.roadmap.some((entry) => entry.typescript === "RootOptions.identifierPrefix"));
+const prefixOption = reactDomRoot.coverage.members.find((member) =>
+  member.id === "RootOptions.identifierPrefix");
+assert.equal(prefixOption?.status, "protocol-linked");
+assert.equal(prefixOption.generation.disposition, "adapted");
+assert.deepEqual(prefixOption.generation.targets, ["react.root.createWithPrefix"]);
+assert.deepEqual(reactDomRoot.coverage.members.find((member) =>
+  member.id === "createRoot")?.generation.targets, ["react.root.create"]);
 assert.equal(
   reactDomRoot?.workItems.filter((item) =>
     item.code === "semantic-fidelity-review-required").length,

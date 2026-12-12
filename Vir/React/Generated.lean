@@ -486,7 +486,7 @@ opaque create
 /--
 Generated binding for reviewed VIR protocol `react.root.createWithPrefix`.
 
-Selects the Element container and sets only RootOptions.identifierPrefix, preserving React's exact Root and useId behavior.
+Root.createWithPrefix calls createRoot on an Element with only RootOptions.identifierPrefix set. React supplies the Root and useId values.
 
 Binding contract: `generation.protocolOperations`.
 

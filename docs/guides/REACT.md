@@ -350,9 +350,12 @@ Dependencies are native arrays of arbitrary `Js` values, constructed with
 `js#[...]`. React compares their entries as usual.
 External components use the host's React instance.
 
-Use `useId` inside components for accessibility relationships. Pass distinct
-prefixes to `Root.createWithPrefix` when roots on the same page need separate
-ID namespaces. Use `createPortal` to place a subtree in another DOM element
+Use `useId` inside components for accessibility relationships. Use stable IDs
+from your data for list keys and persistent identifiers. Pass distinct prefixes
+to `Root.createWithPrefix` when roots on the same page need separate ID
+namespaces. VIR does not expose hydration or root error callbacks.
+
+Use `createPortal` to place a subtree in another DOM element
 while keeping its React parent and lifetime. Render the returned portal as a
 child of that parent.
 
