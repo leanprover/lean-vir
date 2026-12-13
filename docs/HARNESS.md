@@ -131,7 +131,7 @@ maintainer requests a tracked fixture or report change.
 | Release Wasm and its debug companion | `npm run build:demo:release` strips the release file; the debug companion remains optimized and unstripped. SDK/local archives and SDK import smokes need both. |
 | Content-named runtime pack and provenance under `build/artifacts/runtime/` | Maintainers run `lake build vir_resource_pack` then `npm run package:runtime` with an already-qualified release Wasm and build identity. The destination must not exist; parent directories are created. This never builds Wasm or runs during application acquisition. |
 | `web/dist/`, including SDK/local archives and analysis pages | `npm run build:site`; required before `test:pages:browser`. |
-| Infoview JavaScript bundle under `build/generated/` | `lake build VirInfoview` requires npm dependencies. The default `Vir` library needs no npm bundle. |
+| Infoview widget in the runtime pack | `lake build VirInfoview` and imports of `Vir.Infoview` or `Vir.Infoview.Widget` embed the pack’s `infoviewWidget` member without invoking npm. `VirInfoviewCore` and `VirInfoviewBindings` build without a pack. |
 | Local `.irpkg` and reports | Follow [config-based local package preparation](guides/PACKAGES.md#generate-a-local-package). |
 
 `npm run generate:package` prepares compiled inputs once, then runs up to
@@ -157,6 +157,25 @@ the summary fields. Binding and surface reports live under `build/bindings/`,
 If runtime, infoview or no-build checks report missing `web/public/` artifacts,
 run `npm run build:demo`. Rebuild when the source of the reused Wasm or packages
 changes; a no-build command does not refresh them.
+
+### Testing an unpublished Infoview widget
+
+From the repository root, build a matching local pack and select it for Lake
+and the checks that import the widget. The demo build links Wasm, creates the
+pack, then generates the browser packages that use it.
+
+```bash
+npm run build:demo
+export VIR_RUNTIME_PACK="$PWD/build/upstream-probe/runtime.virres"
+lake build VirInfoview
+npm run test:infoview
+```
+
+Keep the override in the same shell for tutorial and browser checks.
+`npm run check:package` and `npm run build:demo-package` also import the widget
+through the native Infoview example. Rebuild after editing the widget and
+unset `VIR_RUNTIME_PACK` before switching revisions.
+See the [Infoview guide](guides/INFOVIEW.md) for downstream projects.
 
 ## Smallest Useful Check
 
@@ -203,7 +222,8 @@ when live progress is needed. Focused checks: `npm run test:quiet`.
   checks the classifier and export attributes locally and through a compiled
   module import, without Wasm or npm dependencies.
 - Configuration, browser package catalog or output planning:
-  `npm run test:packages:unit`. Add `npm run check:package` and runtime/browser
+  `npm run test:packages:unit`. [Select a matching pack](#testing-an-unpublished-infoview-widget)
+  before adding `npm run check:package` and runtime/browser
   checks against refreshed packages for catalog/root-selection changes. Fixture
   module changes also need the host/Wasm oracle suite.
 - Compiled-module input and source re-elaboration regressions:
@@ -213,7 +233,10 @@ when live progress is needed. Focused checks: `npm run test:quiet`.
   contexts to Lean's independent imports, including private visibility and
   import-level upgrades. It repeats these checks with relocated resolved
   artifacts and conventional project lookup disabled, including region reuse
-  and a fresh-context missing-root control. On Linux with GNU `/usr/bin/time`,
+  and a fresh-context missing-root control. For the memory check,
+  [select a matching runtime pack](#testing-an-unpublished-infoview-widget)
+  because demo-host includes the ReactProofWidgetHello tutorial.
+  On Linux with GNU `/usr/bin/time`,
   `npm run test:generator:memory` measures the full demo-host generator and
   enforces an 8 GiB peak-RSS budget, retaining logs/package/results under
   `build/generator-memory-*`. Its `-- --no-build` option reuses prepared inputs.
@@ -281,13 +304,16 @@ when live progress is needed. Focused checks: `npm run test:quiet`.
   and SDK imports use `npm run test:runtime:lean`. Use
   `npm run test:runtime -- --group browser` for the navigation smoke with
   Lean and Chromium installed and both demo Wasm profiles built.
-- Infoview bundle freshness, shell loading, widget-entry signatures, asset RPC
-  or live module snapshots: `npm run test:infoview`. For actual-server RPC and
+- For shell loading, widget-entry signatures, asset RPC or live module snapshots,
+  [select a matching pack](#testing-an-unpublished-infoview-widget) and run
+  `npm run test:infoview`. For actual-server RPC and
   lifetime behavior, use the [browser recipes below](#infoview-rpc-and-lifetime-checks).
 - Site bundle or SDK/local archive shape: `npm run test:site` builds and checks
   the site. DOM, React, timers, animation and page interactions additionally
   need [Browser Smoke](#browser-smoke).
-- React hooks, refs and component identity: `npm run build:demo-package`, then
+- For React hooks, refs and component identity,
+  [select a matching pack](#testing-an-unpublished-infoview-widget),
+  run `npm run build:demo-package`, then
   `CHROMIUM=/path/to/chromium node tests/browser/react-lifetimes.mjs`.
   Requires matching `web/public/vir-upstream.wasm` and npm dependencies, not a
   site build. Includes actual Lean/Wasm `useId` calls, committed rerender
@@ -381,6 +407,9 @@ passive cleanup. Unexpected console diagnostics and unhandled rejections fail
 the checks. Transport is mocked; the actual-server checks remain separate.
 
 ### Infoview RPC and lifetime checks
+
+For an unpublished revision, [select the local pack](#testing-an-unpublished-infoview-widget)
+before running the browser checks.
 
 ```bash
 CHROMIUM=/path/to/chromium npm run test:infoview:browser
