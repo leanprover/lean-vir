@@ -162,9 +162,15 @@ def emitArg : Arg -> EmitM Unit
   | .var id => emitU8 PackageIRTags.argVar *> emitIndex id.idx
   | .erased => emitU8 PackageIRTags.argErased
 
-def emitLit : LitVal -> EmitM Unit
-  | .num value => emitU8 PackageIRTags.litNum *> emitNatValue value
-  | .str value => emitU8 PackageIRTags.litString *> emitString value
+def emitLit (lit : LitVal) : EmitM Unit := do
+  -- Keep the package format explicit about supported literals without making
+  -- this match exhaustive as Lean adds new LitVal constructors.
+  if let .num value := lit then
+    emitU8 PackageIRTags.litNum *> emitNatValue value
+  else if let .str value := lit then
+    emitU8 PackageIRTags.litString *> emitString value
+  else
+    throw "unsupported IR literal in the VIR package format"
 
 def emitCtorInfo (info : CtorInfo) : EmitM Unit := do
   emitName info.name
