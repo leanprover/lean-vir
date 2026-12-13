@@ -1,5 +1,6 @@
 /* Copyright (c) 2026 Lean FRO LLC. Released under Apache 2.0. */
 
+import { checkInteractions } from "./react-interactions-entry.js";
 import * as React from "react";
 import { createBrowserHostBindings } from "../../web/src/vir-host-bindings.js";
 import { createBrowserReactHostBindings } from "../../web/src/vir-react-host-bindings.js";
@@ -28,6 +29,9 @@ export async function checkPortalPrefix(wasmBytes, packageBytes) {
     const ids = containers.map((container) => container.firstElementChild?.id);
     check(ids.every((id, index) => id?.includes(prefixes[index])) && ids[0] !== ids[1],
       "each Lean-created root must apply its prefix to useId");
+    check(containers.every(container => container.querySelector('[data-item]')?.tabIndex === 0) &&
+      [...portalTarget.children].every(child => child.style.position === "fixed"),
+      "hooks must attach to refs created by a Lean component");
     check(containers.every((container) => !container.querySelector(".portal-child")),
       "the portal children must be outside both roots");
     const portalContents = () => [...portalTarget.children].map((element) => element.textContent);
@@ -47,6 +51,7 @@ export async function checkPortalPrefix(wasmBytes, packageBytes) {
     }
   }
   check(portalTarget.children.length === 0, "disposal must clear the remaining portal");
+  await checkInteractions(wasmBytes, packageBytes);
 }
 
 function checkDecodedContainers(call) {

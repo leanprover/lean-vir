@@ -10,6 +10,26 @@ import { wasmDevPublicFile, wasmPublicFile } from "../../scripts/packages/browse
 import { evaluate, launchChromium, openChromiumPage } from "../browser/harness.mjs";
 import { generateIrPackage } from "./shared.mjs";
 
+// Use real pointer events so :hover, focus changes and native selection all run.
+async function dragSelection(cdp) {
+  const { payload } = await cdp.waitFor("Runtime.bindingCalled");
+  const { anchor, popup, text } = JSON.parse(payload);
+  const mouse = (type, x, y, buttons = 0) => cdp.send("Input.dispatchMouseEvent", {
+    type, x, y, buttons,
+    button: buttons || type === "mouseReleased" ? "left" : "none", clickCount: 1,
+  });
+  const y = text.top + text.height / 2;
+  await mouse("mouseMoved", anchor.left + 1, anchor.bottom - 2);
+  await mouse("mouseMoved", anchor.left + 1, popup.bottom + 3);
+  await mouse("mouseMoved", text.left + 1, y);
+  await mouse("mousePressed", text.left + 1, y, 1);
+  await mouse("mouseMoved", text.right - 1, y, 1);
+  await mouse("mouseMoved", text.right - 1, popup.bottom + 3, 1);
+  await new Promise(resolve => setTimeout(resolve, 220));
+  await mouse("mouseReleased", text.right - 1, popup.bottom + 3);
+  await mouse("mouseMoved", 0, 0);
+}
+
 const directory = await mkdtemp(join(tmpdir(), "vir-react-portal-"));
 let chromium;
 let cdp;
@@ -28,10 +48,12 @@ try {
   ]);
   chromium = await launchChromium();
   cdp = await openChromiumPage(chromium);
+  await cdp.send("Emulation.setFocusEmulationEnabled", { enabled: true });
+  await cdp.send("Runtime.addBinding", { name: "dragSelection" });
   await evaluate(cdp, bundle.outputFiles[0].text + "\nvoid 0;");
   for (const profile of [wasmPublicFile, wasmDevPublicFile]) {
     const wasm = await readFile(new URL("../../web/public/" + profile, import.meta.url));
-    const result = await evaluate(cdp, `(async () => {
+    const check = evaluate(cdp, `(async () => {
       const bytes = encoded => Uint8Array.from(atob(encoded), c => c.charCodeAt(0));
       try {
         await virReactPortal.checkPortalPrefix(
@@ -40,8 +62,10 @@ try {
         return { ok: true };
       } catch (error) { return { ok: false, error: error.stack ?? String(error) }; }
     })()`);
-    assert.equal(result.ok, true, `${profile}: ${result.error}`);
-    console.log(`Chromium React prefix, portals and JSON-safe containers passed on ${profile}`);
+    await Promise.all([dragSelection(cdp), check.then(result => {
+      assert.equal(result.ok, true, `${profile}: ${result.error}`);
+    })]);
+    console.log(`Chromium React prefix, portals, interaction hooks and JSON-safe containers passed on ${profile}`);
   }
 } finally {
   cdp?.close();

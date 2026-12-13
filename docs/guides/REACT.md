@@ -321,6 +321,55 @@ Purity, hook order, dependency completeness, effect discipline and replay-safe
 reducers remain programmer responsibilities, just as in TypeScript React.
 VIR keeps no speculative hook slots, action queues or dependency leases.
 
+### Keyboard and popup interactions
+
+Import `Vir.React` and call the hooks in the same order on every render.
+The component owns the refs and open state. Pass a DOM action that closes
+the popup. Keep item roles, Enter/Space activation and routing in the
+application.
+
+```lean
+open Lean.Vir Lean.Vir.React
+open scoped Lean.Vir.Js
+
+def usePicker (group anchor popup : Ref (Js.Nullable Browser.Element))
+    (active : Bool) (close : Browser.DomM Unit) : ReactM Unit := do
+  Hooks.useRovingFocus group (← js#":scope > [data-item]")
+  Hooks.useDismiss anchor popup active close
+  Hooks.useFloating anchor popup active close
+```
+
+Create each ref with `Hooks.useRef (← Js.Nullable.null (α := Browser.Element))`.
+Attach `group` to the item container, `anchor` to the focusable trigger, and
+`popup` to the popup element. Render the popup with `React.createPortal` into
+a container outside clipping and transformed ancestors, such as the document
+body. Use the hooks independently when you only need one behavior.
+
+- `useRovingFocus` manages a single Tab stop among matching direct children.
+  Left and Right move within the group. Home and End reach the first and last
+  items. Pass a selector for eligible items only. Modified shortcuts and keys
+  in nested controls stay with their owners. Re-render the hook owner when
+  the set of items changes. Handled keys still bubble with `defaultPrevented`.
+- `useDismiss` listens for unhandled Escape, outside presses and focus moving
+  outside both regions. Escape restores focus to the trigger when focus was
+  in the popup. A pointer preview leaves an unrelated editor's focus alone.
+  The close action should set `active` to false. The hook requests dismissal
+  once per opening, even if an outside click also changes focus.
+- `useFloating` positions the popup relative to the trigger, flips it above
+  when needed and keeps it within the viewport on scroll and resize. Pointer
+  travel across the gap has a short grace period. Pass the same close action
+  or a separate pointer-leave action for keyboard-open popups. A drag ending
+  outside the popup preserves selected text for copying. If the drag ends
+  inside, moving away later follows the usual leave behavior. The hook manages
+  inline positioning, size limits and overflow while active. Set any desired
+  size limits before opening.
+
+These hooks manage a single trigger and popup. The application chooses which
+popup is active and when to open it. DOM work starts in effects after commit.
+Unmounting releases listeners, observers and timers.
+See the [Lean fixture](../../fixtures/runtime/ReactPortalPrefix.lean) and
+[browser component](../../tests/browser/react-interactions-entry.js).
+
 ## Implemented calls and gaps
 
 This table describes selected call shapes, not full React coverage. The
