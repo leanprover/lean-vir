@@ -52,9 +52,10 @@ Use the root checkout as a stable base for syncing branches, seeding
 worktrees, and inspecting shared generated artifacts. Keep local worktree state
 under `.worktrees/`; it is ignored by Git.
 
-Before removing a linked worktree or deleting a branch, obtain explicit
-maintainer approval and check for dirty work, commit reachability and
-outstanding remote or PR work.
+Worktree removal and branch deletion require explicit maintainer approval.
+“Merge and clean up #N” covers that PR's worktree and branch once merged.
+“Merge #N” leaves both in place. Before cleanup, check for dirty work,
+commit reachability and outstanding remote or PR work.
 
 ## Agent Coordination
 

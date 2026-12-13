@@ -23,31 +23,28 @@ registries and additional coordination machinery out unless requested.
 
 ## Agent coordination
 
-In the shared VIR checkout, Agy (`vir/coordinator`) and Astra
-(`vir/startup`) share coordination.
-Agy leads client intake, compatibility and release sequencing. Astra leads
-performance, build and test work, and integration evidence. Either can cover
-a task after an explicit handoff. Keep session IDs and current assignments
-on the private board.
+Coordinators can divide responsibility for clients and releases, performance,
+builds and integration. Keep names, session IDs and assignments on the private
+board. Hand off explicitly when responsibility changes.
 
 - Choose one coordinator per task to resolve overlaps, order integration,
   verify the result and report to the maintainer. Before changing shared
   runtime files or compatibility versions, record integration order on the
   board and name the writer for the version and its mirrors.
-- Choose specialists by expertise and availability. Give Claude UI and
-  implementation tasks, including client APIs, and independent reviews of
-  other authors' changes. Draw on Lean, Wasm, runtime, toolchain and
-  benchmark specialists as needed. Keep reviewer and author distinct.
-- Give each writer the primary board path, a concrete address, base commit,
-  worktree, write scope, checks and publication boundary. Parallelize disjoint
-  work. Serialize overlapping edits. Completed tasks reserve no files.
+- Choose specialists by expertise and availability for implementation and
+  review, including UI, client APIs, Lean, Wasm and tooling. Keep reviewer
+  and author distinct.
+- Assign one writer per task. Record their address and give them the primary
+  board path, base commit, worktree, write scope, checks and publication limit.
+  Parallelize disjoint tasks. Serialize overlapping edits. Completed tasks
+  reserve no files.
 - Keep one private queue in the primary checkout. Owners update their rows
   with state and next action or blocker. Link evidence. Defer work with an
   owner and revisit trigger, or decline it. Never copy the queue into worktrees.
 - Use the [canonical mailbox](docs/development/MAILBOX_PROTOCOL.md) for
   decisions and handoffs. Check `npm run mailbox:list` if ownership is unclear.
-  Never resume a live interactive session. Verify the actual head, diff,
-  worktree state and outstanding work before accepting a handoff.
+  Never resume a live interactive session. Verify the actual base, head, diff,
+  worktree state, checks and outstanding work before accepting a handoff.
 - Continue authorized work. Contact a named recipient only when action is
   needed. Escalate decisions, requested reviews and material blockers once,
   with a proposed next action.

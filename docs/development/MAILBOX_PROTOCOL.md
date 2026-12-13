@@ -103,8 +103,8 @@ resuming or accepting work.
   the current commit in `head`. Use 7–64 hexadecimal digits per commit ID.
 - `publication` records `local-only`, `pushed` (branch only), `draft-pr` or
   `published` (public review). [Approval rules](../../CONTRIBUTING.md#landing-and-completion)
-  still apply to publication, landing and release. Worktree removal and
-  branch deletion need separate approval.
+  still apply to publication, landing and release. Follow the
+  [cleanup rules](../../CONTRIBUTING.md#branches) for worktrees and branches.
 
 Archive the whole thread under `archive/<thread-id>/` when every branch
 ends in `closed` or `cancelled`. A coordinator may use `--completed` for
@@ -120,6 +120,14 @@ exact head or PR, decision needed and one link to evidence. Skip receipts,
 build starts and unchanged CI reports. Record the final checks for the PR
 head once. Report a failure early if it blocks work or changes scope.
 One coordinator reports the result to the maintainer.
+
+When a landing requires work in another project, open or update the
+consumer's thread and link the producer's evidence. In the message body,
+name the next owner and action, the landed commit, Lean toolchain, API or
+compatibility changes and the order for updating pins. Mark required assets
+as published or pending. Include the exact versions and hashes the consumer
+must verify, or say what is still missing. Wait for matching assets and
+consumer checks before recommending a pin to the next project.
 
 A wake-up points to the durable handoff. Use the latest `x-runtime`,
 `x-session-uuid` and `x-session-cwd` supplied by the owner. Refresh these
