@@ -285,13 +285,15 @@ private def expectConstructorNames (type : Expr) (expected : Array (Name × Stri
     | .ok _ => throwError "JavaScript spelling must live in the value mapping"
 
 run_elab do
-  for proofType in #[mkConst ``True, mkConst ``PUnit [.zero], mkConst ``ProofEnum,
+  -- Lean moved the Sort-polymorphic unit from PUnit to SUnit.
+  let sortUnit := if (← getEnv).contains `SUnit then `SUnit else ``PUnit
+  for proofType in #[mkConst ``True, mkConst sortUnit [.zero], mkConst ``ProofEnum,
       mkConst ``AliasedProofEnum] do
     expect "Prop inductive is not a string enum" <|
       (← simpleEnumType? (← getEnv) proofType).isNone
     rejected "Prop inductive is not a runtime interface" proofType
-  expect "PUnit Type remains an enum" <|
-    (← simpleEnumType? (← getEnv) (mkConst ``PUnit [.succ .zero])).isSome
+  expect "Sort-polymorphic unit in Type remains an enum" <|
+    (← simpleEnumType? (← getEnv) (mkConst sortUnit [.succ .zero])).isSome
   let .error _ ← analyzeExportInterface (← getConstInfo ``observeProof).type
     | throwError "export must reject an aliased Prop inductive argument"
   let .ok _ ← analyzeExportInterface (← getConstInfo ``observeData).type

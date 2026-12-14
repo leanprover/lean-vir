@@ -22,7 +22,9 @@ inductive AliasedDataEnum : DataSort where
 open Lean Vir.Interface
 
 run_elab do
-  for type in #[mkConst ``True, mkConst ``PUnit [.zero], mkConst ``ProofEnum,
+  -- Lean moved the Sort-polymorphic unit from PUnit to SUnit.
+  let sortUnit := if (← getEnv).contains `SUnit then `SUnit else ``PUnit
+  for type in #[mkConst ``True, mkConst sortUnit [.zero], mkConst ``ProofEnum,
       mkConst ``AliasedProofEnum] do
     let .error _ ← interfaceType type
       | throwError "Prop must be rejected before writer preparation"
