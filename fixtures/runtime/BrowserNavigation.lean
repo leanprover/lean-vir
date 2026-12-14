@@ -91,6 +91,30 @@ inductive LocationWrite where
 @[vir_export] def decode (text : Js.String) : RuntimeM Js.String :=
   Js.decodeURIComponent text
 
+@[vir_export] def decodeChecked (text : Js.String) : RuntimeM (Option Js.String) :=
+  Js.decodeURIComponent? text
+
+@[vir_export] def parseJsonChecked (text : Js.String) : RuntimeM (Option Js.Any) :=
+  Js.JSON.parse? text
+
+/- Failure must allow further host calls in the same Lean invocation. -/
+@[vir_export] def readArray (text fallback : Js.String) : RuntimeM Js.Any := do
+  if let some value ← Js.JSON.parse? text then
+    if ← Js.Array.isArray value then return value
+  Js.JSON.parse fallback
+
+@[vir_export] def parseUrl (text : Js.String) : DomM (Js.Nullable URL) :=
+  URL.parse text
+
+@[vir_export] def parseUrlWithBase (text base : Js.String) : DomM (Js.Nullable URL) :=
+  URL.parseWithBase text base
+
+@[vir_export] def tryWriteHistory (history : History) (push : Bool) (state : Js.Any)
+    (url : Js.Nullable Js.String) : DomM Bool := do
+  let unused ← js#""
+  if push then history.tryPushState state unused url
+  else history.tryReplaceState state unused url
+
 @[vir_export] def callMethod (receiver : Js.Any) (key : Js.String) (args : Js.Array Js.Any) :
     RuntimeM Js.Any :=
   Js.Object.callMethod receiver key args

@@ -62,6 +62,12 @@ Choose the effect according to the operation:
 classification remains available to tooling; it does not enforce purity or
 hook ordering, and requires no separate monad implementation.
 
+When an effectful JavaScript binding throws, Lean can catch the internal `IO.Error`,
+but VIR still reports the original exception to the JavaScript caller.
+Further host calls in that invocation are blocked. For expected input
+errors, use a binding that returns a value before the exception crosses
+the [host boundary](../reference/HOST_BINDINGS.md).
+
 `RuntimeRef α` holds Lean-owned mutable state shared by callbacks. Its
 `new`, `get`, `set`, `modify` and `modifyGet` operations run in
 `RuntimeM`; replacing the contents follows Lean reference counting.
@@ -111,6 +117,17 @@ keys. `Js.Object.hasOwn` checks a string key, including non-enumerable own
 properties. `Js.JSON.parse` takes `Js.String` and returns the native value as
 `Js.Any`. Invalid JSON raises the original `SyntaxError` through the JavaScript
 caller. The runtime can still accept another call after that error.
+
+For input that may be malformed, use `Js.JSON.parse?`. The result is
+`Option Js.Any`. Invalid syntax returns `none`. Every valid JSON value,
+including native `null`, returns `some`. For example, a caller that expects
+an array can check syntax and shape separately.
+
+```lean
+def isJsonArray (text : Js.String) : RuntimeM Bool := do
+  let some value ← Js.JSON.parse? text | return false
+  Js.Array.isArray value
+```
 
 Use `JSL α` when JavaScript should store an opaque Lean-owned value.
 `LeanRef.toJSL` creates this carrier and `LeanRef.fromJSL` recovers the
@@ -246,8 +263,9 @@ use the native default positions. The index methods return
 native `Js.Array Js.String`. `replace` and `replaceAll` take a string search
 and replacement, including ordinary JavaScript replacement substitutions.
 `Js.encodeURIComponent` and `Js.decodeURIComponent` keep their values
-in `Js.String` and propagate native `URIError`. These methods operate on
-JavaScript strings throughout.
+in `Js.String` and propagate native `URIError`. Use `Js.decodeURIComponent?`
+for a fragment that may contain malformed escapes or invalid UTF-8. It returns
+`none` on either error and `some` even for a decoded empty string.
 
 Use `Js.Object.callMethod receiver key args` for one-off native method calls.
 It reads the property once, binds `this` to the same receiver, and passes the
@@ -367,7 +385,10 @@ For example, use `text/html` for HTML and `application/xml` for XML. The
 browser validates the MIME type and reports malformed XML in the returned
 document. `URL.createAbsolute` takes a standalone URL string, while
 `URL.create` takes a URL and base. `URL.setHash` uses the browser's fragment
-encoding. The current SDK uses resource compatibility 21.
+encoding. When parsing may fail, use `URL.parse text` or
+`URL.parseWithBase relative base`. Both return `Js.Nullable URL`, with native
+null for invalid input. Use `Js.Nullable.toOption` to match on the result.
+The current SDK uses resource compatibility 22.
 
 ### Browser navigation
 
@@ -380,6 +401,12 @@ same-origin URL checks follow the browser. `back`, `forward`, and `go`
 start traversal. Observe completion with the window's ordinary
 `addEventListener` and the event name `"popstate"`. Narrow the event using
 `PopStateEvent.fromEvent` and read its state with `getState`.
+
+`History.tryPushState` and `History.tryReplaceState` take the same arguments
+and attempt the write once. They return `true` on success and `false` on
+`SecurityError` or `DataCloneError`, for example when the URL is cross-origin
+or the state contains a function. Other errors still propagate. Use the
+original methods when the JavaScript caller needs the exception details.
 
 `Location` exposes the live URL parts as `Js.String`. Use `setHash` for a
 fragment update, `setHref` or `assign` for navigation, and `replace` to

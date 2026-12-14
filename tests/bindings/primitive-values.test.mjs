@@ -56,6 +56,20 @@ test("URI component bindings preserve native strings and URIError", () => {
   assert.throws(() => decode("%E0%A4%A"), URIError);
 });
 
+test("checked parsing handles malformed input and propagates unrelated errors", () => {
+  const decode = bindings["js.decodeURIComponentNullable"];
+  const parse = createJsCollectionHostBindings()["js.json.parseOrUndefined"];
+  assert.equal(decode("%E0%A4%A"), null);
+  assert.equal(decode(""), "");
+  assert.equal(parse("{"), undefined);
+  assert.equal(parse("null"), null);
+  const failure = new Error("unexpected conversion error");
+  const badInput = { toString() { throw failure; } };
+  for (const fn of [decode, parse]) {
+    assert.throws(() => fn(badInput), error => error === failure);
+  }
+});
+
 test("primitive bindings retain native IEEE-754 and bigint behavior", () => {
   assert.equal(bindings["js.number.add"](1, 2), 3);
   assert.equal(bindings["js.number.sub"](1, 2), -1);

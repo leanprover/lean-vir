@@ -214,6 +214,14 @@ def toOption [JsHandleView α] (value : @& Lean.Vir.Js.UndefinedOr α) : Runtime
 
 end UndefinedOr
 
+/-- Decode a URI component, returning none for malformed percent escapes or UTF-8. -/
+@[inline] def decodeURIComponent? (value : @& Js.String) : RuntimeM (Option Js.String) := do
+  return Nullable.toOption (← decodeURIComponentNullable value)
+
+/-- Parse JSON without a reviver. Invalid syntax gives none, while JSON null gives some null. -/
+@[inline] def JSON.parse? (text : @& Js.String) : RuntimeM (Option Js.Any) := do
+  UndefinedOr.toOption (← JSON.parseOrUndefined text)
+
 namespace Array
 
 /-- Builds a native JavaScript array from JavaScript-owned values. -/

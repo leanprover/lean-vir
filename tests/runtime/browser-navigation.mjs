@@ -108,6 +108,43 @@ async function checkNavigation(runtime) {
     check(error instanceof URIError, "malformed URI propagates native URIError");
   }
 
+  same(call("decodeChecked", "%E0%A4%A"), { kind: "none" }, "malformed escape");
+  same(call("decodeChecked", "%FF"), { kind: "none" }, "invalid UTF-8");
+  same(call("decodeChecked", encoded), { kind: "some", value: "a/🦀 b" }, "checked URI");
+  same(call("parseJsonChecked", "{"), { kind: "none" }, "malformed JSON");
+  for (const value of [null, false, 0, "", { items: [null, 1] }]) {
+    same(call("parseJsonChecked", JSON.stringify(value)), { kind: "some", value },
+      "successful JSON preserves the native value");
+  }
+  same(call("readArray", "{", "[1]"), [1], "the same call can parse a fallback after bad syntax");
+  same(call("readArray", "null", "[2]"), [2], "valid JSON can have the wrong shape");
+  same(call("readArray", "[3]", "{"), [3], "a valid array skips the fallback");
+  check(call("parseUrl", "relative") === null, "absolute URL requires a scheme");
+  check(call("parseUrlWithBase", "http://[::1", base) === null, "invalid URL");
+  check(call("parseUrlWithBase", "page", "") === null, "invalid base");
+  check(call("parseUrl", base) instanceof URL, "absolute URL retains native identity");
+  check(call("parseUrlWithBase", "../page", base).href === location.origin + "/page",
+    "relative URL resolution");
+
+  const before = [history.length, history.state, location.href];
+  for (const push of [true, false]) {
+    check(call("tryWriteHistory", history, push, 0, "https://example.invalid/") === false,
+      "cross-origin URL rejected");
+    check(call("tryWriteHistory", history, push, () => {}, null) === false, "state cannot be cloned");
+    same([history.length, history.state, location.href], before, "failed writes leave history intact");
+  }
+  const frame = document.body.appendChild(document.createElement("iframe"));
+  try {
+    check(call("tryWriteHistory", frame.contentWindow.history, false, 0, "https://example.invalid/") === false,
+      "history errors from a same-origin iframe");
+  } finally {
+    frame.remove();
+  }
+  check(call("tryWriteHistory", history, true, 4, atHash("checked")), "checked push");
+  check(call("tryWriteHistory", history, false, 5, null), "checked replace");
+  same([history.length, history.state, location.hash], [before[0] + 1, 5, "#checked"],
+    "successful writes apply once and null keeps the URL");
+
   let reads = 0;
   const receiver = {
     total: 3,

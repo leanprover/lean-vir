@@ -125,6 +125,17 @@
         "result": {"type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}
       },
       {
+        "id": "js.decodeURIComponentNullable", "group": "uri", "target": "js.decodeURIComponentNullable",
+        "lean": "Lean.Vir.Js.decodeURIComponentNullable", "marker": "vir_js",
+        "reason": "Returns native null on URIError and the decoded string otherwise. Use Js.decodeURIComponent? for a Lean Option.",
+        "upstreamRelation": {"kind": "upstream-adapter", "member": "decodeURIComponent", "semantics": "changing"},
+        "effect": {"id": "runtime", "lean": "RuntimeM"},
+        "arguments": [
+          {"name": "value", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}
+        ],
+        "result": {"type": {"lean": "Lean.Vir.Js.Nullable Lean.Vir.Js.String", "representation": "js-resource"}}
+      },
+      {
         "id": "js.object.callMethod", "group": "object", "target": "js.object.callMethod",
         "lean": "Lean.Vir.Js.Object.callMethod", "marker": "vir_js",
         "reason": "Reads the named property once and calls it with the original receiver and native argument array. Native TypeError and exceptions propagate.",
@@ -197,6 +208,17 @@
           {"name": "text", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}
         ],
         "result": {"type": {"lean": "Lean.Vir.Js.Any", "representation": "js-resource"}}
+      },
+      {
+        "id": "js.json.parseOrUndefined", "group": "json", "target": "js.json.parseOrUndefined",
+        "lean": "Lean.Vir.Js.JSON.parseOrUndefined", "marker": "vir_js",
+        "reason": "Returns undefined on SyntaxError. JSON.parse without a reviver cannot produce undefined, so JSON null remains a valid result. Use Js.JSON.parse? for a Lean Option.",
+        "upstreamRelation": {"kind": "upstream-adapter", "member": "JSON.parse", "semantics": "changing"},
+        "effect": {"id": "runtime", "lean": "RuntimeM"},
+        "arguments": [
+          {"name": "text", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}
+        ],
+        "result": {"type": {"lean": "Lean.Vir.Js.UndefinedOr Lean.Vir.Js.Any", "representation": "js-resource"}}
       },
       {
         "id": "js.array.isArray", "group": "array", "target": "js.array.isArray",
@@ -1485,14 +1507,14 @@
     {
       "id": "uri",
       "title": "URI component strings",
-      "targets": ["js.encodeURIComponent", "js.decodeURIComponent"],
-      "lean": {"public": ["Lean.Vir.Js.encodeURIComponent", "Lean.Vir.Js.decodeURIComponent"]},
+      "targets": ["js.encodeURIComponent", "js.decodeURIComponent", "js.decodeURIComponentNullable"],
+      "lean": {"public": ["Lean.Vir.Js.encodeURIComponent", "Lean.Vir.Js.decodeURIComponent", "Lean.Vir.Js.decodeURIComponent?"]},
       "upstream": {"kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.es5.d.ts"], "roots": ["encodeURIComponent", "decodeURIComponent"]}
     },
     {
       "id": "json", "title": "JavaScript JSON parsing",
       "targets": ["js.json.*"],
-      "lean": { "public": ["Lean.Vir.Js.JSON.parse"] },
+      "lean": { "public": ["Lean.Vir.Js.JSON.parse", "Lean.Vir.Js.JSON.parse?"] },
       "upstream": { "kind": "typescript", "package": "typescript", "declarations": ["node_modules/typescript/lib/lib.es5.d.ts"], "roots": ["JSON"] }
     },
     {

@@ -80,6 +80,15 @@ const JS_COLLECTION_BINDINGS = Object.freeze({
   "js.uint8ClampedArray.toBytes": typedArrayBytes,
   "js.typeof": (value) => typeof value,
   "js.json.parse": (text) => JSON.parse(text),
+  "js.json.parseOrUndefined": (text) => {
+    try {
+      return JSON.parse(text);
+    } catch (error) {
+      // JSON null is a value. Without a reviver, undefined is never a success.
+      if (error instanceof SyntaxError) return undefined;
+      throw error;
+    }
+  },
   "js.object.callMethod": (receiver, key, args) => Reflect.apply(receiver[key], receiver, args),
   "js.object.keys": (object) => Object.keys(object),
   "js.object.hasOwn": (object, key) => Object.hasOwn(object, key),

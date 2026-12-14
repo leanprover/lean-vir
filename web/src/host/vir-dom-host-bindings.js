@@ -122,6 +122,18 @@ export function createBrowserElementHostBindings() {
   return { ...ELEMENT_BINDINGS };
 }
 
+function tryHistoryWrite(history, method, data, unused, url) {
+  try {
+    history[method](data, unused, url);
+    return true;
+  } catch (error) {
+    // A same-origin iframe's History throws in its own realm.
+    if (hasNativeGetterBrand(error, globalThis.DOMException, "name") &&
+        (error.name === "SecurityError" || error.name === "DataCloneError")) return false;
+    throw error;
+  }
+}
+
 export const VIEWPORT_BINDINGS = Object.freeze({
   ...propertyGetters("browser.window", {
     getDevicePixelRatio: "devicePixelRatio", getInnerWidth: "innerWidth",
@@ -144,6 +156,10 @@ export const VIEWPORT_BINDINGS = Object.freeze({
   ...methodBindings("browser.location", { assign: 1, replace: 1 }),
   ...propertyGetters("browser.history", { getLength: "length", getState: "state" }),
   ...methodBindings("browser.history", { pushState: 3, replaceState: 3, back: 0, forward: 0, go: 1 }),
+  "browser.history.tryPushState": (history, data, unused, url) =>
+    tryHistoryWrite(history, "pushState", data, unused, url),
+  "browser.history.tryReplaceState": (history, data, unused, url) =>
+    tryHistoryWrite(history, "replaceState", data, unused, url),
   ...propertyGetters("browser.domRect", {
     getLeft: "left", getTop: "top", getRight: "right", getBottom: "bottom",
     getWidth: "width", getHeight: "height", getX: "x", getY: "y",
@@ -161,12 +177,23 @@ export function createBrowserViewportHostBindings() {
   return { ...VIEWPORT_BINDINGS };
 }
 
+function parseURL(url, base) {
+  try {
+    return new URL(url, base);
+  } catch (error) {
+    if (error instanceof TypeError) return null;
+    throw error;
+  }
+}
+
 export const FETCH_BINDINGS = Object.freeze({
   "browser.fetch": (url, init) => globalThis.fetch(url, init),
   ...propertyGetters("browser.response", { getOk: "ok", getStatus: "status" }),
   ...methodBindings("browser.response", { text: 0, json: 0 }),
   "browser.url.createAbsolute": (url) => new URL(url),
   "browser.url.create": (relative, base) => new URL(relative, base),
+  "browser.url.parse": (url) => parseURL(url),
+  "browser.url.parseWithBase": parseURL,
   ...propertyGetters("browser.url", {
     getHref: "href", getPathname: "pathname", getSearch: "search", getHash: "hash",
     getOrigin: "origin", getHost: "host", getHostname: "hostname",

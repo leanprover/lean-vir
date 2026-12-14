@@ -186,7 +186,15 @@ assert.equal(
   report.summary.generation.boundaries.operations,
 );
 assert.equal(report.summary.generation.semanticRelations.unreviewed, 0);
-assert.equal(report.summary.generation.semanticRelations.changing, 0);
+assert.deepEqual(
+  generatedOperations.filter(op => op.semantics.relation === "changing")
+    .map(op => op.host.target).sort(),
+  [
+    "browser.history.tryPushState", "browser.history.tryReplaceState",
+    "browser.url.parse", "browser.url.parseWithBase",
+    "js.decodeURIComponentNullable", "js.json.parseOrUndefined",
+  ],
+);
 const browserLayoutEffect = generatedOperations.find(op => op.host.target === "react.useBrowserLayoutEffect");
 const passiveEffect = generatedOperations.find(op => op.host.target === "react.useEffect");
 assert.equal(browserLayoutEffect.semantics.relation, "vir-owned");

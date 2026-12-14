@@ -728,6 +728,34 @@
         "result": { "type": { "lean": "Lean.Vir.Js.Nullable (HTMLElement)", "representation": "js-resource" } }
       },
       {
+        "id": "browser.history.tryPushState", "group": "window", "target": "browser.history.tryPushState",
+        "lean": "Lean.Vir.Browser.History.tryPushState", "marker": "vir_js",
+        "reason": "Calls History.pushState once. Returns false on SecurityError or DataCloneError and true on success. Other exceptions propagate.",
+        "upstreamRelation": {"kind": "upstream-adapter", "member": "History.pushState", "semantics": "changing"},
+        "effect": {"id": "dom", "lean": "DomM"},
+        "arguments": [
+          {"name": "history", "role": "receiver", "type": {"lean": "History", "representation": "js-resource"}},
+          {"name": "data", "type": {"lean": "Lean.Vir.Js.Any", "representation": "js-resource"}},
+          {"name": "unused", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}},
+          {"name": "url", "type": {"lean": "Lean.Vir.Js.Nullable Lean.Vir.Js.String", "representation": "js-resource"}}
+        ],
+        "result": {"type": {"lean": "Bool", "representation": "immediate"}}
+      },
+      {
+        "id": "browser.history.tryReplaceState", "group": "window", "target": "browser.history.tryReplaceState",
+        "lean": "Lean.Vir.Browser.History.tryReplaceState", "marker": "vir_js",
+        "reason": "Calls History.replaceState once. Returns false on SecurityError or DataCloneError and true on success. Other exceptions propagate.",
+        "upstreamRelation": {"kind": "upstream-adapter", "member": "History.replaceState", "semantics": "changing"},
+        "effect": {"id": "dom", "lean": "DomM"},
+        "arguments": [
+          {"name": "history", "role": "receiver", "type": {"lean": "History", "representation": "js-resource"}},
+          {"name": "data", "type": {"lean": "Lean.Vir.Js.Any", "representation": "js-resource"}},
+          {"name": "unused", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}},
+          {"name": "url", "type": {"lean": "Lean.Vir.Js.Nullable Lean.Vir.Js.String", "representation": "js-resource"}}
+        ],
+        "result": {"type": {"lean": "Bool", "representation": "immediate"}}
+      },
+      {
         "id": "browser.window.current",
         "group": "window",
         "target": "browser.window.current",
@@ -797,6 +825,29 @@
           {"name": "base", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}
         ],
         "result": {"type": {"lean": "URL", "representation": "js-resource"}}
+      },
+      {
+        "id": "browser.url.parse", "group": "url", "target": "browser.url.parse",
+        "lean": "Lean.Vir.Browser.URL.parse", "marker": "vir_js",
+        "reason": "Parses an absolute URL. Returns native null on an invalid URL instead of propagating the constructor TypeError.",
+        "upstreamRelation": {"kind": "upstream-adapter", "member": "URL", "semantics": "changing"},
+        "effect": {"id": "dom", "lean": "DomM"},
+        "arguments": [
+          {"name": "url", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}
+        ],
+        "result": {"type": {"lean": "Lean.Vir.Js.Nullable URL", "representation": "js-resource"}}
+      },
+      {
+        "id": "browser.url.parseWithBase", "group": "url", "target": "browser.url.parseWithBase",
+        "lean": "Lean.Vir.Browser.URL.parseWithBase", "marker": "vir_js",
+        "reason": "Parses a URL against the supplied base. Returns native null on an invalid URL instead of propagating the constructor TypeError.",
+        "upstreamRelation": {"kind": "upstream-adapter", "member": "URL", "semantics": "changing"},
+        "effect": {"id": "dom", "lean": "DomM"},
+        "arguments": [
+          {"name": "relative", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}},
+          {"name": "base", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}
+        ],
+        "result": {"type": {"lean": "Lean.Vir.Js.Nullable URL", "representation": "js-resource"}}
       },
       {
         "id": "browser.fetch",

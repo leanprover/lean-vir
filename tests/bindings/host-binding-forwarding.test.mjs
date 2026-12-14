@@ -79,6 +79,36 @@ test("property writes and explicit void calls return undefined", () => {
   assert.equal(values["js.value.function.unary"](marker), marker);
 });
 
+test("checked history writes preserve the receiver and report only expected failures", t => {
+  const bindings = createBrowserHostBindings();
+  t.after(() => bindings[VIR_HOST_DISPOSE]());
+  for (const [method, target] of [["pushState", "tryPushState"], ["replaceState", "tryReplaceState"]]) {
+    const state = {};
+    let calls = 0;
+    let failure;
+    const history = {
+      [method](data, unused, url) {
+        calls++;
+        assert.equal(this, history);
+        assert.equal(data, state);
+        assert.equal(unused, "");
+        assert.equal(url, null);
+        if (failure) throw failure;
+      },
+    };
+    const write = () => bindings["browser.history." + target](history, state, "", null);
+    assert.equal(write(), true);
+    for (const name of ["DataCloneError", "SecurityError"]) {
+      failure = new DOMException("rejected", name);
+      assert.equal(write(), false);
+    }
+    for (failure of [new DOMException("unexpected", "AbortError"), { name: "SecurityError" }]) {
+      assert.throws(write, error => error === failure);
+    }
+    assert.equal(calls, 5);
+  }
+});
+
 test("History forwards the state, title, nullable URL, and signed offset unchanged", t => {
   const bindings = createBrowserHostBindings();
   t.after(() => bindings[VIR_HOST_DISPOSE]());

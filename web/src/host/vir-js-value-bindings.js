@@ -61,6 +61,14 @@ const JS_VALUE_BINDINGS = Object.freeze({
   }),
   "js.encodeURIComponent": value => encodeURIComponent(value),
   "js.decodeURIComponent": value => decodeURIComponent(value),
+  "js.decodeURIComponentNullable": value => {
+    try {
+      return decodeURIComponent(value);
+    } catch (error) {
+      if (error instanceof URIError) return null;
+      throw error;
+    }
+  },
   ...methodBindings("js.number", { toString: 1 }),
   ...methodBindings("js.nat", { toString: 1 }),
   "js.string.equal": (left, right) => left === right,

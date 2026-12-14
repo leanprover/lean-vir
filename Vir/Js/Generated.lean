@@ -48,6 +48,22 @@ opaque decodeURIComponent
     (value : @& Lean.Vir.Js.String) :
     RuntimeM (Lean.Vir.Js.String)
 
+/--
+Generated explicit protocol operation semantic adapter for TypeScript `decodeURIComponent`.
+
+Adapter policy: Returns native null on URIError and the decoded string otherwise. Use Js.decodeURIComponent? for a Lean Option.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "js.decodeURIComponentNullable"]
+opaque decodeURIComponentNullable
+    (value : @& Lean.Vir.Js.String) :
+    RuntimeM (Lean.Vir.Js.Nullable Lean.Vir.Js.String)
+
 @[vir_js "js.typeof"]
 private opaque typeofRaw
     (value : @& Lean.Vir.Js.Any) :
@@ -1194,6 +1210,22 @@ This declaration is generated; edit the binding configuration.
 opaque parse
     (text : @& Lean.Vir.Js.String) :
     RuntimeM (Lean.Vir.Js.Any)
+
+/--
+Generated explicit protocol operation semantic adapter for TypeScript `JSON.parse`.
+
+Adapter policy: Returns undefined on SyntaxError. JSON.parse without a reviver cannot produce undefined, so JSON null remains a valid result. Use Js.JSON.parse? for a Lean Option.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; text js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "js.json.parseOrUndefined"]
+opaque parseOrUndefined
+    (text : @& Lean.Vir.Js.String) :
+    RuntimeM (Lean.Vir.Js.UndefinedOr Lean.Vir.Js.Any)
 
 end Js.JSON
 

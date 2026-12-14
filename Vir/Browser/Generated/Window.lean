@@ -134,6 +134,24 @@ opaque getState
     (history : @& History) :
     DomM (Lean.Vir.Js.Any)
 
+/-- Adapter policy: Calls History.pushState once. Returns false on SecurityError or DataCloneError and true on success. Other exceptions propagate. -/
+@[vir_js "browser.history.tryPushState"]
+opaque tryPushState
+    (history : @& History)
+    (data : @& Lean.Vir.Js.Any)
+    (unused : @& Lean.Vir.Js.String)
+    (url : @& Lean.Vir.Js.Nullable Lean.Vir.Js.String) :
+    DomM (Bool)
+
+/-- Adapter policy: Calls History.replaceState once. Returns false on SecurityError or DataCloneError and true on success. Other exceptions propagate. -/
+@[vir_js "browser.history.tryReplaceState"]
+opaque tryReplaceState
+    (history : @& History)
+    (data : @& Lean.Vir.Js.Any)
+    (unused : @& Lean.Vir.Js.String)
+    (url : @& Lean.Vir.Js.Nullable Lean.Vir.Js.String) :
+    DomM (Bool)
+
 end History
 
 namespace Internal
@@ -365,6 +383,19 @@ opaque create
     (relative : @& Lean.Vir.Js.String)
     (base : @& Lean.Vir.Js.String) :
     DomM (URL)
+
+/-- Adapter policy: Parses an absolute URL. Returns native null on an invalid URL instead of propagating the constructor TypeError. -/
+@[vir_js "browser.url.parse"]
+opaque parse
+    (url : @& Lean.Vir.Js.String) :
+    DomM (Lean.Vir.Js.Nullable URL)
+
+/-- Adapter policy: Parses a URL against the supplied base. Returns native null on an invalid URL instead of propagating the constructor TypeError. -/
+@[vir_js "browser.url.parseWithBase"]
+opaque parseWithBase
+    (relative : @& Lean.Vir.Js.String)
+    (base : @& Lean.Vir.Js.String) :
+    DomM (Lean.Vir.Js.Nullable URL)
 
 end URL
 

@@ -15,10 +15,11 @@ groups. React bindings are installed separately from
 
 ## Semantic Fidelity
 
-The host binding receives the same JavaScript value that a TypeScript caller
+A direct host binding receives the same JavaScript value that a TypeScript caller
 would receive, and it returns the same value the corresponding JavaScript API
 returns. VIR does not place resource, ownership-lease, or alias wrappers
-around JavaScript values.
+around JavaScript values. Explicit adapters that change how a failure is
+reported carry the `changing` classification in the binding explorer.
 
 The `js.construction.*` imports are compiler primitives for literals, not alternate
 assignment APIs. For ordinary fresh objects and arrays, `Object.defineProperty`
@@ -115,6 +116,14 @@ trap and retire the Wasm instance. Return a Promise only at a `Js` resource
 boundary. A native Promise returned for a synchronous scalar result raises
 the synchronous host error, and the runtime observes the discarded Promise's
 rejection.
+
+Checked parsing and history bindings handle expected errors inside the
+provider, before VIR records a failed import. The raw bindings retain their
+original behavior. The [Lean guide](../guides/LEAN_VIR_LIBRARY.md) describes
+the result types. In particular, `js.json.parseOrUndefined` reserves
+`undefined` for syntax errors. Parsing without a reviver can produce
+`null` but can never produce `undefined`. This lets `Js.JSON.parse?` preserve
+the original JavaScript value inside `some`.
 
 `Js.Function1 argument result` does not wrap a function and VIR does not
 dynamically inspect its TypeScript signature. `Js.Function.ofLean` and
