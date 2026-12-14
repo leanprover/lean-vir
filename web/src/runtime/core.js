@@ -900,12 +900,11 @@ function matchesRootManifest(installed, bytes, { offset, length }) {
 // Only private JSON and worker clones reach here. Prepared assets can reuse a
 // previously frozen tree, while call slots and codec caches stay per instance.
 function freezeManifestTree(manifest) {
-  if (Object.isFrozen(manifest)) return manifest;
-  const pending = [manifest], seen = new Set();
+  // Parsed objects start unfrozen, so freezing also marks shared nodes as visited.
+  const pending = [manifest];
   while (pending.length !== 0) {
     const value = pending.pop();
-    if (value === null || typeof value !== "object" || seen.has(value)) continue;
-    seen.add(value);
+    if (value === null || typeof value !== "object" || Object.isFrozen(value)) continue;
     Object.freeze(value);
     for (const child of Object.values(value)) pending.push(child);
   }
