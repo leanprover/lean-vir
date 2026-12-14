@@ -523,6 +523,12 @@ assert.throws(
 const fibEntry = runtime.findManifestEntry("fib");
 assert.notEqual(fibEntry, null);
 let objectAbiChecks = 0;
+let resolverChecks = 0;
+const requireFunction = runtime.requireFunction.bind(runtime);
+runtime.requireFunction = (name) => {
+  if (name === "vir_resolve_call_export") resolverChecks++;
+  return requireFunction(name);
+};
 const checkExports = runtime.hasObjectValueExports.bind(runtime);
 runtime.hasObjectValueExports = () => {
   objectAbiChecks++;
@@ -565,9 +571,19 @@ assert.ok(
 assert.equal("exportsByName" in runtime, false);
 assert.equal(runtime.callTimed("fib", 12).value, 144n);
 assert.equal(runtime.callWith({}, "fib", 12), 144n);
+for (const option of ["argumentRepresentation", "resultRepresentation"]) {
+  assert.throws(() => runtime.callWith({ [option]: "invalid" }, "fib", 12),
+    /unsupported value representation invalid/);
+}
 assert.equal(objectAbiChecks, 1, "the prepared entry should reuse its object ABI check");
+assert.equal(resolverChecks, 1, "the prepared entry should reuse its resolver check");
 
 // Even identical entry objects cannot share capabilities between instances.
+const noResolver = new VirRuntime({ memory: new WebAssembly.Memory({ initial: 1 }) });
+noResolver.interfaceManifest = runtime.interfaceManifest;
+noResolver.rebuildManifestExports();
+assert.throws(() => noResolver.call("fib", 12), /vir_resolve_call_export export is missing/);
+noResolver.dispose();
 const partial = new VirRuntime({
   memory: new WebAssembly.Memory({ initial: 1 }),
   vir_resolve_call_export: () => assert.fail("unsupported ABI should fail before resolution"),
