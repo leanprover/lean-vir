@@ -47,10 +47,11 @@ function requireNameKey(value, label) {
   if (typeof value !== "string" || !/^(?:s(?:[0-9a-f]{2})*\/|n(?:0|[1-9][0-9]*)\/)*$/.test(value)) {
     throw new Error(`${label} must be a canonical structural Lean name key`);
   }
+  // The grammar checked both hex digits. Skip splitting the common case
+  // where every string byte has an ASCII high nibble.
+  if (/^(?:s(?:[0-7].)*\/|n[0-9]+\/)*$/.test(value)) return;
   try {
     for (const part of value.split("/")) {
-      // The grammar above already checked both hex digits. A high nibble
-      // below 8 means the byte is ASCII and valid on its own.
       if (!part.startsWith("s") || /^s(?:[0-7].)*$/.test(part)) continue;
       const bytes = Uint8Array.from(part.slice(1).match(/../g), byte => parseInt(byte, 16));
       nameKeyDecoder.decode(bytes);

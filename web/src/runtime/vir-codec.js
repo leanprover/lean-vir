@@ -45,6 +45,7 @@ export class BinaryWriter {
   }
 
   string(value) {
+    if (typeof value !== "string") throw new TypeError("BinaryWriter.string expects a string");
     // At most three UTF-8 bytes per UTF-16 code unit. Leave space for
     // the actual encoded length and write the text directly after it.
     this.reserve(4 + 3 * value.length);

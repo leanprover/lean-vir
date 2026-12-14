@@ -90,7 +90,7 @@ test("name key validation checks each string component as independent UTF-8", ()
   const wire = encodeInterfaceManifest(value);
   for (const entry of [wire.exports[0], wire.hostImports[0]]) {
     const original = entry.nameKey;
-    for (const nameKey of ["s80/", "sff/", "s61c3/sa9/", "seda080/", "sf4908080/", "s61c0af/"]) {
+    for (const nameKey of ["s80/", "sff/", "s61/n8/s80/", "s61c3/sa9/", "seda080/", "sf4908080/", "s61c0af/"]) {
       entry.nameKey = nameKey;
       assert.throws(() => validateInterfaceManifest(wire), /nameKey contains invalid UTF-8/, nameKey);
     }
