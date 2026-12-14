@@ -364,7 +364,6 @@ export class VirRuntime {
     argumentRepresentation = "native", resultRepresentation = "native",
   } = {}) {
     this.requireLiveRuntime();
-    this.requireFunction("vir_resolve_call_export");
     if (args.length !== entry.args.length) {
       throw new Error(
         `${entry.entry} expects ${entry.args.length} arguments, got ${args.length}`,
@@ -373,17 +372,22 @@ export class VirRuntime {
 
     const cache = this.callCacheFor(entry);
     if (cache.objectCallSupported === undefined) {
+      // Both the installed signature and this instance's Wasm export set are fixed.
+      this.requireFunction("vir_resolve_call_export");
       cache.objectCallSupported = this.objectResultSupported(entry.result) &&
-        entry.args.every((arg) => this.objectArgumentSupported(arg.type));
+        entry.args.every((arg) => this.objectArgumentSupported(arg.type)) &&
+        this.hasObjectValueExports();
     }
-    if (!cache.objectCallSupported || !this.hasObjectValueExports()) {
+    if (!cache.objectCallSupported) {
       throw new Error(
         `object ABI does not support interface entry ${entry.entry}`,
       );
     }
-    for (const representation of [argumentRepresentation, resultRepresentation]) {
-      if (representation !== "native" && representation !== "json-safe-v1")
-        throw new Error(`unsupported value representation ${representation}`);
+    if (argumentRepresentation !== "native" && argumentRepresentation !== "json-safe-v1") {
+      throw new Error(`unsupported value representation ${argumentRepresentation}`);
+    }
+    if (resultRepresentation !== "native" && resultRepresentation !== "json-safe-v1") {
+      throw new Error(`unsupported value representation ${resultRepresentation}`);
     }
     const argumentOptions = { representation: argumentRepresentation };
     const resultOptions = { representation: resultRepresentation };
