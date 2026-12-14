@@ -405,8 +405,10 @@ start traversal. Observe completion with the window's ordinary
 `History.tryPushState` and `History.tryReplaceState` take the same arguments
 and attempt the write once. They return `true` on success and `false` on
 `SecurityError` or `DataCloneError`, for example when the URL is cross-origin
-or the state contains a function. Other errors still propagate. Use the
-original methods when the JavaScript caller needs the exception details.
+or the state contains a function. A getter on the state object can also throw
+either exception during cloning. Treat `false` as a rejected write. Keep the
+current selection and avoid automatic retries. Other errors still propagate.
+Use the original methods when the JavaScript caller needs exception details.
 
 `Location` exposes the live URL parts as `Js.String`. Use `setHash` for a
 fragment update, `setHref` or `assign` for navigation, and `replace` to
