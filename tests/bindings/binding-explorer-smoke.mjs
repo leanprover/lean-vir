@@ -187,6 +187,10 @@ assert.equal(
 );
 assert.equal(report.summary.generation.semanticRelations.unreviewed, 0);
 assert.equal(report.summary.generation.semanticRelations.changing, 0);
+const browserLayoutEffect = generatedOperations.find(op => op.host.target === "react.useBrowserLayoutEffect");
+const passiveEffect = generatedOperations.find(op => op.host.target === "react.useEffect");
+assert.equal(browserLayoutEffect.semantics.relation, "vir-owned");
+assert.deepEqual(browserLayoutEffect.arguments.map(arg => arg.type), passiveEffect.arguments.map(arg => arg.type));
 assert.ok(Object.values(report.summary.generation.activeEffects)
   .every((count) => count > 0));
 assert.equal(

@@ -49,8 +49,14 @@ export async function checkInteractions(wasmBytes, packageBytes) {
       open && createPortal(h("div", { ref: popup, style: { width: 140, height: 54, maxHeight: 180 } },
         h("span", null, "selectable"), h("button", null, "nested")), target));
   }
-  async function render(revision, open = false, items = ["a", "b", "c"]) {
-    root.render(h(React.StrictMode, null, h(Sample, { revision, open, items })));
+  // Dispatch from the parent layout effect, after Sample commits and before
+  // passive effects. Waiting for the next frame would hide missed input.
+  function Parent({ onCommit, children }) {
+    React.useLayoutEffect(() => { onCommit?.(); });
+    return children;
+  }
+  async function render(revision, open = false, items = ["a", "b", "c"], onCommit) {
+    root.render(h(React.StrictMode, null, h(Parent, { onCommit }, h(Sample, { revision, open, items }))));
     await until(() => committed === revision, "missing commit " + revision);
   }
   try {
@@ -69,7 +75,13 @@ export async function checkInteractions(wasmBytes, packageBytes) {
     check(!key(a, "ArrowRight") && document.activeElement === b, "arrow navigation");
     check(observedKey === "ArrowRight", "React parent did not see the arrow");
     check(key(b, "Enter"), "caller owns activation");
+    let writes = 0;
+    const observer = new MutationObserver(records => { writes += records.length; });
+    observer.observe(host, { subtree: true, attributes: true, attributeFilter: ["tabindex"] });
     await render(2);
+    writes += observer.takeRecords().length;
+    observer.disconnect();
+    check(writes === 0, "unchanged items rewrote tabindex");
     check(stops().length === 1 && stops()[0] === b && document.activeElement === b, "lost focus or Tab stop on edit");
     key(b, "End");
     check(document.activeElement === c, "End");
@@ -126,8 +138,9 @@ export async function checkInteractions(wasmBytes, packageBytes) {
     await render(5);
     check(!popup.style.position && popup.style.maxHeight === "180px", "popup styles survived close");
     outside.focus();
-    await render(6, true);
-    check(key(outside, "Escape"), "an unrelated editor owns its Escape");
+    let editorEscape;
+    await render(6, true, undefined, () => { editorEscape = key(outside, "Escape"); });
+    check(editorEscape, "an unrelated editor owns its Escape");
     check(closes.join() === "4,6" && document.activeElement === outside, "pointer popup stole focus");
     await render(7);
     a.focus();
@@ -158,9 +171,19 @@ export async function checkInteractions(wasmBytes, packageBytes) {
     host.querySelector('[data-item="b"]').focus();
     await render(14, false, ["a", "c"]);
     check(stops().length === 1 && stops()[0] === a, "removed item left no Tab stop");
-    await render(15, true);
-    target.querySelector("button").focus();
-    outside.focus();
+    await render("replace", false, ["a", "d"]);
+    const d = host.querySelector('[data-item="d"]');
+    a.focus();
+    key(a, "ArrowRight");
+    check(document.activeElement === d && !c.hasAttribute("tabindex"), "missed same-length replacement");
+    await render("reorder", false, ["d", "a"]);
+    check(document.activeElement === d && stops().length === 1 && stops()[0] === d, "lost reordered stop");
+    key(d, "ArrowRight");
+    check(document.activeElement === a, "stale order after edit");
+    await render(15, true, undefined, () => {
+      target.querySelector("button").focus();
+      outside.focus();
+    });
     check(closes.join() === "4,6,8,12,15", "moving focus outside did not dismiss");
     await render(16);
     await render(17, true);

@@ -218,6 +218,18 @@
         "result": { "type": { "lean": "Lean.Vir.JSL α", "representation": "js-resource" } }
       },
       {
+        "id": "react.hooks.use-browser-layout-effect", "group": "hooks", "target": "react.useBrowserLayoutEffect",
+        "lean": "Lean.Vir.React.Hooks.useBrowserLayoutEffect", "marker": "vir_js",
+        "reason": "VIR selects React.useLayoutEffect for browser commits and React.useEffect when there is no document. Both receive the exact setup and dependency arguments.",
+        "upstreamRelation": { "kind": "vir-owned" },
+        "effect": { "id": "react", "lean": "Lean.Vir.React.ReactM" },
+        "arguments": [
+          { "name": "setup", "type": { "lean": "Lean.Vir.React.EffectCallback", "representation": "js-resource" } },
+          { "name": "deps", "type": { "lean": "Lean.Vir.Js.UndefinedOr Lean.Vir.React.DependencyList", "representation": "js-resource" } }
+        ],
+        "result": { "type": { "lean": "Unit", "representation": "immediate" } }
+      },
+      {
         "id": "react.hooks.use-reducer", "group": "hooks", "target": "react.useReducer",
         "lean": "Lean.Vir.React.Hooks.useReducer", "marker": "vir_js",
         "reason": "Passes the caller's native reducer and initial value unchanged to React.useReducer and returns React's exact result array.",
