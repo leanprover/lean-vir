@@ -349,9 +349,15 @@ body. Use the hooks independently when you only need one behavior.
   Left and Right move within the group. Home and End reach the first and last
   items. Pass a selector for eligible items only. Modified shortcuts and keys
   in nested controls stay with their owners. Re-render the hook owner when
-  the set of items changes. Handled keys still bubble with `defaultPrevented`.
+  the set of items changes. The hook checks the container and ordered
+  elements on each commit. When these stay the same it keeps its listeners
+  and leaves `tabindex` alone. Let the hook own that attribute while mounted.
+  Handled keys still bubble with `defaultPrevented`.
 - `useDismiss` listens for unhandled Escape, outside presses and focus moving
-  outside both regions. Escape restores focus to the trigger when focus was
+  outside both regions. It installs its listeners and refreshes the callback
+  during the browser layout phase, so the next key can dismiss a popup opened
+  by Tab. Attach the anchor to the opening control so that the opening press
+  or focus event counts as inside. Escape restores focus to the trigger when focus was
   in the popup. A pointer preview leaves an unrelated editor's focus alone.
   The close action should set `active` to false. The hook requests dismissal
   once per opening, even if an outside click also changes focus.
@@ -365,7 +371,7 @@ body. Use the hooks independently when you only need one behavior.
   size limits before opening.
 
 These hooks manage a single trigger and popup. The application chooses which
-popup is active and when to open it. DOM work starts in effects after commit.
+popup is active and when to open it. Server rendering performs no DOM work.
 Unmounting releases listeners, observers and timers.
 See the [Lean fixture](../../fixtures/runtime/ReactPortalPrefix.lean) and
 [browser component](../../tests/browser/react-interactions-entry.js).
@@ -391,6 +397,7 @@ baseline is the [React 19.2 public reference](https://react.dev/reference/react)
 | `useRef(initial)` | Exact ref object; `Ref.get` / `Ref.set` access `current`. |
 | `useEffect(setup, dependencies?)` | Exact setup function, with omitted or exact JS dependency array. Lean setup/cleanup conversion is separate. |
 | `useMemo(calculate, deps)` | Exact calculation and dependency array; returns React's selected value. |
+| `Hooks.useBrowserLayoutEffect(setup, deps)` | Uses React's layout effect in a browser and its passive effect when there is no document. The setup and dependency arguments have the same types as `Hooks.useEffect`. |
 | `useCallback(fn, deps)` | Exact callback and dependency array; preserves the selected `Js.Function0`–`Js.Function3` signature, including value/void result. Closed `Js.Function.Shape` evidence excludes non-functions without adding a runtime wrapper. |
 | `useContext(context)` | Exact consumer context; context creation/provider bindings are not exposed. |
 | `useId()` | `Hooks.useId : ReactM Js.String` returns React's exact accessibility ID, without string conversion or a VIR ID registry. |

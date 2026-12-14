@@ -12,13 +12,15 @@ open scoped Lean.Vir.Js
 -- Reconcile the current refs and callbacks after every commit, including
 -- when React reuses the same component for different input.
 private def useDomEffect (install : DomM (Option (DomM Unit)))
-    (deps : Option DependencyList := none) : ReactM Unit := do
+    (deps : Option DependencyList := none)
+    (hook : EffectCallback → Js.UndefinedOr DependencyList → ReactM Unit := useEffect) :
+    ReactM Unit := do
   let setup ← Js.Function.ofLean0 <| DomM.toRuntime do
     let some cleanup ← install | return ← Js.UndefinedOr.undefined
     return Js.UndefinedOr.ofJs (← DomM.domAction cleanup)
   match deps with
-  | none => useEffect setup (← Js.UndefinedOr.undefined)
-  | some keys => useEffect setup (Js.UndefinedOr.ofJs keys)
+  | none => hook setup (← Js.UndefinedOr.undefined)
+  | some keys => hook setup (Js.UndefinedOr.ofJs keys)
 
 private def listen (entries : Array (EventTarget × Js.String × EventListener × Bool)) :
     DomM (DomM Unit) := do
@@ -37,41 +39,68 @@ private def itemIndex? (items : Array Element) (target : Element) : DomM (Option
     if ← Js.strictEqual item target then return some i
   return none
 
+private structure Roving where
+  root : Element
+  members : Array Element
+  restore : Option Element → DomM (Option Element)
+
+private def rovingMembers (root : Element) (items : Js.String) : DomM (Array Element) := do
+  let nested ← root.closest
+    (← js#"a[href],button,input,select,textarea,[contenteditable]:not([contenteditable=false]),[role=textbox],[role=combobox]")
+  if (Js.Nullable.toOption nested).isSome then return #[]
+  let mut members := #[]
+  for item in ← Js.NodeList.toLeanArray (← root.querySelectorAll items) do
+    let some parent := Js.Nullable.toOption (← item.getParentElement) | continue
+    unless ← Js.strictEqual parent root do continue
+    unless (← HTMLElement.fromElement item).isSome do continue
+    members := members.push item
+  return members
+
+private def Roving.matches (live : Roving) (root : Element) (members : Array Element) : DomM Bool := do
+  unless live.members.size == members.size && (← Js.strictEqual live.root root) do return false
+  for old in live.members, item in members do
+    unless ← Js.strictEqual old item do return false
+  return true
+
 /-- Keep one matching direct child in the Tab order. Left/Right, Home and End
 move focus without wrapping. The caller owns roles, activation and the selector
 for eligible items. Interactive ancestors and nested controls keep their keys. -/
 def useRovingFocus (group : Ref (Js.Nullable Element)) (items : Js.String) : ReactM Unit := do
   let stop ← useRef (← Js.Nullable.null (α := Element))
-  -- Removing tabindex from a focused span would blur it between commits.
-  let carried ← useRef (← Js.Nullable.null (α := Element))
+  let slot ← useRef (← Js.Nullable.null (α := JSL Roving))
+  useDomEffect (deps := some (← js#[])) do
+    return some <| do
+      if let some value := Js.Nullable.toOption (← Ref.get slot) then
+        Ref.set slot (← Js.Nullable.null)
+        discard <| (← LeanRef.fromJSL value).restore none
   useDomEffect do
-    let tab ← js#"tabindex"
-    let retained := Js.Nullable.toOption (← Ref.get carried)
-    Ref.set carried (← Js.Nullable.null)
-    let some root := Js.Nullable.toOption (← Ref.get group) | do
-      if let some kept := retained then kept.removeAttribute tab
+    let root := Js.Nullable.toOption (← Ref.get group)
+    let members ← match root with
+      | some el => rovingMembers el items
+      | none => pure #[]
+    let mut retained := none
+    if let some value := Js.Nullable.toOption (← Ref.get slot) then
+      let live ← LeanRef.fromJSL value
+      if let some el := root then
+        if ← live.matches el members then return none
+      Ref.set slot (← Js.Nullable.null)
+      let active := Js.Nullable.toOption (← (← Document.current).getActiveElement)
+      retained ← live.restore active
+    if let some kept := retained then
+      if (← itemIndex? members kept).isNone then kept.removeAttribute (← js#"tabindex")
+    let some root := root | do
       Ref.set stop (← Js.Nullable.null)
       return none
-    let nested ← root.closest
-      (← js#"a[href],button,input,select,textarea,[contenteditable]:not([contenteditable=false]),[role=textbox],[role=combobox]")
-    let mut candidates := #[]
+    let tab ← js#"tabindex"
     let mut previous := #[]
     let mut initial := none
-    if (Js.Nullable.toOption nested).isNone then
-      for item in ← Js.NodeList.toLeanArray (← root.querySelectorAll items) do
-        let some parent := Js.Nullable.toOption (← item.getParentElement) | continue
-        unless ← Js.strictEqual parent root do continue
-        unless (← HTMLElement.fromElement item).isSome do continue
-        let mut old := Js.Nullable.toOption (← item.getAttribute tab)
-        if let some kept := retained then
-          if ← Js.strictEqual item kept then old := none
-        if let some value := old then
-          if initial.isNone && (← JsValue.toString value) == "0" then initial := some item
-        candidates := candidates.push item
-        previous := previous.push (item, old)
-    let members := candidates
-    if let some kept := retained then
-      if (← itemIndex? members kept).isNone then kept.removeAttribute tab
+    for item in members do
+      let mut old := Js.Nullable.toOption (← item.getAttribute tab)
+      if let some kept := retained then
+        if ← Js.strictEqual item kept then old := none
+      if let some value := old then
+        if initial.isNone && (← JsValue.toString value) == "0" then initial := some item
+      previous := previous.push (item, old)
     let mut selected := initial <|> members[0]?
     for choice in [← Ref.get stop, ← (← Document.current).getActiveElement] do
       if let some item := Js.Nullable.toOption choice then
@@ -88,6 +117,7 @@ def useRovingFocus (group : Ref (Js.Nullable Element)) (items : Js.String) : Rea
       let some target ← event.targetOption | return
       if (← itemIndex? members target).isNone then return
       if let some prior := Js.Nullable.toOption (← Ref.get stop) then
+        if ← Js.strictEqual prior target then return
         prior.setAttribute tab skip
       target.setAttribute tab zero
       Ref.set stop (Js.Nullable.ofJs target)
@@ -112,19 +142,22 @@ def useRovingFocus (group : Ref (Js.Nullable Element)) (items : Js.String) : Rea
     let dispose ← listen #[
       (root.toEventTarget, ← js#"keydown", move, false),
       (root.toEventTarget, ← js#"focusin", focus, false)]
-    return some <| do
+    let restore := fun (active : Option Element) => do
       dispose
-      let active ← (← Document.current).getActiveElement
+      let mut kept := none
       for (item, old) in previous do
         if let some value := old then item.setAttribute tab value
-        else if ← Js.strictEqual (Js.Nullable.ofJs item) active then Ref.set carried active
-        else item.removeAttribute tab
-  -- A host-owned group can outlive the component that manages it.
-  useDomEffect (deps := some (← js#[])) do
-    return some <| do
-      if let some item := Js.Nullable.toOption (← Ref.get carried) then
-        item.removeAttribute (← js#"tabindex")
-        Ref.set carried (← Js.Nullable.null)
+        else
+          -- Dropping tabindex from a reused, focused span would blur it.
+          if let some focused := active then
+            if ← Js.strictEqual item focused then
+              kept := some item
+              continue
+          item.removeAttribute tab
+      return kept
+    let live : Roving := { root, members, restore }
+    Ref.set slot (Js.Nullable.ofJs (← LeanRef.toJSL live))
+    return none
 
 private def containsTarget (ref : Ref (Js.Nullable Element)) (target : Element) : DomM Bool := do
   let some root := Js.Nullable.toOption (← Ref.get ref) | return false
@@ -137,11 +170,13 @@ Pass a focusable anchor. The popup may be rendered in a separate portal. -/
 def useDismiss (anchor popup : Ref (Js.Nullable Element)) (active : Bool)
     (dismiss : DomM Unit) : ReactM Unit := do
   let latest ← useRef (← Js.Nullable.null (α := Js.Function0 Unit))
-  useDomEffect do
+  -- A second key can arrive before passive effects run, especially on Preact.
+  -- Publish the callback and subscribe during the same commit.
+  useDomEffect (hook := useBrowserLayoutEffect) do
     Ref.set latest (Js.Nullable.ofJs (← DomM.domAction dismiss))
     return none
   let deps ← js#[Js.erase anchor, Js.erase popup, Js.erase (← JsValue.ofBool active)]
-  useDomEffect (deps := some deps) do
+  useDomEffect (deps := some deps) (hook := useBrowserLayoutEffect) do
     unless active do return none
     -- A single outside click can produce both pointerdown and focusin.
     let closed ← RuntimeRef.new false

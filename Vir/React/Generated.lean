@@ -68,6 +68,23 @@ This declaration is generated; edit the TypeScript source or binding configurati
 @[vir_js "react.useId"]
 opaque useId : Lean.Vir.React.ReactM (Lean.Vir.Js.String)
 
+/--
+Generated binding for reviewed VIR protocol `react.hooks.use-browser-layout-effect`.
+
+VIR selects React.useLayoutEffect for browser commits and React.useEffect when there is no document. Both receive the exact setup and dependency arguments.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; setup js-resource/borrowed/call; deps js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "react.useBrowserLayoutEffect"]
+opaque useBrowserLayoutEffect
+    (setup : @& Lean.Vir.React.EffectCallback)
+    (deps : @& Lean.Vir.Js.UndefinedOr Lean.Vir.React.DependencyList) :
+    Lean.Vir.React.ReactM Unit
+
 @[vir_js "react.useReducer"]
 private opaque useReducerRaw
     (reducer : @& Lean.Vir.React.Reducer Lean.Vir.Js.Any Lean.Vir.Js.Any)

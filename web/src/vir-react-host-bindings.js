@@ -10,6 +10,11 @@ import { methodBindings, propertyGetters, propertySetters } from "./host/vir-js-
 import * as ReactDOMClient from "./vir-react-dom-client.js";
 import { createReactRootHostBindings } from "./react/vir-react-root.js";
 
+// A server has no layout phase. Select once so hook order stays fixed.
+const useBrowserLayoutEffect = typeof document === "undefined"
+  ? React.useEffect
+  : React.useLayoutEffect;
+
 const REACT_BINDINGS = Object.freeze({
   "react.node.createElement": (elementType, props, children) =>
     React.createElement(elementType, props, ...children),
@@ -34,6 +39,7 @@ const REACT_BINDINGS = Object.freeze({
   "react.useMemo": (calculate, deps) => React.useMemo(calculate, deps),
   "react.useCallback": (callback, deps) => React.useCallback(callback, deps),
   "react.useContext": (context) => React.useContext(context),
+  "react.useBrowserLayoutEffect": (setup, deps) => useBrowserLayoutEffect(setup, deps),
   "react.useEffect": (setup, deps) => React.useEffect(setup, deps),
   ...propertyGetters("react.ref", { get: "current" }),
   ...propertySetters("react.ref", { set: "current" }),
