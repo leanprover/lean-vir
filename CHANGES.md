@@ -6,7 +6,7 @@
    Promise branches to skip retired callbacks before Lean entry. Combine
    lifetimes with `Browser.AbortSignal.any` and check `aborted` after reentry.
  - [packages] Rebuild programs with the matching SDK and deploy its matching
-   runtime for resource compatibility 23.
+   runtime for resource compatibility 24.
 
 # VIR v4.37.0
 ------------------------------
