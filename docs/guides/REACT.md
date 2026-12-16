@@ -41,6 +41,11 @@ existing `Js.String` directly. `Node.fragment props children`
 constructs a `React.Fragment` element with exact props and a JavaScript child
 array, including an optional key in the props object.
 
+`ElementType.fromComponent? value` checks an arbitrary native value and
+preserves function components and React's memo, forwardRef and lazy wrappers.
+It returns `none` for tags, element values, local symbols and other unsupported
+values. Use `ElementType.tag` for native tags.
+
 ### Lean HTML and JSX
 
 Importing `Vir.ProofWidgets.Jsx` makes the `jsx%{...}` literal available for
@@ -317,6 +322,12 @@ the React event unchanged, typed as `React.SyntheticEvent`, not
 `Browser.Event`. `SyntheticEvent.nativeEvent` exposes the underlying DOM
 event explicitly. `target`, `currentTarget`, `defaultPrevented`,
 `preventDefault` and `stopPropagation` access the native React object directly.
+`SyntheticEvent.getKey` returns React's normalized key as
+`Js.UndefinedOr Js.String`, so a base synthetic event without a string key
+cannot be mistaken for a valid key. The `Browser.KeyboardEvent` view exposes
+native `isComposing`, modifier and `repeat` flags. Repeats can be handled
+separately from key activation. `SyntheticEvent.nativeEventInDom` reads the
+underlying event in a `DomM` action without an explicit effect conversion.
 The supported type is TypeScript's `SyntheticEvent<EventTarget, Event>`;
 narrow an event target explicitly before accessing element-specific members.
 As in TypeScript, read `currentTarget` during dispatch: React can clear it after

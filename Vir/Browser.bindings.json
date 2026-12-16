@@ -1568,6 +1568,60 @@
               "lean": "Lean.Vir.Browser.KeyboardEvent.getKey"
             }
           }
+        },
+        {
+          "typescript": "KeyboardEvent.isComposing",
+          "accessors": {
+            "get": {
+              "target": "browser.keyboardEvent.getIsComposing",
+              "lean": "Lean.Vir.Browser.KeyboardEvent.getIsComposing"
+            }
+          }
+        },
+        {
+          "typescript": "KeyboardEvent.altKey",
+          "accessors": {
+            "get": {
+              "target": "browser.keyboardEvent.getAltKey",
+              "lean": "Lean.Vir.Browser.KeyboardEvent.getAltKey"
+            }
+          }
+        },
+        {
+          "typescript": "KeyboardEvent.ctrlKey",
+          "accessors": {
+            "get": {
+              "target": "browser.keyboardEvent.getCtrlKey",
+              "lean": "Lean.Vir.Browser.KeyboardEvent.getCtrlKey"
+            }
+          }
+        },
+        {
+          "typescript": "KeyboardEvent.metaKey",
+          "accessors": {
+            "get": {
+              "target": "browser.keyboardEvent.getMetaKey",
+              "lean": "Lean.Vir.Browser.KeyboardEvent.getMetaKey"
+            }
+          }
+        },
+        {
+          "typescript": "KeyboardEvent.shiftKey",
+          "accessors": {
+            "get": {
+              "target": "browser.keyboardEvent.getShiftKey",
+              "lean": "Lean.Vir.Browser.KeyboardEvent.getShiftKey"
+            }
+          }
+        },
+        {
+          "typescript": "KeyboardEvent.repeat",
+          "accessors": {
+            "get": {
+              "target": "browser.keyboardEvent.getRepeat",
+              "lean": "Lean.Vir.Browser.KeyboardEvent.getRepeat"
+            }
+          }
         }
       ]
     },

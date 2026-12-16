@@ -95,7 +95,11 @@ export const EVENT_BINDINGS = Object.freeze({
   ...propertyGetters("browser.abortController", { getSignal: "signal" }),
   ...methodBindings("browser.abortController", { abort: 0 }),
   ...identityBindings("js.value.browser", ["eventListener"]),
-  ...propertyGetters("browser.keyboardEvent", { getKey: "key" }),
+  ...propertyGetters("browser.keyboardEvent", {
+    getKey: "key", getIsComposing: "isComposing", getAltKey: "altKey",
+    getCtrlKey: "ctrlKey", getMetaKey: "metaKey", getShiftKey: "shiftKey",
+    getRepeat: "repeat",
+  }),
   ...propertyGetters("browser.event", { target: "target", currentTarget: "currentTarget" }),
   "browser.eventTarget.asElement": (target) =>
     isElement(target) ? target : null,

@@ -106,11 +106,47 @@ end Internal
 
 namespace KeyboardEvent
 
+/-- Native getter `KeyboardEvent.altKey`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L23160). -/
+@[vir_js "browser.keyboardEvent.getAltKey"]
+opaque getAltKey
+    (keyboardEvent : @& KeyboardEvent) :
+    DomM (Bool)
+
+/-- Native getter `KeyboardEvent.ctrlKey`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L23179). -/
+@[vir_js "browser.keyboardEvent.getCtrlKey"]
+opaque getCtrlKey
+    (keyboardEvent : @& KeyboardEvent) :
+    DomM (Bool)
+
+/-- Native getter `KeyboardEvent.isComposing`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L23185). -/
+@[vir_js "browser.keyboardEvent.getIsComposing"]
+opaque getIsComposing
+    (keyboardEvent : @& KeyboardEvent) :
+    DomM (Bool)
+
 /-- Native getter `KeyboardEvent.key`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L23191). -/
 @[vir_js "browser.keyboardEvent.getKey"]
 opaque getKey
     (keyboardEvent : @& KeyboardEvent) :
     DomM (Lean.Vir.Js.String)
+
+/-- Native getter `KeyboardEvent.metaKey`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L23210). -/
+@[vir_js "browser.keyboardEvent.getMetaKey"]
+opaque getMetaKey
+    (keyboardEvent : @& KeyboardEvent) :
+    DomM (Bool)
+
+/-- Native getter `KeyboardEvent.repeat`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L23216). -/
+@[vir_js "browser.keyboardEvent.getRepeat"]
+opaque getRepeat
+    (keyboardEvent : @& KeyboardEvent) :
+    DomM (Bool)
+
+/-- Native getter `KeyboardEvent.shiftKey`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L23222). -/
+@[vir_js "browser.keyboardEvent.getShiftKey"]
+opaque getShiftKey
+    (keyboardEvent : @& KeyboardEvent) :
+    DomM (Bool)
 
 /-- Native protocol operation `browser.keyboard-event.from-event`. -/
 @[vir_js "browser.keyboardEvent.fromEvent"]
