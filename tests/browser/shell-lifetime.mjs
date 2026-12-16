@@ -71,6 +71,8 @@ async function buildShellLifetime({ withoutRemovalInvalidation = false } = {}) {
         export const DocumentPosition = { toTdpp() { throw new Error('unexpected position conversion'); } };
         export function InteractiveCode() { throw new Error('unexpected interactive code render'); }
         export function useClientNotificationEffect() {}
+        export function useServerNotificationEffect() { throw new Error('unexpected server notification hook'); }
+        export function useEvent() { throw new Error('unexpected event hook'); }
         export function useRpcSession() { return globalThis.__shellTest.rpc; }`,
           loader: "js",
           resolveDir: root,
