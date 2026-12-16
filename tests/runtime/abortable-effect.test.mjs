@@ -175,3 +175,17 @@ test("server rendering acquires no controller or callback", async () => {
   assert.equal(renderToString(createElement(Server)), "ready");
   assert.equal(lifecycle.debugResourceCounts().active, 0);
 });
+
+test("guard preserves ordinary native callable proxies and rechecks abort after reflection", () => {
+  const controller = new AbortController();
+  const values = [];
+  const fn = value => values.push(value);
+  guard(controller.signal, new Proxy(fn, { get: () => true }))(1);
+  guard(controller.signal, new Proxy(fn, {
+    getOwnPropertyDescriptor() { throw new Error("opaque callable"); },
+  }))(2);
+  guard(controller.signal, new Proxy(fn, {
+    getOwnPropertyDescriptor() { controller.abort(); },
+  }))(3);
+  assert.deepEqual(values, [1, 2]);
+});

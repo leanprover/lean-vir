@@ -454,6 +454,10 @@ no controller. Each committed setup, including a Strict Mode replay, gets a
 fresh signal. Its native cleanup aborts on replacement, unmount, setup failure
 or disposal of the owning host bindings. Server rendering uses React's passive
 hook and runs no setup. A Wasm trap schedules owned cleanup in a microtask.
+For direct Lean callbacks the guard also checks the owning runtime's terminal
+state synchronously. A Promise queued before the trap can therefore settle
+safely even before its signal aborts. Arbitrary JavaScript wrappers around a
+Lean callback lose this additional check. Guard the Lean callback directly.
 
 Guard **both** Promise continuations. For example, inside a DOM action with a
 native Promise and two unary void callbacks, combine the document and layout
@@ -467,12 +471,15 @@ let _ ← Js.Promise.thenVoidWithRejection pending
 ```
 
 The guard checks the signal before entering Lean. On abort it drops its
-callback and later calls return JavaScript `undefined`. Active exceptions
-propagate normally. The guard leaves raw Promise behavior intact. Pass the
-signal to the transport separately if it supports cancellation.
+callback and later calls return JavaScript `undefined`. Skipping a rejection
+handler therefore fulfills the returned Promise with `undefined`. If an active
+fulfillment handler throws, its exception rejects the returned Promise.
+Attach a subsequent rejection handler to catch it. The rejection handler on
+the same `then` observes only the input Promise. Pass the signal to the
+transport separately if it supports cancellation.
 
-The boundary is the signal's abort. Code already running and other effects
-earlier in a commit can still run. Check `Browser.AbortSignal.aborted` again
+Code already running and effects earlier in a commit can still run.
+Check `Browser.AbortSignal.aborted` again
 after calls that can reenter React and inside deferred state updaters. The
 [RPC tutorial](../../examples/tutorials/RpcReferenceWidget.md) demonstrates both.
 

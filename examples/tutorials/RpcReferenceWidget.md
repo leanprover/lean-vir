@@ -96,8 +96,8 @@ must obey the application's stale guard.
 Promise continuations remain attached, but after native retirement the guarded
 ones return undefined without entering Lean, even after disposal or a fatal
 runtime failure. Active callback errors still propagate through the existing
-Promise chain. Fatal retirement runs in the runtime's failure notification
-microtask. Ordinary native cleanup and owned-host disposal can abort without
+Promise chain. The guard checks for synchronous runtime failure too, so it skips
+callbacks queued ahead of the failure notification microtask. Ordinary native cleanup and owned-host disposal can abort without
 interpreter entry.
 See the [runtime disposal contract](../../docs/reference/HOST_BINDINGS.md#lean-backed-javascript-values).
 

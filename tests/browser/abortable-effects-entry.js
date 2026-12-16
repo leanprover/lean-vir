@@ -110,6 +110,7 @@ async function leanProfile(wasm, pkg, terminal) {
   let failSetup = false;
   let holdUpdaters = false;
   let leanEntries = 0;
+  let terminalPromise;
   let hostLifecycle;
   let runtime;
   const session = { call(method, params, options) {
@@ -147,10 +148,15 @@ async function leanProfile(wasm, pkg, terminal) {
           };
         },
       });
+      const then = bindings["js.promise.thenVoidWithRejection"];
+      bindings["js.promise.thenVoidWithRejection"] = (...args) => {
+        terminalPromise = then(...args);
+        return terminalPromise;
+      };
       const unlessAborted = bindings["browser.abortSignal.unlessAborted"];
       bindings["browser.abortSignal.unlessAborted"] = (signal, callback) => {
         const wrapped = unlessAborted(signal, callback);
-        guards.push({ signal, wrapped });
+        guards.push({ signal, wrapped, callback });
         return wrapped;
       };
       return bindings;
@@ -249,14 +255,40 @@ async function leanProfile(wasm, pkg, terminal) {
     check(thrown === original && !activeSignal.aborted, "active callback error identity remains out of band");
 
     if (terminal === "fatal") {
+      // Queue guarded reactions before the trap. The signal is still active
+      // when they run because failure cleanup is also a microtask.
+      const [success, , failure] = guards.filter(record => record.signal === activeSignal);
+      const composed = AbortSignal.any([activeSignal, new AbortController().signal]);
+      const onSuccess = guard(composed, success.callback);
+      const onFailure = guard(composed, failure.callback);
+      // Reject the tutorial's first chain and let the rejection propagate
+      // one step so its final reaction is already queued when the trap hits.
+      requests.at(-1).reject(new Error("late tutorial rejection"));
+      await Promise.resolve();
+      const observed = Promise.allSettled([
+        terminalPromise,
+        Promise.resolve({ message: "late" }).then(onSuccess, onFailure),
+        Promise.reject(new Error("late rejection")).then(onSuccess, onFailure),
+      ]);
+      const beforeTrap = leanEntries;
       // Actual out-of-bounds Wasm access through the production quarantine,
       // not a thrown JS RuntimeError or a guest-panic reproduction.
       try { runtime.exports.vir_obj_nat(0xfffffff0, 32); } catch (error) {
         check(error instanceof WebAssembly.RuntimeError, "actual Wasm trap");
       }
       check(runtime.failure instanceof WebAssembly.RuntimeError, "runtime quarantined after real trap");
-      // Fatal notification must retire the effect even before React unmounts.
-      await Promise.resolve();
+      check(terminalPromise instanceof Promise, "observed tutorial terminal Promise");
+      check(!activeSignal.aborted, "fatal listener must remain asynchronous");
+      const outcomes = await observed;
+      check(leanEntries === beforeTrap, "pre-notification settlement attempted Lean entry");
+      check(outcomes.every(o => o.status === "fulfilled" && o.value === undefined),
+        "a guarded settlement after a trap must fulfill the terminal Promise");
+      check(composed.aborted, "fatal cleanup must also retire composed signals");
+      const afterFailure = await Promise.allSettled([
+        Promise.resolve(0).then(onSuccess), Promise.reject(0).catch(onFailure),
+      ]);
+      check(afterFailure.every(o => o.status === "fulfilled" && o.value === undefined)
+        && leanEntries === beforeTrap, "post-trap settlement attempted Lean entry");
     } else runtime.dispose();
     check(activeSignal.aborted, `owned native cleanup aborts after ${terminal}: disposed=${runtime.disposed}, cleanups=${cleanups.length}, signals=${requests.map(r => r.signal.aborted)}`);
     sameEntries(() => {

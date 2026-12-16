@@ -10,7 +10,7 @@ import {
   propertyGetters,
   propertySetters,
 } from "./vir-js-value-bindings.js";
-import { registerHostCallRollback } from "../host-boundary.js";
+import { callbackRetired, registerHostCallRollback } from "../host-boundary.js";
 import { throwWithCleanup } from "../runtime/cleanup.js";
 
 function unlessAborted(signal, callback) {
@@ -29,7 +29,9 @@ function unlessAborted(signal, callback) {
     return argument => {
       // Read native state: an earlier abort listener can synchronously reenter
       // before our listener has cleared the retained callback.
-      if (!signal.aborted && callback !== null) callback(argument);
+      if (callback === null || signal.aborted) return undefined;
+      if (callbackRetired(callback)) retire();
+      else if (callback !== null && !signal.aborted) callback(argument);
       return undefined;
     };
   } catch (error) {
