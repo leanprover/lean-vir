@@ -10,6 +10,32 @@ import {
   propertyGetters,
   propertySetters,
 } from "./vir-js-value-bindings.js";
+import { registerHostCallRollback } from "../host-boundary.js";
+import { throwWithCleanup } from "../runtime/cleanup.js";
+
+function unlessAborted(signal, callback) {
+  const retire = () => {
+    callback = null;
+    signal.removeEventListener("abort", onAbort);
+  };
+  const onAbort = () => {
+    // A manually dispatched event does not change the native signal state.
+    if (signal.aborted) retire();
+  };
+  try {
+    if (signal.aborted) callback = null;
+    else signal.addEventListener("abort", onAbort);
+    registerHostCallRollback(retire);
+    return argument => {
+      // Read native state: an earlier abort listener can synchronously reenter
+      // before our listener has cleared the retained callback.
+      if (!signal.aborted && callback !== null) callback(argument);
+      return undefined;
+    };
+  } catch (error) {
+    throwWithCleanup(error, retire, "callback guard failed during cleanup");
+  }
+}
 
 export const DOM_TOKEN_LIST_BINDINGS = Object.freeze(
   methodBindings("browser.domTokenList", { add: 1, remove: 1, toggle: 1, contains: 1 }),
@@ -41,6 +67,9 @@ export const EVENT_BINDINGS = Object.freeze({
   ...propertyGetters("browser.wheelEvent", {
     getDeltaX: "deltaX", getDeltaY: "deltaY", getCtrlKey: "ctrlKey",
   }),
+  ...propertyGetters("browser.abortSignal", { aborted: "aborted" }),
+  "browser.abortSignal.any": signals => AbortSignal.any(signals),
+  "browser.abortSignal.unlessAborted": unlessAborted,
   "browser.abortController.create": () => new AbortController(),
   ...propertyGetters("browser.abortController", { getSignal: "signal" }),
   ...methodBindings("browser.abortController", { abort: 0 }),

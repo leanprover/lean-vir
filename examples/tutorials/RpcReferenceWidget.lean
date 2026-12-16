@@ -15,8 +15,8 @@ public section
 /-!
 A Lean-authored React component calling the official position-specific RPC
 session. Replies remain exact JavaScript values, including their server
-references. An ordinary effect aborts obsolete requests and guards publication
-independently of cancellation. See `RpcReferenceWidget.md`.
+references. Each layout setup owns a fresh signal. Its callbacks check for
+retirement before entry and again before publication. See `RpcReferenceWidget.md`.
 -/
 
 namespace RpcReferenceWidget
@@ -90,40 +90,44 @@ private def renderView (child : FunctionComponent ((Props.WithData (Js Reply))))
   -- Undefined dependencies also follow replacement of the upstream editor context.
   Infoview.useClientNotificationEffect (← js#"textDocument/didChange") changed
     (← Js.UndefinedOr.undefined)
-  let effect ← Js.Function.ofLean0 <| Browser.DomM.toRuntime do
-    let active ← RuntimeRef.new true
-    let abort ← AbortController.create
+  let effect ← Js.Function.ofLeanVoid fun (signal : AbortSignal) =>
+      Browser.DomM.toRuntime do
+    let isCurrent : RuntimeM Bool := do
+      return !(← Browser.DomM.toRuntime (AbortSignal.aborted signal))
     let options ← Infoview.ClientRequestOptions.empty
-    Infoview.ClientRequestOptions.setAbortSignal options (← AbortController.getSignal abort)
+    Infoview.ClientRequestOptions.setAbortSignal options signal
     let loading ← Js.Function.ofLean fun previous => do
+      if !(← isCurrent) then return previous
       let previous : ResponseState ← LeanRef.fromJSL previous
       LeanRef.toJSL { previous with status := "loading", error := "" }
     Js.Function.callVoid responseSetter (React.SetStateAction.ofUpdater loading)
     let pending ← request input.session (← js#"RpcBrowserServer.create")
       input.query options
     let succeed ← Js.Function.ofLeanVoid fun (reply : Js Reply) => do
-      if ← active.get then
-        -- Validate before publication; a bad message rejects this Promise chain.
-        let _ ← message reply
-        Js.Function.callVoid responseSetter (React.SetStateAction.ofValue (← LeanRef.toJSL {
-          reply := some reply, status := "ready" : ResponseState }))
+      -- Validation can call foreign code and reenter React. Recheck afterwards.
+      let _ ← message reply
+      if ← isCurrent then
+        let publish ← Js.Function.ofLean fun previous => do
+          -- React can evaluate a queued updater after this request is retired.
+          if !(← isCurrent) then return previous
+          LeanRef.toJSL { reply := some reply, status := "ready" : ResponseState }
+        Js.Function.callVoid responseSetter (React.SetStateAction.ofUpdater publish)
     let fail ← Js.Function.ofLeanVoid fun (_error : Js.Any) => do
-      if ← active.get then
+      if ← isCurrent then
         let failed ← Js.Function.ofLean fun previous => do
+          if !(← isCurrent) then return previous
           let previous : ResponseState ← LeanRef.fromJSL previous
           LeanRef.toJSL { previous with
             status := "error"
             error := "The request or response handler failed" }
         Js.Function.callVoid responseSetter (React.SetStateAction.ofUpdater failed)
-    let handled ← Js.Promise.thenVoid pending succeed
+    let handled ← Js.Promise.thenVoid pending (← Js.Function.unlessAborted signal succeed)
     let ignore ← Js.Function.ofLeanVoid fun (_ : Js.Undefined) => pure ()
-    -- Handles both request rejection and exceptions in the fulfillment handler.
-    let _ ← Js.Promise.thenVoidWithRejection handled ignore fail
-    let cleanup ← Js.Function.ofLean0Void <| Browser.DomM.toRuntime do
-      active.set false
-      AbortController.abort abort
-    pure (Js.UndefinedOr.ofJs cleanup)
-  Hooks.useEffect effect (Js.UndefinedOr.ofJs (← js#[
+    -- Guard both request rejection and exceptions in the fulfillment handler.
+    let _ ← Js.Promise.thenVoidWithRejection handled
+      (← Js.Function.unlessAborted signal ignore) (← Js.Function.unlessAborted signal fail)
+    pure ()
+  Hooks.useAbortableLayoutEffect effect (Js.UndefinedOr.ofJs (← js#[
     Js.erase input.session, Js.erase input.query, Js.erase revisionValue]))
   let state : ResponseState ← LeanRef.fromJSL responseValue
   let previous := if state.reply.isSome then " Showing the previous response." else ""

@@ -453,7 +453,7 @@ async function run() {
     check(
       text().includes("replacement / local 0") &&
         !text().includes("old package"),
-      "unmounted generation's Lean stale guard prevents a late success",
+      "unmounted generation's native retirement prevents a late success",
     );
     old.dispose();
     check(countLiveCallbacks(old.hostState) === 0, "explicit disposal releases old Lean roots");

@@ -73,6 +73,7 @@ const SDK_PAYLOADS = [
   ],
   ["js/host/vir-js-value-bindings.js", "web/src/host/vir-js-value-bindings.js"],
   ["js/react/vir-react-root.js", "web/src/react/vir-react-root.js"],
+  ["js/react/vir-react-effects.js", "web/src/react/vir-react-effects.js"],
 ];
 
 const SDK_METADATA_ENTRIES = [

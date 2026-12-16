@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
+import { createAbortableLayoutEffectBinding } from "./react/vir-react-effects.js";
 import * as React from "react";
 import { createPortal } from "react-dom";
 import { methodBindings, propertyGetters, propertySetters } from "./host/vir-js-value-bindings.js";
@@ -48,6 +49,7 @@ const REACT_BINDINGS = Object.freeze({
 export function createBrowserReactHostBindings(lifecycle) {
   return {
     ...createReactRootHostBindings(lifecycle, ReactDOMClient.createRoot),
+    "react.useAbortableLayoutEffect": createAbortableLayoutEffectBinding(lifecycle, useBrowserLayoutEffect),
     ...REACT_BINDINGS,
   };
 }

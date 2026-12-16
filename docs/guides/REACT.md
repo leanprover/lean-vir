@@ -428,6 +428,7 @@ baseline is the [React 19.2 public reference](https://react.dev/reference/react)
 | `useEffect(setup, dependencies?)` | Exact setup function, with omitted or exact JS dependency array. Lean setup/cleanup conversion is separate. |
 | `useMemo(calculate, deps)` | Exact calculation and dependency array; returns React's selected value. |
 | `Hooks.useBrowserLayoutEffect(setup, deps)` | Uses React's layout effect in a browser and its passive effect when there is no document. The setup and dependency arguments have the same types as `Hooks.useEffect`. |
+| `Hooks.useAbortableLayoutEffect(setup, deps)` | Gives each committed setup a fresh native `Browser.AbortSignal`. See [cancellation](#cancellation). |
 | `useCallback(fn, deps)` | Exact callback and dependency array; preserves the selected `Js.Function0`–`Js.Function3` signature, including value/void result. Closed `Js.Function.Shape` evidence excludes non-functions without adding a runtime wrapper. |
 | `useContext(context)` | Exact consumer context; context creation/provider bindings are not exposed. |
 | `useId()` | `Hooks.useId : ReactM Js.String` returns React's exact accessibility ID, without string conversion or a VIR ID registry. |
@@ -444,6 +445,36 @@ namespaces. VIR does not expose hydration or root error callbacks.
 Use `createPortal` to place a subtree in another DOM element
 while keeping its React parent and lifetime. Render the returned portal as a
 child of that parent.
+
+## Cancellation
+
+`Hooks.useAbortableLayoutEffect` takes a `Js.Function1 Browser.AbortSignal Unit`
+and the same dependencies as `Hooks.useBrowserLayoutEffect`. Render allocates
+no controller. Each committed setup, including a Strict Mode replay, gets a
+fresh signal. Its native cleanup aborts on replacement, unmount, setup failure
+or disposal of the owning host bindings. Server rendering uses React's passive
+hook and runs no setup. A Wasm trap schedules owned cleanup in a microtask.
+
+Guard **both** Promise continuations. For example, inside a DOM action with a
+native Promise and two unary void callbacks, combine the document and layout
+lifetimes using the browser's native `AbortSignal.any` (requires host support).
+
+```lean
+let signal ← Browser.AbortSignal.any (← js#[documentSignal, layoutSignal])
+let _ ← Js.Promise.thenVoidWithRejection pending
+  (← Js.Function.unlessAborted signal onReply)
+  (← Js.Function.unlessAborted signal onError)
+```
+
+The guard checks the signal before entering Lean. On abort it drops its
+callback and later calls return JavaScript `undefined`. Active exceptions
+propagate normally. The guard leaves raw Promise behavior intact. Pass the
+signal to the transport separately if it supports cancellation.
+
+The boundary is the signal's abort. Code already running and other effects
+earlier in a commit can still run. Check `Browser.AbortSignal.aborted` again
+after calls that can reenter React and inside deferred state updaters. The
+[RPC tutorial](../../examples/tutorials/RpcReferenceWidget.md) demonstrates both.
 
 ## Host implementation and validation
 

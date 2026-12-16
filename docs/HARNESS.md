@@ -290,8 +290,11 @@ when live progress is needed. Focused checks: `npm run test:quiet`.
   requires no generated artifacts. Runtime/host/manifest/callback behavior uses
   `npm run test:runtime:pure` with existing demo artifacts; package generation
   and SDK imports use `npm run test:runtime:lean`. Use
-  `npm run test:runtime -- --group browser` for the navigation smoke with
-  Lean and Chromium installed and both demo Wasm profiles built.
+  `npm run test:runtime -- --group browser` for navigation, portals and abortable
+  effects. Install Lean and Chromium, build both demo Wasm profiles and
+  [select a matching runtime pack](#testing-an-unpublished-infoview-widget).
+  To isolate Strict Mode, late settlement, rollback and fatal retirement, run
+  `npm run test:runtime -- abortable-effects`.
 - For shell loading, widget-entry signatures, asset RPC or live module snapshots,
   [select a matching pack](#testing-an-unpublished-infoview-widget) and run
   `npm run test:infoview`. For actual-server RPC and

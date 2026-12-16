@@ -34,6 +34,38 @@ opaque create : DomM (AbortController)
 
 end AbortController
 
+namespace AbortSignal
+
+/-- Native getter `AbortSignal.aborted`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L3387). -/
+@[vir_js "browser.abortSignal.aborted"]
+opaque aborted
+    (abortSignal : @& AbortSignal) :
+    DomM (Bool)
+
+/-- Native protocol operation `browser.abort-signal.any`. -/
+@[vir_js "browser.abortSignal.any"]
+opaque any
+    (signals : @& Lean.Vir.Js.Array AbortSignal) :
+    DomM (AbortSignal)
+
+@[vir_js "browser.abortSignal.unlessAborted"]
+private opaque unlessAbortedRaw
+    (signal : @& AbortSignal)
+    (callback : @& Lean.Vir.Js.Function1 Lean.Vir.Js.Any Unit) :
+    Lean.Vir.RuntimeM (Lean.Vir.Js.Function1 Lean.Vir.Js.Any Unit)
+
+/-- Native protocol operation `browser.abort-signal.unless-aborted`. -/
+@[inline]
+def unlessAborted
+    {α : Type}
+    (signal : @& AbortSignal)
+    (callback : @& Lean.Vir.Js.Function1 α Unit) :
+    Lean.Vir.RuntimeM (Lean.Vir.Js.Function1 α Unit) :=
+  do
+  return Lean.Vir.JsHandleView.unsafeCast (← unlessAbortedRaw signal (Lean.Vir.JsHandleView.unsafeCast callback))
+
+end AbortSignal
+
 namespace Animation
 
 /-- Specialization policy: Lean gives the exact browser animation-frame token a phantom AnimationFrame type; the host passes that token unchanged to cancelAnimationFrame. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L43808). -/

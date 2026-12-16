@@ -31,18 +31,30 @@ snapshot methods are acceptance fixtures, not public VIR APIs.
 The effect constructs an ordinary JavaScript options object with
 `Infoview.ClientRequestOptions.empty`, then
 `ClientRequestOptions.setAbortSignal` assigns the exact native
-`AbortController` signal to `options.abortSignal`. Neither operation wraps the
+effect-owned `AbortSignal` to `options.abortSignal`. Neither operation wraps the
 options or signal, and the empty object omits `abortSignal` rather than using
 `null`.
 
+`Hooks.useAbortableLayoutEffect` allocates a native controller at committed
+layout setup. Its native cleanup aborts once, including when Lean callback entry
+is no longer available. Setup failure also attempts cleanup. No request ownership
+is acquired during render. Dependencies use the existing
+`Js.UndefinedOr React.DependencyList`: undefined, an empty native array and
+React's `Object.is` comparisons retain their usual meaning.
+
 The effect attaches Lean callbacks to the exact Promise returned by
-`RpcSession.callWithOptions`. Cleanup first marks its `RuntimeRef Bool` inactive
-and then aborts the controller. Aborting is only a transport request: a late
-success may still arrive, and attached handlers remain attached. The independent
-`active` check prevents either a stale success or error from publishing state.
+`RpcSession.callWithOptions`. `Js.Function.unlessAborted` guards both fulfillment
+and rejection before Lean entry and releases its callback reference on abort.
+A transport can still deliver a late success. Retirement starts at this hook's
+own layout cleanup, before passive cleanup. Code already running may finish.
+
+The example checks the same signal with `AbortSignal.aborted` before publication
+and inside functional state updaters.
+A foreign projection can reenter React and replace the input, and React may
+evaluate an updater later. Entry guarding alone cannot prevent either stale
+publication. An abandoned render leaves the committed signal active.
 The last successful response remains visible while a replacement request loads
-or fails; no placeholder response is fabricated. Failure displays a generic
-message rather than assuming that an arbitrary rejection has a `.message` field.
+or fails. A generic message covers rejections of any type.
 
 The response stays an exact JavaScript graph. `reference` projects the original
 nested server reference and `readReference` sends that value back to its owning
@@ -81,13 +93,13 @@ notification subscription, but it does not hard-dispose the VIR runtime.
 Surviving callbacks therefore remain callable in their original generation and
 must obey the application's stale guard.
 
-This example leaves Promise continuations attached. Explicit runtime disposal
-invalidates them before Lean body entry, so a later response can produce an
-unhandled Promise rejection. Another Lean rejection handler or stale guard
-cannot run after disposal. An embedding requiring quiet immediate teardown
-needs terminal handling outside the disposed runtime; waiting for every request
-is not sufficient for work that may never settle. See the
-[runtime disposal contract](../../docs/reference/HOST_BINDINGS.md#lean-backed-javascript-values).
+Promise continuations remain attached, but after native retirement the guarded
+ones return undefined without entering Lean, even after disposal or a fatal
+runtime failure. Active callback errors still propagate through the existing
+Promise chain. Fatal retirement runs in the runtime's failure notification
+microtask. Ordinary native cleanup and owned-host disposal can abort without
+interpreter entry.
+See the [runtime disposal contract](../../docs/reference/HOST_BINDINGS.md#lean-backed-javascript-values).
 
 For the real-server browser check and prerequisites, see
 [Infoview RPC and lifetime checks](../../docs/HARNESS.md#infoview-rpc-and-lifetime-checks).

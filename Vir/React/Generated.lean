@@ -85,6 +85,23 @@ opaque useBrowserLayoutEffect
     (deps : @& Lean.Vir.Js.UndefinedOr Lean.Vir.React.DependencyList) :
     Lean.Vir.React.ReactM Unit
 
+/--
+Generated binding for reviewed VIR protocol `react.hooks.use-abortable-layout-effect`.
+
+Each committed browser layout setup receives a fresh native signal. Cleanup, setup failure and host retirement abort the signal without entering Lean. On the server this selects React.useEffect.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; setup js-resource/borrowed/call; deps js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "react.useAbortableLayoutEffect"]
+opaque useAbortableLayoutEffect
+    (setup : @& Lean.Vir.Js.Function1 Lean.Vir.Browser.AbortSignal Unit)
+    (deps : @& Lean.Vir.Js.UndefinedOr Lean.Vir.React.DependencyList) :
+    Lean.Vir.React.ReactM Unit
+
 @[vir_js "react.useReducer"]
 private opaque useReducerRaw
     (reducer : @& Lean.Vir.React.Reducer Lean.Vir.Js.Any Lean.Vir.Js.Any)
