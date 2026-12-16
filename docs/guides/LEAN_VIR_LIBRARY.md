@@ -56,9 +56,13 @@ Choose the effect according to the operation:
 | `Browser.DomM` | Read or mutate the DOM, handle events, and manage React roots. |
 | `React.ReactM` | Transparent `RuntimeM` alias naming React construction and hooks. |
 
-`RuntimeM` (also spelled `ReactM`) lifts into `DomM`. Use `RuntimeM.run` or
-`DomM.run` at an explicit exported `IO` boundary. Both effects support Lean
-`try`, `catch` and `finally` with `IO.Error`. An untyped handler selects `IO.Error`.
+`RuntimeM` (also spelled `ReactM`) lifts into `DomM`. Both effects support
+Lean `try`, `catch` and `finally`. An untyped handler selects `IO.Error`.
+
+When migrating code that used `unfold RuntimeM` to run `IO`, keep ordinary
+`IO` actions in the enclosing `IO` block. Use `RuntimeM.run` or `DomM.run` to
+run the runtime action there. `RuntimeM` now uses `EIO RuntimeFailure`
+internally and has no implicit lift from `IO`.
 Catch JS exceptions inside the runtime action. Once a JS exception escapes
 through `RuntimeM.run`, catching the resulting `IO.Error` in the surrounding
 `IO` code cannot clear the failure reported to JavaScript.

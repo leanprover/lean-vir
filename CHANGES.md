@@ -1,6 +1,11 @@
 # unreleased
 ------------------------------
 
+ - [runtime] Catch synchronous throws from the built-in `Js.JSON.parse` and
+   `Js.decodeURIComponent` providers with `catch e : Js.Exception`. Regenerate
+   packages for format 14 and install matching runtime ABI 5 and resource
+   compatibility 22 assets (#343).
+
  - [lean] Support Lean 4.37.0-rc2 with matching browser runtime and SDK builds.
 
  - [lean] Support Lean 4.37.0-rc1 with a matching browser runtime and SDK.
