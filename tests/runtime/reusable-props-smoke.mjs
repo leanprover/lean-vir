@@ -74,4 +74,4 @@ try {
   await rm(directory, { recursive: true, force: true });
 }
 
-console.log("reusable props smoke ok: four string conversions, sixteen cached numbers, 512 own-property writes");
+console.log("reusable props smoke ok: four string conversions, sixteen cached numbers, 512 objects with 1536 own-property writes");

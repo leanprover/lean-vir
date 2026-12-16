@@ -426,14 +426,14 @@ Checks whether kind is exactly LeanFileProgressKind.FatalError; missing and othe
 
 Binding contract: `generation.protocolOperations`.
 
-ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; info js-resource/borrowed/call; result js-resource/owned.
+ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; info js-resource/borrowed/call; result immediate/value.
 
 This declaration is generated; edit the binding configuration.
 -/
 @[vir_js "infoview.fileProgressProcessingInfo.isFatal"]
 opaque isFatal
     (info : @& Infoview.FileProgressProcessingInfo) :
-    Lean.Vir.RuntimeM (Lean.Vir.Js Bool)
+    Lean.Vir.RuntimeM (Bool)
 
 end Infoview.FileProgressProcessingInfo
 

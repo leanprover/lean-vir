@@ -389,7 +389,7 @@
     {
       "id": "nodes",
       "title": "React nodes",
-      "targets": ["react.node.*", "react.props.withData.*"],
+      "targets": ["react.node.*", "react.elementType.*", "react.props.withData.*"],
       "lean": { "public": ["Lean.Vir.React.Node", "Lean.Vir.React.ElementType"] },
       "upstream": { "kind": "typescript", "package": "@types/react", "version": "19.2.18", "declarations": ["node_modules/@types/react/index.d.ts"], "roots": ["React.ReactNode", "React.ElementType", "React.createElement"] }
     },

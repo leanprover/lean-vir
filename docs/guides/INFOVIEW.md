@@ -288,19 +288,20 @@ following React's hook rules. The example passes `undefined` to follow editor
 connection replacement too: upstream uses an explicit array exactly as supplied,
 without adding the editor identity to it.
 
-For native file and server state, use the typed lifecycle hooks:
+The lifecycle hooks expose native file and server state. Include the editor
+connection in explicit dependency lists when the connection can change.
 
 | Lean API | Upstream value |
 | --- | --- |
 | `Infoview.useFileProgressEffect callback deps` | `$/lean/fileProgress` payload with `textDocument.uri`, optional `textDocument.version`, and the native `processing` ranges. |
-| `Infoview.FileProgressProcessingInfo.isFatal info` | `true` exactly when the optional kind is `LeanFileProgressKind.FatalError` (`2`); missing and other kinds are `false`. |
+| `Infoview.FileProgressProcessingInfo.isFatal info` | `true` exactly when the optional kind is `LeanFileProgressKind.FatalError` (`2`). Missing and other kinds are `false`. |
 | `Infoview.EditorConnection.useServerStoppedEffect connection callback deps` | `ServerStoppedReason` or `Js.UndefinedOr.undefined` when the host clears the stopped state. Restart File uses this clear notification. |
 | `Infoview.EditorConnection.useServerRestartedEffect connection callback deps` | The exact server initialization result from the `serverRestarted` event. |
 
 The hooks preserve the upstream event and notification objects. VIR does not
 filter them by URI or decide how document ownership reacts to progress, fatal
 errors, edits, stops or restarts. `FileProgressParams.processing` entries expose
-their full LSP range and optional kind; `Infoview.InteractiveTermGoal.range`
+their full LSP range and optional kind. `Infoview.InteractiveTermGoal.range`
 also returns its optional native range. Both are accepted by
 `Infoview.EditorConnection.revealLocation connection uri range`, which calls
 the native editor's `revealLocation({ uri, range })` and returns its Promise

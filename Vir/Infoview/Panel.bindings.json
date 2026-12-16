@@ -128,7 +128,7 @@
         "upstreamRelation": {"kind":"upstream-adapter", "member":"FileProgressProcessingInfo.kind", "semantics":"preserving"},
         "effect": {"id":"runtime", "lean":"Lean.Vir.RuntimeM"},
         "arguments": [{"name":"info", "type":{"lean":"Infoview.FileProgressProcessingInfo", "representation":"js-resource"}}],
-        "result": {"type":{"lean":"Lean.Vir.Js Bool", "representation":"js-resource"}}
+        "result": {"type":{"lean":"Bool", "representation":"immediate"}}
       },
       {
         "id": "infoview.interactive-term-goal.range", "group": "interactive-goals", "target": "infoview.interactiveTermGoal.range",

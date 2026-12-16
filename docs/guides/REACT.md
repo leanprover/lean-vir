@@ -393,7 +393,7 @@ body. Use the hooks independently when you only need one behavior.
   An optional `pressState` ref is set before blur when a pointer press starts
   inside the popup. Read its current boolean in a parent blur handler to keep
   text selection from closing that parent. VIR reuses the hook's document
-  capture listeners; the ref clears on pointer release or cancellation, close,
+  capture listeners. The ref clears on pointer release or cancellation, close,
   popup replacement and teardown. Give each popup its own ref.
   The hook unregisters before calling the close action, so an outside click
   that also changes focus dismisses the layer once. Set `active` to false

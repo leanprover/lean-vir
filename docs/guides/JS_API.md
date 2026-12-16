@@ -757,7 +757,7 @@ def titleRoundtrip (title : String) : Lean.Vir.Browser.DomM String := do
 
 `js%{...}` is convenient for one-off objects, but its literal property names
 are converted each time the object is built. For repeated prop construction,
-convert each name once and retain the key in the owning scope:
+convert each name once and retain the key in the owning scope.
 
 ```lean
 let key ← Lean.Vir.Js.Object.Key.fromString "key"
@@ -775,13 +775,13 @@ for i in [:count] do
 stores the resulting native property key. `Key.ofJs` wraps an existing
 `Js.String` without converting it. `Key.set` defines an own writable,
 enumerable, configurable data property using the same semantics as
-`Js.Construction.field`; it does not invoke an inherited setter.
+`Js.Construction.field`. This bypasses inherited setters.
 `Js.Object.set` remains ordinary JavaScript assignment.
 
 `IndexTable.create n` converts the native numbers zero through `n - 1`
 once and returns a table owned by that caller. Its `UInt32` size keeps every
 index in JavaScript's exact integer range. Reuse entries only within that
-runtime's scope; there is no global cache. `get` requires a `Fin n`, while
+runtime's scope. `get` requires a `Fin n`, while
 `get?` accepts a `Nat` and reports out-of-range indices as `none`.
 
 `Document.title` is exposed as the faithful `getTitle`/`setTitle` property
