@@ -63,7 +63,9 @@ export async function checkInteractions(wasmBytes, packageBytes) {
       ref: popup, "data-test-popup": "", style: { width: 140, height: 54, maxHeight: 180 },
     }, h("span", null, "selectable"), h("button", null, "nested"));
     const popupTree = portal && popupNode ? createPortal(popupNode, target) : popupNode;
-    return h(React.Fragment, null, h("div", { ref: group, onKeyDown: e => { observedKey = e.key; },
+    return h(React.Fragment, null, h("div", { ref: group, onKeyDown: e => {
+        observedKey = runtime.call("Vir.Fixtures.ReactPortalPrefix.normalizedKey", e);
+      },
       onBlurCapture: () => { blurSawPress = pressState.current; } },
       ...items.map(name => h("span", { key: name, "data-item": name,
         ref: name === "a" ? anchor : null }, name)),
@@ -81,6 +83,14 @@ export async function checkInteractions(wasmBytes, packageBytes) {
     await until(() => committed === revision, "missing commit " + revision);
   }
   try {
+    const component = value => runtime.call("Vir.Fixtures.ReactPortalPrefix.component", value);
+    for (const candidate of [Sample, React.memo(Sample), React.forwardRef(() => null),
+      React.lazy(() => Promise.resolve({ default: Sample }))]) {
+      check(component(candidate) === candidate, "component identity changed across Lean");
+    }
+    for (const value of ["div", h(Sample), { $$typeof: Symbol("react.memo") }]) {
+      check(component(value) === null, "accepted an invalid component");
+    }
     const html = renderToString(h(Sample, { revision: 0, items: ["a"] }));
     check(html.includes("data-item") && !/tabindex/i.test(html), "server rendering ran a DOM effect");
     host.style.cssText = "position:fixed;right:4px;bottom:4px;width:95px;height:36px;overflow:auto";
@@ -101,6 +111,7 @@ export async function checkInteractions(wasmBytes, packageBytes) {
     prevented.preventDefault();
     a.dispatchEvent(prevented);
     check(document.activeElement === a, "roving focus moved after preventDefault");
+    check(key(a, "Esc") && observedKey === "Escape", "Lean missed React key normalization");
     check(key(a, "ArrowLeft"), "consumed an arrow at the boundary");
     check(!key(a, "ArrowRight") && document.activeElement === b, "arrow navigation");
     check(observedKey === "ArrowRight", "React parent did not see the arrow");
@@ -115,6 +126,7 @@ export async function checkInteractions(wasmBytes, packageBytes) {
     check(stops().length === 1 && stops()[0] === b && document.activeElement === b, "lost focus or Tab stop on edit");
     check(!key(b, "End", { repeat: true }) && document.activeElement === c,
       "repeated End still navigates");
+    check(observedKey === undefined, "native repeat flag was lost");
     b.focus();
     check(stops().length === 1 && stops()[0] === b, "direct focus did not move the stop");
     key(b, "Home");

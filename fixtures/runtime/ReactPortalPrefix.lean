@@ -13,6 +13,16 @@ open Lean.Vir Lean.Vir.Browser Lean.Vir.React
 
 open scoped Lean.Vir.Js
 
+/-- Read the React key and native repeat policy during the same dispatch. -/
+@[vir_export] def normalizedKey (event : SyntheticEvent) : DomM (Js.UndefinedOr Js.String) := do
+  let native ← event.nativeEventInDom
+  let some keyboard ← KeyboardEvent.fromEvent native | Js.UndefinedOr.undefined
+  if ← keyboard.getRepeat then return ← Js.UndefinedOr.undefined
+  SyntheticEvent.getKey event
+
+@[vir_export] def component (value : Js.Any) : ReactM (Js.Nullable ElementType) := do
+  Js.Nullable.ofOption (← ElementType.fromComponent? value)
+
 /-- Called from a native component. The component owns the refs and open state. -/
 @[vir_export] def useInteractions
     (group anchor popup : Ref (Js.Nullable Browser.Element))

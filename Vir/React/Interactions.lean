@@ -176,19 +176,17 @@ def useDismiss (anchor popup : Ref (Js.Nullable Element)) (active : Bool)
   let latest ← useRef (← Js.Nullable.null (α := Js.Function0 Unit))
   let consume ← useRef (← JsValue.ofBool consumeEscape)
   let pressedPopup ← useRef (← Js.Nullable.null (α := Element))
+  let clearPress : DomM Unit := do
+    Ref.set pressedPopup (← Js.Nullable.null)
+    if let some state := pressState then
+      Ref.set state (← JsValue.ofBool false)
   -- A second key can arrive before passive effects run, especially on Preact.
   -- Publish the callback and subscribe during the same commit.
   useDomEffect (hook := useBrowserLayoutEffect) do
     Ref.set latest (Js.Nullable.ofJs (← DomM.domAction dismiss))
     Ref.set consume (← JsValue.ofBool consumeEscape)
-    return none
-  let clearPress : DomM Unit := do
-    Ref.set pressedPopup (← Js.Nullable.null)
-    if let some state := pressState then
-      Ref.set state (← JsValue.ofBool false)
-  -- A ref can keep its identity while React replaces the popup node. Retire a
-  -- press tied to the old node in the same commit, before later blur events.
-  useDomEffect (hook := useBrowserLayoutEffect) do
+    -- A ref can keep its identity while React replaces the popup node. Retire a
+    -- press tied to the old node in the same commit, before later blur events.
     if active then
       if let some previous := Js.Nullable.toOption (← Ref.get pressedPopup) then
         match Js.Nullable.toOption (← Ref.get popup) with
