@@ -10,23 +10,52 @@ fail.
 open Lean.Vir
 open scoped Lean.Vir.Js
 
-def parseOrEmpty (text : Js.String) : RuntimeM Js.Any := do
+def parseOrEmpty (text : Js.String)
+    (shouldRecover : Js.Any → RuntimeM Bool) : RuntimeM Js.Any := do
   try
     Js.JSON.parse text
-  catch _ : Js.Exception =>
-    Js.JSON.parse (← js#"[]")
+  catch e : Js.Exception =>
+    if ← shouldRecover e.value then
+      Js.JSON.parse (← js#"[]")
+    else
+      throwThe Js.Exception e
 ```
+
+The handler can receive any synchronous throw from the parser, including
+errors unrelated to invalid JSON. Supply a predicate that recognizes the
+failures your application can handle. The example returns an empty array
+for those failures and rethrows everything else.
 
 The handler receives the original JavaScript value in `e.value : Js.Any`.
 This includes objects, symbols, `null` and `undefined`. Catching the value
-requires no stringification, property access or realm check. Rethrow with
-`throwThe Js.Exception e`. An untyped `catch e` continues to select
-`IO.Error`. Both clauses can occur in one `try`.
+requires no stringification, property access or realm check. Lean code
+can also raise a `Js.Exception` directly from any `Js.Any` value without
+calling a host binding. Both construction and rethrow preserve the value.
+
+```lean
+def raiseJs (value : Js.Any) : RuntimeM Unit :=
+  throwThe Js.Exception ⟨value⟩
+```
 
 After a recoverable throw, a handler or `finally` block can call JavaScript
 again. Nested finalizers run from the inside out before the enclosing
 handler. If several finalizers throw recoverable exceptions, the last one
 wins. Keep the protected region small.
+
+## Migrating existing handlers
+
+Untyped `catch` and `<|>` still select `IO.Error`. Code using them around
+`Js.JSON.parse` or `Js.decodeURIComponent` still compiles, but recoverable
+throws from these providers now bypass the fallback. Previously, Lean could
+run the fallback while the original failure remained pending for the JS
+caller. Use `catch e : Js.Exception` for recovery and `finally` for cleanup
+that must run on either error path. You can handle both error types in
+one `try`.
+
+`RuntimeM` now uses `EIO RuntimeFailure`. If you used `unfold RuntimeM` to
+run an `IO` action, move that action to the enclosing `IO` block and call
+`RuntimeM.run` there. Handle JS exceptions inside the runtime action before
+they reach the JS caller.
 
 ## Which failures are recoverable?
 

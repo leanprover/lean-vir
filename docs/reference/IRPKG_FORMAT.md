@@ -86,7 +86,7 @@ so the wire schema has no signed field requiring SLEB128.
 | Field             | Encoding | Meaning                                                    |
 | ----------------- | -------- | ---------------------------------------------------------- |
 | magic             | string   | Must be `lean-vir-ir-package`.                             |
-| package format    | u32      | Currently `14`.                                              |
+| package format    | u32      | Currently `14`.                                            |
 | declaration count | u32      | Number of declaration entries in the declarations section. |
 | section count     | u32      | Number of section directory entries.                       |
 

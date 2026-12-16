@@ -353,9 +353,9 @@ summaries are metadata, not a value codec.
 [OBJECT_ABI.md](OBJECT_ABI.md#export-surface) specifies each helper's consuming,
 owned-result or borrowed-view behavior. In particular, string/byte-array views
 must be read before their object is released, and decimal scratch data before
-the next decimal inspection. These exports, package slots, closure roots and
-`env.vir_js_call_objects` and `env.vir_js_uncaught` are internal hooks for matching runtime/Wasm revisions,
-not the JavaScript application API.
+the next decimal inspection. Matching JavaScript and Wasm builds use these
+exports, package slots, closure roots, `env.vir_js_call_objects` and
+`env.vir_js_uncaught` internally. They are outside the public JavaScript API.
 
 ## Host imports and reentrant callbacks
 
