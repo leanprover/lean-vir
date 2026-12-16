@@ -1,6 +1,16 @@
 # unreleased
 ------------------------------
 
+ - [runtime] Catch synchronous throws from the built-in `Js.JSON.parse` and
+   `Js.decodeURIComponent` providers with `catch e : Js.Exception`. Untyped
+   `catch` and `<|>` still compile but now skip these recoverable throws.
+   Move unconditional cleanup to `finally`. Regenerate packages for format 14
+   and install matching runtime ABI 5 and resource compatibility 22 assets (#343).
+ - [lean] `RuntimeM` now uses `EIO RuntimeFailure`. Code that used
+   `unfold RuntimeM` to run `IO` no longer compiles. Keep ordinary `IO` in
+   the outer block and call `RuntimeM.run` there. See the
+   [migration guide](docs/design/JS_EXCEPTIONS.md#migrating-existing-handlers) (#343).
+
  - [lean] Support Lean 4.37.0-rc2 with matching browser runtime and SDK builds.
 
  - [lean] Support Lean 4.37.0-rc1 with a matching browser runtime and SDK.
