@@ -58,7 +58,19 @@ Choose the effect according to the operation:
 
 `RuntimeM` (also spelled `ReactM`) lifts into `DomM`. Use `RuntimeM.run` or
 `DomM.run` at an explicit exported `IO` boundary. Both effects support Lean
-`try`, `catch` and `finally` with `IO.Error`. The source-level `react`
+`try`, `catch` and `finally` with `IO.Error`. An untyped handler selects `IO.Error`.
+Catch JS exceptions inside the runtime action. Once a JS exception escapes
+through `RuntimeM.run`, catching the resulting `IO.Error` in the surrounding
+`IO` code cannot clear the failure reported to JavaScript.
+
+Use `catch e : Js.Exception` for synchronous throws from the built-in
+`Js.JSON.parse` and `Js.decodeURIComponent` providers. The original value
+is available as `e.value : Js.Any`. Other providers, including wrappers
+around these functions, can still throw. Catching the resulting `IO.Error`
+in Lean cannot make the JS call succeed. See the [recovery contract and
+custom binding example](../design/JS_EXCEPTIONS.md).
+
+The source-level `react`
 classification remains available to tooling; it does not enforce purity or
 hook ordering, and requires no separate monad implementation.
 
@@ -109,8 +121,8 @@ For a capture listener, pass `true` to both calls and reuse the exact listener.
 element type. `Js.Object.keys` returns the native array of own enumerable string
 keys. `Js.Object.hasOwn` checks a string key, including non-enumerable own
 properties. `Js.JSON.parse` takes `Js.String` and returns the native value as
-`Js.Any`. Invalid JSON raises the original `SyntaxError` through the JavaScript
-caller. The runtime can still accept another call after that error.
+`Js.Any`. An uncaught `SyntaxError` propagates to the JavaScript caller.
+The runtime can still accept another call after that error.
 
 Use `JSL α` when JavaScript should store an opaque Lean-owned value.
 `LeanRef.toJSL` creates this carrier and `LeanRef.fromJSL` recovers the
@@ -367,7 +379,7 @@ For example, use `text/html` for HTML and `application/xml` for XML. The
 browser validates the MIME type and reports malformed XML in the returned
 document. `URL.createAbsolute` takes a standalone URL string, while
 `URL.create` takes a URL and base. `URL.setHash` uses the browser's fragment
-encoding. The current SDK uses resource compatibility 21.
+encoding. The current SDK uses resource compatibility 22.
 
 ### Browser navigation
 
