@@ -70,7 +70,16 @@ export async function checkInteractions(wasmBytes, packageBytes) {
     const stops = () => host.querySelectorAll('[tabindex="0"]');
     check(stops().length === 1 && stops()[0] === a, "one initial tab stop");
     a.focus();
-    check(key(a, "ArrowRight", { altKey: true }) && document.activeElement === a, "shortcut stolen");
+    for (const flag of ["altKey", "ctrlKey", "metaKey", "shiftKey", "isComposing"]) {
+      check(key(a, "ArrowRight", { [flag]: true }) && document.activeElement === a,
+        "roving focus stole " + flag);
+    }
+    const prevented = new KeyboardEvent("keydown", {
+      key: "ArrowRight", bubbles: true, cancelable: true,
+    });
+    prevented.preventDefault();
+    a.dispatchEvent(prevented);
+    check(document.activeElement === a, "roving focus moved after preventDefault");
     check(key(a, "ArrowLeft"), "consumed an arrow at the boundary");
     check(!key(a, "ArrowRight") && document.activeElement === b, "arrow navigation");
     check(observedKey === "ArrowRight", "React parent did not see the arrow");
@@ -83,8 +92,8 @@ export async function checkInteractions(wasmBytes, packageBytes) {
     observer.disconnect();
     check(writes === 0, "unchanged items rewrote tabindex");
     check(stops().length === 1 && stops()[0] === b && document.activeElement === b, "lost focus or Tab stop on edit");
-    key(b, "End");
-    check(document.activeElement === c, "End");
+    check(!key(b, "End", { repeat: true }) && document.activeElement === c,
+      "repeated End still navigates");
     b.focus();
     check(stops().length === 1 && stops()[0] === b, "direct focus did not move the stop");
     key(b, "Home");

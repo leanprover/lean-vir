@@ -181,6 +181,10 @@ const listener = () => undefined;
 }
 
 {
+  const event = new Event("keydown", { cancelable: true });
+  assert.equal(eventBindings["browser.event.defaultPrevented"](event), false);
+  event.preventDefault();
+  assert.equal(eventBindings["browser.event.defaultPrevented"](event), true);
   const elementTarget = {};
   const nonElementTarget = {};
   assert.equal(

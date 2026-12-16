@@ -100,7 +100,9 @@ export const EVENT_BINDINGS = Object.freeze({
     getCtrlKey: "ctrlKey", getMetaKey: "metaKey", getShiftKey: "shiftKey",
     getRepeat: "repeat",
   }),
-  ...propertyGetters("browser.event", { target: "target", currentTarget: "currentTarget" }),
+  ...propertyGetters("browser.event", {
+    target: "target", currentTarget: "currentTarget", defaultPrevented: "defaultPrevented",
+  }),
   "browser.eventTarget.asElement": (target) =>
     isElement(target) ? target : null,
   ...methodBindings("browser.event", { preventDefault: 0, stopPropagation: 0 }),

@@ -325,7 +325,8 @@ event explicitly. `target`, `currentTarget`, `defaultPrevented`,
 `SyntheticEvent.getKey` returns React's normalized key as
 `Js.UndefinedOr Js.String`, so a base synthetic event without a string key
 cannot be mistaken for a valid key. The `Browser.KeyboardEvent` view exposes
-native `isComposing`, modifier and `repeat` flags. Repeats can be handled
+native `isComposing`, modifier and `repeat` flags. Use the inherited
+`Browser.Event.getDefaultPrevented` for the native cancellation state. Repeats can be handled
 separately from key activation. `SyntheticEvent.nativeEventInDom` reads the
 underlying event in a `DomM` action without an explicit effect conversion.
 The supported type is TypeScript's `SyntheticEvent<EventTarget, Event>`;

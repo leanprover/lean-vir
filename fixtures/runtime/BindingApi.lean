@@ -644,13 +644,14 @@ example (value : Js.Any) : React.ReactM (Option React.ElementType) :=
 
 example (event : Browser.KeyboardEvent) : DomM Bool := do
   let _ ← Browser.KeyboardEvent.getKey event
+  let prevented ← event.getDefaultPrevented
   let composing ← Browser.KeyboardEvent.getIsComposing event
   let alt ← Browser.KeyboardEvent.getAltKey event
   let ctrl ← Browser.KeyboardEvent.getCtrlKey event
   let metaKeyVal ← Browser.KeyboardEvent.getMetaKey event
   let shift ← Browser.KeyboardEvent.getShiftKey event
   let repeatVal ← Browser.KeyboardEvent.getRepeat event
-  return composing || alt || ctrl || metaKeyVal || shift || repeatVal
+  return prevented || composing || alt || ctrl || metaKeyVal || shift || repeatVal
 
 example (_s : String) : True := by
   fail_if_success have _ : RuntimeM Js.String := js#!"{_s}"

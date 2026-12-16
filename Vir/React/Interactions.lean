@@ -30,10 +30,6 @@ private def listen (entries : Array (EventTarget × Js.String × EventListener �
     for (target, name, listener, capture) in entries do
       target.removeEventListener name listener capture
 
-private def eventFlag (event : Event) (name : Js.String) : DomM Bool := do
-  let some value ← Js.cast? (target := Js Bool) (← Js.Object.get event name) | return false
-  JsValue.toBool value
-
 private def itemIndex? (items : Array Element) (target : Element) : DomM (Option Nat) := do
   for item in items, i in [:items.size] do
     if ← Js.strictEqual item target then return some i
@@ -125,8 +121,10 @@ def useRovingFocus (group : Ref (Js.Nullable Element)) (items : Js.String) : Rea
       let some raw ← KeyboardEvent.fromEvent event | return
       let key ← JsValue.toString (← raw.getKey)
       unless key ∈ ["ArrowLeft", "ArrowRight", "Home", "End"] do return
-      for flag in ["defaultPrevented", "isComposing", "altKey", "ctrlKey", "metaKey", "shiftKey"] do
-        if ← eventFlag event (← JsValue.ofString flag) then return
+      -- Holding an arrow should keep moving focus. Activation owns repeat policy.
+      if (← event.getDefaultPrevented) || (← raw.getIsComposing) ||
+          (← raw.getAltKey) || (← raw.getCtrlKey) || (← raw.getMetaKey) ||
+          (← raw.getShiftKey) then return
       let some target ← event.targetOption | return
       let some index ← itemIndex? members target | return
       let next := match key with

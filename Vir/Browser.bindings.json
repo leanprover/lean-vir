@@ -1542,6 +1542,15 @@
           }
         },
         {
+          "typescript": "Event.defaultPrevented",
+          "accessors": {
+            "get": {
+              "target": "browser.event.defaultPrevented",
+              "lean": "Lean.Vir.Browser.Event.getDefaultPrevented"
+            }
+          }
+        },
+        {
           "typescript": "Event.preventDefault",
           "targets": ["browser.event.preventDefault"],
           "lean": ["Lean.Vir.Browser.Event.preventDefault"]

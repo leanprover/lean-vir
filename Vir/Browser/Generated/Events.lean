@@ -22,6 +22,12 @@ opaque getCurrentTarget
     (event : @& Event) :
     DomM (Lean.Vir.Js.Nullable EventTarget)
 
+/-- Native getter `Event.defaultPrevented`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L14195). -/
+@[vir_js "browser.event.defaultPrevented"]
+opaque getDefaultPrevented
+    (event : @& Event) :
+    DomM (Bool)
+
 /-- Native method `Event.preventDefault`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L14258). -/
 @[vir_js "browser.event.preventDefault"]
 opaque preventDefault
