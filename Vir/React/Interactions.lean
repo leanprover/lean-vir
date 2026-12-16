@@ -165,20 +165,44 @@ private def containsTarget (ref : Ref (Js.Nullable Element)) (target : Element) 
 moves outside both the anchor and its popup. Escape returns focus to the anchor
 only if the popup owned focus. The last layer opened in the document gets
 the first Escape. Set `consumeEscape` for a tooltip that should also claim
-Escape when focus is elsewhere. Pass a focusable anchor. -/
+Escape when focus is elsewhere. Optionally pass `pressState`, a dedicated ref
+that is set while the current popup is being pressed and cleared on release,
+cancellation, close, popup replacement or teardown. This lets a parent blur
+handler recognize a popup text selection before focus moves. Pass a focusable
+anchor. -/
 def useDismiss (anchor popup : Ref (Js.Nullable Element)) (active : Bool)
-    (dismiss : DomM Unit) (consumeEscape : Bool := false) : ReactM Unit := do
+    (dismiss : DomM Unit) (consumeEscape : Bool := false)
+    (pressState : Option (Ref (Js Bool)) := none) : ReactM Unit := do
   let latest ← useRef (← Js.Nullable.null (α := Js.Function0 Unit))
   let consume ← useRef (← JsValue.ofBool consumeEscape)
+  let pressedPopup ← useRef (← Js.Nullable.null (α := Element))
   -- A second key can arrive before passive effects run, especially on Preact.
   -- Publish the callback and subscribe during the same commit.
   useDomEffect (hook := useBrowserLayoutEffect) do
     Ref.set latest (Js.Nullable.ofJs (← DomM.domAction dismiss))
     Ref.set consume (← JsValue.ofBool consumeEscape)
     return none
-  let deps ← js#[Js.erase anchor, Js.erase popup, Js.erase (← JsValue.ofBool active)]
+  let clearPress : DomM Unit := do
+    Ref.set pressedPopup (← Js.Nullable.null)
+    if let some state := pressState then
+      Ref.set state (← JsValue.ofBool false)
+  -- A ref can keep its identity while React replaces the popup node. Retire a
+  -- press tied to the old node in the same commit, before later blur events.
+  useDomEffect (hook := useBrowserLayoutEffect) do
+    if active then
+      if let some previous := Js.Nullable.toOption (← Ref.get pressedPopup) then
+        match Js.Nullable.toOption (← Ref.get popup) with
+        | some current =>
+          unless ← Js.strictEqual previous current do clearPress
+        | none => clearPress
+    return none
+  let pressDependency ← Js.Nullable.ofOption pressState
+  let deps ← js#[Js.erase anchor, Js.erase popup, Js.erase (← JsValue.ofBool active),
+    Js.erase pressDependency]
   useDomEffect (deps := some deps) (hook := useBrowserLayoutEffect) do
-    unless active do return none
+    unless active do
+      clearPress
+      return none
     -- A single outside click can produce both pointerdown and focusin.
     let registration ← RuntimeRef.new (none : Option (Js.Function0 Unit))
     let close : DomM Unit := do
@@ -187,6 +211,7 @@ def useDismiss (anchor popup : Ref (Js.Nullable Element)) (active : Bool)
       -- Retire before calling user code. The document can now check the
       -- parent for the same outside press even if React defers the update.
       Js.Function.call0Void unregister
+      clearPress
       if let some action := Js.Nullable.toOption (← Ref.get latest) then
         Js.Function.call0Void action
     let doc ← Document.current
@@ -201,20 +226,25 @@ def useDismiss (anchor popup : Ref (Js.Nullable Element)) (active : Bool)
             if let some html ← HTMLElement.fromElement origin then html.focus
       close
     -- Focus can move to a containing dialog before :hover is updated.
-    let selecting ← RuntimeRef.new false
     let press ← EventListener.ofLean fun event => do
-      let some target ← event.targetOption | return
-      selecting.set (← containsTarget popup target)
-    let release ← EventListener.ofLean fun _ => selecting.set false
+      let some target ← event.targetOption | clearPress; return
+      let some surface := Js.Nullable.toOption (← Ref.get popup) | clearPress; return
+      let inside ← DOMNode.contains surface target
+      if inside then Ref.set pressedPopup (Js.Nullable.ofJs surface)
+      else Ref.set pressedPopup (← Js.Nullable.null)
+      if let some state := pressState then
+        Ref.set state (← JsValue.ofBool inside)
+    let release ← EventListener.ofLean fun _ => clearPress
     let outside ← EventListener.ofLean fun event => do
       let some target ← event.targetOption | return
       if (← containsTarget anchor target) || (← containsTarget popup target) then return
       -- A press on selectable text can focus a surrounding dialog or the page.
       if let some surface := Js.Nullable.toOption (← Ref.get popup) then
-        if ← selecting.get then
-          if ← DOMNode.contains target surface then return
-          if let some origin := Js.Nullable.toOption (← Ref.get anchor) then
-            if ← DOMNode.contains target origin then return
+        if let some pressed := Js.Nullable.toOption (← Ref.get pressedPopup) then
+          if ← Js.strictEqual pressed surface then
+            if ← DOMNode.contains target surface then return
+            if let some origin := Js.Nullable.toOption (← Ref.get anchor) then
+              if ← DOMNode.contains target origin then return
       close
     let unregister ← Browser.Internal.addDismissLayer doc escape outside
     registration.set (some unregister)
@@ -225,6 +255,7 @@ def useDismiss (anchor popup : Ref (Js.Nullable Element)) (active : Bool)
     return some <| do
       Js.Function.call0Void unregister
       dispose
+      clearPress
 
 private def setPixels (style : CSSStyleDeclaration) (name : Js.String) (n : Float) : DomM Unit := do
   style.setProperty name (Js.Nullable.ofJs (← JsValue.ofString s!"{n}px"))

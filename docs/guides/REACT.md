@@ -352,7 +352,8 @@ open scoped Lean.Vir.Js
 def usePicker (group anchor popup : Ref (Js.Nullable Browser.Element))
     (active : Bool) (close : Browser.DomM Unit) : ReactM Unit := do
   Hooks.useRovingFocus group (← js#":scope > [data-item]")
-  Hooks.useDismiss anchor popup active close
+  let popupPressed ← Hooks.useRef (← JsValue.ofBool false)
+  Hooks.useDismiss anchor popup active close (pressState := some popupPressed)
   Hooks.useFloating anchor popup active close
 ```
 
@@ -389,6 +390,11 @@ body. Use the hooks independently when you only need one behavior.
   composing and already prevented keys. Later listeners should check
   `defaultPrevented`. Earlier listeners must defer when their panel owns an
   open tooltip, including one rendered in a separate portal.
+  An optional `pressState` ref is set before blur when a pointer press starts
+  inside the popup. Read its current boolean in a parent blur handler to keep
+  text selection from closing that parent. VIR reuses the hook's document
+  capture listeners; the ref clears on pointer release or cancellation, close,
+  popup replacement and teardown. Give each popup its own ref.
   The hook unregisters before calling the close action, so an outside click
   that also changes focus dismisses the layer once. Set `active` to false
   when closing and back to true when reopening to register the layer again.
