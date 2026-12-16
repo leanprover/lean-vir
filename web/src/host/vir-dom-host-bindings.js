@@ -13,30 +13,48 @@ import {
 import { callbackRetired, registerHostCallRollback } from "../host-boundary.js";
 import { throwWithCleanup } from "../runtime/cleanup.js";
 
+// A long-lived signal must not keep settled Promise handlers alive. The
+// wrapper owns its callback through a weak key. Abort drops the whole table,
+// including callbacks whose wrappers are still held by pending Promises.
+const signalCallbacks = new WeakMap();
+
+function clearAbortedCallbacks() {
+  // A manually dispatched event does not change the native signal state.
+  if (!this.aborted) return;
+  signalCallbacks.delete(this);
+  this.removeEventListener("abort", clearAbortedCallbacks);
+}
+
+function makeGuard(signal) {
+  return function guarded(argument) {
+    // An earlier abort listener can reenter before our listener runs.
+    if (signal.aborted) return;
+    const callbacks = signalCallbacks.get(signal);
+    const callback = callbacks?.get(guarded);
+    if (callback === undefined) return;
+    if (callbackRetired(callback)) callbacks.delete(guarded);
+    // Inspecting a callable proxy above may itself trigger abort or rollback.
+    else if (!signal.aborted && callbacks.has(guarded)) callback(argument);
+  };
+}
+
 function unlessAborted(signal, callback) {
-  const retire = () => {
-    callback = null;
-    signal.removeEventListener("abort", onAbort);
-  };
-  const onAbort = () => {
-    // A manually dispatched event does not change the native signal state.
-    if (signal.aborted) retire();
-  };
-  try {
-    if (signal.aborted) callback = null;
-    else signal.addEventListener("abort", onAbort);
-    registerHostCallRollback(retire);
-    return argument => {
-      // Read native state: an earlier abort listener can synchronously reenter
-      // before our listener has cleared the retained callback.
-      if (callback === null || signal.aborted) return undefined;
-      if (callbackRetired(callback)) retire();
-      else if (callback !== null && !signal.aborted) callback(argument);
-      return undefined;
-    };
-  } catch (error) {
-    throwWithCleanup(error, retire, "callback guard failed during cleanup");
+  const guarded = makeGuard(signal);
+  if (signal.aborted) return guarded;
+  let callbacks = signalCallbacks.get(signal);
+  if (callbacks === undefined) {
+    callbacks = new WeakMap();
+    try {
+      signal.addEventListener("abort", clearAbortedCallbacks);
+    } catch (error) {
+      throwWithCleanup(error, () => signal.removeEventListener("abort", clearAbortedCallbacks),
+        "callback guard failed during cleanup");
+    }
+    signalCallbacks.set(signal, callbacks);
   }
+  callbacks.set(guarded, callback);
+  registerHostCallRollback(() => callbacks.delete(guarded));
+  return guarded;
 }
 
 export const DOM_TOKEN_LIST_BINDINGS = Object.freeze(

@@ -132,6 +132,27 @@ test("host-call rollback retires guards and newly committed request setup", () =
   assert.equal(h.lifecycle.debugResourceCounts().active, 0);
 });
 
+test("guards share one abort listener and rollback retires only its own guard", () => {
+  const controller = new AbortController();
+  const { signal } = controller;
+  const add = signal.addEventListener.bind(signal);
+  let subscriptions = 0;
+  signal.addEventListener = (...args) => { subscriptions++; add(...args); };
+  const calls = [];
+  const callback = value => calls.push(value);
+  const first = guard(signal, callback);
+  const transaction = beginHostCallTransaction();
+  const second = guard(signal, callback);
+  abortHostCallTransaction(transaction);
+  first(1);
+  second(2);
+  first(3);
+  controller.abort();
+  first(4);
+  assert.equal(subscriptions, 1);
+  assert.deepEqual(calls, [1, 3]);
+});
+
 test("AbortSignal.any preserves input order and native first reason across both branches", async () => {
   const compose = createBrowserEventHostBindings()["browser.abortSignal.any"];
   const first = new AbortController();

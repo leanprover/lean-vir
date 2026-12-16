@@ -470,7 +470,9 @@ let _ ← Js.Promise.thenVoidWithRejection pending
   (← Js.Function.unlessAborted signal onError)
 ```
 
-The guard checks the signal before entering Lean. On abort it drops its
+The guard checks the signal before entering Lean. Keeping the signal alive
+does not retain callbacks whose guards are unreachable. A guard can run
+more than once while its signal is active. On abort it drops its
 callback and later calls return JavaScript `undefined`. Skipping a rejection
 handler therefore fulfills the returned Promise with `undefined`. If an active
 fulfillment handler throws, its exception rejects the returned Promise.
