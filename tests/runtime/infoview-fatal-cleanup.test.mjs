@@ -13,7 +13,8 @@ const bundled = await build({
       react: `export const { createElement, Component, useRef, useState, useLayoutEffect, useEffect } =
         globalThis.virFatalCleanupTest.react;`,
       "@leanprover/infoview": `export const DocumentPosition = {}, EditorContext = {}, InteractiveCode = {},
-        TaggedText_stripTags = {}, useClientNotificationEffect = {};
+        TaggedText_stripTags = {}, useClientNotificationEffect = {},
+        useServerNotificationEffect = () => {}, useEvent = () => {};
         export const useRpcSession = () => globalThis.virFatalCleanupTest.rpc;`,
       "../src/vir-runtime.js": `export const createVirRuntime = () => globalThis.virFatalCleanupTest.runtime;`,
       "../src/vir-host-bindings.js": `export function createBrowserHostBindings() {}`,

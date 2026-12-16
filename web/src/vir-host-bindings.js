@@ -158,6 +158,8 @@ export function createBrowserHostBindings({
   infoviewInteractiveCode = null,
   infoviewStripTags = null,
   infoviewUseClientNotificationEffect = null,
+  infoviewUseServerNotificationEffect = null,
+  infoviewUseEvent = null,
   lifecycle = createHostLifecycle(),
   infoviewEditorContext = null,
   infoviewPositionToTdpp = null,
@@ -184,6 +186,8 @@ export function createBrowserHostBindings({
       editorContext: infoviewEditorContext,
       positionToTdpp: infoviewPositionToTdpp,
       lifecycle,
+      useServerNotificationEffect: infoviewUseServerNotificationEffect,
+      useEvent: infoviewUseEvent,
     }),
     [VIR_HOST_DISPOSE]: () => lifecycle.dispose(),
   };
