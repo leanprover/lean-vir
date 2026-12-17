@@ -730,3 +730,13 @@ example (context : WebGL2RenderingContext) : (context : Js.ObjectRef).handle = c
 example (parent : HTMLElement) (child : Element) : DomM Bool := parent.contains child
 example (parent : Element) (child : HTMLElement) : DomM Bool := parent.contains child
 example (parent : DOMNode) (child : HTMLElement) : DomM Bool := parent.contains child
+
+-- Both branches share the native lifetime, including before callback entry.
+example (documentSignal layoutSignal : AbortSignal) (pending : Js.Promise Js.String)
+    (onReply : Js.Function1 Js.String Unit) (onError : Js.Function1 Js.Any Unit) :
+    DomM Bool := do
+  let signal ← AbortSignal.any (← js#[documentSignal, layoutSignal])
+  let _ ← Js.Promise.thenVoidWithRejection pending
+    (← Js.Function.unlessAborted signal onReply)
+    (← Js.Function.unlessAborted signal onError)
+  AbortSignal.aborted signal

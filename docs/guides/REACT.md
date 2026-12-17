@@ -425,7 +425,7 @@ baseline is the [React 19.2 public reference](https://react.dev/reference/react)
 | `useReducer(reducer, initialArg, init?)` | `Hooks.useReducer` passes state directly; `Hooks.useReducerWithInit` passes the exact input and initializer. Both return the native tuple; the supported reducer takes one action. |
 | `dispatch(action)` | `Js.Function.callVoid` passes the exact action to the native dispatch function. |
 | `useRef(initial)` | Exact ref object; `Ref.get` / `Ref.set` access `current`. |
-| `useEffect(setup, dependencies?)` | Exact setup function, with omitted or exact JS dependency array. Lean setup/cleanup conversion is separate. |
+| `useEffect(setup, dependencies?)` | Exact setup function, with omitted or exact JS dependency array. See [cancellation](#cancellation) for native setup and cleanup. |
 | `useMemo(calculate, deps)` | Exact calculation and dependency array; returns React's selected value. |
 | `Hooks.useBrowserLayoutEffect(setup, deps)` | Uses React's layout effect in a browser and its passive effect when there is no document. The setup and dependency arguments have the same types as `Hooks.useEffect`. |
 | `useCallback(fn, deps)` | Exact callback and dependency array; preserves the selected `Js.Function0`–`Js.Function3` signature, including value/void result. Closed `Js.Function.Shape` evidence excludes non-functions without adding a runtime wrapper. |
@@ -444,6 +444,60 @@ namespaces. VIR does not expose hydration or root error callbacks.
 Use `createPortal` to place a subtree in another DOM element
 while keeping its React parent and lifetime. Render the returned portal as a
 child of that parent.
+
+## Cancellation
+
+Use React's ordinary passive effect to start a request. Given a
+`start : Js.Function1 Browser.AbortSignal Unit` and the usual dependencies,
+pass a setup function to React.
+
+```lean
+Hooks.useEffect (← Browser.AbortSignal.setup start) deps
+```
+
+Preparing the function acquires nothing. Each invocation, including a Strict
+Mode replay, gives `start` a fresh native signal and returns native cleanup.
+React calls cleanup on replacement or unmount. Throwing during setup also
+aborts that invocation. A surrounding host call cannot roll back a committed
+effect. Server rendering never runs the setup.
+
+The [RPC tutorial](../../examples/tutorials/RpcReferenceWidget.md) guards the
+fulfillment callback, then attaches a second step for both transport errors
+and errors in the fulfillment callback. Inside the setup, given the request
+Promise and three unary void callbacks, use
+
+```lean
+let handled ← Js.Promise.thenVoid pending (← Js.Function.unlessAborted signal onReply)
+let _ ← Js.Promise.thenVoidWithRejection handled
+  (← Js.Function.unlessAborted signal ignore)
+  (← Js.Function.unlessAborted signal onError)
+```
+
+A guard can run repeatedly while active. Abort drops its callback reference.
+Later calls return JavaScript `undefined`, so a skipped rejection handler
+fulfills its resulting Promise. Active errors propagate normally. Pass the
+signal to the transport separately to request cancellation.
+
+**React timing.** A new view can commit before passive cleanup. Tag results
+with their request identity, and use pure state updaters to reject mismatches.
+Recheck freshness after calls that can reenter React. If a stale request must
+skip expensive work before passive cleanup, track the committed identity with
+`Hooks.useBrowserLayoutEffect`. Suspense can clean up layout effects while
+leaving the request alive. Clearing the identity in layout cleanup can lose
+a reply delivered while hidden. Starting the request itself in a layout effect
+blocks paint and can restart it when Suspense reveals the view.
+An owner that explicitly invalidates a document can combine its signal with
+the request signal via `Browser.AbortSignal.any` on supporting hosts. Share
+one combination per request and end the request's scope on cleanup.
+
+**Runtime lifetime.** A retained Lean function keeps its healthy runtime
+reachable. Explicit disposal and fatal Wasm failures can still prevent entry.
+Guard the Lean callback directly so even reactions queued before a trap can
+check for failure synchronously, before the cleanup microtask. Arbitrary JS
+wrappers hide that check. Native cleanup can still run after a trap. Disposal
+of the owning host bindings aborts outstanding setups. Hosts supplying shared
+bindings own their disposal separately. Ordinary unguarded callbacks retain
+their existing error behavior.
 
 ## Host implementation and validation
 
