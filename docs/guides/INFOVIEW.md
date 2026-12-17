@@ -105,6 +105,13 @@ the display position are no longer a widget package request. Package-affecting
 metadata belongs before the widget command. General snapshot preparation remains
 available through [the package generator](../reference/GENERATE_PACKAGE.md).
 
+When React Suspense hides the shell during a load, the request continues.
+The shell holds its result privately until reveal, which can retain an
+unpublished runtime for as long as the shell stays hidden. On reveal the shell
+installs the current result or shows its error without repeating the request.
+If the request changed or the shell was removed, the shell disposes of the
+unused runtime without calling its component factory.
+
 New code requests supersede pending older ones. Obsolete unpublished runtimes are
 disposed; a failed acquisition keeps the last working component and presents its
 error. After a failed attempt, a new upstream RPC context permits one new attempt

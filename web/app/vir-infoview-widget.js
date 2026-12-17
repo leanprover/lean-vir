@@ -58,14 +58,29 @@ function WidgetLoader({ widgetProps: props, rpcSession }) {
     configurationKey, props.irPackage?.fingerprint,
   ]);
 
+  // Layout cleanup happens both on removal and when Suspense hides the
+  // shell. Keep the candidate private until layout reconnects or passive
+  // cleanup confirms removal. Neither path starts a second acquisition.
+  const paused = React.useRef(null);
+  function pauseHandoff() {
+    committedRequestRef.current.configurationKey = null;
+    if (paused.current) return;
+    let resolve;
+    const promise = new Promise(done => { resolve = done; });
+    paused.current = { promise, resolve };
+  }
+  function resumeHandoff() {
+    const pending = paused.current;
+    paused.current = null;
+    pending?.resolve();
+  }
   React.useLayoutEffect(() => {
     committedRequestRef.current.configurationKey = configurationKey;
     committedRequestRef.current.requestKey = requestKey;
-    return () => {
-      // Invalidate pending candidates at removal, before passive cleanup runs.
-      committedRequestRef.current.configurationKey = null;
-    };
+    resumeHandoff();
+    return pauseHandoff;
   }, [configurationKey, requestKey]);
+  React.useEffect(() => resumeHandoff, []);
 
   async function acquireAndInstallWidget(attempt, acquisitionId) {
     const obsolete = () => acquisitionId !== acquisitionSequenceRef.current ||
@@ -80,11 +95,18 @@ function WidgetLoader({ widgetProps: props, rpcSession }) {
       setupHint = config.setupHint;
       const installed = loadedRef.current?.configurationKey === configurationKey
         ? loadedRef.current.service : null;
-      candidate = await loadRuntimeService({
-        rpcSession: attempt.rpcSession,
-        config,
-        previous: installed,
-      });
+      try {
+        candidate = await loadRuntimeService({
+          rpcSession: attempt.rpcSession,
+          config,
+          previous: installed,
+        });
+      } finally {
+        // Recheck after each wakeup in case React hid the shell again.
+        while (paused.current && acquisitionId === acquisitionSequenceRef.current) {
+          await paused.current.promise;
+        }
+      }
       if (obsolete()) {
         if (candidate !== installed) {
           const abandoned = candidate;

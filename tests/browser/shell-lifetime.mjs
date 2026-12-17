@@ -122,35 +122,17 @@ function instrumentShellSource(source, withoutRemovalInvalidation) {
     "const loadedRef = React.useRef(null);",
     "const loadedRef = React.useRef(null); globalThis.__shellTest.loadedRef = loadedRef;",
   );
-  const layoutInvalidation = `    return () => {
-      // Invalidate pending candidates at removal, before passive cleanup runs.
-      committedRequestRef.current.configurationKey = null;
-    };
-`;
+  const layoutInvalidation = "    return pauseHandoff;";
   if (withoutRemovalInvalidation) {
-    assert.ok(
-      observed.includes(layoutInvalidation),
-      "red control requires the committed-removal invalidation",
-    );
+    assert.ok(observed.includes(layoutInvalidation), "missing layout invalidation");
     observed = observed.replace(layoutInvalidation, "");
   }
-  assert.ok(
-    observed.includes("      candidate = await loadRuntimeService({"),
-    "missing shell service await observation point",
-  );
-  assert.ok(
-    observed.includes("      });\n      if (obsolete()) {"),
-    "missing shell service await completion point",
-  );
-  observed = observed
-    .replace(
-      "      candidate = await loadRuntimeService({",
-      "      candidate = await globalThis.__shellTest.afterLoadRuntimeService(\n        loadRuntimeService({",
-    )
-    .replace(
-      "      });\n      if (obsolete()) {",
-      "        }),\n      );\n      if (obsolete()) {",
-    );
+  const service = "export async function loadRuntimeService(";
+  assert.ok(observed.includes(service), "missing shell service");
+  observed = observed.replace(service, `export function loadRuntimeService(options) {
+    return globalThis.__shellTest.afterLoadRuntimeService(unobservedLoadRuntimeService(options));
+  }
+  async function unobservedLoadRuntimeService(`);
   const passiveCleanup = "      // React owns the descendant UI.";
   assert.ok(observed.includes(passiveCleanup), "missing passive cleanup observation point");
   return observed.replace(passiveCleanup,

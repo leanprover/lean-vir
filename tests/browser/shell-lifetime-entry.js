@@ -346,7 +346,13 @@ function packageDescription(fingerprint) {
   return { entry: prefix + "createComponent", fingerprint };
 }
 
-async function mountShell(props = {}, { onRemovalLayoutCleanup = null } = {}) {
+const suspended = new Promise(() => {});
+function SuspendingSibling({ hidden }) {
+  if (hidden) throw suspended;
+  return null;
+}
+
+async function mountShell(props = {}, { onRemovalLayoutCleanup = null, suspense = false } = {}) {
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container, {
@@ -358,19 +364,23 @@ async function mountShell(props = {}, { onRemovalLayoutCleanup = null } = {}) {
     pos: { uri: "file:///ShellLifetime.lean", line: 0, character: 0 },
     ...props,
   };
-  await React.act(async () =>
-    root.render(
-      React.createElement(
-        inheritedContext.Provider,
-        { value: inheritedContextValue },
-        React.createElement(
-          ShellErrorBoundary,
-          null,
-          shellWidget(config, onRemovalLayoutCleanup),
-        ),
-      ),
-    ),
-  );
+  const render = async (hidden = false) => {
+    const widget = shellWidget(config, onRemovalLayoutCleanup);
+    const tree = suspense
+      ? React.createElement(
+          React.Suspense,
+          { fallback: React.createElement("span", { "data-test-fallback": "" }, "waiting") },
+          widget,
+          React.createElement(SuspendingSibling, { hidden }),
+        )
+      : widget;
+    await React.act(async () => root.render(React.createElement(
+      inheritedContext.Provider,
+      { value: inheritedContextValue },
+      React.createElement(ShellErrorBoundary, null, tree),
+    )));
+  };
+  await render();
   return {
     container,
     async ready() {
@@ -381,19 +391,11 @@ async function mountShell(props = {}, { onRemovalLayoutCleanup = null } = {}) {
     },
     async update(next) {
       Object.assign(config, next);
-      await React.act(async () =>
-        root.render(
-          React.createElement(
-            inheritedContext.Provider,
-            { value: inheritedContextValue },
-            React.createElement(
-              ShellErrorBoundary,
-              null,
-              shellWidget(config, onRemovalLayoutCleanup),
-            ),
-          ),
-        ),
-      );
+      await render();
+    },
+    async hide() {
+      await render(true);
+      check(container.querySelector("[data-test-fallback]"), "Suspense fallback committed");
     },
     removeTransition() {
       React.startTransition(() => root.render(null));
@@ -1413,6 +1415,69 @@ function installMockRpc(wasmBase64, packageBase64, manifestPackageBase64) {
   };
 }
 
+async function hiddenAcquisition() {
+  for (const outcome of ["reveal", "reject", "replace", "remove", "late"]) {
+    const gate = deferred();
+    const before = states.length;
+    const builds = transport.builds;
+    transport.buildGate = gate;
+    let settled = false;
+    const original = harness.afterLoadRuntimeService;
+    harness.afterLoadRuntimeService = service => service.finally(() => { settled = true; });
+    const shell = await mountShell({}, { suspense: true });
+    let removed = false;
+    try {
+      await until(() => !transport.buildGate, "pending request before hiding");
+      await shell.hide();
+      if (outcome === "late") {
+        await shell.unmount();
+        removed = true;
+      }
+      if (outcome === "reject") {
+        await React.act(async () => { gate.reject(new Error("hidden build failure")); });
+        await until(() => settled, "request rejected while hidden");
+        await shell.update({});
+        await until(() => shell.container.querySelector('[data-vir-infoview-state="error"]'),
+          "hidden failure shown on reveal");
+        check(shell.container.textContent.includes("hidden build failure"), "exact hidden error");
+      } else {
+        await React.act(async () => gate.resolve());
+        await until(() => settled, "hidden candidate acquired");
+        const candidate = states[before];
+        check(candidate.factoryCalls === 0, "no factory while hidden or removed");
+        if (outcome === "reveal") {
+          await shell.update({});
+          await shell.ready();
+          await shell.hide();
+          await shell.update({});
+          await shell.ready();
+          check(candidate.factoryCalls === 1 && candidate.disposed === 0,
+            "repeated reveal uses the original candidate exactly once");
+        } else {
+          if (outcome === "replace") {
+            await shell.update({ irPackage: packageDescription("new-on-reveal") });
+            await shell.ready();
+            check(states.length === before + 2 && states.at(-1).factoryCalls === 1,
+              "only the replacement is installed");
+          } else if (!removed) {
+            await shell.unmount();
+            removed = true;
+          }
+          await until(() => candidate.disposed === 1, "discarded hidden candidate");
+          check(candidate.factoryCalls === 0, "never publish an obsolete candidate");
+        }
+      }
+      check(transport.builds === builds + (outcome === "replace" ? 2 : 1),
+        "hiding and revealing never repeats a load");
+    } finally {
+      harness.afterLoadRuntimeService = original;
+      gate.resolve();
+      if (!removed) await shell.unmount();
+      for (const state of states.slice(before)) state.captured = null;
+    }
+  }
+}
+
 async function pendingCandidateAfterCommittedRemoval(wasmBase64, packageBase64) {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   installMockRpc(wasmBase64, packageBase64);
@@ -1543,6 +1608,7 @@ globalThis.runShellLifetime = async (
     await singlePendingRefresh();
     await obsoleteConfigurationCandidate();
     await obsoleteCandidateAndFingerprintUpdate();
+    await hiddenAcquisition();
     await tick();
     check(
       failures.every((failure) => failure.includes("normal cleanup sentinel")),
@@ -1567,6 +1633,7 @@ globalThis.runShellLifetime = async (
       obsoleteConfigurationCandidate: true,
       consoleDiagnostics: consoleMessages.length,
       obsoleteLoadAndFingerprintUpdate: true,
+      hiddenAcquisition: true,
       unhandled: unhandled.length,
     };
   } finally {

@@ -10,6 +10,8 @@
    `useDismiss` popup press state with a blur handler.
  - [js] Reuse native property keys and small numeric indices across renders
    with `Js.Object.Key` and `Js.Number.IndexTable`.
+ - [infoview] Resume pending widget loads when React Suspense reveals the
+   shell, including loads that failed while hidden.
  - [infoview] Subscribe to file progress, server stops and restarts. Preserve
    the selection range when revealing a location in the editor.
  - [packages] Rebuild programs with the matching SDK and deploy its matching
