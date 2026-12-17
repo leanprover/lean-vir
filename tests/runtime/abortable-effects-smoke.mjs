@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 */
 import assert from "node:assert/strict";
 import { readFile, mkdir } from "node:fs/promises";
-import { wasmDevPublicFile, wasmPublicFile } from "../../scripts/packages/browser-package-config.mjs";
+import { hostPackageFile, wasmDevPublicFile, wasmPublicFile } from "../../scripts/packages/browser-package-config.mjs";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { prepareVirIrpkgSync } from "../../scripts/packages/irpkg-generator.mjs";
@@ -28,6 +28,7 @@ const bundle = await build({
   define: { "process.env.NODE_ENV": '"development"' },
 });
 const pkg = await readFile(`${directory}/rpc.irpkg`);
+const host = await readFile(`${root}/web/public/${hostPackageFile}`);
 const chromium = await launchChromium();
 let cdp;
 try {
@@ -39,7 +40,8 @@ try {
       const bytes = encoded => Uint8Array.from(atob(encoded), c => c.charCodeAt(0));
       try {
         return await probe.runAbortableEffects(
-          bytes("${wasm.toString("base64")}"), bytes("${pkg.toString("base64")}")
+          bytes("${wasm.toString("base64")}"), bytes("${pkg.toString("base64")}"),
+          bytes("${host.toString("base64")}")
         );
       } catch (error) { return { error: error.stack ?? String(error) }; }
     })()`);

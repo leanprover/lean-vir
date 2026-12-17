@@ -35,26 +35,25 @@ effect-owned `AbortSignal` to `options.abortSignal`. Neither operation wraps the
 options or signal, and the empty object omits `abortSignal` rather than using
 `null`.
 
-`Hooks.useAbortableLayoutEffect` allocates a native controller at committed
-layout setup. Its native cleanup aborts once, including when Lean callback entry
-is no longer available. Setup failure also attempts cleanup. No request ownership
-is acquired during render. Dependencies use the existing
-`Js.UndefinedOr React.DependencyList`: undefined, an empty native array and
-React's `Object.is` comparisons retain their usual meaning.
+`Hooks.useEffect` receives the ordinary setup function returned by
+`Browser.AbortSignal.setup`. Each passive setup gets a fresh controller.
+Its native cleanup aborts once, even if Lean can no longer run. Setup failure
+also attempts cleanup. Rendering acquires no request resources.
 
-The effect attaches Lean callbacks to the exact Promise returned by
-`RpcSession.callWithOptions`. `Js.Function.unlessAborted` guards both fulfillment
-and rejection before Lean entry and releases its callback reference on abort.
-A transport can still deliver a late success. Retirement starts at this hook's
-own layout cleanup, before passive cleanup. Code already running may finish.
+The effect guards each Promise callback with `Js.Function.unlessAborted`.
+The second step handles both request rejection and exceptions thrown by the
+first step. A transport may still deliver a late success. The native guard
+checks for abort or terminal runtime failure before entering Lean.
 
-The example checks the same signal with `AbortSignal.aborted` before publication
-and inside functional state updaters.
-A foreign projection can reenter React and replace the input, and React may
-evaluate an updater later. Entry guarding alone cannot prevent either stale
-publication. An abandoned render leaves the committed signal active.
-The last successful response remains visible while a replacement request loads
-or fails. A generic message covers rejections of any type.
+React may commit new inputs before it cleans up the previous passive effect.
+The widget memoizes a request key for the session, query, URI and revision.
+A different key starts a loading state while preserving the previous reply.
+Discarding the memo can cause an extra request, which is safe. A callback
+rechecks the signal after foreign code can reenter React. Its state updater
+compares immutable keys, so React can defer or replay it without consulting
+a mutable signal. An abandoned render leaves the committed request active.
+The last successful response remains visible while a replacement request
+loads or fails. A generic message covers rejections of any type.
 
 The response stays an exact JavaScript graph. `reference` projects the original
 nested server reference and `readReference` sends that value back to its owning

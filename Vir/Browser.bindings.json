@@ -823,6 +823,15 @@
         "result": { "type": { "lean": "AbortSignal", "representation": "js-resource" } }
       },
       {
+        "id": "browser.abort-signal.setup", "group": "abort-controller", "target": "browser.abortSignal.setup",
+        "lean": "Lean.Vir.Browser.AbortSignal.setup", "marker": "vir_js",
+        "reason": "Create a setup function. Each invocation supplies a fresh native signal and returns native cleanup. Aborts on setup failure or host disposal.",
+        "upstreamRelation": { "kind": "vir-owned" },
+        "effect": { "id": "runtime", "lean": "Lean.Vir.RuntimeM" },
+        "arguments": [{ "name": "start", "type": { "lean": "Lean.Vir.Js.Function1 AbortSignal Unit", "representation": "js-resource" } }],
+        "result": { "type": { "lean": "Lean.Vir.Js.Function0 (Lean.Vir.Js.UndefinedOr (Lean.Vir.Js.Function0 Unit))", "representation": "js-resource" } }
+      },
+      {
         "id": "browser.abort-signal.unless-aborted", "group": "abort-controller", "target": "browser.abortSignal.unlessAborted",
         "lean": "Lean.Vir.Browser.AbortSignal.unlessAborted", "marker": "vir_js",
         "reason": "Guard a native unary void callback before Lean entry and release the captured callback on abort. Already-entered work runs to completion.",

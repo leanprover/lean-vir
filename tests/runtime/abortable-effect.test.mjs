@@ -4,8 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createAbortableLayoutEffectBinding } from "../../web/src/react/vir-react-effects.js";
-import { createHostLifecycle } from "../../web/src/host/vir-active-host-bindings.js";
+import { createAbortableSetup, createHostLifecycle } from "../../web/src/host/vir-active-host-bindings.js";
 import { createBrowserEventHostBindings } from "../../web/src/host/vir-dom-host-bindings.js";
 import { beginHostCallTransaction, abortHostCallTransaction } from "../../web/src/host-boundary.js";
 
@@ -14,54 +13,48 @@ const aborted = createBrowserEventHostBindings()["browser.abortSignal.aborted"];
 
 function harness() {
   const lifecycle = createHostLifecycle();
-  let pending;
-  const hook = createAbortableLayoutEffectBinding(lifecycle, (setup, deps) => {
-    pending = { setup, deps };
-  });
-  return { lifecycle, hook, pending: () => pending };
+  return { lifecycle, prepare: createAbortableSetup(lifecycle) };
 }
 
-test("registration preserves dependency identity and render acquires nothing", () => {
+test("preparing a setup acquires nothing", () => {
   const h = harness();
-  for (const deps of [undefined, [], [NaN, -0, {}]]) {
-    h.hook(() => assert.fail("render ran setup"), deps);
-    assert.equal(h.pending().deps, deps);
-    assert.equal(h.lifecycle.debugResourceCounts().active, 0);
-  }
+  const setup = h.prepare(() => assert.fail("preparation ran setup"));
+  assert.equal(typeof setup, "function");
+  assert.equal(h.lifecycle.debugResourceCounts().active, 0);
 });
 
 test("fresh committed setups, native idempotent cleanup, abort-listener reentry", () => {
   const h = harness();
   const signals = [];
   let calls = 0;
-  h.hook(signal => {
+  const setup = h.prepare(signal => {
     signals.push(signal);
     // Registered before the guard's own retirement listener.
     signal.addEventListener("abort", () => callback("late"));
     const callback = guard(signal, () => calls++);
     callback("active");
-  }, []);
-  const first = h.pending().setup();
+  });
+  const first = setup();
   first(); first();
   assert.equal(calls, 1);
   assert.equal(aborted(signals[0]), true);
   assert.equal(h.lifecycle.debugResourceCounts().active, 0);
-  const second = h.pending().setup();
+  const second = setup();
   assert.notEqual(signals[0], signals[1]);
   assert.equal(aborted(signals[1]), false);
   h.lifecycle.dispose();
   second();
   assert.equal(calls, 2);
   assert.equal(aborted(signals[1]), true);
-  assert.throws(() => h.pending().setup(), /disposed/);
+  assert.throws(() => setup(), /disposed/);
 });
 
 test("setup failure rolls back ownership and preserves exact primary error", () => {
   const h = harness();
   const primary = {};
   let signal;
-  h.hook(value => { signal = value; throw primary; }, undefined);
-  assert.throws(() => h.pending().setup(), error => error === primary);
+  const setup = h.prepare(value => { signal = value; throw primary; });
+  assert.throws(() => setup(), error => error === primary);
   assert.equal(signal.aborted, true);
   assert.equal(h.lifecycle.debugResourceCounts().active, 0);
 });
@@ -75,8 +68,8 @@ test("modeled cleanup fault preserves primary-first aggregate and closes ownersh
     abort() { super.abort(); throw cleanupFailure; }
   };
   try {
-    h.hook(() => { throw primary; }, []);
-    assert.throws(() => h.pending().setup(), error =>
+    const setup = h.prepare(() => { throw primary; });
+    assert.throws(() => setup(), error =>
       error instanceof AggregateError && error.errors[0] === primary &&
       error.errors[1] === cleanupFailure);
     assert.equal(h.lifecycle.debugResourceCounts().active, 0);
@@ -88,8 +81,8 @@ test("modeled unregister failure still attempts native abort and cannot reopen c
   const h = harness();
   const failure = new Error("modeled unregister failure");
   let signal;
-  h.hook(value => { signal = value; }, []);
-  const cleanup = h.pending().setup();
+  const setup = h.prepare(value => { signal = value; });
+  const cleanup = setup();
   h.lifecycle.removeDisposable = () => { throw failure; };
   assert.throws(cleanup, error => error === failure);
   assert.equal(signal.aborted, true);
@@ -115,20 +108,21 @@ test("active void wrapper preserves argument/error, retirement removes callback 
   assert.equal(guard(controller.signal, () => assert.fail("retired"))(), undefined);
 });
 
-test("host-call rollback retires guards and newly committed request setup", () => {
+test("an unrelated transaction cannot cancel a committed setup", () => {
   const h = harness();
   let signal;
   let callback;
-  h.hook(value => {
+  const setup = h.prepare(value => {
     signal = value;
-    callback = guard(value, () => assert.fail("rolled back"));
-  }, []);
+    callback = guard(value, () => assert.fail("guard construction should roll back"));
+  });
   const transaction = beginHostCallTransaction();
-  const cleanup = h.pending().setup();
+  const cleanup = setup();
   abortHostCallTransaction(transaction);
-  assert.equal(signal.aborted, true);
+  assert.equal(signal.aborted, false);
   assert.equal(callback(undefined), undefined);
   cleanup();
+  assert.equal(signal.aborted, true);
   assert.equal(h.lifecycle.debugResourceCounts().active, 0);
 });
 
@@ -188,9 +182,9 @@ test("server rendering acquires no controller or callback", async () => {
   const { renderToString } = await import("react-dom/server");
   const { createBrowserReactHostBindings } = await import("../../web/src/vir-react-host-bindings.js");
   const lifecycle = createHostLifecycle();
-  const hook = createBrowserReactHostBindings(lifecycle)["react.useAbortableLayoutEffect"];
+  const hook = createBrowserReactHostBindings(lifecycle)["react.useEffect"];
   function Server() {
-    hook(() => assert.fail("ran setup on server"), []);
+    hook(createAbortableSetup(lifecycle)(() => assert.fail("ran setup on server")), []);
     return "ready";
   }
   assert.equal(renderToString(createElement(Server)), "ready");

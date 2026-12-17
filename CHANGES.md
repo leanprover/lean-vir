@@ -1,8 +1,8 @@
 # unreleased
 ------------------------------
 
- - [react] Give each committed layout effect its own abort signal with
-   `Hooks.useAbortableLayoutEffect`. Use `Js.Function.unlessAborted` on both
+ - [browser] Use `Browser.AbortSignal.setup` with standard React effects to
+   give each setup its own signal. Use `Js.Function.unlessAborted` on both
    Promise branches to skip retired callbacks before Lean entry. Combine
    lifetimes with `Browser.AbortSignal.any` and check `aborted` after reentry.
  - [packages] Rebuild programs with the matching SDK and deploy its matching

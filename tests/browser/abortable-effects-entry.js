@@ -8,7 +8,7 @@ import { createRoot } from "react-dom/client";
 import { createVirRuntime } from "../../web/src/vir-runtime.js";
 import { createBrowserHostBindings, createHostLifecycle } from "../../web/src/vir-host-bindings.js";
 import { createBrowserReactHostBindings } from "../../web/src/vir-react-host-bindings.js";
-import { createAbortableLayoutEffectBinding } from "../../web/src/react/vir-react-effects.js";
+import { createAbortableSetup } from "../../web/src/host/vir-active-host-bindings.js";
 import { createBrowserEventHostBindings } from "../../web/src/host/vir-dom-host-bindings.js";
 
 const check = (value, message) => { if (!value) throw new Error(message); };
@@ -21,7 +21,9 @@ const guard = createBrowserEventHostBindings()["browser.abortSignal.unlessAborte
 
 async function ordering() {
   const lifecycle = createHostLifecycle();
-  const hook = createBrowserReactHostBindings(lifecycle)["react.useAbortableLayoutEffect"];
+  const prepare = createAbortableSetup(lifecycle);
+  const layout = createBrowserReactHostBindings(lifecycle)["react.useBrowserLayoutEffect"];
+  const hook = (start, deps) => layout(prepare(start), deps);
   const div = document.createElement("div");
   document.body.append(div);
   const root = createRoot(div);
@@ -111,6 +113,7 @@ async function leanProfile(wasm, pkg, terminal) {
   let holdUpdaters = false;
   let leanEntries = 0;
   let terminalPromise;
+  let lastSetup;
   let hostLifecycle;
   let runtime;
   const session = { call(method, params, options) {
@@ -120,47 +123,49 @@ async function leanProfile(wasm, pkg, terminal) {
     if (failSetup) throw setupFailure;
     return pending.promise;
   } };
+  const makeBindings = () => {
+    const lifecycle = createHostLifecycle();
+    hostLifecycle = lifecycle;
+    const bindings = createBrowserHostBindings({
+      lifecycle,
+      infoviewUseClientNotificationEffect: () => {},
+      reactHostBindings: () => {
+        const bindings = createBrowserReactHostBindings(lifecycle);
+        return {
+          ...bindings,
+          "react.useEffect": (setup, deps) => React.useEffect(() => {
+            lastSetup = setup;
+            const cleanup = setup();
+            if (cleanup) cleanups.push(cleanup);
+            return cleanup;
+          }, deps),
+          "react.useState": initial => {
+            const [value, set] = React.useState(initial);
+            return [value, action => {
+              if (holdUpdaters && typeof action === "function") delayed.push(() => set(action));
+              else set(action);
+            }];
+          },
+        };
+      },
+    });
+    const then = bindings["js.promise.thenVoidWithRejection"];
+    bindings["js.promise.thenVoidWithRejection"] = (...args) => {
+      terminalPromise = then(...args);
+      return terminalPromise;
+    };
+    const unlessAborted = bindings["browser.abortSignal.unlessAborted"];
+    bindings["browser.abortSignal.unlessAborted"] = (signal, callback) => {
+      const wrapped = unlessAborted(signal, callback);
+      guards.push({ signal, wrapped, callback });
+      return wrapped;
+    };
+    return bindings;
+  };
+  const shared = terminal === "shared";
   runtime = await createVirRuntime({
     wasmBytes: wasm, irPackageSet: [pkg],
-    defaultHostBindings: () => {
-      const lifecycle = createHostLifecycle();
-      hostLifecycle = lifecycle;
-      const bindings = createBrowserHostBindings({
-        lifecycle,
-        infoviewUseClientNotificationEffect: () => {},
-        reactHostBindings: () => {
-          const bindings = createBrowserReactHostBindings(lifecycle);
-          return {
-            ...bindings,
-            "react.useAbortableLayoutEffect": createAbortableLayoutEffectBinding(lifecycle,
-              (setup, deps) => React.useLayoutEffect(() => {
-                const cleanup = setup();
-                cleanups.push(cleanup);
-                return cleanup;
-              }, deps)),
-            "react.useState": initial => {
-              const [value, set] = React.useState(initial);
-              return [value, action => {
-                if (holdUpdaters && typeof action === "function") delayed.push(() => set(action));
-                else set(action);
-              }];
-            },
-          };
-        },
-      });
-      const then = bindings["js.promise.thenVoidWithRejection"];
-      bindings["js.promise.thenVoidWithRejection"] = (...args) => {
-        terminalPromise = then(...args);
-        return terminalPromise;
-      };
-      const unlessAborted = bindings["browser.abortSignal.unlessAborted"];
-      bindings["browser.abortSignal.unlessAborted"] = (signal, callback) => {
-        const wrapped = unlessAborted(signal, callback);
-        guards.push({ signal, wrapped, callback });
-        return wrapped;
-      };
-      return bindings;
-    },
+    defaultHostBindings: shared ? makeBindings() : makeBindings,
   });
   const callClosure = runtime.callClosure;
   runtime.callClosure = function (...args) {
@@ -244,7 +249,7 @@ async function leanProfile(wasm, pkg, terminal) {
     holdUpdaters = false;
     await replace(query("after-delay"));
     await React.act(async () => delayed.splice(0).forEach(run => run()));
-    check(!div.textContent.includes("delayed-old"), "queued updater repeats retirement check");
+    check(!div.textContent.includes("delayed-old"), "queued update ignores a different request identity");
 
     // Exercise the exact active callback's thrown host error, not cancellation.
     const activeSignal = requests.at(-1).signal;
@@ -290,28 +295,102 @@ async function leanProfile(wasm, pkg, terminal) {
       check(afterFailure.every(o => o.status === "fulfilled" && o.value === undefined)
         && leanEntries === beforeTrap, "post-trap settlement attempted Lean entry");
     } else runtime.dispose();
-    check(activeSignal.aborted, `owned native cleanup aborts after ${terminal}: disposed=${runtime.disposed}, cleanups=${cleanups.length}, signals=${requests.map(r => r.signal.aborted)}`);
+    check(activeSignal.aborted === !shared, "only owned bindings abort on runtime shutdown");
     sameEntries(() => {
+      check(lastSetup() === undefined, "retired setup cannot enter Lean on replay");
       for (const record of guards) record.wrapped(undefined);
       for (const cleanup of cleanups) { cleanup(); cleanup(); }
     });
     await React.act(async () => root.unmount());
-    check(errors.length === 0, "no terminal React callback error");
+    check(activeSignal.aborted && errors.length === 0, "native cleanup survives runtime shutdown");
     runtime.dispose();
     return { terminal, requests: requests.length, guardedCallbacks: guards.length, leanEntries };
   } finally {
     // This cleanup remains native even when entering Lean is impossible.
     await React.act(async () => root.unmount());
     runtime.dispose();
+    if (shared) hostLifecycle.dispose();
     div.remove();
   }
 }
 
-export async function runAbortableEffects(wasm, pkg) {
+// A failed host call may have synchronously committed an independent tree.
+// Its transaction must never own the other runtime's request.
+async function isolatedCommit(wasmBytes, pkg, host) {
+  const div = document.createElement("div");
+  document.body.append(div);
+  const root = createRoot(div);
+  const requests = [];
+  const session = { call(_method, _params, options) {
+    const pending = deferred();
+    requests.push({ ...pending, signal: options.abortSignal });
+    return pending.promise;
+  } };
+  const widget = await createVirRuntime({
+    wasmBytes, irPackageSet: [pkg],
+    defaultHostBindings: () => createBrowserHostBindings({
+      infoviewUseClientNotificationEffect: () => {},
+      reactHostBindings: createBrowserReactHostBindings,
+    }),
+  });
+  let parent;
+  try {
+    const component = widget.call("RpcReferenceWidget.View");
+    const input = { session, query: {}, uri: "file:///isolated.lean" };
+    const never = new Promise(() => {});
+    function Sibling({ hide }) {
+      if (hide) throw never;
+      return null;
+    }
+    const render = (hide = false) => flushSync(() => root.render(
+      React.createElement(React.Suspense, { fallback: "waiting" },
+        widget.call("RpcReferenceWidget.render", component, input),
+        React.createElement(Sibling, { hide }))));
+
+    const marker = new Error("unrelated host failure");
+    parent = await createVirRuntime({
+      wasmBytes, irPackageSet: [host],
+      hostBindings: {
+        "test.callNatCallback": () => {
+          render();
+          check(requests.length === 1, "independent setup committed inside host call");
+          throw marker;
+        },
+        "test.recordNat": () => {},
+      },
+    });
+    let caught;
+    await React.act(async () => {
+      try { parent.call("HostInterop.callbackRoundTrip", 3); } catch (error) { caught = error; }
+    });
+    check(caught === marker && !requests[0].signal.aborted, "unrelated failure must leave request live");
+    await React.act(async () => render(true));
+    check(div.textContent.includes("waiting") && !requests[0].signal.aborted,
+      "Suspense hides the tree without restarting its passive RPC");
+    await React.act(async () => {
+      requests[0].resolve({ message: "loaded", ref: {} });
+    });
+    check(div.textContent.includes("waiting"), "reply settled while hidden");
+    await React.act(async () => render());
+    check(!div.textContent.includes("waiting") && requests.length === 1 &&
+      div.textContent.includes("loaded / local 0"),
+      "independent widget must reveal the response without a second request");
+    return { requests: requests.length };
+  } finally {
+    await React.act(async () => root.unmount());
+    widget.dispose();
+    parent?.dispose();
+    div.remove();
+  }
+}
+
+export async function runAbortableEffects(wasm, pkg, host) {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   return {
     ordering: await ordering(),
+    isolatedCommit: await isolatedCommit(wasm, pkg, host),
     disposed: await leanProfile(wasm, pkg, "disposed"),
+    shared: await leanProfile(wasm, pkg, "shared"),
     fatal: await leanProfile(wasm, pkg, "fatal"),
     setupFailure: await leanProfile(wasm, pkg, "setup"),
   };

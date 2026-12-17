@@ -230,18 +230,6 @@
         "result": { "type": { "lean": "Unit", "representation": "immediate" } }
       },
       {
-        "id": "react.hooks.use-abortable-layout-effect", "group": "hooks", "target": "react.useAbortableLayoutEffect",
-        "lean": "Lean.Vir.React.Hooks.useAbortableLayoutEffect", "marker": "vir_js",
-        "reason": "Each committed browser layout setup receives a fresh native signal. Cleanup, setup failure and host retirement abort the signal without entering Lean. On the server this selects React.useEffect.",
-        "upstreamRelation": { "kind": "vir-owned" },
-        "effect": { "id": "react", "lean": "Lean.Vir.React.ReactM" },
-        "arguments": [
-          { "name": "setup", "type": { "lean": "Lean.Vir.Js.Function1 Lean.Vir.Browser.AbortSignal Unit", "representation": "js-resource" } },
-          { "name": "deps", "type": { "lean": "Lean.Vir.Js.UndefinedOr Lean.Vir.React.DependencyList", "representation": "js-resource" } }
-        ],
-        "result": { "type": { "lean": "Unit", "representation": "immediate" } }
-      },
-      {
         "id": "react.hooks.use-reducer", "group": "hooks", "target": "react.useReducer",
         "lean": "Lean.Vir.React.Hooks.useReducer", "marker": "vir_js",
         "reason": "Passes the caller's native reducer and initial value unchanged to React.useReducer and returns React's exact result array.",

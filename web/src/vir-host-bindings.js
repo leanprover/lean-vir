@@ -5,6 +5,7 @@ Author: Emilio J. Gallego Arias
 */
 
 import {
+  createAbortableSetup,
   createAnimationHostBindings,
   createDismissHostBindings,
   createHostLifecycle,
@@ -168,6 +169,7 @@ export function createBrowserHostBindings({
       : createReactHostBindings(reactHostBindings, lifecycle);
   return {
     ...PASSIVE_BROWSER_HOST_BINDINGS,
+    "browser.abortSignal.setup": createAbortableSetup(lifecycle),
     ...createTimerHostBindings(lifecycle),
     ...createDismissHostBindings(lifecycle),
     ...createBrowserAnimationHostBindings(lifecycle),

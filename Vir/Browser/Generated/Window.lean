@@ -48,6 +48,12 @@ opaque any
     (signals : @& Lean.Vir.Js.Array AbortSignal) :
     DomM (AbortSignal)
 
+/-- Native protocol operation `browser.abort-signal.setup`. -/
+@[vir_js "browser.abortSignal.setup"]
+opaque setup
+    (start : @& Lean.Vir.Js.Function1 AbortSignal Unit) :
+    Lean.Vir.RuntimeM (Lean.Vir.Js.Function0 (Lean.Vir.Js.UndefinedOr (Lean.Vir.Js.Function0 Unit)))
+
 @[vir_js "browser.abortSignal.unlessAborted"]
 private opaque unlessAbortedRaw
     (signal : @& AbortSignal)

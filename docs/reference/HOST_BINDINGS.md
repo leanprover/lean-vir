@@ -285,6 +285,7 @@ termination operation:
 
 - timeouts and intervals;
 - animation frames;
+- controllers acquired by invoking a `Browser.AbortSignal.setup` function;
 - document dismissal layers registered by `Hooks.useDismiss`;
 - React roots;
 - Infoview hover observers and their viewport listeners.
@@ -332,7 +333,13 @@ remain application-owned. When a preconstructed binding map is intentionally
 shared, its lifecycle remains active until the application disposes it. Runtime
 shutdown does not close admission for another runtime using that supplied map.
 
-New lifecycle-managed resources are published transactionally. Before invoking a
+Preparing an [abortable setup](../guides/REACT.md#cancellation) creates only a
+function. Its caller owns each later invocation. Setup failure aborts that
+invocation. A successful invocation returns native cleanup and registers it
+with the owning lifecycle. An unrelated binding on the stack cannot revoke
+this ownership when it rolls back.
+
+Resources acquired directly by a binding are published transactionally. Before invoking a
 binding, the runtime opens a private transaction. An active resource created by
 that call registers an undo operation. The transaction commits only after the returned
 JavaScript value has been completely lowered to Lean. If the binding throws,
