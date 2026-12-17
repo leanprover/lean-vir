@@ -68,6 +68,17 @@ resize/scroll subscriptions supply browser primitives with explicit cleanup.
 Nested popups keep their ancestor chain open. UI cleanup and runtime disposal
 remain distinct; see [host ownership](../reference/HOST_BINDINGS.md#ui-cleanup-versus-runtime-disposal).
 
+Each visible popup starts an RPC in a passive React effect. Its signal
+guards the direct Lean continuations and goes to the RPC transport. A change
+of session, info reference or visibility gives the popup a fresh identity.
+Returning to the same term after closing cannot revive an earlier reply.
+Suspense may hide and reveal a mounted panel while the request continues.
+
+The copy button writes to the clipboard in the click handler. A later click,
+a change of editor or goals, or unmount cancels pending feedback. Only the
+current editor and goals can display the result. This cannot cancel or undo
+a clipboard write that has already started.
+
 ## Limitations
 
 The example does not implement expression selection, modifier-click definition

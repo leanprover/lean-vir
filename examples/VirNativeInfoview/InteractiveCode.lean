@@ -57,8 +57,47 @@ private structure TagProps where
   render : Hover.Parent → CodeWithInfos → Html
 
 private structure PopupState where
+  key : Js.Object
   reply : Option InfoPopup := none
   status : String := "Loading…"
+
+/-- One request per visible session and info reference. An old reply must never
+appear in the first render of a reopened popup, even before passive cleanup. -/
+private def usePopup (session : RpcSession) (info : Js.Any) (visible : Bool) : React.ReactM PopupState := do
+  let key ← Hooks.useMemo (← Js.Function.ofLean0 Js.Object.empty)
+    (← js#[Js.erase session, info, Js.erase (← JsValue.ofBool visible)])
+  let initial ← Js.Function.ofLean0 (LeanRef.toJSL ({ key } : PopupState))
+  js#let (response, setResponse) ← Hooks.useState initial
+  let state : PopupState ← LeanRef.fromJSL response
+  let effect ← if visible then do
+    let start ← Js.Function.ofLeanVoid fun (signal : Browser.AbortSignal) => do
+      let options ← ClientRequestOptions.empty
+      ClientRequestOptions.setAbortSignal options signal
+      let pending : Js.Promise InfoPopup ← RpcSession.callWithOptions session
+        (← js#"Lean.Widget.InteractiveDiagnostics.infoToInteractive") info options
+      let publish (next : PopupState) : RuntimeM Unit := do
+        let update ← Js.Function.ofLean fun previous => do
+          let saved : PopupState ← LeanRef.fromJSL previous
+          unless ← Js.strictEqual saved.key key do return previous
+          LeanRef.toJSL next
+        Js.Function.callVoid setResponse (SetStateAction.ofUpdater update)
+      let succeed ← Js.Function.ofLeanVoid fun (reply : InfoPopup) =>
+        publish { key, reply := some reply, status := "" }
+      let fail ← Js.Function.ofLeanVoid fun (_ : Js.Any) =>
+        publish { key, status := "Unable to load type information" }
+      let handled ← Js.Promise.thenVoid pending (← Js.Function.unlessAborted signal succeed)
+      let ignore ← Js.Function.ofLeanVoid fun (_ : Js.Undefined) => pure ()
+      let _ ← Js.Promise.thenVoidWithRejection handled
+        (← Js.Function.unlessAborted signal ignore) (← Js.Function.unlessAborted signal fail)
+      pure ()
+    Browser.AbortSignal.setup start
+  else
+    Js.Function.ofLean0 Js.UndefinedOr.undefined
+  Hooks.useEffect effect (Js.UndefinedOr.ofJs (← js#[Js.erase key]))
+  if ← Js.strictEqual state.key key then return state
+  let next : PopupState := { key }
+  Js.Function.callVoid setResponse (SetStateAction.ofValue (← LeanRef.toJSL next))
+  return next
 
 private def separator (key : Js.String) : Html := do
   jsx%{<hr key={key} style={(← js%{ "margin" := (← js#"4px 0"), "border" := (← js#"0"),
@@ -73,7 +112,7 @@ private def Tag : RuntimeM (FunctionComponent ((Props.WithData TagProps))) :=
   FunctionComponent.ofLean fun nativeProps => do
     let props : TagProps ← LeanRef.fromJSL (← Props.WithData.data nativeProps)
     let (hover, current) ← Hover.useControl props.parent
-    js#let (response, responseSetter) ← Hooks.useState (← LeanRef.toJSL ({} : PopupState))
+    let state ← usePopup props.session props.info current.visible
     let popupId ← Hooks.useId
     let anchorId ← Hooks.useId
     Hover.usePosition current.visible anchorId popupId
@@ -111,34 +150,6 @@ private def Tag : RuntimeM (FunctionComponent ((Props.WithData TagProps))) :=
         Browser.Event.preventDefault event
         Browser.Event.stopPropagation event
         Hover.toggle hover
-    let effect ← Js.Function.ofLean0 <| Browser.DomM.toRuntime do
-      let active ← RuntimeRef.new true
-      let abort ← Browser.AbortController.create
-      if current.visible then
-        Js.Function.callVoid responseSetter (SetStateAction.ofValue (← LeanRef.toJSL ({} : PopupState)))
-        let options ← ClientRequestOptions.empty
-        ClientRequestOptions.setAbortSignal options (← Browser.AbortController.getSignal abort)
-        let pending : Js.Promise InfoPopup ← RpcSession.callWithOptions props.session
-          (← js#"Lean.Widget.InteractiveDiagnostics.infoToInteractive") props.info options
-        let succeed ← Js.Function.ofLeanVoid fun (reply : InfoPopup) => do
-          if ← active.get then
-            Js.Function.callVoid responseSetter (SetStateAction.ofValue
-              (← LeanRef.toJSL ({ reply := some reply, status := "" } : PopupState)))
-        let fail ← Js.Function.ofLeanVoid fun (_ : Js.Any) => do
-          if ← active.get then
-            Js.Function.callVoid responseSetter (SetStateAction.ofValue
-              (← LeanRef.toJSL ({ status := "Unable to load type information" } : PopupState)))
-        let handled ← Js.Promise.thenVoid pending succeed
-        let ignore ← Js.Function.ofLeanVoid fun (_ : Js.Undefined) => pure ()
-        let _ ← Js.Promise.thenVoidWithRejection handled ignore fail
-        pure ()
-      let cleanup ← Js.Function.ofLean0Void <| Browser.DomM.toRuntime do
-        active.set false
-        Browser.AbortController.abort abort
-      pure (Js.UndefinedOr.ofJs cleanup)
-    Hooks.useEffect effect (Js.UndefinedOr.ofJs (← js#[Js.erase props.session, props.info,
-      Js.erase (← JsValue.ofBool current.visible)]))
-    let state : PopupState ← LeanRef.fromJSL response
     -- Keep two child slots even while hidden. Switching a sole unkeyed fragment
     -- to an array when its popup opens would remount the nested term components.
     let mut popup : Html := Node.text (← js#"")

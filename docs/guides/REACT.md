@@ -479,6 +479,11 @@ React calls cleanup on replacement or unmount. Throwing during setup also
 aborts that invocation. A surrounding host call cannot roll back a committed
 effect. Server rendering never runs the setup.
 
+**Guard each direct Lean callback before adding any JavaScript wrapper.**
+A decorator applied first hides the runtime retirement check. Apply logging
+or other decoration around the guarded function only if it can also run
+after cancellation. Never copy private callback metadata.
+
 The [RPC tutorial](../../examples/tutorials/RpcReferenceWidget.md) guards the
 fulfillment callback, then attaches a second step for both transport errors
 and errors in the fulfillment callback. Inside the setup, given the request
@@ -490,6 +495,10 @@ let _ ← Js.Promise.thenVoidWithRejection handled
   (← Js.Function.unlessAborted signal ignore)
   (← Js.Function.unlessAborted signal onError)
 ```
+
+The second step receives errors thrown by `onReply`. A rejection handler
+passed alongside `onReply` in the same `then` call would only receive
+rejections of the input Promise.
 
 A guard can run repeatedly while active. Abort drops its callback reference.
 Later calls return JavaScript `undefined`, so a skipped rejection handler
