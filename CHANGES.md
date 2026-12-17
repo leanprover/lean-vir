@@ -5,8 +5,15 @@
    give each setup its own signal. Use `Js.Function.unlessAborted` on both
    Promise branches to skip retired callbacks before Lean entry. Combine
    lifetimes with `Browser.AbortSignal.any` and check `aborted` after reentry.
+ - [react] Read normalized synthetic keys and typed native keyboard flags,
+   check component types with `ElementType.fromComponent?`, and share the
+   `useDismiss` popup press state with a blur handler.
+ - [js] Reuse native property keys and small numeric indices across renders
+   with `Js.Object.Key` and `Js.Number.IndexTable`.
+ - [infoview] Subscribe to file progress, server stops and restarts. Preserve
+   the selection range when revealing a location in the editor.
  - [packages] Rebuild programs with the matching SDK and deploy its matching
-   runtime for resource compatibility 23.
+   runtime for resource compatibility 24.
 
 # VIR v4.37.0
 ------------------------------

@@ -41,6 +41,11 @@ existing `Js.String` directly. `Node.fragment props children`
 constructs a `React.Fragment` element with exact props and a JavaScript child
 array, including an optional key in the props object.
 
+`ElementType.fromComponent? value` checks an arbitrary native value and
+preserves function components and React's memo, forwardRef and lazy wrappers.
+It returns `none` for tags, element values, local symbols and other unsupported
+values. Use `ElementType.tag` for native tags.
+
 ### Lean HTML and JSX
 
 Importing `Vir.ProofWidgets.Jsx` makes the `jsx%{...}` literal available for
@@ -317,6 +322,13 @@ the React event unchanged, typed as `React.SyntheticEvent`, not
 `Browser.Event`. `SyntheticEvent.nativeEvent` exposes the underlying DOM
 event explicitly. `target`, `currentTarget`, `defaultPrevented`,
 `preventDefault` and `stopPropagation` access the native React object directly.
+`SyntheticEvent.getKey` returns React's normalized key as
+`Js.UndefinedOr Js.String`, so a base synthetic event without a string key
+cannot be mistaken for a valid key. The `Browser.KeyboardEvent` view exposes
+native `isComposing`, modifier and `repeat` flags. Use the inherited
+`Browser.Event.getDefaultPrevented` for the native cancellation state. Repeats can be handled
+separately from key activation. `SyntheticEvent.nativeEventInDom` reads the
+underlying event in a `DomM` action without an explicit effect conversion.
 The supported type is TypeScript's `SyntheticEvent<EventTarget, Event>`;
 narrow an event target explicitly before accessing element-specific members.
 As in TypeScript, read `currentTarget` during dispatch: React can clear it after
@@ -340,7 +352,8 @@ open scoped Lean.Vir.Js
 def usePicker (group anchor popup : Ref (Js.Nullable Browser.Element))
     (active : Bool) (close : Browser.DomM Unit) : ReactM Unit := do
   Hooks.useRovingFocus group (← js#":scope > [data-item]")
-  Hooks.useDismiss anchor popup active close
+  let popupPressed ← Hooks.useRef (← JsValue.ofBool false)
+  Hooks.useDismiss anchor popup active close (pressState := some popupPressed)
   Hooks.useFloating anchor popup active close
 ```
 
@@ -377,6 +390,11 @@ body. Use the hooks independently when you only need one behavior.
   composing and already prevented keys. Later listeners should check
   `defaultPrevented`. Earlier listeners must defer when their panel owns an
   open tooltip, including one rendered in a separate portal.
+  An optional `pressState` ref is set before blur when a pointer press starts
+  inside the popup. Read its current boolean in a parent blur handler to keep
+  text selection from closing that parent. VIR reuses the hook's document
+  capture listeners. The ref clears on pointer release or cancellation, close,
+  popup replacement and teardown. Give each popup its own ref.
   The hook unregisters before calling the close action, so an outside click
   that also changes focus dismisses the layer once. Set `active` to false
   when closing and back to true when reopening to register the layer again.

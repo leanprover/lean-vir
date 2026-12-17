@@ -24,6 +24,8 @@ await writeFile(
     "export function InteractiveCode() { throw new Error('unexpected smoke component render'); }",
     "export function TaggedText_stripTags() { throw new Error('unexpected smoke tagged text call'); }",
     "export function useClientNotificationEffect() { throw new Error('unexpected smoke notification hook'); }",
+    "export function useServerNotificationEffect() { throw new Error('unexpected smoke server notification hook'); }",
+    "export function useEvent() { throw new Error('unexpected smoke event hook'); }",
     "",
     "export function useRpcSession() {",
     "  return { call() { throw new Error('unexpected smoke RPC call through React hook'); } };",
