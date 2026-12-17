@@ -44,7 +44,10 @@ function WidgetLoader({ widgetProps: props, rpcSession }) {
   });
   const loadedRef = React.useRef(null);
   const [loaded, setLoaded] = React.useState(null);
-  const [fatalFailure, setFatalFailure] = React.useState(null);
+  // Read the failure before invoking a child, even on the first render
+  // after React disconnected the subscription.
+  const store = loaded?.failureStore ?? idleStore;
+  const failure = React.useSyncExternalStore(store.subscribe, store.getSnapshot, idleStore.getSnapshot);
   // Attempt identity controls publication. Only a new component needs a React key.
   const generationRef = React.useRef(0);
   const acquisitionRef = React.useRef(null);
@@ -106,11 +109,11 @@ function WidgetLoader({ widgetProps: props, rpcSession }) {
         while (paused.current && acquisitionRef.current === attempt) {
           await paused.current.promise;
         }
-        // Full deactivation can preserve React state. Forget only the attempt
-        // whose unpublished result we discard, so setup can acquire it again.
+        // Full deactivation can preserve React state. Keep the identity of a
+        // discarded attempt so a terminal failure can still cancel its retry.
         if (acquisitionRef.current === attempt &&
             committedRequestRef.current.configurationKey === null) {
-          acquisitionRef.current = null;
+          attempt.retry = "activate";
         }
       }
       if (obsolete()) {
@@ -123,7 +126,12 @@ function WidgetLoader({ widgetProps: props, rpcSession }) {
       }
       if (candidate === installed) {
         candidate = null;
-        setStatus({ kind: "ready", message: config.irPackage.entry });
+        // Reuse was selected before the await. A trap can retire that runtime
+        // before this continuation runs, including while the shell is hidden.
+        if (loadedRef.current?.service === installed &&
+            installed.runtime.failure === null && !installed.runtime.disposed) {
+          setStatus({ kind: "ready", message: config.irPackage.entry });
+        }
         return;
       }
       const componentEntry = validateWidgetComponentEntry(
@@ -141,16 +149,9 @@ function WidgetLoader({ widgetProps: props, rpcSession }) {
         component,
         configurationKey,
         generation: ++generationRef.current,
-      };
-      const candidateRuntime = candidate.runtime;
-      let disposed = false;
-      next.disposeRuntime = () => {
-        if (disposed) return;
-        disposed = true;
-        candidateRuntime.dispose();
+        failureStore: widgetFailureStore(candidate.runtime),
       };
       loadedRef.current = next;
-      setFatalFailure(null);
       setLoaded(next);
       candidate = null;
       setStatus({ kind: "ready", message: componentEntry.entry });
@@ -163,7 +164,7 @@ function WidgetLoader({ widgetProps: props, rpcSession }) {
         ? error
         : new AggregateError(errors, "VIR widget loading failed");
       if (!obsolete()) {
-        attempt.failed = true;
+        attempt.retry = "context";
         setStatus({ kind: "error", message: errorMessage(failure, setupHint) });
       } else {
         console.error(failure);
@@ -176,53 +177,39 @@ function WidgetLoader({ widgetProps: props, rpcSession }) {
     // Passive cleanup can run before React reconnects this same generation.
     // Restore the displayed owner without overwriting a newer handoff.
     loadedRef.current ??= loaded;
-    const onFailure = (failure) => {
-      if (
-        loadedRef.current !== loaded ||
-        committedRequestRef.current.configurationKey !== configurationKey
-      ) return;
-      loadedRef.current = null;
-      setFatalFailure(failure);
-      setLoaded((current) => current === loaded ? null : current);
-      setStatus({
-        kind: "error",
-        message: errorMessage(
-          failure,
-          "This widget runtime has failed. Reload the Infoview panel or change the widget code to start a fresh runtime.",
-        ),
-      });
-    };
-    const stopObservingFailure = loaded.service.runtime.onFailure(onFailure);
-    loaded.stopObservingFailure = stopObservingFailure;
-    return stopObservingFailure;
-  }, [loaded, configurationKey]);
+    if (failure === null || loadedRef.current !== loaded) return;
+    loadedRef.current = null;
+    // Retire even a refresh that is still fetching bytes. Its eventual result
+    // must not overwrite the failure or run a factory. Only a new key can load.
+    acquisitionRef.current = { requestKey: acquisitionRef.current.requestKey };
+    setLoaded(current => current === loaded ? null : current);
+    setStatus({
+      kind: "error",
+      failure,
+      message: errorMessage(
+        failure,
+        "This widget runtime has failed. Reload the Infoview panel or change the widget code to start a fresh runtime.",
+      ),
+    });
+  }, [loaded, configurationKey, failure]);
 
-  React.useEffect(() => {
-    return () => {
-      // React owns the descendant UI. Surviving callbacks and JSL keep healthy
-      // generations alive after removal.
-      const current = loadedRef.current;
-      current?.stopObservingFailure?.();
-      loadedRef.current = null;
-      // A first render can fail before this generation installs its own effects.
-      disposeFailedWidgetAfterCleanup(current);
-    };
+  React.useEffect(() => () => {
+    // React owns the descendant UI. Surviving callbacks and JSL keep healthy
+    // generations alive after removal.
+    loadedRef.current = null;
   }, [configurationKey]);
-
-  React.useEffect(() => () => disposeFailedWidgetAfterCleanup(loaded), [loaded]);
 
   React.useEffect(() => {
     const previousAttempt = acquisitionRef.current;
-    // Context changes leave healthy and pending acquisitions alone. A failed
-    // attempt may use a new context once, including one received while pending.
-    if (previousAttempt?.requestKey === requestKey &&
-        (!previousAttempt.failed || previousAttempt.rpcSession === rpcSession)) {
-      return;
+    if (previousAttempt?.requestKey === requestKey) {
+      // A discarded load can restart. A failed load needs a new RPC context.
+      const retry = previousAttempt.retry === "activate" ||
+        (previousAttempt.retry === "context" && previousAttempt.rpcSession !== rpcSession);
+      if (!retry) return;
     }
-    const attempt = { requestKey, rpcSession, failed: false };
+    const attempt = { requestKey, rpcSession, retry: null };
     acquisitionRef.current = attempt;
     if (loadedRef.current?.configurationKey !== configurationKey) {
-      loadedRef.current?.stopObservingFailure?.();
       loadedRef.current = null;
       setLoaded(null);
       setStatus({ kind: "loading", message: "Loading VIR widget..." });
@@ -241,8 +228,8 @@ function WidgetLoader({ widgetProps: props, rpcSession }) {
       onPointerDown: stopInfoviewEvent,
       style: shellStyle,
     },
-    e(FatalRuntimeBoundary, { requestKey, failure: fatalFailure },
-      loaded?.configurationKey === configurationKey
+    e(FatalRuntimeBoundary, { requestKey, failure: failure ?? status.failure ?? null },
+      failure === null && loaded?.configurationKey === configurationKey
         ? e(loaded.component, { ...props, key: loaded.generation })
         : null,
     ),
@@ -256,24 +243,40 @@ function WidgetLoader({ widgetProps: props, rpcSession }) {
   );
 }
 
-function disposeFailedWidgetAfterCleanup(loaded) {
-  if (loaded == null) return;
-  const runtime = loaded.service.runtime;
+const idleStore = {
+  subscribe: () => () => {},
+  getSnapshot: () => null,
+};
+
+// A published generation has one shell. Its failure belongs to the runtime
+// even while React has disconnected the shell's effects. Keep no React
+// references after unsubscribe. Only failed runtimes need hard disposal.
+function widgetFailureStore(runtime) {
+  let notify = null;
   const disposeIfFailed = () => {
-    const failure = runtime.failure;
-    if (failure == null) return;
-    const errors = [failure];
-    collectCleanupError(errors, () => loaded.disposeRuntime());
+    if (runtime.failure === null || runtime.disposed) return;
+    const errors = [runtime.failure];
+    collectCleanupError(errors, () => runtime.dispose());
     if (errors.length > 1) {
       console.error(new AggregateError(errors, "VIR widget runtime failed during disposal"));
     }
   };
-  if (runtime.failure != null) {
-    disposeIfFailed();
-  } else {
-    // A descendant's passive cleanup can fail after the shell unsubscribes.
-    queueMicrotask(disposeIfFailed);
-  }
+  runtime.onFailure(() => {
+    if (notify) notify();
+    else disposeIfFailed();
+  });
+  return {
+    getSnapshot: () => runtime.failure,
+    subscribe(listener) {
+      notify = listener;
+      return () => {
+        notify = null;
+        // When the entire tree is removed, parent cleanup precedes the
+        // children's. Let them finish before releasing their callback cells.
+        if (runtime.failure !== null) queueMicrotask(disposeIfFailed);
+      };
+    },
+  };
 }
 
 // Keep the shell mounted when removing a failed component invokes Lean-backed

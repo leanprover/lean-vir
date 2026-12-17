@@ -109,8 +109,8 @@ When React Suspense hides the shell during a load, the request continues.
 The shell holds its result privately until reveal, which can retain an
 unpublished runtime for as long as the shell stays hidden. On reveal the shell
 installs the current result or shows its error without repeating the request.
-After reveal the displayed runtime still handles failures and can be reused
-when a new fingerprint produces identical bytes.
+A new fingerprint with identical bytes can reuse the displayed runtime only
+if that runtime is still healthy and still belongs to the shell at handoff.
 
 If the request changed or the shell was removed, the loader disposes of a
 fresh unused runtime without invoking its component factory. A full
@@ -137,15 +137,21 @@ even when the fingerprint matches the earlier valid program. Escaped continuatio
 still retain their original runtime and execute their cleanup guards. There is no
 periodic retry or Retry button.
 
-The shell subscribes to the runtime's first-failure notification. A mounted
-callback that traps is reported even when application code catches the exception
-or handles a rejected Promise. The shell shows the failure, unmounts the component,
-and disposes the failed runtime. A local React error boundary contains errors from
-its now-invalid Lean cleanup callbacks while keeping the original failure visible.
-An aggregate is contained only when every member is an expected retirement
-error; mixed aggregates propagate intact to the upstream boundary.
-It does not call the component factory or replay the failed action. Reload the
-Infoview panel or change the widget code to create a fresh runtime.
+A runtime trap is terminal even if application code catches the exception
+or handles a rejected Promise. The shell reads the first failure through
+`useSyncExternalStore` before rendering the widget. If a hidden widget fails,
+reveal shows the original error without invoking its component again. A
+refresh already in progress cannot replace the failure or run a new factory.
+Reload the Infoview panel or change the widget code after the failure to
+start a fresh runtime.
+
+The runtime reports failure even while React has disconnected its effects.
+The shell disposes the failed generation once, including if it never returns
+to the screen. While the shell remains mounted, its error boundary contains
+cleanup errors attributable to that failure. Mixed aggregates and unrelated
+errors still reach the upstream boundary. If React removes the entire shell,
+React owns any errors from descendant cleanup, including a Lean callback
+that can no longer run. See [the cleanup contract](../reference/HOST_BINDINGS.md#ui-cleanup-versus-runtime-disposal).
 
 Fingerprint generation performs package analysis once per elaboration of the
 widget command. This can increase definition/build time and compiled module size;

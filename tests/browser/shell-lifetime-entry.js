@@ -38,8 +38,10 @@ let shellIntervalCount = 0;
 const inheritedContext = React.createContext(null);
 const inheritedContextValue = "outer infoview context";
 
-function RemovalLayoutProbe({ onCleanup, children }) {
-  React.useLayoutEffect(() => () => onCleanup(), [onCleanup]);
+function RemovalProbe({ onCleanup, children }) {
+  React.useLayoutEffect(() => onCleanup, [onCleanup]);
+  // Parent cleanup marks the start of passive removal for the shell subtree.
+  React.useEffect(() => harness.widgetPassiveCleanup, []);
   return children;
 }
 
@@ -48,7 +50,7 @@ function shellWidget(config, onRemovalLayoutCleanup) {
   return onRemovalLayoutCleanup === null
     ? widget
     : React.createElement(
-        RemovalLayoutProbe,
+        RemovalProbe,
         { onCleanup: onRemovalLayoutCleanup },
         widget,
       );
@@ -104,6 +106,13 @@ function consoleMessage(args) {
 
 function allowConsoleDiagnostic(sentinel, count) {
   expectedConsole.push({ sentinel, remaining: count });
+}
+
+function allowRetirementDiagnostic() {
+  // React 18 logs the component stack instead of the underlying exception.
+  allowConsoleDiagnostic(React.version.startsWith("18.")
+    ? "The above error occurred in the <virCallback> component"
+    : "VirRuntime failed during Wasm execution", 1);
 }
 
 function recordConsoleDiagnostic(level, args) {
@@ -273,8 +282,9 @@ const harness = (globalThis.__shellTest = {
         };
       }
       if (state.probeChildCleanup && args[0] === prefix + "createComponent") {
+        const useCleanupEffect = state.layoutTrap ? React.useLayoutEffect : React.useEffect;
         function CleanupProbe() {
-          React.useEffect(() => () => {
+          useCleanupEffect(() => () => {
             state.childCleanup = {
               detached: harness.loadedRef.current === null,
               cleanups: state.cleanups,
@@ -849,7 +859,7 @@ async function mountedRuntimeTrap({
   const stateCountBeforeFailure = states.length;
   const button = shell.container.querySelector("#trap-mounted-runtime");
   check(button !== null, "mounted fatal callback control is present");
-  allowConsoleDiagnostic("VirRuntime failed during Wasm execution", 1);
+  allowRetirementDiagnostic();
   if (throwIndependentCleanup) allowConsoleDiagnostic("independent cleanup sentinel", 2);
   if (aggregateCleanup) allowConsoleDiagnostic("aggregate cleanup sentinel", propagateCleanup ? 2 : 1);
   const globalReports = [];
@@ -1426,6 +1436,143 @@ function installMockRpc(wasmBase64, packageBase64, manifestPackageBase64) {
   };
 }
 
+function trapRuntime(runtime) {
+  try {
+    runtime.exports.vir_obj_tag(0xfffffff0);
+  } catch (error) {
+    check(runtime.failure === error && error instanceof WebAssembly.RuntimeError, "Wasm trap retired the widget");
+    return;
+  }
+  throw new Error("expected a Wasm trap");
+}
+
+async function failedWhileHidden() {
+  for (const activity of [false, true]) {
+    if (activity && !React.Activity) continue;
+    for (const when of ["cleanup", "hidden", "remove"]) {
+      const childCleanupTrap = new Error("hidden cleanup sentinel");
+      if (when === "cleanup") {
+        runtimeFault = { probeChildCleanup: true, childCleanupTrap, layoutTrap: !activity };
+      }
+      const shell = await mountShell({}, { suspense: !activity, activity });
+      await shell.ready();
+      const state = states.at(-1);
+      const runtime = state.runtime.deref();
+      const builds = transport.builds;
+      const errors = boundaryErrors.length;
+      if (!activity) allowRetirementDiagnostic();
+      try {
+        await shell.hide();
+        if (when === "cleanup") {
+          check(runtime.failure === childCleanupTrap, "descendant cleanup trapped while hiding");
+        } else {
+          await React.act(async () => trapRuntime(runtime));
+        }
+        if (when !== "remove") {
+          await shell.update({});
+          await until(() => shell.container.querySelector('[data-vir-infoview-state="error"]'),
+            "shell reports the original hidden failure");
+          check(shell.container.textContent.includes(runtime.failure.message) &&
+            shell.container.textContent.includes("Reload the Infoview panel") &&
+            harness.loadedRef.current === null, "failed generation stays detached on reveal");
+        }
+      } finally {
+        try {
+          await shell.unmount();
+        } catch (error) {
+          // With the entire root removed there is no shell boundary to
+          // contain the failed generation's passive cleanup.
+          if (activity || when !== "remove" || error.cause !== runtime.failure) throw error;
+        }
+      }
+      await tick();
+      check(runtime.disposed && state.disposed === 1, "hidden failure disposes exactly once");
+      check(transport.builds === builds && state.factoryCalls === 1 && boundaryErrors.length === errors,
+        "no retry or outer boundary error for a hidden trap");
+    }
+  }
+}
+
+async function failedReuse(activity = false) {
+  const shell = await mountShell({}, { suspense: !activity, activity });
+  const original = harness.afterLoadRuntimeService;
+  try {
+    await shell.ready();
+    const state = states.at(-1);
+    const runtime = state.runtime.deref();
+    const gate = deferred();
+    const builds = transport.builds;
+    transport.buildGate = gate;
+    // Fail after the service selected the installed bytes, before the loader
+    // can publish ready. The failure notification wins the microtask race.
+    harness.afterLoadRuntimeService = service => service.then(candidate => {
+      check(candidate.runtime === runtime, "refresh selected the installed generation");
+      trapRuntime(runtime);
+      return candidate;
+    });
+    if (!activity) allowRetirementDiagnostic();
+    await shell.update({ irPackage: packageDescription("trap-during-reuse") });
+    await until(() => !transport.buildGate, "same-byte refresh started");
+    await shell.hide();
+    if (!activity) await shell.update({});
+    gate.resolve();
+    await until(() => state.disposed === 1, "trap during reuse disposes the runtime");
+    if (activity) await shell.update({});
+    await tick();
+    check(transport.builds === builds + 1, "reactivation never retries a failed runtime");
+    check(shell.container.querySelector('[data-vir-infoview-state="error"]') &&
+      shell.container.textContent.includes(runtime.failure.message) && harness.loadedRef.current === null,
+      "a stale same-byte handoff cannot overwrite a fatal failure with ready");
+  } finally {
+    harness.afterLoadRuntimeService = original;
+    await shell.unmount();
+  }
+}
+
+async function failedDuringRefresh() {
+  for (const reject of [false, true]) {
+    const shell = await mountShell();
+    const gate = deferred();
+    const original = harness.afterLoadRuntimeService;
+    try {
+      await shell.ready();
+      const installed = states.at(-1);
+      const runtime = installed.runtime.deref();
+      const builds = transport.builds;
+      let settled = false;
+      harness.afterLoadRuntimeService = service => service.finally(() => { settled = true; });
+      transport.buildGate = gate;
+      await shell.update({ irPackage: packageDescription("pending-before-trap") });
+      await until(() => !transport.buildGate, "refresh pending before failure");
+      allowRetirementDiagnostic();
+      await React.act(async () => trapRuntime(runtime));
+      await until(() => installed.disposed === 1, "failed widget retired before refresh");
+      if (reject) {
+        allowConsoleDiagnostic("late refresh error", 1);
+        gate.reject(new Error("late refresh error"));
+      } else {
+        gate.resolve();
+      }
+      await until(() => settled, "pre-failure refresh settled");
+      if (!reject) {
+        const candidate = states.at(-1);
+        check(candidate !== installed && candidate.disposed === 1 && candidate.factoryCalls === 0,
+          "the pre-failure refresh never invokes a replacement factory");
+      }
+      check(shell.container.querySelector('[data-vir-infoview-state="error"]') &&
+        shell.container.textContent.includes(runtime.failure.message) && transport.builds === builds + 1,
+        "late completion preserves the fatal status without retrying");
+      await shell.update({ irPackage: packageDescription("changed-after-trap") });
+      await shell.ready();
+      check(transport.builds === builds + 2, "a subsequent code change recovers once");
+    } finally {
+      gate.resolve();
+      harness.afterLoadRuntimeService = original;
+      await shell.unmount();
+    }
+  }
+}
+
 async function refreshAfterReveal() {
   const shell = await mountShell({}, { suspense: true, strict: true });
   const original = harness.afterLoadRuntimeService;
@@ -1678,6 +1825,10 @@ globalThis.runShellLifetime = async (
     await hiddenAcquisition();
     await refreshAfterReveal();
     await deactivatedAcquisition();
+    await failedReuse();
+    if (React.Activity) await failedReuse(true);
+    await failedWhileHidden();
+    await failedDuringRefresh();
     await tick();
     check(
       failures.every((failure) => failure.includes("normal cleanup sentinel")),
@@ -1703,6 +1854,9 @@ globalThis.runShellLifetime = async (
       consoleDiagnostics: consoleMessages.length,
       obsoleteLoadAndFingerprintUpdate: true,
       hiddenAcquisition: true,
+      activity: React.Activity ? "passed" : "unsupported",
+      failedReuse: true,
+      failedWhileHidden: true,
       unhandled: unhandled.length,
     };
   } finally {

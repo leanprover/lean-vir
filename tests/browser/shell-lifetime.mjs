@@ -133,9 +133,7 @@ function instrumentShellSource(source, withoutRemovalInvalidation) {
     return globalThis.__shellTest.afterLoadRuntimeService(unobservedLoadRuntimeService(options));
   }
   async function unobservedLoadRuntimeService(`);
-  const passiveCleanup = /\bconst\s+current\s*=\s*loadedRef\.current\s*;/;
-  assert.match(observed, passiveCleanup, "missing passive cleanup observation point");
-  return observed.replace(passiveCleanup, "globalThis.__shellTest.widgetPassiveCleanup(); $&");
+  return observed;
 }
 
 async function runPendingRemovalControl(cdp, bundle, wasmBase64, packageBase64) {
