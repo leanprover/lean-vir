@@ -364,6 +364,7 @@ function SuspendingSibling({ hidden }) {
 
 async function mountShell(props = {}, {
   onRemovalLayoutCleanup = null, suspense = false, strict = false, activity = false,
+  stableChild = false,
 } = {}) {
   const container = document.createElement("div");
   document.body.append(container);
@@ -376,8 +377,9 @@ async function mountShell(props = {}, {
     pos: { uri: "file:///ShellLifetime.lean", line: 0, character: 0 },
     ...props,
   };
+  const child = stableChild ? shellWidget(config, onRemovalLayoutCleanup) : null;
   const render = async (hidden = false) => {
-    const widget = shellWidget(config, onRemovalLayoutCleanup);
+    const widget = child ?? shellWidget(config, onRemovalLayoutCleanup);
     let tree = suspense
       ? React.createElement(
           React.Suspense,
@@ -1449,12 +1451,16 @@ function trapRuntime(runtime) {
 async function failedWhileHidden() {
   for (const activity of [false, true]) {
     if (activity && !React.Activity) continue;
-    for (const when of ["cleanup", "hidden", "remove"]) {
+    for (const when of ["cleanup", "hidden", "stable", "remove"]) {
       const childCleanupTrap = new Error("hidden cleanup sentinel");
       if (when === "cleanup") {
         runtimeFault = { probeChildCleanup: true, childCleanupTrap, layoutTrap: !activity };
       }
-      const shell = await mountShell({}, { suspense: !activity, activity });
+      // With the exact same child React can reconnect effects without
+      // rendering the component unless the failure itself triggers an update.
+      const shell = await mountShell({}, {
+        suspense: !activity, activity, stableChild: when === "stable",
+      });
       await shell.ready();
       const state = states.at(-1);
       const runtime = state.runtime.deref();
@@ -1493,7 +1499,7 @@ async function failedWhileHidden() {
   }
 }
 
-async function failedReuse(activity = false) {
+async function failedAtHandoff({ activity = false, fresh = false } = {}) {
   const shell = await mountShell({}, { suspense: !activity, activity });
   const original = harness.afterLoadRuntimeService;
   try {
@@ -1503,27 +1509,35 @@ async function failedReuse(activity = false) {
     const gate = deferred();
     const builds = transport.builds;
     transport.buildGate = gate;
-    // Fail after the service selected the installed bytes, before the loader
-    // can publish ready. The failure notification wins the microtask race.
+    // Fail after byte comparison, before the loader can publish ready.
+    if (fresh) transport.packageBase64 = transport.manifestPackageBase64;
     harness.afterLoadRuntimeService = service => service.then(candidate => {
-      check(candidate.runtime === runtime, "refresh selected the installed generation");
-      trapRuntime(runtime);
+      check((candidate.runtime !== runtime) === fresh, "refresh selected the expected service");
+      // Exercise both orders of the notification and loader microtasks.
+      if (fresh) queueMicrotask(() => trapRuntime(runtime));
+      else trapRuntime(runtime);
       return candidate;
     });
     if (!activity) allowRetirementDiagnostic();
     await shell.update({ irPackage: packageDescription("trap-during-reuse") });
-    await until(() => !transport.buildGate, "same-byte refresh started");
+    await until(() => !transport.buildGate, "handoff refresh started");
     await shell.hide();
     if (!activity) await shell.update({});
     gate.resolve();
-    await until(() => state.disposed === 1, "trap during reuse disposes the runtime");
+    await until(() => state.disposed === 1, "trap during handoff disposes the runtime");
     if (activity) await shell.update({});
     await tick();
     check(transport.builds === builds + 1, "reactivation never retries a failed runtime");
     check(shell.container.querySelector('[data-vir-infoview-state="error"]') &&
       shell.container.textContent.includes(runtime.failure.message) && harness.loadedRef.current === null,
-      "a stale same-byte handoff cannot overwrite a fatal failure with ready");
+      "a stale handoff cannot overwrite a fatal failure with ready");
+    if (fresh) {
+      const candidate = states.at(-1);
+      check(candidate !== state && candidate.disposed === 1 && candidate.factoryCalls === 0,
+        "a trap before handoff disposes an unused replacement before its factory");
+    }
   } finally {
+    transport.packageBase64 = transport.basePackageBase64;
     harness.afterLoadRuntimeService = original;
     await shell.unmount();
   }
@@ -1825,8 +1839,9 @@ globalThis.runShellLifetime = async (
     await hiddenAcquisition();
     await refreshAfterReveal();
     await deactivatedAcquisition();
-    await failedReuse();
-    if (React.Activity) await failedReuse(true);
+    await failedAtHandoff();
+    await failedAtHandoff({ fresh: true });
+    if (React.Activity) await failedAtHandoff({ activity: true });
     await failedWhileHidden();
     await failedDuringRefresh();
     await tick();
@@ -1855,7 +1870,7 @@ globalThis.runShellLifetime = async (
       obsoleteLoadAndFingerprintUpdate: true,
       hiddenAcquisition: true,
       activity: React.Activity ? "passed" : "unsupported",
-      failedReuse: true,
+      failedAtHandoff: true,
       failedWhileHidden: true,
       unhandled: unhandled.length,
     };

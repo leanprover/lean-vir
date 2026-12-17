@@ -86,7 +86,12 @@ function WidgetLoader({ widgetProps: props, rpcSession }) {
   React.useEffect(() => resumeHandoff, []);
 
   async function acquireAndInstallWidget(attempt) {
+    const installed = loadedRef.current?.configurationKey === configurationKey
+      ? loadedRef.current.service : null;
+    // A trap is synchronous. Its React notification may still be queued
+    // when either reused or replacement bytes reach the handoff.
     const obsolete = () => acquisitionRef.current !== attempt ||
+      (installed !== null && (installed.runtime.failure !== null || installed.runtime.disposed)) ||
       configurationKey !== committedRequestRef.current.configurationKey ||
       requestKey !== committedRequestRef.current.requestKey;
     let setupHint = "";
@@ -96,8 +101,6 @@ function WidgetLoader({ widgetProps: props, rpcSession }) {
     try {
       const config = widgetRuntimeConfigFromProps(props);
       setupHint = config.setupHint;
-      const installed = loadedRef.current?.configurationKey === configurationKey
-        ? loadedRef.current.service : null;
       try {
         candidate = await loadRuntimeService({
           rpcSession: attempt.rpcSession,
@@ -126,10 +129,7 @@ function WidgetLoader({ widgetProps: props, rpcSession }) {
       }
       if (candidate === installed) {
         candidate = null;
-        // Reuse was selected before the await. A trap can retire that runtime
-        // before this continuation runs, including while the shell is hidden.
-        if (loadedRef.current?.service === installed &&
-            installed.runtime.failure === null && !installed.runtime.disposed) {
+        if (loadedRef.current?.service === installed) {
           setStatus({ kind: "ready", message: config.irPackage.entry });
         }
         return;
@@ -149,7 +149,7 @@ function WidgetLoader({ widgetProps: props, rpcSession }) {
         component,
         configurationKey,
         generation: ++generationRef.current,
-        failureStore: widgetFailureStore(candidate.runtime),
+        failureStore: widgetFailureStore(candidate.runtime, new WeakRef(setLoaded)),
       };
       loadedRef.current = next;
       setLoaded(next);
@@ -177,12 +177,12 @@ function WidgetLoader({ widgetProps: props, rpcSession }) {
     // Passive cleanup can run before React reconnects this same generation.
     // Restore the displayed owner without overwriting a newer handoff.
     loadedRef.current ??= loaded;
-    if (failure === null || loadedRef.current !== loaded) return;
+    if (failure === null || loadedRef.current.service !== loaded.service) return;
     loadedRef.current = null;
     // Retire even a refresh that is still fetching bytes. Its eventual result
     // must not overwrite the failure or run a factory. Only a new key can load.
     acquisitionRef.current = { requestKey: acquisitionRef.current.requestKey };
-    setLoaded(current => current === loaded ? null : current);
+    setLoaded(current => current?.service === loaded.service ? null : current);
     setStatus({
       kind: "error",
       failure,
@@ -249,9 +249,9 @@ const idleStore = {
 };
 
 // A published generation has one shell. Its failure belongs to the runtime
-// even while React has disconnected the shell's effects. Keep no React
-// references after unsubscribe. Only failed runtimes need hard disposal.
-function widgetFailureStore(runtime) {
+// even while React has disconnected the shell's effects. Keep no strong
+// React references after unsubscribe. Only failed runtimes need hard disposal.
+function widgetFailureStore(runtime, owner) {
   let notify = null;
   const disposeIfFailed = () => {
     if (runtime.failure === null || runtime.disposed) return;
@@ -262,8 +262,20 @@ function widgetFailureStore(runtime) {
     }
   };
   runtime.onFailure(() => {
-    if (notify) notify();
-    else disposeIfFailed();
+    if (notify) {
+      notify();
+      return;
+    }
+    // Activity can reconnect an unchanged child without rendering it first.
+    // Invalidate only this generation while its subscription is disconnected.
+    // React retains the setter while hidden. Escaped callbacks must not keep
+    // the shell alive after removal.
+    try {
+      const setLoaded = owner.deref();
+      setLoaded?.(current => current?.service.runtime === runtime ? { ...current } : current);
+    } finally {
+      disposeIfFailed();
+    }
   });
   return {
     getSnapshot: () => runtime.failure,

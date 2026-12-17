@@ -145,11 +145,13 @@ refresh already in progress cannot replace the failure or run a new factory.
 Reload the Infoview panel or change the widget code after the failure to
 start a fresh runtime.
 
-The runtime reports failure even while React has disconnected its effects.
-The shell disposes the failed generation once, including if it never returns
-to the screen. While the shell remains mounted, its error boundary contains
-cleanup errors attributable to that failure. Mixed aggregates and unrelated
-errors still reach the upstream boundary. If React removes the entire shell,
+Failure notification also invalidates a hidden widget whose host reuses
+the same React element. Full deactivation releases the failed runtime even
+before reveal. Suspense alone can keep passive effects connected, so disposal
+can wait until reveal or removal. While the shell remains mounted, its error
+boundary contains cleanup errors attributable to that failure. Mixed
+aggregates and unrelated errors still reach the upstream boundary. If React
+removes the entire shell,
 React owns any errors from descendant cleanup, including a Lean callback
 that can no longer run. See [the cleanup contract](../reference/HOST_BINDINGS.md#ui-cleanup-versus-runtime-disposal).
 
