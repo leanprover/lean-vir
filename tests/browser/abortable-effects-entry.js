@@ -162,7 +162,7 @@ async function leanProfile(wasm, pkg, terminal) {
     };
     return bindings;
   };
-  const shared = terminal === "shared";
+  const shared = terminal === "shared" || terminal === "sharedFatal";
   runtime = await createVirRuntime({
     wasmBytes: wasm, irPackageSet: [pkg],
     defaultHostBindings: shared ? makeBindings() : makeBindings,
@@ -177,8 +177,13 @@ async function leanProfile(wasm, pkg, terminal) {
   const root = createRoot(div, { onUncaughtError: error => errors.push(error) });
   const component = runtime.call("RpcReferenceWidget.View");
   const query = label => ({ label });
-  const render = input => runtime.call("RpcReferenceWidget.render", component,
-    { session, query: input, uri: "file:///effect.lean" });
+  const render = input => {
+    const view = runtime.call("RpcReferenceWidget.render", component,
+      { session, query: input, uri: "file:///effect.lean" });
+    // Isolate one thrown setup for the error identity check. All other
+    // scenarios keep the Strict Mode boundary across every update.
+    return terminal === "setup" ? view : React.createElement(React.StrictMode, null, view);
+  };
   const replace = async input => React.act(async () => root.render(render(input)));
   const settle = async (request, value, reject = false) => React.act(async () => {
     request[reject ? "reject" : "resolve"](value);
@@ -205,7 +210,7 @@ async function leanProfile(wasm, pkg, terminal) {
       return { setupFailure: true, requests: requests.length };
     }
     const initialQuery = query("strict");
-    await React.act(async () => root.render(React.createElement(React.StrictMode, null, render(initialQuery))));
+    await replace(initialQuery);
     check(requests.length === 2 && requests[0].signal.aborted && !requests[1].signal.aborted,
       "real Lean StrictMode setup must get distinct native owners");
     check(requests[1].params === initialQuery && requests[1].session === session,
@@ -259,7 +264,7 @@ async function leanProfile(wasm, pkg, terminal) {
     try { activeGuard({ get message() { throw original; } }); } catch (error) { thrown = error; }
     check(thrown === original && !activeSignal.aborted, "active callback error identity remains out of band");
 
-    if (terminal === "fatal") {
+    if (terminal === "fatal" || terminal === "sharedFatal") {
       // Queue guarded reactions before the trap. The signal is still active
       // when they run because failure cleanup is also a microtask.
       const [success, , failure] = guards.filter(record => record.signal === activeSignal);
@@ -288,7 +293,7 @@ async function leanProfile(wasm, pkg, terminal) {
       check(leanEntries === beforeTrap, "pre-notification settlement attempted Lean entry");
       check(outcomes.every(o => o.status === "fulfilled" && o.value === undefined),
         "a guarded settlement after a trap must fulfill the terminal Promise");
-      check(composed.aborted, "fatal cleanup must also retire composed signals");
+      check(composed.aborted === !shared, "only owned fatal cleanup retires composed signals");
       const afterFailure = await Promise.allSettled([
         Promise.resolve(0).then(onSuccess), Promise.reject(0).catch(onFailure),
       ]);
@@ -392,6 +397,7 @@ export async function runAbortableEffects(wasm, pkg, host) {
     disposed: await leanProfile(wasm, pkg, "disposed"),
     shared: await leanProfile(wasm, pkg, "shared"),
     fatal: await leanProfile(wasm, pkg, "fatal"),
+    sharedFatal: await leanProfile(wasm, pkg, "sharedFatal"),
     setupFailure: await leanProfile(wasm, pkg, "setup"),
   };
 }

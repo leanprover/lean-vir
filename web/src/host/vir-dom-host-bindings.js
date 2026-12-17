@@ -10,7 +10,7 @@ import {
   propertyGetters,
   propertySetters,
 } from "./vir-js-value-bindings.js";
-import { callbackRetired, registerHostCallRollback } from "../host-boundary.js";
+import { callbackRetired } from "../host-boundary.js";
 import { throwWithCleanup } from "../runtime/cleanup.js";
 
 // A long-lived signal must not keep settled Promise handlers alive. The
@@ -33,8 +33,8 @@ function makeGuard(signal) {
     const callback = callbacks?.get(guarded);
     if (callback === undefined) return;
     if (callbackRetired(callback)) callbacks.delete(guarded);
-    // Inspecting a callable proxy above may itself trigger abort or rollback.
-    else if (!signal.aborted && callbacks.has(guarded)) callback(argument);
+    // Inspecting a callable proxy above may itself trigger abort.
+    else if (!signal.aborted) callback(argument);
   };
 }
 
@@ -52,8 +52,9 @@ function unlessAborted(signal, callback) {
     }
     signalCallbacks.set(signal, callbacks);
   }
+  // The wrapper is a weak key. A failed conversion cannot retain it, and
+  // an unrelated host transaction must not revoke a published guard.
   callbacks.set(guarded, callback);
-  registerHostCallRollback(() => callbacks.delete(guarded));
   return guarded;
 }
 

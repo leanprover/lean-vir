@@ -112,21 +112,24 @@ test("an unrelated transaction cannot cancel a committed setup", () => {
   const h = harness();
   let signal;
   let callback;
+  const calls = [];
   const setup = h.prepare(value => {
     signal = value;
-    callback = guard(value, () => assert.fail("guard construction should roll back"));
+    callback = guard(value, arg => calls.push(arg));
   });
   const transaction = beginHostCallTransaction();
   const cleanup = setup();
   abortHostCallTransaction(transaction);
   assert.equal(signal.aborted, false);
-  assert.equal(callback(undefined), undefined);
+  callback("live");
   cleanup();
+  callback("late");
+  assert.deepEqual(calls, ["live"]);
   assert.equal(signal.aborted, true);
   assert.equal(h.lifecycle.debugResourceCounts().active, 0);
 });
 
-test("guards share one abort listener and rollback retires only its own guard", () => {
+test("guards share one abort listener independently of ambient transactions", () => {
   const controller = new AbortController();
   const { signal } = controller;
   const add = signal.addEventListener.bind(signal);
@@ -144,7 +147,7 @@ test("guards share one abort listener and rollback retires only its own guard", 
   controller.abort();
   first(4);
   assert.equal(subscriptions, 1);
-  assert.deepEqual(calls, [1, 3]);
+  assert.deepEqual(calls, [1, 2, 3]);
 });
 
 test("AbortSignal.any preserves input order and native first reason across both branches", async () => {

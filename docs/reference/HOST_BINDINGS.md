@@ -203,6 +203,13 @@ ownership cell, plus its call description. One private WeakMap associates both
 target kinds with their cells. There is no public retain/release protocol, and
 native JavaScript functions acquire no Lean lifetime.
 
+Converted callbacks expose a non-enumerable, non-configurable getter keyed
+by `Symbol.for("lean-vir.callbackRetired")`. Matching browser providers can
+check this bit synchronously across bundles without receiving the cell or
+runtime. A missing getter leaves only the signal check. An older runtime
+or a wrapper that hides the getter can therefore still throw on entry after
+shutdown. Use matching assets and guard the converted callback directly.
+
 A live value strongly retains its original runtime generation: the Wasm instance
 and host state containing its Lean payload. Collection releases the foreign root
 through a best-effort finalizer; explicit disposal of a healthy generation releases
@@ -335,9 +342,12 @@ shutdown does not close admission for another runtime using that supplied map.
 
 Preparing an [abortable setup](../guides/REACT.md#cancellation) creates only a
 function. Its caller owns each later invocation. Setup failure aborts that
-invocation. A successful invocation returns native cleanup and registers it
-with the owning lifecycle. An unrelated binding on the stack cannot revoke
-this ownership when it rolls back.
+invocation. The function registers cleanup with the owning lifecycle before
+calling user code and returns it on success. A disposed lifecycle rejects
+new work. Shut down shared services after their users unmount. An unrelated
+binding on the stack cannot roll back a committed setup or its guarded
+callbacks. The signal holds guards weakly, so dropping an unpublished guard
+also releases its reference to the callback.
 
 Resources acquired directly by a binding are published transactionally. Before invoking a
 binding, the runtime opens a private transaction. An active resource created by
