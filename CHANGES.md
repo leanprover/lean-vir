@@ -13,7 +13,8 @@
  - [infoview] Subscribe to file progress, server stops and restarts. Preserve
    the selection range when revealing a location in the editor.
  - [infoview] Keep late type popups and clipboard feedback from appearing
-   on replacement goals. Skip callbacks after runtime disposal.
+   on replacement goals. Position popups before paint and skip callbacks
+   after runtime disposal (#349).
  - [packages] Rebuild programs with the matching SDK and deploy its matching
    runtime for resource compatibility 24.
 

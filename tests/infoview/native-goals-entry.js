@@ -71,6 +71,14 @@ export async function runNativeGoalPanel(wasm, pkg, entry = "VirNativeInfoview.c
       return chain;
     };
   }
+  // Each tag calls useId during render. Compare updates on the same tree
+  // without depending on a specific number of hooks or Strict Mode passes.
+  let idCalls = 0;
+  const nextId = hostBindings["react.useId"];
+  hostBindings["react.useId"] = (...args) => {
+    idCalls++;
+    return nextId(...args);
+  };
   const fmtReads = [];
   const get = hostBindings["js.object.get"];
   hostBindings["js.object.get"] = (object, name) => {
@@ -245,6 +253,15 @@ export async function runNativeGoalPanel(wasm, pkg, entry = "VirNativeInfoview.c
     await React.act(async () => delayedCopy.reject(new Error("old goals")));
     delayedCopy = undefined;
     verify(first.querySelector('[role="status"]').textContent, "", "old goals cannot publish feedback");
+    idCalls = 0;
+    await render(fixture);
+    const unchanged = idCalls;
+    idCalls = 0;
+    await render(structuredClone(fixture));
+    check(unchanged > 0, "closed tag renders were observed");
+    verify(idCalls, unchanged, "new server references do not rerender closed tags twice");
+    verify(requests.length, 0, "closed tags do not request type information");
+    await render(fixture);
     const tag = () => card().querySelector(".vir-native-infoview-target-code .vir-native-infoview-code-tag");
     // Hover is intentionally delayed; keyboard and click activation below remain
     // immediate.  The popup is a document portal, so aria-controls is its owner

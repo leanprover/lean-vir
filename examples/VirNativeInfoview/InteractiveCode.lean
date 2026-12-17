@@ -6,6 +6,7 @@ Author: Emilio J. Gallego Arias
 
 module
 
+import InfoviewRequest
 public import Vir.Infoview.Client
 public import Vir.Infoview.Panel
 public import Vir.ProofWidgets.Jsx
@@ -56,16 +57,23 @@ private structure TagProps where
   parent : Hover.Parent
   render : Hover.Parent → CodeWithInfos → Html
 
+private inductive PopupResult where
+  | loading
+  | ready (reply : InfoPopup)
+  | failed
+
 private structure PopupState where
   key : Js.Object
-  reply : Option InfoPopup := none
-  status : String := "Loading…"
+  result : PopupResult := .loading
 
-/-- One request per visible session and info reference. An old reply must never
-appear in the first render of a reopened popup, even before passive cleanup. -/
-private def usePopup (session : RpcSession) (info : Js.Any) (visible : Bool) : React.ReactM PopupState := do
-  let key ← Hooks.useMemo (← Js.Function.ofLean0 Js.Object.empty)
-    (← js#[Js.erase session, info, Js.erase (← JsValue.ofBool visible)])
+/-- Only the current request can supply a visible result. Reopening starts
+fresh even before React runs the previous passive cleanup. -/
+private def usePopup (session : RpcSession) (info : Js.Any) (visible : Bool) : React.ReactM PopupResult := do
+  -- Keep the dependency count fixed. A closed tag has no request to reset.
+  let deps ← if visible then js#[Js.erase session, info] else do
+    let absent := Js.erase (← Js.Nullable.null (α := Js.Object))
+    js#[absent, absent]
+  let key ← Hooks.useMemo (← Js.Function.ofLean0 Js.Object.empty) deps
   let initial ← Js.Function.ofLean0 (LeanRef.toJSL ({ key } : PopupState))
   js#let (response, setResponse) ← Hooks.useState initial
   let state : PopupState ← LeanRef.fromJSL response
@@ -75,29 +83,23 @@ private def usePopup (session : RpcSession) (info : Js.Any) (visible : Bool) : R
       ClientRequestOptions.setAbortSignal options signal
       let pending : Js.Promise InfoPopup ← RpcSession.callWithOptions session
         (← js#"Lean.Widget.InteractiveDiagnostics.infoToInteractive") info options
-      let publish (next : PopupState) : RuntimeM Unit := do
+      let publish (result : PopupResult) : RuntimeM Unit := do
         let update ← Js.Function.ofLean fun previous => do
           let saved : PopupState ← LeanRef.fromJSL previous
           unless ← Js.strictEqual saved.key key do return previous
-          LeanRef.toJSL next
+          LeanRef.toJSL ({ key, result } : PopupState)
         Js.Function.callVoid setResponse (SetStateAction.ofUpdater update)
-      let succeed ← Js.Function.ofLeanVoid fun (reply : InfoPopup) =>
-        publish { key, reply := some reply, status := "" }
-      let fail ← Js.Function.ofLeanVoid fun (_ : Js.Any) =>
-        publish { key, status := "Unable to load type information" }
-      let handled ← Js.Promise.thenVoid pending (← Js.Function.unlessAborted signal succeed)
-      let ignore ← Js.Function.ofLeanVoid fun (_ : Js.Undefined) => pure ()
-      let _ ← Js.Promise.thenVoidWithRejection handled
-        (← Js.Function.unlessAborted signal ignore) (← Js.Function.unlessAborted signal fail)
+      let _ ← InfoviewRequest.handleReply signal pending
+        (fun reply => publish (.ready reply)) (fun _ => publish .failed)
       pure ()
     Browser.AbortSignal.setup start
   else
     Js.Function.ofLean0 Js.UndefinedOr.undefined
   Hooks.useEffect effect (Js.UndefinedOr.ofJs (← js#[Js.erase key]))
-  if ← Js.strictEqual state.key key then return state
+  if ← Js.strictEqual state.key key then return state.result
   let next : PopupState := { key }
   Js.Function.callVoid setResponse (SetStateAction.ofValue (← LeanRef.toJSL next))
-  return next
+  return next.result
 
 private def separator (key : Js.String) : Html := do
   jsx%{<hr key={key} style={(← js%{ "margin" := (← js#"4px 0"), "border" := (← js#"0"),
@@ -112,7 +114,7 @@ private def Tag : RuntimeM (FunctionComponent ((Props.WithData TagProps))) :=
   FunctionComponent.ofLean fun nativeProps => do
     let props : TagProps ← LeanRef.fromJSL (← Props.WithData.data nativeProps)
     let (hover, current) ← Hover.useControl props.parent
-    let state ← usePopup props.session props.info current.visible
+    let result ← usePopup props.session props.info current.visible
     let popupId ← Hooks.useId
     let anchorId ← Hooks.useId
     Hover.usePosition current.visible anchorId popupId
@@ -155,7 +157,8 @@ private def Tag : RuntimeM (FunctionComponent ((Props.WithData TagProps))) :=
     let mut popup : Html := Node.text (← js#"")
     if current.visible then
       let mut contents ← Js.Array.empty (α := Node)
-      if let some reply := state.reply then
+      match result with
+      | .ready reply =>
         if let some expr ← popupField (← InfoPopup.exprExplicit reply) then
           let _ ← Js.Array.push contents (← keyed (← js#"expr")
             (props.render (Hover.asParent hover) expr))
@@ -179,8 +182,10 @@ private def Tag : RuntimeM (FunctionComponent ((Props.WithData TagProps))) :=
         if !props.diff.isEmpty then
           let _ ← Js.Array.push contents (← separator (← js#"diff-separator"))
           let _ ← Js.Array.push contents (← jsx%{<div key="diff" className="vir-native-infoview-diff-description">{Html.text (diffDescription props.diff)}</div>})
-      else
-        let _ ← Js.Array.push contents (← Html.text state.status)
+      | .loading =>
+        let _ ← Js.Array.push contents (← Html.text "Loading…")
+      | .failed =>
+        let _ ← Js.Array.push contents (← Html.text "Unable to load type information")
       popup := do
         let node ← jsx%{<div id={popupId} role="tooltip" className="vir-native-infoview-type-popup tooltip"
             onPointerEnter={popupEnter} onPointerLeave={popupLeave}
