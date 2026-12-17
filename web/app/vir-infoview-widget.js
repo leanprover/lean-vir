@@ -45,8 +45,8 @@ function WidgetLoader({ widgetProps: props, rpcSession }) {
   const loadedRef = React.useRef(null);
   const [loaded, setLoaded] = React.useState(null);
   const [fatalFailure, setFatalFailure] = React.useState(null);
-  // Counts acquisition attempts, including attempts that reuse the installed code.
-  const acquisitionSequenceRef = React.useRef(0);
+  // Attempt identity controls publication. Only a new component needs a React key.
+  const generationRef = React.useRef(0);
   const acquisitionRef = React.useRef(null);
   const configurationKey = JSON.stringify([
     props.pos?.uri,
@@ -58,9 +58,9 @@ function WidgetLoader({ widgetProps: props, rpcSession }) {
     configurationKey, props.irPackage?.fingerprint,
   ]);
 
-  // Layout cleanup happens both on removal and when Suspense hides the
-  // shell. Keep the candidate private until layout reconnects or passive
-  // cleanup confirms removal. Neither path starts a second acquisition.
+  // Suspense can disconnect layout alone. Hold the result until layout
+  // reconnects or passive cleanup releases the wait with no committed key.
+  // Neither cleanup proves that React has permanently removed this shell.
   const paused = React.useRef(null);
   function pauseHandoff() {
     committedRequestRef.current.configurationKey = null;
@@ -82,8 +82,8 @@ function WidgetLoader({ widgetProps: props, rpcSession }) {
   }, [configurationKey, requestKey]);
   React.useEffect(() => resumeHandoff, []);
 
-  async function acquireAndInstallWidget(attempt, acquisitionId) {
-    const obsolete = () => acquisitionId !== acquisitionSequenceRef.current ||
+  async function acquireAndInstallWidget(attempt) {
+    const obsolete = () => acquisitionRef.current !== attempt ||
       configurationKey !== committedRequestRef.current.configurationKey ||
       requestKey !== committedRequestRef.current.requestKey;
     let setupHint = "";
@@ -103,8 +103,14 @@ function WidgetLoader({ widgetProps: props, rpcSession }) {
         });
       } finally {
         // Recheck after each wakeup in case React hid the shell again.
-        while (paused.current && acquisitionId === acquisitionSequenceRef.current) {
+        while (paused.current && acquisitionRef.current === attempt) {
           await paused.current.promise;
+        }
+        // Full deactivation can preserve React state. Forget only the attempt
+        // whose unpublished result we discard, so setup can acquire it again.
+        if (acquisitionRef.current === attempt &&
+            committedRequestRef.current.configurationKey === null) {
+          acquisitionRef.current = null;
         }
       }
       if (obsolete()) {
@@ -134,7 +140,7 @@ function WidgetLoader({ widgetProps: props, rpcSession }) {
         service: candidate,
         component,
         configurationKey,
-        generation: acquisitionId,
+        generation: ++generationRef.current,
       };
       const candidateRuntime = candidate.runtime;
       let disposed = false;
@@ -166,7 +172,10 @@ function WidgetLoader({ widgetProps: props, rpcSession }) {
   }
 
   React.useLayoutEffect(() => {
-    if (loaded === null) return;
+    if (loaded === null || loaded.configurationKey !== configurationKey) return;
+    // Passive cleanup can run before React reconnects this same generation.
+    // Restore the displayed owner without overwriting a newer handoff.
+    loadedRef.current ??= loaded;
     const onFailure = (failure) => {
       if (
         loadedRef.current !== loaded ||
@@ -218,8 +227,7 @@ function WidgetLoader({ widgetProps: props, rpcSession }) {
       setLoaded(null);
       setStatus({ kind: "loading", message: "Loading VIR widget..." });
     }
-    const acquisitionId = ++acquisitionSequenceRef.current;
-    acquireAndInstallWidget(attempt, acquisitionId);
+    acquireAndInstallWidget(attempt);
   }, [requestKey, rpcSession, status]);
 
   return e(

@@ -122,9 +122,9 @@ function instrumentShellSource(source, withoutRemovalInvalidation) {
     "const loadedRef = React.useRef(null);",
     "const loadedRef = React.useRef(null); globalThis.__shellTest.loadedRef = loadedRef;",
   );
-  const layoutInvalidation = "    return pauseHandoff;";
   if (withoutRemovalInvalidation) {
-    assert.ok(observed.includes(layoutInvalidation), "missing layout invalidation");
+    const layoutInvalidation = /\breturn\s+pauseHandoff\s*;/;
+    assert.match(observed, layoutInvalidation, "missing layout invalidation");
     observed = observed.replace(layoutInvalidation, "");
   }
   const service = "export async function loadRuntimeService(";
@@ -133,10 +133,9 @@ function instrumentShellSource(source, withoutRemovalInvalidation) {
     return globalThis.__shellTest.afterLoadRuntimeService(unobservedLoadRuntimeService(options));
   }
   async function unobservedLoadRuntimeService(`);
-  const passiveCleanup = "      // React owns the descendant UI.";
-  assert.ok(observed.includes(passiveCleanup), "missing passive cleanup observation point");
-  return observed.replace(passiveCleanup,
-    "      globalThis.__shellTest.widgetPassiveCleanup();\n" + passiveCleanup);
+  const passiveCleanup = /\bconst\s+current\s*=\s*loadedRef\.current\s*;/;
+  assert.match(observed, passiveCleanup, "missing passive cleanup observation point");
+  return observed.replace(passiveCleanup, "globalThis.__shellTest.widgetPassiveCleanup(); $&");
 }
 
 async function runPendingRemovalControl(cdp, bundle, wasmBase64, packageBase64) {

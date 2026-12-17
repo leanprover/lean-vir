@@ -109,8 +109,14 @@ When React Suspense hides the shell during a load, the request continues.
 The shell holds its result privately until reveal, which can retain an
 unpublished runtime for as long as the shell stays hidden. On reveal the shell
 installs the current result or shows its error without repeating the request.
-If the request changed or the shell was removed, the shell disposes of the
-unused runtime without calling its component factory.
+After reveal the displayed runtime still handles failures and can be reused
+when a new fingerprint produces identical bytes.
+
+If the request changed or the shell was removed, the loader disposes of a
+fresh unused runtime without invoking its component factory. A full
+deactivation (for example, a hidden React Activity) also disconnects passive
+effects. A result that arrives then is discarded. Reactivation may repeat
+that acquisition. This does not retry a fatal failure of a published runtime.
 
 New code requests supersede pending older ones. Obsolete unpublished runtimes are
 disposed; a failed acquisition keeps the last working component and presents its
