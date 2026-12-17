@@ -109,10 +109,7 @@ function allowConsoleDiagnostic(sentinel, count) {
 }
 
 function allowRetirementDiagnostic() {
-  // React 18 logs the component stack instead of the underlying exception.
-  allowConsoleDiagnostic(React.version.startsWith("18.")
-    ? "The above error occurred in the <virCallback> component"
-    : "VirRuntime failed during Wasm execution", 1);
+  allowConsoleDiagnostic("VirRuntime failed during Wasm execution", 1);
 }
 
 function recordConsoleDiagnostic(level, args) {
@@ -1450,7 +1447,6 @@ function trapRuntime(runtime) {
 
 async function failedWhileHidden() {
   for (const activity of [false, true]) {
-    if (activity && !React.Activity) continue;
     for (const when of ["cleanup", "hidden", "stable", "remove"]) {
       const childCleanupTrap = new Error("hidden cleanup sentinel");
       if (when === "cleanup") {
@@ -1499,7 +1495,7 @@ async function failedWhileHidden() {
   }
 }
 
-async function failedAtHandoff({ activity = false, fresh = false } = {}) {
+async function failedAtHandoff({ activity, fresh }) {
   const shell = await mountShell({}, { suspense: !activity, activity });
   const original = harness.afterLoadRuntimeService;
   try {
@@ -1610,7 +1606,6 @@ async function refreshAfterReveal() {
 
 // Activity disconnects passive effects too, even though React keeps the state.
 async function deactivatedAcquisition() {
-  if (!React.Activity) return;
   for (const reject of [false, true]) {
     const gate = deferred();
     const builds = transport.builds;
@@ -1839,9 +1834,10 @@ globalThis.runShellLifetime = async (
     await hiddenAcquisition();
     await refreshAfterReveal();
     await deactivatedAcquisition();
-    await failedAtHandoff();
-    await failedAtHandoff({ fresh: true });
-    if (React.Activity) await failedAtHandoff({ activity: true });
+    for (const activity of [false, true]) {
+      await failedAtHandoff({ activity, fresh: false });
+      await failedAtHandoff({ activity, fresh: true });
+    }
     await failedWhileHidden();
     await failedDuringRefresh();
     await tick();
@@ -1869,7 +1865,7 @@ globalThis.runShellLifetime = async (
       consoleDiagnostics: consoleMessages.length,
       obsoleteLoadAndFingerprintUpdate: true,
       hiddenAcquisition: true,
-      activity: React.Activity ? "passed" : "unsupported",
+      activity: true,
       failedAtHandoff: true,
       failedWhileHidden: true,
       unhandled: unhandled.length,

@@ -10,6 +10,9 @@
    `useDismiss` popup press state with a blur handler.
  - [js] Reuse native property keys and small numeric indices across renders
    with `Js.Object.Key` and `Js.Number.IndexTable`.
+ - [infoview] Widgets now target React 19 and import `createRoot` from
+   `react-dom/client`. Update React 18 editor hosts before upgrading VIR.
+   Lean extension 0.0.246 provides the required modules (#348).
  - [infoview] Resume pending widget loads when React Suspense reveals the
    shell. Preserve fatal errors across refreshes and release failed runtimes
    on reveal or removal (#348).

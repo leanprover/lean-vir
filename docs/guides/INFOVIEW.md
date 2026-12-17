@@ -17,6 +17,11 @@ client and `@[server_rpc_method]` example. This guide owns editor integration;
 
 ## Widget activation
 
+Use a React 19 Infoview host, such as Lean extension 0.0.246. The host
+must map `react`, `react-dom`, `react-dom/client` and `@leanprover/infoview`.
+Update older extensions such as 0.0.244 before upgrading VIR. A missing
+`react-dom/client` mapping prevents the widget module from loading.
+
 Import `Vir.Infoview`. The [hello widget](../../examples/tutorials/ReactProofWidgetHello.lean)
 supplies a `RuntimeM (React.FunctionComponent Infoview.PanelWidgetProps)` factory
 and uses `vir_proof_widget View` inside its namespace. The command generates
@@ -175,11 +180,9 @@ This Lake build needs no Node installation. For an unpublished revision, set
 `VIR_RUNTIME_PACK` to a matching local pack. A local `npm run build:demo`
 prepares one at `build/upstream-probe/runtime.virres`.
 Restart the Lean server or reopen an already-open example after rebuilding
-the module. The shell bundle leaves `react`, `react-dom` and
-`@leanprover/infoview` external to reuse the infoview's dependencies.
-At module load, the widget uses `createRoot` from `react-dom` when available.
-On React 19 hosts it imports `react-dom/client` to get `createRoot`. Older
-hosts can load the same widget without a client entry in their import map.
+the module. The bundle imports the host's React modules directly. The root
+bindings use `createRoot` from `react-dom/client`. Infoview itself mounts the
+widget in its existing tree.
 
 ## Sessions and calls
 

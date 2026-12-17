@@ -393,6 +393,9 @@ CHROMIUM=/path/to/chromium npm run test:infoview:lifetime
 The runner builds its fixture package and checks generation isolation, retained
 application activity, stale guards, prop-driven acquisition without polling,
 failure cleanup and controlled GC.
+The React 19.2 suite exercises both Suspense and Activity. It checks that
+a failed widget stays retired across reveal, even when a refresh has
+already selected a reusable runtime or a new one.
 A red/green control resolves a pending load after committed removal but before
 passive cleanup. Unexpected console diagnostics and unhandled rejections fail
 the checks. Transport is mocked; the actual-server checks remain separate.
