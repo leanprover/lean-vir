@@ -432,9 +432,11 @@ site build; use `npm run build:demo` for missing or changed Wasm.
   reported after awaited teardown. It also checks readable build errors, slow
   initial acquisition, abandoned-candidate teardown, actual source edits,
   out-of-order replies, invalid-definition removal and repair, and recovery from
-  failed initial acquisition with a new RPC context. These are real-server
-  lifecycle checks; controlled GC is covered separately, and server restart is
-  not covered here.
+  failed initial acquisition with a new RPC context. The rapid-edit test
+  holds the older package reply until the newer widget appears. It checks
+  that the runtime disposed afterward received the held bytes and that
+  the displayed runtime remains live. Controlled GC is covered separately.
+  Server restart is outside these checks.
 
 The shared LSP/cancellation/response-gate/Chromium harness has focused units:
 `node --test tests/infoview/rpc-browser-harness.test.mjs`. The separate
