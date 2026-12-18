@@ -32,7 +32,7 @@ for (const mode of ["initial render", "subscribed trap", "same-tick unmount", "h
     const trap = new Error("Wasm trap");
     const state = [];
     let index = 0, layout = [], passive = [], disposals = 0;
-    const { promise: ready, resolve: readyNow } = Promise.withResolvers();
+    const { promise: prepared, resolve: preparedNow } = Promise.withResolvers();
     // Use actual failure notifications, including the queued delivery after
     // removal. Only component construction and the trapping export are fixtures.
     const runtime = new VirRuntime({
@@ -41,9 +41,12 @@ for (const mode of ["initial render", "subscribed trap", "same-tick unmount", "h
     });
     runtime.findManifestEntry = entry => ({ entry, effect: "react", args: [],
       result: { native: { type: { tag: "resource" } } } });
-    runtime.call = () => () => {
-      if (mode === "initial render") runtime.exports.trap();
-      return null;
+    runtime.call = () => {
+      preparedNow();
+      return () => {
+        if (mode === "initial render") runtime.exports.trap();
+        return null;
+      };
     };
     const dispose = runtime.dispose.bind(runtime);
     runtime.dispose = () => { disposals++; dispose(); };
@@ -82,7 +85,6 @@ for (const mode of ["initial render", "subscribed trap", "same-tick unmount", "h
         const i = slot(initial);
         return [state[i], next => {
           state[i] = typeof next === "function" ? next(state[i]) : next;
-          if (state[i]?.kind === "ready") readyNow();
         }];
       },
       useLayoutEffect: (run, deps) => effect(layout, run, deps),
@@ -104,7 +106,10 @@ for (const mode of ["initial render", "subscribed trap", "same-tick unmount", "h
     };
     render();
     commit();
-    await ready;
+    await prepared;
+    // Commit the pending replacement before rendering its component.
+    render();
+    commit();
 
     const component = render().children[0].children[0];
     if (mode === "initial render") {

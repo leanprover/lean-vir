@@ -118,10 +118,7 @@ async function buildShellLifetime({ withoutRemovalInvalidation = false } = {}) {
 }
 
 function instrumentShellSource(source, withoutRemovalInvalidation) {
-  let observed = source.replace(
-    "const loadedRef = React.useRef(null);",
-    "const loadedRef = React.useRef(null); globalThis.__shellTest.loadedRef = loadedRef;",
-  );
+  let observed = source;
   if (withoutRemovalInvalidation) {
     const layoutInvalidation = /\breturn\s+pauseHandoff\s*;/;
     assert.match(observed, layoutInvalidation, "missing layout invalidation");
@@ -153,7 +150,6 @@ function assertPendingRemovalControl(result, expected) {
     shellRemovedAtHandoff: true,
   });
   assert.deepEqual(result.candidate, expected);
-  assert.equal(result.loaded, false);
 }
 
 async function main() {
@@ -187,7 +183,7 @@ async function main() {
       packageBase64,
     );
     assertPendingRemovalControl(red, {
-      disposed: 0,
+      disposed: 1,
       factoryCalls: 1,
       cleanups: 0,
     });
@@ -203,7 +199,7 @@ async function main() {
       cleanups: 0,
     });
     console.log(
-      "actual React pending-removal control: red leak, green unpublished disposal",
+      "actual React pending-removal control: red late factory, green disposal before factory",
     );
     await evaluate(cdp, `${greenBundle.outputFiles[0].text}\nvoid 0;`);
     const result = await evaluate(

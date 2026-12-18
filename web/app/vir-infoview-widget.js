@@ -36,37 +36,63 @@ export default function VirInfoviewWidget(props) {
   return e(WidgetLoader, { widgetProps: props, rpcSession });
 }
 
-function WidgetLoader({ widgetProps: props, rpcSession }) {
-  const committedRequestRef = React.useRef({});
-  const [status, setStatus] = React.useState({
-    kind: "loading",
-    message: "Loading VIR widget...",
-  });
-  const loadedRef = React.useRef(null);
+function shouldAcquire(previous, requestKey, rpcSession) {
+  return previous?.requestKey !== requestKey ||
+    previous.phase === "discarded" ||
+    (previous.phase === "failed" && previous.rpcSession !== rpcSession);
+}
+
+// Only a fresh service enters this slot. Take it before running any cleanup
+// since a host callback may reenter the shell or throw.
+function takeCandidate(attempt) {
+  const candidate = attempt.candidate;
+  attempt.candidate = null;
+  return candidate;
+}
+
+function discardCandidate(attempt, errors) {
+  const candidate = takeCandidate(attempt);
+  if (!candidate) return;
+  const cleanup = () => candidate.service.runtime.dispose();
+  if (errors) return collectCleanupError(errors, cleanup);
+  try {
+    cleanup();
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+function cancelPrepared(attempt) {
+  // During a factory call the loader still owns cleanup. Let it unwind first.
+  if (attempt?.phase !== "prepared") return;
+  attempt.phase = "discarded";
+  discardCandidate(attempt);
+}
+
+const loadingStatus = { kind: "loading", message: "Loading VIR widget..." };
+
+function useWidget(props, rpcSession) {
+  const [status, setStatus] = React.useState(loadingStatus);
   const [loaded, setLoaded] = React.useState(null);
-  // Read the failure before invoking a child, even on the first render
-  // after React disconnected the subscription.
-  const store = loaded?.failureStore ?? idleStore;
-  const failure = React.useSyncExternalStore(store.subscribe, store.getSnapshot, idleStore.getSnapshot);
-  // Attempt identity controls publication. Only a new component needs a React key.
-  const generationRef = React.useRef(0);
+  const [prepared, setPrepared] = React.useState(null);
   const acquisitionRef = React.useRef(null);
   const configurationKey = JSON.stringify([
     props.pos?.uri,
     props.wasmPath,
     props.irPackage?.entry,
   ]);
-
-  const requestKey = JSON.stringify([
-    configurationKey, props.irPackage?.fingerprint,
-  ]);
+  const requestKey = JSON.stringify([configurationKey, props.irPackage?.fingerprint]);
+  const displayed = loaded?.configurationKey === configurationKey ? loaded : null;
+  // Keep observing the displayed generation until the replacement is accepted.
+  const store = displayed?.failureStore ?? idleStore;
+  const failure = React.useSyncExternalStore(store.subscribe, store.getSnapshot, idleStore.getSnapshot);
 
   // Suspense can disconnect layout alone. Hold the result until layout
   // reconnects or passive cleanup releases the wait with no committed key.
-  // Neither cleanup proves that React has permanently removed this shell.
+  const committedKey = React.useRef(null);
   const paused = React.useRef(null);
   function pauseHandoff() {
-    committedRequestRef.current.configurationKey = null;
+    committedKey.current = null;
     if (paused.current) return;
     let resolve;
     const promise = new Promise(done => { resolve = done; });
@@ -78,145 +104,138 @@ function WidgetLoader({ widgetProps: props, rpcSession }) {
     pending?.resolve();
   }
   React.useLayoutEffect(() => {
-    committedRequestRef.current.configurationKey = configurationKey;
-    committedRequestRef.current.requestKey = requestKey;
+    committedKey.current = requestKey;
     resumeHandoff();
     return pauseHandoff;
-  }, [configurationKey, requestKey]);
-  React.useEffect(() => resumeHandoff, []);
+  }, [requestKey]);
+  React.useEffect(() => () => {
+    resumeHandoff();
+    cancelPrepared(acquisitionRef.current);
+  }, []);
 
-  async function acquireAndInstallWidget(attempt) {
-    const installed = loadedRef.current?.configurationKey === configurationKey
-      ? loadedRef.current.service : null;
-    // A trap is synchronous. Its React notification may still be queued
-    // when either reused or replacement bytes reach the handoff.
-    const obsolete = () => acquisitionRef.current !== attempt ||
-      (installed !== null && (installed.runtime.failure !== null || installed.runtime.disposed)) ||
-      configurationKey !== committedRequestRef.current.configurationKey ||
-      requestKey !== committedRequestRef.current.requestKey;
-    let setupHint = "";
-    // A fresh candidate is owned here until publication. Clear it when reused,
-    // disposed, or handed to React so failure cleanup only releases unpublished work.
-    let candidate = null;
+  function isCurrent(attempt) {
+    // A trap is synchronous even if its notification is still queued.
+    const runtime = displayed?.service.runtime;
+    return attempt === acquisitionRef.current && attempt.requestKey === committedKey.current &&
+      (!runtime || (runtime.failure === null && !runtime.disposed));
+  }
+
+  function failAcquisition(attempt, error) {
+    const errors = [error];
+    discardCandidate(attempt, errors);
+    const cause = errors.length === 1
+      ? error
+      : new AggregateError(errors, "VIR widget loading failed");
+    if (isCurrent(attempt)) {
+      attempt.phase = "failed";
+      setStatus({ kind: "error", message: errorMessage(cause, attempt.setupHint) });
+    } else {
+      attempt.phase = "discarded";
+      console.error(cause);
+    }
+  }
+
+  async function acquire(attempt) {
+    const installed = displayed?.service ?? null;
     try {
       const config = widgetRuntimeConfigFromProps(props);
-      setupHint = config.setupHint;
-      try {
-        candidate = await loadRuntimeService({
-          rpcSession: attempt.rpcSession,
-          config,
-          previous: installed,
-        });
-      } finally {
-        // Recheck after each wakeup in case React hid the shell again.
-        while (paused.current && acquisitionRef.current === attempt) {
-          await paused.current.promise;
-        }
-        // Full deactivation can preserve React state. Keep the identity of a
-        // discarded attempt so a terminal failure can still cancel its retry.
-        if (acquisitionRef.current === attempt &&
-            committedRequestRef.current.configurationKey === null) {
-          attempt.retry = "activate";
-        }
+      attempt.setupHint = config.setupHint;
+      const service = await loadRuntimeService({ rpcSession: attempt.rpcSession, config, previous: installed });
+      if (service !== installed) attempt.candidate = { service };
+      while (paused.current && acquisitionRef.current === attempt) {
+        await paused.current.promise;
       }
-      if (obsolete()) {
-        if (candidate !== installed) {
-          const abandoned = candidate;
-          candidate = null;
-          abandoned.runtime.dispose();
-        }
+      if (!isCurrent(attempt)) return;
+      const candidate = attempt.candidate;
+      if (!candidate) {
+        attempt.phase = "published";
+        setStatus({ kind: "ready" });
         return;
       }
-      if (candidate === installed) {
-        candidate = null;
-        if (loadedRef.current?.service === installed) {
-          setStatus({ kind: "ready", message: config.irPackage.entry });
-        }
-        return;
+      const entry = validateWidgetComponentEntry(candidate.service.runtime, config.irPackage.entry);
+      candidate.component = candidate.service.runtime.call(entry.entry);
+      if (typeof candidate.component !== "function") {
+        throw new Error(`VIR widget component entry ${entry.entry} did not return a JavaScript function`);
       }
-      const componentEntry = validateWidgetComponentEntry(
-        candidate.runtime,
-        config.irPackage.entry,
-      );
-      const component = candidate.runtime.call(componentEntry.entry);
-      if (typeof component !== "function") {
-        throw new Error(
-          `VIR widget component entry ${componentEntry.entry} did not return a JavaScript function`,
-        );
-      }
-      const next = {
-        service: candidate,
-        component,
-        configurationKey,
-        generation: ++generationRef.current,
-        failureStore: widgetFailureStore(candidate.runtime, new WeakRef(setLoaded)),
-      };
-      loadedRef.current = next;
-      setLoaded(next);
-      candidate = null;
-      setStatus({ kind: "ready", message: componentEntry.entry });
+      // A factory can reenter the host. Suspense can defer the layout
+      // handoff, but full removal or a trap must invalidate this attempt.
+      if (!paused.current && !isCurrent(attempt)) return;
+      attempt.phase = "prepared";
+      setPrepared(candidate);
     } catch (error) {
-      const errors = [error];
-      if (candidate !== null) {
-        collectCleanupError(errors, () => candidate.runtime.dispose());
+      while (paused.current && acquisitionRef.current === attempt) {
+        await paused.current.promise;
       }
-      const failure = errors.length === 1
-        ? error
-        : new AggregateError(errors, "VIR widget loading failed");
-      if (!obsolete()) {
-        attempt.retry = "context";
-        setStatus({ kind: "error", message: errorMessage(failure, setupHint) });
-      } else {
-        console.error(failure);
+      failAcquisition(attempt, error);
+    } finally {
+      if (attempt.phase === "loading") {
+        attempt.phase = "discarded";
+        discardCandidate(attempt);
       }
     }
   }
 
   React.useLayoutEffect(() => {
-    if (loaded === null || loaded.configurationKey !== configurationKey) return;
-    // Passive cleanup can run before React reconnects this same generation.
-    // Restore the displayed owner without overwriting a newer handoff.
-    loadedRef.current ??= loaded;
-    if (failure === null || loadedRef.current.service !== loaded.service) return;
-    loadedRef.current = null;
-    // Retire even a refresh that is still fetching bytes. Its eventual result
-    // must not overwrite the failure or run a factory. Only a new key can load.
-    acquisitionRef.current = { requestKey: acquisitionRef.current.requestKey };
-    setLoaded(current => current?.service === loaded.service ? null : current);
-    setStatus({
-      kind: "error",
-      failure,
-      message: errorMessage(
+    if (failure !== null) {
+      // Invalidate even an in-flight refresh. A different request can recover.
+      const attempt = acquisitionRef.current;
+      acquisitionRef.current = { requestKey: attempt.requestKey, phase: "retired" };
+      cancelPrepared(attempt);
+      setLoaded(null);
+      setStatus({
+        kind: "error",
         failure,
-        "This widget runtime has failed. Reload the Infoview panel or change the widget code to start a fresh runtime.",
-      ),
+        message: errorMessage(
+          failure,
+          "This widget runtime has failed. Reload the Infoview panel or change the widget code to start a fresh runtime.",
+        ),
+      });
+    }
+    if (!prepared) return;
+    setPrepared(null);
+    const attempt = acquisitionRef.current;
+    if (attempt.candidate !== prepared) return;
+    if (!isCurrent(attempt)) {
+      cancelPrepared(attempt);
+      return;
+    }
+    // A callback created by the factory can fail before its first render.
+    const runtime = prepared.service.runtime;
+    if (runtime.failure !== null) {
+      failAcquisition(attempt, runtime.failure);
+      return;
+    }
+    // This layout effect transfers ownership. The loader no longer has
+    // a candidate to dispose, even if rendering the component throws.
+    const candidate = takeCandidate(attempt);
+    attempt.phase = "published";
+    setLoaded({
+      ...candidate,
+      configurationKey,
+      generation: (displayed?.generation ?? 0) + 1,
+      failureStore: widgetFailureStore(runtime, new WeakRef(setLoaded)),
     });
-  }, [loaded, configurationKey, failure]);
-
-  React.useEffect(() => () => {
-    // React owns the descendant UI. Surviving callbacks and JSL keep healthy
-    // generations alive after removal.
-    loadedRef.current = null;
-  }, [configurationKey]);
+    setStatus({ kind: "ready" });
+  }, [prepared, requestKey, failure, displayed]);
 
   React.useEffect(() => {
-    const previousAttempt = acquisitionRef.current;
-    if (previousAttempt?.requestKey === requestKey) {
-      // A discarded load can restart. A failed load needs a new RPC context.
-      const retry = previousAttempt.retry === "activate" ||
-        (previousAttempt.retry === "context" && previousAttempt.rpcSession !== rpcSession);
-      if (!retry) return;
-    }
-    const attempt = { requestKey, rpcSession, retry: null };
+    const previous = acquisitionRef.current;
+    if (!shouldAcquire(previous, requestKey, rpcSession)) return;
+    const attempt = { requestKey, rpcSession, phase: "loading", candidate: null };
     acquisitionRef.current = attempt;
-    if (loadedRef.current?.configurationKey !== configurationKey) {
-      loadedRef.current = null;
+    cancelPrepared(previous);
+    if (!displayed) {
       setLoaded(null);
-      setStatus({ kind: "loading", message: "Loading VIR widget..." });
+      setStatus(loadingStatus);
     }
-    acquireAndInstallWidget(attempt);
+    acquire(attempt);
   }, [requestKey, rpcSession, status]);
 
+  return { status, displayed, failure, requestKey };
+}
+
+function WidgetLoader({ widgetProps, rpcSession }) {
+  const { status, displayed, failure, requestKey } = useWidget(widgetProps, rpcSession);
   return e(
     "section",
     {
@@ -229,8 +248,8 @@ function WidgetLoader({ widgetProps: props, rpcSession }) {
       style: shellStyle,
     },
     e(FatalRuntimeBoundary, { requestKey, failure: failure ?? status.failure ?? null },
-      failure === null && loaded?.configurationKey === configurationKey
-        ? e(loaded.component, { ...props, key: loaded.generation })
+      failure === null && displayed
+        ? e(displayed.component, { ...widgetProps, key: displayed.generation })
         : null,
     ),
     status.kind === "ready"
