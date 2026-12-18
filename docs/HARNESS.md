@@ -282,7 +282,8 @@ when live progress is needed. Focused checks: `npm run test:quiet`.
 
 - For program loading and worker sharing, run `npm run test:resources:descriptor`
   and then `npm run test:resources:browser`. The latter requires matching
-  release Wasm and Chromium.
+  release Wasm and Chromium with SwiftShader. The resource suite selects
+  this software renderer explicitly to run WebGL2 pixel checks on CI hosts.
 - Run `npm run test:quickstart:browser` to exercise the authored tutorial.
   For an unpublished candidate, set `VIR_RUNTIME_PACK` to the absolute path
   of the matching [runtime pack](#generated-artifacts) before the test.
