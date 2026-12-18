@@ -151,7 +151,7 @@ The browser app, Node wrapper and SDK share the same managed runtime.
 | `vir-runtime.js` | Browser runtime factories with default host providers. |
 | `vir-runtime-node.js` | Node runtime factories with environment-neutral value and console providers. |
 | `vir-host-bindings.js` | Common and browser host binding factories. |
-| `vir-react-host-bindings.js` | React bindings; imports `react` and `react-dom/client`. |
+| `vir-react-host-bindings.js` | React 19 bindings. Imports `react`, `react-dom` and `react-dom/client`. |
 
 See the [managed runtime composition](../development/MANAGED_RUNTIME_COMPOSITION.md)
 for the canonical internal module map and ownership boundaries.

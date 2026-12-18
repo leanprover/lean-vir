@@ -265,8 +265,11 @@ After that, distinguish releasing UI ownership from shutting down the interprete
 | Explicit runtime disposal | Invalidates Lean callbacks/JSL and attempts all runtime-owned cleanup. |
 | Runtime generation selection | A factory creates a fresh instance and may reuse the compiled module. Reachable callbacks/JSL retain their original generation; explicit `dispose` invalidates them. They never move into a new generation. |
 
-Normal shell cleanup detaches its loaded reference; React owns descendant
-unmount and cleanup errors. Package fingerprints and configuration props drive
+The shell transfers a fresh runtime to React during the
+[publication layout effect](../guides/INFOVIEW.md#publication-and-recovery).
+The loader still owns cleanup after the factory returns and queues a state
+update. React owns descendant unmount and cleanup errors when the shell is
+removed. Package fingerprints and configuration props drive
 code acquisition without polling. Healthy proof/context updates preserve the
 loaded component, and obsolete load results cannot install UI. Each new generation
 uses a fresh runtime and browser/React bindings, reusing compiled Wasm.

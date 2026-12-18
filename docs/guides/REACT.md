@@ -4,6 +4,8 @@ React, DOM mounting, hooks and ProofWidgets HTML/JSX are experimental convenienc
 outside VIR's official [support scope](../SUPPORT.md). This guide describes their
 current implementation and limits.
 
+VIR targets React 19. Use matching versions of `react` and `react-dom`.
+The repository tests against React 19.2, including `Activity` and `Suspense`.
 VIR binds native React values and operations for Lean-authored components.
 Start here for component authoring; use [Infoview](INFOVIEW.md) to mount a
 widget in the editor or call its Lean server. The [host contract](../reference/HOST_BINDINGS.md)
