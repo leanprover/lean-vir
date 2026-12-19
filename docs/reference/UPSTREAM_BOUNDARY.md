@@ -40,9 +40,13 @@ alone. The shim's imported-module lookup (`lean_get_imported_decl_module` on
 `Name.anonymous` for the empty interpreter environment used by package
 sessions, and rejects any other environment.
 
-The build reads the selected interpreter's declarations to determine whether
-lookup hooks and raw Nat-to-Float conversions borrow their arguments, and
-whether call sites and lookup hooks carry per-call module metadata.
+The [interpreter ABI check](../../scripts/native/interpreter-abi.mjs) reads
+the selected interpreter's declarations. It recognizes the legacy lookup
+hooks and the module-index lookup hooks, checks every declared object argument
+in each group for consistent ownership, and derives the module-index and
+Float-conversion flags. Missing, duplicate, mixed or unrecognized declarations
+stop the build. The constructor-provider test checks that the generated flags
+match actual reference-count behavior on the selected toolchain.
 The shim consumes owned references and retains borrowed values when passing
 them to owning C++ wrappers. Boxed Float conversions always consume their Nat.
 When upstream `object.cpp` includes `runtime/uv/event_loop.h` without a WASI

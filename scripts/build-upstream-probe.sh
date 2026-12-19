@@ -231,39 +231,8 @@ else
   rm "$githash_tmp"
 fi
 
-# Interpreter callbacks changed ownership during the 4.38 nightly series.
-# Read the actual call boundary, since version numbers do not distinguish it.
 abi_h="$overlay_include/vir_interpreter_abi.h"
-{
-  echo '#pragma once'
-  if grep -Eq 'lean_ir_find_env_decl\([[:space:]]*b_obj_arg' "$upstream"; then
-    echo '#define VIR_IR_BORROWS_LOOKUPS 1'
-  else
-    echo '#define VIR_IR_BORROWS_LOOKUPS 0'
-  fi
-  if grep -Eq 'lean_float_of_nat\([[:space:]]*b_lean_obj_arg' "$upstream"; then
-    echo '#define VIR_IR_BORROWS_FLOAT_NAT 1'
-  else
-    echo '#define VIR_IR_BORROWS_FLOAT_NAT 0'
-  fi
-  if grep -Eq 'lean_ir_find_env_decl_in\(' "$upstream"; then
-    echo '#define VIR_IR_APP_MOD_LOOKUPS 1'
-  else
-    echo '#define VIR_IR_APP_MOD_LOOKUPS 0'
-  fi
-  if [ -f "$src/src/runtime/io.h" ] &&
-      grep -Eq 'exit_without_finalization\(' "$src/src/runtime/io.h" &&
-      grep -Eq 'lean_io_exit\([[:space:]]*uint8_t[^,]*,[[:space:]]*uint32_t' "$src/src/runtime/io.h"; then
-    echo '#define VIR_RUNTIME_EXIT_HOOKS 1'
-  else
-    echo '#define VIR_RUNTIME_EXIT_HOOKS 0'
-  fi
-} > "$abi_h.tmp"
-if ! cmp -s "$abi_h.tmp" "$abi_h"; then
-  mv "$abi_h.tmp" "$abi_h"
-else
-  rm "$abi_h.tmp"
-fi
+node scripts/native/interpreter-abi.mjs "$upstream" "$src/src/runtime/io.h" "$abi_h"
 
 # Upstream Lean 4.38 (lean4#16701) includes runtime/uv/event_loop.h from
 # object.cpp, which pulls <uv.h> unless LEAN_EMSCRIPTEN is defined. WASI has no

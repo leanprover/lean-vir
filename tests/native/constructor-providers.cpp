@@ -194,12 +194,14 @@ O * lean_ir_find_env_decl_boxed_at(O *, O *, O *);
 O * lean_ir_get_regular_init_fn_name_at(O *, O *, O *);
 O * lean_ir_get_init_fn_name_at(O *, O *, O *);
 O * lean_ir_get_export_name_at(O *, O *, O *);
+O * lean_ir_get_symbol_stem_at(O *, O *, O *);
 O * lean_ir_get_module_name_at(O *, O *);
 #else
 O * lean_ir_find_env_decl_boxed(O *, O *);
 O * lean_get_regular_init_fn_name_for(O *, O *);
 O * lean_get_export_name_for(O *, O *);
 O * lean_get_imported_decl_module(O *, O *);
+O * lean_get_symbol_stem(O *, O *);
 #endif
 double lean_float_of_nat(O *);
 float lean_float32_of_nat(O *);
@@ -209,6 +211,13 @@ O * lean_st_ref_get(O *);
 O * lean_st_ref_take(O *);
 O * vir_obj_resource(__externref_t);
 uint8_t vir_obj_resource_is_valid(O *);
+}
+
+// The complete Wasm object set contains host-call adapters. Interpreter
+// ownership probes must never invoke JavaScript in this standalone check.
+extern "C" void vir_js_uncaught(O *) { std::abort(); }
+extern "C" O * vir_js_call_objects(uint32_t, O **, uint32_t, O **) {
+    std::abort();
 }
 
 static unsigned foreign_finalizations = 0;
@@ -267,6 +276,7 @@ static void wasm_shim_safety_checks() {
     check_lookup_rc3("lean_ir_get_regular_init_fn_name_at rc", lean_ir_get_regular_init_fn_name_at);
     check_lookup_rc3("lean_ir_get_init_fn_name_at rc", lean_ir_get_init_fn_name_at);
     check_lookup_rc3("lean_ir_get_export_name_at rc", lean_ir_get_export_name_at);
+    check_lookup_rc3("lean_ir_get_symbol_stem_at rc", lean_ir_get_symbol_stem_at);
     lean_dec(lean_ir_get_module_name_at(lean_box(0), copy(mod)));
     rc(mod, 1 + VIR_IR_BORROWS_LOOKUPS);
     if (VIR_IR_BORROWS_LOOKUPS) lean_dec(mod);
@@ -275,6 +285,7 @@ static void wasm_shim_safety_checks() {
     check_lookup_rc("lean_ir_find_env_decl_boxed rc", lean_ir_find_env_decl_boxed);
     check_lookup_rc("lean_get_regular_init_fn_name_for rc", lean_get_regular_init_fn_name_for);
     check_lookup_rc("lean_get_export_name_for rc", lean_get_export_name_for);
+    check_lookup_rc("lean_get_symbol_stem rc", lean_get_symbol_stem);
     lean_dec(lean_get_imported_decl_module(lean_box(0), copy(sym)));
     rc(sym, 1 + VIR_IR_BORROWS_LOOKUPS);
     if (VIR_IR_BORROWS_LOOKUPS) lean_dec(sym);
