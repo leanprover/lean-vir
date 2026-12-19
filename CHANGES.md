@@ -28,6 +28,9 @@
    keep their keys and behavior. Generated receiver parameters lower whole
    acronyms, such as `url` and `htmlElement`; update callers that pass them by
    name (#350).
+ - [build] Wasm linker warnings now stop the build. If a client provider
+   triggers a signature mismatch, check its parameter and return types
+   against the generated wrapper and runtime declarations (#354).
 
 # VIR v4.37.0
 ------------------------------

@@ -163,9 +163,16 @@ For example, `ByteArray.empty` is registered as `l_ByteArray_empty`, initialized
 once and marked persistent by the interpreter bridge.
 
 The build prelinks local exceptions, generated adapters and pinned stage0
-support in that precedence order. Duplicate-definition tolerance is confined
-to this relocatable bundle; an `llvm-nm` audit rejects collisions outside the
-explicit local/generated symbol set. The final Wasm link remains strict.
+support in that precedence order. Only this relocatable bundle allows duplicate
+definitions. An `llvm-nm` audit rejects collisions outside the explicit
+local/generated symbol set.
+
+The relocatable bundle and both Wasm outputs (diagnostic and strict) treat
+linker warnings as errors. Otherwise `wasm-ld` can replace a call with a trap
+when the caller and provider disagree on a function signature. A later link
+cannot recover that mismatch.
+Ownership annotations disappear during compilation, so they still need the
+separate interpreter declaration check.
 
 ## Real IR and declaration lookup
 

@@ -556,13 +556,16 @@ if [ -s "$native_support_unexpected_duplicates" ]; then
 fi
 
 native_support_bundle="$obj_dir/native_support.o"
+# wasm-ld can replace a mismatched call with a trap. Reject the warning here,
+# before the relocatable link hides the mismatch from the final link.
+native_support_link_flags=(--relocatable --allow-undefined --allow-multiple-definition --fatal-warnings)
 native_support_link_stamp="$obj_dir/native-support-link.stamp"
 native_support_link_stamp_tmp="$native_support_link_stamp.tmp"
 {
   printf 'wasm_ld=%s\n' "$wasm_ld"
   printf 'build_identity='
   cat "$wasm_build_identity"
-  printf 'link_flag=%s\n' --relocatable --allow-undefined --allow-multiple-definition
+  printf 'link_flag=%s\n' "${native_support_link_flags[@]}"
   printf 'input=%s\n' "${native_support_objects[@]}"
 } > "$native_support_link_stamp_tmp"
 if ! cmp -s "$native_support_link_stamp_tmp" "$native_support_link_stamp"; then
@@ -586,10 +589,7 @@ if [ "$needs_native_support_link" = "1" ]; then
   echo "link $native_support_bundle"
   # Keep duplicate tolerance inside this bundle. Local exceptions come first,
   # then generated wrappers, then pinned stage0 modules that provide raw bodies.
-  "$wasm_ld" \
-    --relocatable \
-    --allow-undefined \
-    --allow-multiple-definition \
+  "$wasm_ld" "${native_support_link_flags[@]}" \
     -o "$native_support_bundle" \
     "${native_support_objects[@]}"
 fi
@@ -606,6 +606,7 @@ link_objects=(
 # from _start.
 link_flags=(
   -mexec-model=reactor
+  -Wl,--fatal-warnings
   -Wl,--no-entry
   -Wl,--gc-sections
   -Wl,--export-memory
