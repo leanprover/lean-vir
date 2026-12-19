@@ -45,8 +45,12 @@ the selected interpreter's declarations. It recognizes the legacy lookup
 hooks and the module-index lookup hooks, checks every declared object argument
 in each group for consistent ownership, and derives the module-index and
 Float-conversion flags. Missing, duplicate, mixed or unrecognized declarations
-stop the build. The constructor-provider test checks that the generated flags
-match actual reference-count behavior on the selected toolchain.
+stop the build. Ownership is inferred from the declaration spelling: `object *`,
+`obj_arg` and `lean_obj_arg` are treated as owned, while `b_obj_arg` and
+`b_lean_obj_arg` are treated as borrowed. The constructor-provider test checks
+that the shim follows those inferred flags at runtime. It does not independently
+verify that upstream call sites honor the declaration annotations, so a mismatch
+in upstream could still cause a leak or over-release.
 The shim consumes owned references and retains borrowed values when passing
 them to owning C++ wrappers. Boxed Float conversions always consume their Nat.
 When upstream `object.cpp` includes `runtime/uv/event_loop.h` without a WASI

@@ -35,9 +35,17 @@ const moduleOnly = new Set(moduleLookups.map(([name]) => name)
 const legacyOnly = new Set(legacyLookups.map(([name]) => name)
   .filter(name => !moduleLookups.some(([current]) => current === name)));
 const floatConversions = ["lean_float_of_nat", "lean_float32_of_nat"];
+const fixedOwnedHooks = [
+  ["lean_mk_mangled_boxed_name", 1],
+  ["lean_ir_format_fn_body_head", 1],
+];
+
+function stripComments(source) {
+  return source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, " ");
+}
 
 function parseDeclarations(source) {
-  const code = source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, " ");
+  const code = stripComments(source);
   return [...code.matchAll(
     /^\s*extern\s+"C"\s+(?:object\s*\*\s*|\w+\s+)(?<name>lean_\w+)\s*\((?<params>[^()]*)\)\s*;/gm,
   )].map(({ groups }) => ({
@@ -78,6 +86,33 @@ function ownershipFlag(declarations, hooks, group) {
   return Number(!owned);
 }
 
+function requireOwnedArguments(declarations, hooks) {
+  for (const hook of hooks) {
+    const declaration = exactHook(declarations, hook);
+    for (const parameter of declaration.params) {
+      if (!ownedArgument(parameter, declaration.name)) {
+        throw new Error(`expected owned interpreter argument for ${declaration.name}: ${parameter}`);
+      }
+    }
+  }
+}
+
+function runtimeExitFlag(runtimeHeader) {
+  const code = stripComments(runtimeHeader);
+  const exitWithoutName = [...code.matchAll(/\bexit_without_finalization\s*\(/g)];
+  const ioExitName = [...code.matchAll(/\blean_io_exit\s*\(/g)];
+
+  if (exitWithoutName.length === 0 && ioExitName.length === 0) return 0;
+  const hasExpectedExitWithoutFinalization = exitWithoutName.length === 1 &&
+    /\bvoid\s+exit_without_finalization\s*\(\s*int\s+\w+\s*\)\s*;/.test(code);
+  const hasExpectedIoExit = ioExitName.length === 1 &&
+    /\blean_obj_res\s+lean_io_exit\s*\(\s*uint8_t\s+\w+\s*,\s*uint32_t\s+\w+\s*\)\s*;/.test(code);
+  if (hasExpectedExitWithoutFinalization && hasExpectedIoExit) {
+    return 1;
+  }
+  throw new Error("unsupported runtime exit hook declarations");
+}
+
 export function interpreterAbiHeader(interpreterSource, runtimeHeader = "") {
   const declarations = parseDeclarations(interpreterSource);
   const hasModuleLookup = declarations.some(({ name }) => moduleOnly.has(name));
@@ -90,11 +125,9 @@ export function interpreterAbiHeader(interpreterSource, runtimeHeader = "") {
   const lookupOwnership = ownershipFlag(declarations, lookups, "lookup");
   const floatOwnership = ownershipFlag(declarations,
     floatConversions.map(name => [name, 1]), "Float conversion");
+  requireOwnedArguments(declarations, fixedOwnedHooks);
   const appModuleLookups = Number(hasModuleLookup);
-  const runtimeExitHooks = Number(
-    /exit_without_finalization\s*\(/.test(runtimeHeader) &&
-    /lean_io_exit\s*\(\s*uint8_t[^,]*,\s*uint32_t/.test(runtimeHeader),
-  );
+  const runtimeExitHooks = runtimeExitFlag(runtimeHeader);
 
   return [
     "#pragma once",
@@ -113,10 +146,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.ar
   }
   const [interpreterSource, runtimeHeader] = await Promise.all([
     readFile(interpreterPath, "utf8"),
-    readFile(runtimeHeaderPath, "utf8").catch(error => {
-      if (error.code === "ENOENT") return "";
-      throw error;
-    }),
+    readFile(runtimeHeaderPath, "utf8"),
   ]);
   await writeTextIfChanged(outputPath, interpreterAbiHeader(interpreterSource, runtimeHeader));
 }
