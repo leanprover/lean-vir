@@ -30,15 +30,33 @@ private def emitAs (text json : BuildM Term) : BuildM Term := do
 private def invoke (name : Name) (value out : Term) : BuildM Term :=
   emitAs (`($(localRef name) $value $out)) (`($(localRef name) $value))
 
+private def scalar (model : InterfaceType) (value out : Term) : BuildM Term := do
+  match model with
+  | .unit => emitAs (append out "null") (`(Lean.Json.null))
+  | .nat => emitAs (`(Vir.JsonSafeWriter.nat $value $out)) (`(Lean.Json.str (Nat.repr $value)))
+  | .int => emitAs (`(Vir.JsonSafeWriter.int $value $out)) (`(Lean.Json.str (Int.repr $value)))
+  | .uint64 =>
+      emitAs (`(Vir.JsonSafeWriter.nat ($value).toNat $out)) (`(Lean.Json.str (Nat.repr ($value).toNat)))
+  | .string => emitAs (`(String.append $out (Lean.Json.renderString $value))) (`(Lean.Json.str $value))
+  | .bool => emitAs (`(String.append $out (if $value then "true" else "false"))) (`(Lean.Json.bool $value))
+  | .json => emitAs (`(String.append $out (Lean.Json.compress $value))) (pure value)
+  | .uint8 | .uint16 | .uint32 =>
+      emitAs (`(Vir.JsonSafeWriter.unsigned ($value).toNat $out))
+        (`(Lean.Json.num (Lean.JsonNumber.fromNat ($value).toNat)))
+  | .byteArray => emitAs (`(Vir.JsonSafeWriter.bytes $value $out)) (`(Vir.JsonSafeWriter.jsonBytes $value))
+  | _ => throwError "unexpected JSON-safe scalar: {model.label}"
+
 -- Both outputs use the same keys, payload shape, and child helpers.
 private inductive Piece where
   | string (text : String)
+  | scalar (model : InterfaceType) (value : Term)
   | child (name : Name) (value : Term)
   | object (fields : Array (String × Piece))
 
 private partial def renderPiece (piece : Piece) (out : Term) : BuildM Term := do
   match piece with
   | .string text => emitAs (append out (Json.renderString text)) (`(Lean.Json.str $(quote text)))
+  | .scalar model value => scalar model value out
   | .child name value => invoke name value out
   | .object fields => emitAs (do
       let mut result ← append out "{"
@@ -56,24 +74,8 @@ private def fieldVar (index : Nat) : Term := ⟨mkIdent (.str .anonymous s!"fiel
 
 private def pattern (ctor : JsonSafePlan.Constructor) : BuildM Term := do
   let params ← (Array.replicate ctor.params ()).mapM fun _ => `(_)
-  let fields := (Array.range ctor.arity).map fieldVar
+  let fields := (Array.range ctor.fields.size).map fieldVar
   `(@$(mkCIdent ctor.name) $params* $fields*)
-
-private def scalar (model : InterfaceType) (value out : Term) : BuildM Term := do
-  match model with
-  | .unit => emitAs (append out "null") (`(Lean.Json.null))
-  | .nat => emitAs (`(Vir.JsonSafeWriter.nat $value $out)) (`(Lean.Json.str (Nat.repr $value)))
-  | .int => emitAs (`(Vir.JsonSafeWriter.int $value $out)) (`(Lean.Json.str (Int.repr $value)))
-  | .uint64 =>
-      emitAs (`(Vir.JsonSafeWriter.nat ($value).toNat $out)) (`(Lean.Json.str (Nat.repr ($value).toNat)))
-  | .string => emitAs (`(String.append $out (Lean.Json.renderString $value))) (`(Lean.Json.str $value))
-  | .bool => emitAs (`(String.append $out (if $value then "true" else "false"))) (`(Lean.Json.bool $value))
-  | .json => emitAs (`(String.append $out (Lean.Json.compress $value))) (pure value)
-  | .uint8 | .uint16 | .uint32 =>
-      emitAs (`(Vir.JsonSafeWriter.unsigned ($value).toNat $out))
-        (`(Lean.Json.num (Lean.JsonNumber.fromNat ($value).toNat)))
-  | .byteArray => emitAs (`(Vir.JsonSafeWriter.bytes $value $out)) (`(Vir.JsonSafeWriter.jsonBytes $value))
-  | _ => throwError "unexpected JSON-safe scalar: {model.label}"
 
 private def pieces (ctor : JsonSafePlan.Constructor) : Array (String × Piece) :=
   ctor.fields.mapIdx fun i (key, fn) => (key, .child fn (fieldVar i))
@@ -92,7 +94,12 @@ private def bodyFor (shape : Shape) (value out : Term) : BuildM Term := do
   | .list fn =>
       emitAs (`(Vir.JsonSafeWriter.list $(localRef fn) $value $out))
         (`(Vir.JsonSafeWriter.jsonList $(localRef fn) $value))
-  | .record ctor _ =>
+  | .checked check =>
+      let model := match check with
+        | .unicodeScalar => InterfaceType.uint32
+        | .natLt _ => InterfaceType.nat
+      renderPiece (.object #[("val", .scalar model (← `(($value).val)))]) out
+  | .record ctor =>
       let pat ← pattern ctor
       let output ← renderPiece (.object (pieces ctor)) out
       `(match ($value) with | $pat => $output)

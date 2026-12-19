@@ -86,14 +86,19 @@ names, recursive constructors and registered library adapters. The reader
 constructs Lean values using their constructors, including private constructors
 and computed fields such as the cached hash of a `Lean.Name`. It checks
 `Char` scalar validity and `Fin` bounds before constructing their proofs.
-For a registered type, the reader decodes the wire type first and propagates
-any error returned by the registered decoder.
+A private constructor alone does not enforce invariants during decoding.
+If a type relies on hidden invariants, register a library adapter that checks
+them before constructing a value. The reader decodes the adapter’s wire type
+first and propagates any error returned by its decoder.
 
-Required fields must be present. Extra object keys are ignored. An unknown
+Like the JavaScript decoder, the native reader requires exactly the declared
+keys for each record and constructor. For example, `{"kind":"none","value":null}`
+is invalid because `none` has no payload. An unknown
 constructor, a malformed field or a failed adapter returns the first error
-with a path such as `$.records[1].snd.kind`. A `Lean.Json` field passes through
-unchanged. Check application invariants such as uniqueness of record keys
-after decoding.
+with a path such as `$.records[1].snd.kind`. A missing key points to that
+key. An input of the wrong shape points to the containing value itself.
+A `Lean.Json` field passes through unchanged. Check application invariants
+such as uniqueness of record keys after decoding.
 
 ## Wire values
 

@@ -132,6 +132,19 @@ private def failsAt (path : String) (result : Except String α) : Bool :=
   | .error message => message.startsWith (path ++ ": ")
   | .ok _ => false
 
+-- A wrong container shape belongs to that value, not the first key we tried.
+#guard failsAt "$" (readTree (.str "x"))
+#guard failsAt "$.fields" (readTree (Json.mkObj [("kind", "split"), ("fields", .null)]))
+#guard failsAt "$.fields.children[1]" (readTree (branchWith .null))
+#guard failsAt "$[1]" (readComposed (.arr #[Json.mkObj [("kind", "none")], .null]))
+#guard failsAt "$" (readScalars .null)
+#guard failsAt "$.kind" (readTree (Json.mkObj []))
+#guard failsAt "$.value" (readTree (Json.mkObj [("kind", "empty"), ("value", .null)]))
+#guard failsAt "$.fields" (readTree (Json.mkObj [("kind", "leaf"), ("value", .null), ("fields", .null)]))
+#guard failsAt "$.fields.extra" (readTree (Json.mkObj [("kind", "split"), ("fields",
+  Json.mkObj [("count", "0"), ("children", .arr #[]), ("extra", .null)])]))
+#guard failsAt "$.extra" (readScalars ((Vir.toJsonSafe scalars).setObjVal! "extra" .null))
+
 structure DottedKey where
   «x.y» : Nat
 
@@ -146,7 +159,7 @@ run_elab Vir.Interface.JsonSafeReader.generate `JsonSafeDerivingTest.readDotted 
 private def invalidScalar (key : String) (value : Json) (suffix := "") : Bool :=
   failsAt ("$." ++ key ++ suffix) (readScalars ((Vir.toJsonSafe scalars).setObjVal! key value))
 
-#guard ["", "+1", "3.0", "01", "-0", " 1", "1e3"].all fun s =>
+#guard ["", "+1", "3.0", "01", "-0", "-01", " 1", "1e3", "1_000", "-1_000"].all fun s =>
   invalidScalar "natural" (.str s) && invalidScalar "integer" (.str s)
 #guard invalidScalar "natural" 1 && invalidScalar "natural" "-1"
 #guard invalidScalar "u64" "18446744073709551616" && invalidScalar "u64" 42
@@ -154,12 +167,36 @@ private def invalidScalar (key : String) (value : Json) (suffix := "") : Bool :=
 #guard invalidScalar "u8" (.num ⟨-1, 0⟩) && invalidScalar "u8" (.num ⟨1, 1⟩)
 #guard invalidScalar "char" (Json.mkObj [("val", 0xd800)]) ".val"
 #guard invalidScalar "char" (Json.mkObj [("val", 0x110000)]) ".val"
+#guard invalidScalar "char" .null
+#guard invalidScalar "finite" (Json.mkObj [("val", "0"), ("extra", 42)]) ".extra"
+#guard match readScalars ((Vir.toJsonSafe scalars).setObjVal! "finite" (Json.mkObj [("val", "3")])) with
+  | .error "$.finite.val: expected a natural number below 3" => true
+  | _ => false
 #guard invalidScalar "bytes" (.arr #[0, 256]) "[1]"
 #guard invalidScalar "unit" false && invalidScalar "flag" "false"
 
 /-- error: unsupported JSON-safe reader domain: Float -/
 #guard_msgs in
 run_elab Vir.Interface.JsonSafeReader.generate `JsonSafeDerivingTest.noFloat (mkConst ``Float)
+
+-- Fail after planning a valid child. Even private helpers must stay unpublished.
+structure UnsupportedChild where
+  ordinary : Nat
+  unsupported : Float
+
+run_elab do
+  let name := `JsonSafeDerivingTest.readUnsupported
+  let before ← getEnv
+  let message ← try
+    Vir.Interface.JsonSafeReader.generate name (mkConst ``UnsupportedChild)
+    pure none
+  catch error => pure (some (← error.toMessageData.toString))
+  unless message == some "unsupported JSON-safe reader domain: Float" do
+    throwError "unexpected nested reader result: {message}"
+  let after ← getEnv
+  let size := fun (env : Environment) => env.constants.fold (init := 0) fun n _ _ => n + 1
+  unless !(after.contains name) && size before == size after do
+    throwError "unsupported reader domain emitted declarations"
 
 structure Box (α : Type) where
   value : α

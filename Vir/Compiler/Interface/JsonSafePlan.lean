@@ -11,12 +11,10 @@ public section
 open Lean Elab
 namespace Vir.Interface.Internal.JsonSafePlan
 
-/-- One logical constructor. Only the proof fields of Char and Fin are omitted
-from the wire. The pattern still binds those fields when writing. -/
+/-- A constructor whose wire fields correspond to its arguments. -/
 structure Constructor where
   name : Name
   params : Nat
-  arity : Nat
   fields : Array (String × Name)
 
 /-- The native codecs share the same closed helper graph. Child references
@@ -26,7 +24,8 @@ inductive Shape where
   | array (element : Name)
   | list (element : Name)
   | simpleEnum (name : Name) (constructors : Array Name)
-  | record (ctor : Constructor) (check? : Option FieldCheck)
+  | record (ctor : Constructor)
+  | checked (check : FieldCheck)
   | variant (name : Name) (constructors : Array Constructor)
   | adapter (encode decode wire : Name)
 
@@ -83,16 +82,20 @@ private def checkWireKeys (constructor : Name) (keys : Array String) : CoreM Uni
     seen := seen.insert key
 
 /-- Resolve logical fields and instantiated types together, before planning any
-child helper. Keep all source binders in the pattern, including erased proofs. -/
+child helper. Checked scalars handle their own proof fields. -/
 private def prepareConstructor (source : PreparedType) (name : Name)
-    (models : Array InterfaceType) : BuildM (Array PreparedType × Nat) := do
+    (models : Array InterfaceType) : BuildM (Array PreparedType) := do
   let type ← reduceTypeAliases source.type
   let fields ← match instantiateConstructorFields (← getEnv) type name with
     | .ok fields => pure fields
     | .error error => throwError error.toMessageData
-  if fields.size < models.size then throwError "constructor field/model mismatch: {name}"
-  let prepared ← (fields.zip models).mapM fun (field, model) => prepareType field.type model
-  return (prepared, fields.size)
+  if fields.size != models.size then throwError "constructor field/model mismatch: {name}"
+  (fields.zip models).mapM fun (field, model) => prepareType field.type model
+
+private def prepareElement (source : PreparedType) (element : InterfaceType) : BuildM PreparedType := do
+  let type ← reduceTypeAliases source.type
+  let some actual := type.getAppArgs[0]? | throwError "missing collection element type"
+  prepareType actual element
 
 mutual
 private partial def plan (source : PreparedType) (owners : Array Nat) : BuildM Name := do
@@ -123,9 +126,9 @@ private partial def constructor (source : PreparedType) (owners : Array Nat) (na
     (keys : Array String) (models : Array InterfaceType) : BuildM Constructor := do
   checkWireKeys name keys
   let .ctorInfo ctor ← getConstInfo name | throwError "missing constructor {name}"
-  let (fields, arity) ← prepareConstructor source name models
+  let fields ← prepareConstructor source name models
   let children ← fields.mapM fun field => plan field owners
-  return ⟨name, ctor.numParams, arity, keys.zip children⟩
+  return ⟨name, ctor.numParams, keys.zip children⟩
 
 private partial def bodyFor (source : PreparedType) (owners : Array Nat) : BuildM Shape := do
   match source.model with
@@ -139,9 +142,11 @@ private partial def bodyFor (source : PreparedType) (owners : Array Nat) : Build
   | .structure _ _ descriptor =>
       if descriptor.fields.any (·.isSubobject) then
         throwError "inherited record fields are not yet supported by this codec"
+      if let some check := descriptor.fields[0]?.bind (·.check?) then
+        return .checked check
       let ctor ← constructor source owners descriptor.constructorName
         (descriptor.fields.map (·.name)) (descriptor.fields.map (·.type))
-      return .record ctor (descriptor.fields[0]?.bind (·.check?))
+      return .record ctor
   | .libraryAdapter _ _ descriptor =>
       let signature ← Meta.whnf (← getConstInfo descriptor.encode).type
       let .forallE _ _ actualWire _ := signature | throwError "unexpected adapter encoder"
@@ -149,9 +154,7 @@ private partial def bodyFor (source : PreparedType) (owners : Array Nat) : Build
       return .adapter descriptor.encode descriptor.decode fn
   | .customInductive name _ constructors =>
       if let some element := linkedListElement? name constructors then
-        let (fields, _) ← prepareConstructor source `List.cons #[element]
-        let some field := fields[0]? | throwError "missing list element"
-        return .list (← plan field owners)
+        return .list (← plan (← prepareElement source element) owners)
       let ctors ← constructors.mapM fun ctor =>
         constructor source owners ctor.constructorName (ctor.fields.map (·.name)) (ctor.fields.map (·.type))
       return .variant name ctors

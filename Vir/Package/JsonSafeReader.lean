@@ -33,11 +33,36 @@ private def fieldPath (key : String) : String :=
   else
     "[" ++ Json.renderString key ++ "]"
 
-def field (key : String) (read : Read α) (json : Json) : Except Failure α :=
-  (lift (json.getObjVal? key) >>= read).mapError fun e =>
-    { e with path := fieldPath key :: e.path }
+abbrev Fields := Std.TreeMap.Raw String Json compare
+
+def object (read : Fields → Except Failure α) : Read α := fun json =>
+  lift json.getObj? >>= read
+
+-- Every expected field is read below. With at most that many entries, an
+-- unexpected key implies a missing one. Only scan for extras on oversized input.
+def exactFields (keys : Array String) (read : Fields → Except Failure α)
+    (fields : Fields) : Except Failure α := do
+  if fields.size > keys.size then
+    for (key, _) in fields do
+      unless keys.contains key do
+        throw { message := "unexpected field", path := [fieldPath key] }
+  read fields
+
+def field (key : String) (read : Read α) (fields : Fields) : Except Failure α :=
+  let result := match fields.get? key with
+    | some value => read value
+    | none => fail s!"property not found: {key}"
+  result.mapError fun e => { e with path := fieldPath key :: e.path }
 
 def string : Read String := fun json => lift json.getStr?
+
+def variant (select : String → Option (Fields → Except Failure α)) : Read α :=
+  object fun fields => do
+    let read ← field "kind" (fun json => do
+      let tag ← string json
+      let some read := select tag | fail ("unknown constructor " ++ tag)
+      return read) fields
+    read fields
 
 def bool : Read Bool := fun json => lift json.getBool?
 
@@ -45,16 +70,25 @@ def unit : Read Unit
   | .null => .ok ()
   | _ => fail "expected null"
 
+-- Lean accepts digit separators and leading zeros. Check the wire spelling
+-- before parsing so even a large integer needs no second decimal rendering.
+private def decimal? (digits : String.Slice) : Option Nat := do
+  if digits == "0".toSlice then return 0
+  guard (!digits.startsWith '0' && digits.all Char.isDigit)
+  digits.toNat?
+
 def nat : Read Nat := fun json => do
   let s ← string json
-  if let some n := s.toNat? then
-    if n.repr == s then return n
-  fail "expected a canonical natural number string"
+  let some n := decimal? s.toSlice | fail "expected a canonical natural number string"
+  return n
 
 def int : Read Int := fun json => do
   let s ← string json
-  if let some n := s.toInt? then
-    if n.repr == s then return n
+  if let some digits := s.toSlice.dropPrefix? '-' then
+    if let some n := decimal? digits then
+      if n != 0 then return .negOfNat n
+  else if let some n := decimal? s.toSlice then
+    return .ofNat n
   fail "expected a canonical integer string"
 
 private def unsigned (bound : Nat) (n : Nat) : Except Failure Nat :=
@@ -72,13 +106,13 @@ def uint32 : Read UInt32 := fun json => do
 def uint64 : Read UInt64 := fun json => do
   return (← unsigned UInt64.size (← nat json)).toUInt64
 
-def char : Read Char := field "val" fun json => do
+def char : Read Char := object <| exactFields #["val"] <| field "val" fun json => do
   let n ← uint32 json
   -- Infer the scalar predicate from Char.mk across Lean's 4.38 rename.
   if valid : _ then return ⟨n, valid⟩
   fail "expected a Unicode scalar"
 
-def fin (bound : Nat) : Read (Fin bound) := field "val" fun json => do
+def fin (bound : Nat) : Read (Fin bound) := object <| exactFields #["val"] <| field "val" fun json => do
   let n ← nat json
   if h : n < bound then return ⟨n, h⟩
   fail s!"expected a natural number below {bound}"

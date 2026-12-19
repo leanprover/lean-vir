@@ -43,18 +43,24 @@ private def construct (ctor : JsonSafePlan.Constructor) (tagged : Bool) : TermEl
       | _ => key
     body ← `(Vir.JsonSafeReader.field $(quote key) $(localRef fn) $json >>= fun $arg => $body)
   let read ← `(fun $json => $body)
-  if let .fields _ := payload then
-    return ← `(Vir.JsonSafeReader.field "fields" $read)
-  return read
+  let keys := ctor.fields.map Prod.fst
+  if !tagged then return ← `(Vir.JsonSafeReader.exactFields $(quote keys) $read)
+  match payload with
+  | .none => `(Vir.JsonSafeReader.exactFields #["kind"] $read)
+  | .value _ => `(Vir.JsonSafeReader.exactFields #["kind", "value"] $read)
+  | .fields _ =>
+      `(Vir.JsonSafeReader.exactFields #["kind", "fields"] <|
+        Vir.JsonSafeReader.field "fields" <|
+          Vir.JsonSafeReader.object (Vir.JsonSafeReader.exactFields $(quote keys) $read))
 
 private def bodyFor (shape : Shape) (value : Term) : TermElabM Term := do
   match shape with
   | .scalar model => `($(← scalar model) $value)
   | .array fn => `(Vir.JsonSafeReader.array $(localRef fn) $value)
   | .list fn => `(Vir.JsonSafeReader.list $(localRef fn) $value)
-  | .record _ (some .unicodeScalar) => `(Vir.JsonSafeReader.char $value)
-  | .record _ (some (.natLt bound)) => `(Vir.JsonSafeReader.fin $(quote bound) $value)
-  | .record ctor none => `($(← construct ctor false) $value)
+  | .checked .unicodeScalar => `(Vir.JsonSafeReader.char $value)
+  | .checked (.natLt bound) => `(Vir.JsonSafeReader.fin $(quote bound) $value)
+  | .record ctor => `(Vir.JsonSafeReader.object $(← construct ctor false) $value)
   | .adapter _ decode fn =>
       `($(localRef fn) $value >>= fun wire => Vir.JsonSafeReader.lift (@$(mkCIdent decode) wire))
   | .simpleEnum name constructors =>
@@ -68,11 +74,11 @@ private def bodyFor (shape : Shape) (value : Term) : TermElabM Term := do
       let alts ← constructors.mapM fun ctor => do
         let label := constructorLabel name ctor.name
         let read ← construct ctor true
-        `(Parser.Term.matchAltExpr| | $(quote label) => $read $value)
-      `(Vir.JsonSafeReader.field "kind" Vir.JsonSafeReader.string $value >>= fun tag =>
+        `(Parser.Term.matchAltExpr| | $(quote label) => some $read)
+      `(Vir.JsonSafeReader.variant (fun tag =>
           match tag with
           $alts:matchAlt*
-          | _ => Except.error { message := "unknown constructor " ++ tag, path := [".kind"] })
+          | _ => none) $value)
 
 /-- Generate a native `Lean.Json → Except String α` reader for the same closed
 type and wire representation as `JsonSafeWriter.generate`. -/
