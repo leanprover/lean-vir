@@ -39,6 +39,12 @@ structure Plan where
   root : Name
   helpers : Array Helper
 
+-- Declarations and calls from outside the mutual block must resolve independently
+-- of the namespace where the generator runs.
+def rootedIdent (name : Name) : Ident :=
+  mkIdent (`_root_ ++ name)
+
+-- Inside the mutual block Lean binds each helper by its short name.
 def localRef (name : Name) : Ident :=
   mkIdent (Name.mkSimple name.getString!)
 

@@ -109,6 +109,24 @@ run_elab do
 #guard match readColour (.str "green") with | .ok .green => true | _ => false
 #guard (readColour (.str "blue")).toOption.isNone
 
+-- Inside JsonSafeDerivingTest, Wire also resolves to JsonSafeDerivingTest.Wire.
+-- Each generated entry point must call its own helper, even in that namespace.
+run_elab do
+  Vir.Interface.JsonSafeReader.generate `JsonSafeDerivingTest.Wire.read (mkConst ``UInt16)
+  Vir.Interface.JsonSafeWriter.generate `JsonSafeDerivingTest.Wire.write (mkConst ``UInt16)
+  Vir.Interface.JsonSafeWriter.generateJson `JsonSafeDerivingTest.Wire.json (mkConst ``UInt16)
+  Vir.Interface.JsonSafeReader.generate `Wire.read (mkConst ``UInt8)
+  Vir.Interface.JsonSafeWriter.generate `Wire.write (mkConst ``UInt8)
+  Vir.Interface.JsonSafeWriter.generateJson `Wire.json (mkConst ``UInt8)
+
+#guard (_root_.Wire.read (.num 7)).toOption == some 7
+#guard (_root_.Wire.read (.num 256)).toOption.isNone
+#guard _root_.Wire.write 7 == "7"
+#guard _root_.Wire.json 7 == .num 7
+#guard (JsonSafeDerivingTest.Wire.read (.num 256)).toOption == some 256
+#guard JsonSafeDerivingTest.Wire.write 256 == "256"
+#guard JsonSafeDerivingTest.Wire.json 256 == .num 256
+
 inductive Tree where
   | empty
   | leaf (name : Name)

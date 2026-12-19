@@ -122,7 +122,7 @@ private def emit (name : Name) (writer : Plan) (output : Output)
     (visibility : Visibility) : TermElabM Unit := do
   let mut views := #[]
   for entry in writer.helpers do
-    let helper := mkIdent <| `_root_ ++ entry.name
+    let helper := rootedIdent entry.name
     let type ← Term.exprToSyntax entry.type
     let body ← (bodyFor entry.body ⟨mkIdent `value⟩ ⟨mkIdent `out⟩).run output
     let definition ← match output with
@@ -133,13 +133,14 @@ private def emit (name : Name) (writer : Plan) (output : Output)
     views := views.push (Command.mkDefViewOfDef
       { visibility := .private, recKind := .partial } definition)
   Term.elabMutualDef #[] { header := "" } views
-  let root := mkIdent <| `_root_ ++ name
+  let root := rootedIdent name
+  let entryPoint := rootedIdent writer.root
   let type ← Term.exprToSyntax writer.type
   let definition ← match output with
     | .text => `(Parser.Command.definition|
-        def $root ($(mkIdent `value) : $type) : String := $(mkIdent writer.root) $(mkIdent `value) "")
+        def $root ($(mkIdent `value) : $type) : String := $entryPoint $(mkIdent `value) "")
     | .json => `(Parser.Command.definition|
-        def $root ($(mkIdent `value) : $type) : Lean.Json := $(mkIdent writer.root) $(mkIdent `value))
+        def $root ($(mkIdent `value) : $type) : Lean.Json := $entryPoint $(mkIdent `value))
   Term.elabMutualDef #[] { header := "" }
     #[Command.mkDefViewOfDef { visibility } definition]
 

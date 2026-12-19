@@ -87,7 +87,7 @@ def generate (name : Name) (type : Expr) : TermElabM Unit := do
   let plan ← prepare name type .read
   let mut views := #[]
   for entry in plan.helpers do
-    let helper := mkIdent <| `_root_ ++ entry.name
+    let helper := rootedIdent entry.name
     let type ← Term.exprToSyntax entry.type
     let body ← bodyFor entry.body ⟨mkIdent `value⟩
     let definition ← `(Parser.Command.definition|
@@ -95,11 +95,11 @@ def generate (name : Name) (type : Expr) : TermElabM Unit := do
     views := views.push (Command.mkDefViewOfDef
       { visibility := .private, recKind := .partial } definition)
   Term.elabMutualDef #[] { header := "" } views
-  let root := mkIdent <| `_root_ ++ name
+  let root := rootedIdent name
   let type ← Term.exprToSyntax plan.type
   let definition ← `(Parser.Command.definition|
     def $root (value : Lean.Json) : Except String $type :=
-      Vir.JsonSafeReader.run $(mkIdent plan.root) value)
+      Vir.JsonSafeReader.run $(rootedIdent plan.root) value)
   Term.elabMutualDef #[] { header := "" } #[Command.mkDefViewOfDef { visibility := .public } definition]
 
 end Vir.Interface.JsonSafeReader

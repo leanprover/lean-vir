@@ -36,6 +36,11 @@ run_elab Vir.Interface.JsonSafeReader.generate `Preview.decode (Lean.mkConst ``D
 end Preview
 ```
 
+Pass the full target name to each generator, even inside a namespace.
+In this example, passing `encode` alone would create a writer at the root.
+Codecs in different namespaces can share a short name. Each calls its own
+traversal helpers.
+
 `Preview.encode : Document → String` can run on the native server. It traverses
 the typed value directly and builds JSON text without a `Lean.Json` graph or a
 `ToJson` instance. The generator shares the normal classifier and selected
