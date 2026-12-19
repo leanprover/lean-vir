@@ -1,6 +1,9 @@
 # unreleased
 ------------------------------
 
+ - [codec] Read published `json-safe-v1` data in native Lean with
+   `Vir.Interface.JsonSafeReader.generate`. Decoding errors include the
+   failing field or array index.
  - [browser] Use `Browser.AbortSignal.setup` with standard React effects to
    give each setup its own signal. Use `Js.Function.unlessAborted` on both
    Promise branches to skip retired callbacks before Lean entry. Combine

@@ -2,6 +2,8 @@
 module
 
 public import Vir.Package.JsonSafe
+import Vir.Package.JsonSafeReader
+meta import Vir.Compiler.Interface.JsonSafeReader
 meta import Vir.Compiler.Interface.JsonSafeDeriving
 meta import Vir.Compiler.Interface.JsonSafeWriter
 meta import Vir.Compiler.Interface.LibraryAdapters
@@ -92,6 +94,72 @@ private def composed : Composed :=
 #guard (Json.parse (writeComposed composed)).toOption == some (Vir.toJsonSafe composed)
 #guard Vir.toJsonSafe #[item, ⟨2, false⟩] == .arr #[Vir.toJsonSafe item, Vir.toJsonSafe (Item.mk 2 false)]
 #guard Vir.toJsonSafe (some item) == Json.mkObj [("kind", .str "some"), ("value", Vir.toJsonSafe item)]
+
+-- The native reader uses the writer's closed helper graph. Check both forms
+-- of the writer, plus independently authored wire values and error paths.
+run_elab do
+  Vir.Interface.JsonSafeReader.generate `JsonSafeDerivingTest.readScalars (mkConst ``Scalars)
+  Vir.Interface.JsonSafeReader.generate `JsonSafeDerivingTest.readColour (mkConst ``Colour)
+  Vir.Interface.JsonSafeReader.generate `JsonSafeDerivingTest.readComposed (mkConst ``Composed)
+
+#guard (readScalars (Vir.toJsonSafe scalars)).toOption.map Vir.toJsonSafe ==
+  some (Vir.toJsonSafe scalars)
+#guard (Json.parse (writeComposed composed) >>= readComposed).toOption.map writeComposed ==
+  some (writeComposed composed)
+#guard match readColour (.str "green") with | .ok .green => true | _ => false
+#guard (readColour (.str "blue")).toOption.isNone
+
+inductive Tree where
+  | empty
+  | leaf (name : Name)
+  | split (count : Nat) (children : List Tree)
+
+run_elab Vir.Interface.JsonSafeReader.generate `JsonSafeDerivingTest.readTree (mkConst ``Tree)
+
+private def branchWith (child : Json) :=
+  Json.mkObj [("kind", "split"), ("fields", Json.mkObj [
+    ("count", "2"), ("children", .arr #[Json.mkObj [("kind", "empty")], child])])]
+
+#guard
+  let name := Json.mkObj [("kind", "str"), ("fields", Json.mkObj [
+    ("pre", Json.mkObj [("kind", "anonymous")]), ("str", "root")])]
+  match readTree (branchWith (Json.mkObj [("kind", "leaf"), ("value", name)])) with
+  | .ok (.split 2 [.empty, .leaf n]) => n == `root && hash n == hash `root
+  | _ => false
+
+private def failsAt (path : String) (result : Except String α) : Bool :=
+  match result with
+  | .error message => message.startsWith (path ++ ": ")
+  | .ok _ => false
+
+structure DottedKey where
+  «x.y» : Nat
+
+run_elab Vir.Interface.JsonSafeReader.generate `JsonSafeDerivingTest.readDotted (mkConst ``DottedKey)
+#guard failsAt "$[\"«x.y»\"]" (readDotted (Json.mkObj [("«x.y»", "bad")]))
+
+#guard failsAt "$.fields.children[1].kind" (readTree (branchWith (Json.mkObj [("kind", "other")])))
+#guard failsAt "$.fields.children[1].value" (readTree (branchWith (Json.mkObj [("kind", "leaf")])))
+#guard failsAt "$[0].value[0].snd.value.val" (readComposed (Vir.toJsonSafe
+  (#[some [(1, Except.error (3 : Fin 4))]] : Array (Option (List (UInt64 × Except (Fin 4) Item))))))
+
+private def invalidScalar (key : String) (value : Json) (suffix := "") : Bool :=
+  failsAt ("$." ++ key ++ suffix) (readScalars ((Vir.toJsonSafe scalars).setObjVal! key value))
+
+#guard ["", "+1", "3.0", "01", "-0", " 1", "1e3"].all fun s =>
+  invalidScalar "natural" (.str s) && invalidScalar "integer" (.str s)
+#guard invalidScalar "natural" 1 && invalidScalar "natural" "-1"
+#guard invalidScalar "u64" "18446744073709551616" && invalidScalar "u64" 42
+#guard invalidScalar "u8" 256 && invalidScalar "u16" 65536 && invalidScalar "u32" 4294967296
+#guard invalidScalar "u8" (.num ⟨-1, 0⟩) && invalidScalar "u8" (.num ⟨1, 1⟩)
+#guard invalidScalar "char" (Json.mkObj [("val", 0xd800)]) ".val"
+#guard invalidScalar "char" (Json.mkObj [("val", 0x110000)]) ".val"
+#guard invalidScalar "bytes" (.arr #[0, 256]) "[1]"
+#guard invalidScalar "unit" false && invalidScalar "flag" "false"
+
+/-- error: unsupported JSON-safe reader domain: Float -/
+#guard_msgs in
+run_elab Vir.Interface.JsonSafeReader.generate `JsonSafeDerivingTest.noFloat (mkConst ``Float)
 
 structure Box (α : Type) where
   value : α
