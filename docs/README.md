@@ -47,7 +47,7 @@ experimental.
 - [Resource bundles](reference/RESOURCE_BUNDLES.md) and
   [resource lifecycle](guides/RESOURCE_LIFETIME.md): pack values, compatibility,
   embedding, acquisition, cancellation, and overlapping loads.
-- [Build internals](guides/BUILD_WORKFLOWS.md) and
+- [Build architecture](reference/BUILD_ARCHITECTURE.md) and
   [package tooling](guides/PACKAGES.md): Lake facets, runtime distribution,
   loose `.irpkg` outputs, and SDK installation.
 - [Host bindings](reference/HOST_BINDINGS.md): JS identity, foreign-value
