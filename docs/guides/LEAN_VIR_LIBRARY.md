@@ -357,9 +357,11 @@ callback as a `Float` and returns the native animation frame token.
 Browser methods take explicit JS receivers. `Document.current` and
 `Console.current` separately obtain host-global objects; helpers ending in
 `String` convert Lean text while keeping receiver selection explicit.
-Checked operations such as `EventTarget.asElement`,
-`KeyboardEvent.fromEvent` and `ElementCSSInlineStyle.fromElement` preserve
-the input identity on success. See the [binding reference](../SHIPPED_BINDINGS.md)
+Narrow any view with `x.as? View`, as in `target.as? Element`,
+`event.as? KeyboardEvent` or `element.as? ElementCSSInlineStyle`, and an
+erased `Js.Any` with `Js.cast?`. A cast returns `some` with the same
+JavaScript value when the view's native brand accepts it, including values
+from other frames. See the [binding reference](../SHIPPED_BINDINGS.md)
 for the full DOM and canvas surface.
 
 `AbortController.create`, `getSignal` and `abort` expose the native
@@ -383,7 +385,7 @@ For example, use `text/html` for HTML and `application/xml` for XML. The
 browser validates the MIME type and reports malformed XML in the returned
 document. `URL.createAbsolute` takes a standalone URL string, while
 `URL.create` takes a URL and base. `URL.setHash` uses the browser's fragment
-encoding. The current SDK uses resource compatibility 24.
+encoding. The current SDK uses resource compatibility 25.
 
 ### Browser navigation
 
@@ -394,15 +396,15 @@ an exact JS state value, the browser's unused title string, and a
 pass a URL string for the browser to resolve. History length, state cloning and
 same-origin URL checks follow the browser. `back`, `forward`, and `go`
 start traversal. Observe completion with the window's ordinary
-`addEventListener` and the event name `"popstate"`. Narrow the event using
-`PopStateEvent.fromEvent` and read its state with `getState`.
+`addEventListener` and the event name `"popstate"`. Narrow the event with
+`event.as? PopStateEvent` and read its state with `getState`.
 
 `Location` exposes the live URL parts as `Js.String`. Use `setHash` for a
 fragment update, `setHref` or `assign` for navigation, and `replace` to
 replace the current history entry. `DOMNode.getBaseURI` exposes the base URL
 of any node, including through `doc.getBaseURI` on a `Document`. Narrow an
-element with `HTMLAnchorElement.fromElement` or
-`Js.cast?` to read or update the resolved anchor `href` and `hash`.
+element with `element.as? HTMLAnchorElement` to read or update the resolved
+anchor `href` and `hash`.
 `URL.create relative base` also resolves a reference against a base, and
 `URL` exposes its resulting URL parts.
 
@@ -410,10 +412,9 @@ element with `HTMLAnchorElement.fromElement` or
 
 `Vir.Browser` exposes pointer and wheel events, native Canvas 2D and SVG
 geometry, and the core WebGL2 drawing operations. Narrow an `Event` with
-`PointerEvent.fromEvent` or `WheelEvent.fromEvent` to preserve
-the same browser object. For SVG, create elements with
-`Document.createElementNS` and use `SVGElement.fromElement` first.
-Then use `SVGSVGElement.fromSVGElement` or `SVGGraphicsElement.fromSVGElement`
+`event.as? PointerEvent` or `event.as? WheelEvent` to keep the same browser
+object. For SVG, create elements with `Document.createElementNS` and narrow
+them with `element.as? SVGSVGElement` or `element.as? SVGGraphicsElement`
 before reading the view box or bounding box. Both
 rectangle results expose `SVGRect` coordinates `x`, `y`, `width`, and `height`.
 The view box's base value stays live as the element changes.

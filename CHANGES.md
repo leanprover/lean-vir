@@ -4,6 +4,15 @@
  - [infoview] Keep copy feedback tied to the latest click. Hiding the goal
    panel cancels pending feedback, and clipboard cleanup can run after
    runtime disposal (#360).
+ - [browser] Narrow a view with `x.as? View`, as in
+   `element.as? HTMLCanvasElement` or `event.as? KeyboardEvent`. Each cast is
+   generated from a native getter brand, so it also accepts values from other
+   frames. The `fromElement`, `fromEvent`, `fromSVGElement`, `Element.fromAny`
+   and `EventTarget.asElement` helpers and their `Nullable` variants are
+   removed. `HTMLCanvasElement` now accepts canvases from other frames, and
+   `ElementCSSInlineStyle` accepts only HTML, SVG and MathML elements (#356).
+ - [packages] Resource compatibility advances from 24 to 25. Rebuild programs
+   and deploy JavaScript and Wasm from the same VIR revision (#356).
 
 # VIR v4.37.1
 ------------------------------
