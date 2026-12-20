@@ -392,10 +392,12 @@ The built-in groups closely follow their browser APIs:
 - `browser.element.*` exposes queries, content, attributes, tree operations,
   classes, styles, and event listeners;
 - `browser.event.*` exposes exact `EventTarget | null` values, keyboard keys,
-  cancellation, and form values; `browser.eventTarget.asElement` is separate
-  checked identity-preserving narrowing;
-- `browser.htmlInputElement.*` and `browser.htmlCanvasElement.*` narrow and
-  operate on the actual browser objects;
+  cancellation, and form values;
+- `browser.<view>.cast` providers are generated from each view's native getter
+  brand. They return the exact value or null, and accept values from other
+  realms;
+- `browser.htmlInputElement.*` and `browser.htmlCanvasElement.*` operate on the
+  actual browser objects;
 - `browser.canvas2d.*` forwards to the actual 2D context;
 - `browser.timer.*` and `browser.animation.*` return the exact native scheduling
   tokens. VIR keeps only private cancellation records for interpreter teardown;

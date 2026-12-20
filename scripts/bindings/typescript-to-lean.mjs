@@ -262,8 +262,20 @@ function renderOperation(operation, profile, compact) {
     : `/--\n${publicDocumentation}\n\n${operationModalities(operation, profile)}\n\nThis declaration is generated; edit ${operation.typescript.kind === "protocol" ? "the binding configuration" : "the TypeScript source or binding configuration"}.\n-/`;
   return {
     namespace: operation.lean.namespace,
-    text: `${declaration.raw}${documentation}\n${declaration.declaration}`,
+    text: `${declaration.raw}${documentation}\n${declaration.declaration}${castInstance(operation)}`,
   };
+}
+
+// A branded view's checked downcast, reached by `x.as? View` or `Js.cast? v`.
+function castInstance(operation) {
+  if (operation.cast === undefined) return "";
+  const { view, expected } = operation.cast;
+  return `
+
+/-- Checks the native \`${expected}\` brand; the result keeps the exact JavaScript value. -/
+@[no_expose] instance : Lean.Vir.Js.Cast ${operation.effect.lean} ${view} where
+  expected := "${expected}"
+  check value := return Lean.Vir.Js.Nullable.toOption (← ${operation.lean.name} value)`;
 }
 
 function renderNumericConstants(config, generation, descriptorsByRoot) {

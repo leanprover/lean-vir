@@ -582,11 +582,16 @@ opaque getContextWebGL2
     (canvas : @& HTMLCanvasElement) :
     DomM (Lean.Vir.Js.Nullable (WebGL2RenderingContext))
 
-/-- Native protocol operation `browser.canvas.fromElement`. -/
-@[vir_js "browser.htmlCanvasElement.fromElement"]
-opaque fromElementNullable
-    (element : @& Element) :
-    DomM (Lean.Vir.Js.Nullable (HTMLCanvasElement))
+/-- Native protocol operation `browser.htmlCanvasElement.cast`. -/
+@[vir_js "browser.htmlCanvasElement.cast"]
+private opaque castRaw
+    (value : @& Lean.Vir.Js.Any) :
+    DomM (Lean.Vir.Js.Nullable HTMLCanvasElement)
+
+/-- Checks the native `HTMLCanvasElement` brand; the result keeps the exact JavaScript value. -/
+@[no_expose] instance : Lean.Vir.Js.Cast DomM HTMLCanvasElement where
+  expected := "HTMLCanvasElement"
+  check value := return Lean.Vir.Js.Nullable.toOption (← castRaw value)
 
 end HTMLCanvasElement
 

@@ -447,11 +447,16 @@ opaque replaceChildren
     (children : @& Lean.Vir.Js.Array (NodeOrText)) :
     DomM Unit
 
-/-- Native protocol operation `browser.element.from-any`. -/
-@[vir_js "browser.element.fromAny"]
-opaque fromAnyNullable
+/-- Native protocol operation `browser.element.cast`. -/
+@[vir_js "browser.element.cast"]
+private opaque castRaw
     (value : @& Lean.Vir.Js.Any) :
-    DomM (Lean.Vir.Js.Nullable (Element))
+    DomM (Lean.Vir.Js.Nullable Element)
+
+/-- Checks the native `Element` brand; the result keeps the exact JavaScript value. -/
+@[no_expose] instance : Lean.Vir.Js.Cast DomM Element where
+  expected := "Element"
+  check value := return Lean.Vir.Js.Nullable.toOption (← castRaw value)
 
 end Element
 
@@ -470,11 +475,16 @@ opaque setStyle
     (style : @& Lean.Vir.Js.String) :
     DomM Unit
 
-/-- Native protocol operation `browser.element-css-inline-style.from-element`. -/
-@[vir_js "browser.elementCSSInlineStyle.fromElement"]
-opaque fromElementNullable
-    (element : @& Element) :
-    DomM (Lean.Vir.Js.Nullable (ElementCSSInlineStyle))
+/-- Native protocol operation `browser.elementCSSInlineStyle.cast`. -/
+@[vir_js "browser.elementCSSInlineStyle.cast"]
+private opaque castRaw
+    (value : @& Lean.Vir.Js.Any) :
+    DomM (Lean.Vir.Js.Nullable ElementCSSInlineStyle)
+
+/-- Checks the native `ElementCSSInlineStyle` brand; the result keeps the exact JavaScript value. -/
+@[no_expose] instance : Lean.Vir.Js.Cast DomM ElementCSSInlineStyle where
+  expected := "ElementCSSInlineStyle"
+  check value := return Lean.Vir.Js.Nullable.toOption (← castRaw value)
 
 end ElementCSSInlineStyle
 
@@ -558,11 +568,16 @@ opaque getSearch
     (anchor : @& HTMLAnchorElement) :
     DomM (Lean.Vir.Js.String)
 
-/-- Native protocol operation `browser.anchor.from-element`. -/
-@[vir_js "browser.htmlAnchorElement.fromElement"]
-opaque fromElementNullable
-    (element : @& Element) :
-    DomM (Lean.Vir.Js.Nullable (HTMLAnchorElement))
+/-- Native protocol operation `browser.htmlAnchorElement.cast`. -/
+@[vir_js "browser.htmlAnchorElement.cast"]
+private opaque castRaw
+    (value : @& Lean.Vir.Js.Any) :
+    DomM (Lean.Vir.Js.Nullable HTMLAnchorElement)
+
+/-- Checks the native `HTMLAnchorElement` brand; the result keeps the exact JavaScript value. -/
+@[no_expose] instance : Lean.Vir.Js.Cast DomM HTMLAnchorElement where
+  expected := "HTMLAnchorElement"
+  check value := return Lean.Vir.Js.Nullable.toOption (← castRaw value)
 
 end HTMLAnchorElement
 
@@ -581,11 +596,16 @@ opaque setOpen
     («open» : Bool) :
     DomM Unit
 
-/-- Native protocol operation `browser.htmlDetailsElement.fromElement`. -/
-@[vir_js "browser.htmlDetailsElement.fromElement"]
-opaque fromElementNullable
-    (element : @& Element) :
+/-- Native protocol operation `browser.htmlDetailsElement.cast`. -/
+@[vir_js "browser.htmlDetailsElement.cast"]
+private opaque castRaw
+    (value : @& Lean.Vir.Js.Any) :
     DomM (Lean.Vir.Js.Nullable HTMLDetailsElement)
+
+/-- Checks the native `HTMLDetailsElement` brand; the result keeps the exact JavaScript value. -/
+@[no_expose] instance : Lean.Vir.Js.Cast DomM HTMLDetailsElement where
+  expected := "HTMLDetailsElement"
+  check value := return Lean.Vir.Js.Nullable.toOption (← castRaw value)
 
 end HTMLDetailsElement
 
@@ -628,11 +648,16 @@ opaque getDataset
     (element : @& HTMLElement) :
     DomM (DOMStringMap)
 
-/-- Native protocol operation `browser.htmlElement.fromElement`. -/
-@[vir_js "browser.htmlElement.fromElement"]
-opaque fromElementNullable
-    (element : @& Element) :
-    DomM (Lean.Vir.Js.Nullable (HTMLElement))
+/-- Native protocol operation `browser.htmlElement.cast`. -/
+@[vir_js "browser.htmlElement.cast"]
+private opaque castRaw
+    (value : @& Lean.Vir.Js.Any) :
+    DomM (Lean.Vir.Js.Nullable HTMLElement)
+
+/-- Checks the native `HTMLElement` brand; the result keeps the exact JavaScript value. -/
+@[no_expose] instance : Lean.Vir.Js.Cast DomM HTMLElement where
+  expected := "HTMLElement"
+  check value := return Lean.Vir.Js.Nullable.toOption (← castRaw value)
 
 end HTMLElement
 
@@ -664,11 +689,16 @@ opaque setValue
     (value : @& Lean.Vir.Js.String) :
     DomM Unit
 
-/-- Native protocol operation `browser.input.fromElement`. -/
-@[vir_js "browser.htmlInputElement.fromElement"]
-opaque fromElementNullable
-    (element : @& Element) :
-    DomM (Lean.Vir.Js.Nullable (HTMLInputElement))
+/-- Native protocol operation `browser.htmlInputElement.cast`. -/
+@[vir_js "browser.htmlInputElement.cast"]
+private opaque castRaw
+    (value : @& Lean.Vir.Js.Any) :
+    DomM (Lean.Vir.Js.Nullable HTMLInputElement)
+
+/-- Checks the native `HTMLInputElement` brand; the result keeps the exact JavaScript value. -/
+@[no_expose] instance : Lean.Vir.Js.Cast DomM HTMLInputElement where
+  expected := "HTMLInputElement"
+  check value := return Lean.Vir.Js.Nullable.toOption (← castRaw value)
 
 end HTMLInputElement
 
@@ -727,11 +757,16 @@ end SVGAnimatedRect
 
 namespace SVGElement
 
-/-- Native protocol operation `browser.svgElement.fromElementNullable`. -/
-@[vir_js "browser.svgElement.fromElementNullable"]
-opaque fromElementNullable
-    (element : @& Element) :
-    DomM (Lean.Vir.Js.Nullable (SVGElement))
+/-- Native protocol operation `browser.svgElement.cast`. -/
+@[vir_js "browser.svgElement.cast"]
+private opaque castRaw
+    (value : @& Lean.Vir.Js.Any) :
+    DomM (Lean.Vir.Js.Nullable SVGElement)
+
+/-- Checks the native `SVGElement` brand; the result keeps the exact JavaScript value. -/
+@[no_expose] instance : Lean.Vir.Js.Cast DomM SVGElement where
+  expected := "SVGElement"
+  check value := return Lean.Vir.Js.Nullable.toOption (← castRaw value)
 
 end SVGElement
 
@@ -743,11 +778,16 @@ opaque getBBox
     (svgGraphicsElement : @& SVGGraphicsElement) :
     DomM (SVGRect)
 
-/-- Native protocol operation `browser.svgGraphicsElement.fromSVGElementNullable`. -/
-@[vir_js "browser.svgGraphicsElement.fromSVGElementNullable"]
-opaque fromSVGElementNullable
-    (element : @& SVGElement) :
-    DomM (Lean.Vir.Js.Nullable (SVGGraphicsElement))
+/-- Native protocol operation `browser.svgGraphicsElement.cast`. -/
+@[vir_js "browser.svgGraphicsElement.cast"]
+private opaque castRaw
+    (value : @& Lean.Vir.Js.Any) :
+    DomM (Lean.Vir.Js.Nullable SVGGraphicsElement)
+
+/-- Checks the native `SVGGraphicsElement` brand; the result keeps the exact JavaScript value. -/
+@[no_expose] instance : Lean.Vir.Js.Cast DomM SVGGraphicsElement where
+  expected := "SVGGraphicsElement"
+  check value := return Lean.Vir.Js.Nullable.toOption (← castRaw value)
 
 end SVGGraphicsElement
 
@@ -787,11 +827,16 @@ opaque getViewBox
     (svgsvgElement : @& SVGSVGElement) :
     DomM (SVGAnimatedRect)
 
-/-- Native protocol operation `browser.svgSvgElement.fromSVGElementNullable`. -/
-@[vir_js "browser.svgSvgElement.fromSVGElementNullable"]
-opaque fromSVGElementNullable
-    (element : @& SVGElement) :
-    DomM (Lean.Vir.Js.Nullable (SVGSVGElement))
+/-- Native protocol operation `browser.svgSvgElement.cast`. -/
+@[vir_js "browser.svgSvgElement.cast"]
+private opaque castRaw
+    (value : @& Lean.Vir.Js.Any) :
+    DomM (Lean.Vir.Js.Nullable SVGSVGElement)
+
+/-- Checks the native `SVGSVGElement` brand; the result keeps the exact JavaScript value. -/
+@[no_expose] instance : Lean.Vir.Js.Cast DomM SVGSVGElement where
+  expected := "SVGSVGElement"
+  check value := return Lean.Vir.Js.Nullable.toOption (← castRaw value)
 
 end SVGSVGElement
 
