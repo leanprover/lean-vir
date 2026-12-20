@@ -1,17 +1,16 @@
 # Optional resource contracts and lifecycle
 
-Start with [the plain application example](EMBEDDED_RESOURCES.md). This reference
-is for hosts that need independent callable-contract checks, pending-creation
-cancellation or overlapping loads. None is required for the first greeting call.
-UI mounting is an experimental integration; see [support scope](../SUPPORT.md).
-The generic creation, status and disposal APIs retain their documented behavior.
-
-The examples assume the runtime manifest and program pack URLs supplied by the
-publisher. Keep the exact resource files together when deploying them.
+Start with [application setup](EMBEDDED_RESOURCES.md). This reference covers
+independent `expectedExports` checks, in-memory byte preparation via the SDK,
+pending-creation cancellation, and overlapping component loads. For the full
+error-phase and status contract, see
+[RESOURCE_BUNDLES.md](../reference/RESOURCE_BUNDLES.md#browser-lifecycle).
 
 ## Independent callable contracts
 
-A client can require its independently reviewed callable contract at creation:
+Require an independently reviewed callable contract at creation (keyed by full
+Lean declaration name, e.g. from
+[Client/Program.lean](../../fixtures/resources/client/program/Client/Program.lean)):
 
 <!-- resource-contract-example -->
 ```js
@@ -34,34 +33,18 @@ const program = await createProgram({
 });
 ```
 
-`expectedExports` requires the named signatures. Every export declared by the
-root package remains callable. The key is the full Lean declaration name from the
-[existing greeting fixture](../../fixtures/resources/client/program/Client/Program.lean).
-For compound types, retain the existing complete interface representation from
-separately reviewed compiler output alongside the client's typed adapter. Do not
-construct expectations from the program being loaded. ABI agreement does not
-prove semantics; applications check behavior separately.
+Every other root export remains callable. Derive compound expectations from
+separately reviewed compiler output (e.g. `toExpectedSignatureJson`), never
+from the program being loaded. ABI agreement does not prove semantics.
 
 ## Owned programs from in-memory bytes
 
-Hosts that already have package bytes first prepare their selected runtime.
-Successful preparation returns a reusable program creator with the same owned
-facade and independent contract checks as URL loading.
-
-Use the matching resource runtime bundle produced by the
-[application asset writer](EMBEDDED_RESOURCES.md#publish-with-the-applications-writer):
-its generated `bundle.json` is `runtimeManifest`, and its `wasm` role identifies
-the selected Wasm bytes. The publisher supplies `expectedRuntimeContentId` from
-its build selection, for example `resources.runtime.contentId` from the producer's
-Lean `ResourceSet` value, separately from the envelope received by JavaScript.
-Do not compute the expected ID from that received envelope or fabricate a
-replacement descriptor.
-
-The SDK archive supplies the matching JavaScript entry points and Wasm profiles;
-it does not contain a runtime envelope. Use the bundle's Wasm, or an SDK Wasm file
-only when it matches that envelope's inventory exactly. The development Wasm is
-not interchangeable with a bundle's selected release Wasm. For a standalone SDK
-without resource-bundle inputs, use the low-level runtime factory instead.
+Hosts that already hold verified Wasm and `.irpkg` bytes can prepare a reusable
+runtime via `prepareRuntime` from the matching SDK entry point. Pass the
+resource runtime bundle's generated `bundle.json` as `runtimeManifest`, its
+matching Wasm bytes as `wasmBytes`, and the independently selected
+`expectedRuntimeContentId` (e.g. `resources.runtime.contentId` from your build,
+never computed from the received envelope):
 
 ```js
 import { prepareRuntime } from "./js/vir-runtime.js";
@@ -85,65 +68,35 @@ try {
 }
 ```
 
-The host supplies the existing runtime envelope and its independently selected
-content ID; it does not author another lock or derive expected callable contracts
-from the package being opened. Preparation verifies the envelope's canonical
-content ID, supported VIR compatibility and Wasm inventory length/hash, then
-asynchronously compiles the Wasm module. It creates no live instance or host provider.
-`runtime.createProgram` checks package compiler identities and expected root
-exports before initializing an instance, using the same admission and facade
-implementation as URL loading. The URL loader retains its existing origin,
-inventory and module-role rules.
-
-The envelope's `runtimeModule` role describes the resource bundle's URL loader.
-SDK preparation neither fetches nor imports it: the host has already imported
-the matching SDK entry point. The complete bundle grammar is retained while the
-byte path verifies the selected Wasm inventory.
-
-Runtime bytes and envelope are copied at preparation entry. Package bytes and
-expected contracts are copied at each `createProgram` invocation, before any
-await. Successful preparation returns a frozen object exposing only
-`createProgram`, with a private compiled module reused by independent instances.
-Changing caller buffers cannot retarget it. Preparation accepts raw `wasmBytes`,
-`runtimeManifest` and `expectedRuntimeContentId`; a bare `WebAssembly.Module`, URL
-or asserted identity string cannot substitute for verified bytes. Existing
-`imports`, `hostBindings` and `defaultHostBindings` configure each instance;
-browser and Node entry points retain their usual host defaults.
-
-The low-level `createVirRuntimeFactory` keeps its ordinary `createRuntime`
-interface. Owned-program creation is available on a successfully prepared
-runtime, without conditional factory modes or additional verification flags.
-
-These checks establish agreement with a trusted publisher's selected bytes and
-metadata. The embedder must load the JavaScript modules from the matching SDK;
-the envelope cannot attest to arbitrary executing JavaScript or prove program
-semantics. Keep the compiler, SDK, Wasm and generated packages matched. No
-published artifact for a different Lean revision is an acceptable substitute.
-
-`program` exposes only root `call`, `callWith`, `status` and idempotent `dispose`.
-Disposal releases its instance, leaving the prepared runtime reusable. Preparation
-has no live instance to dispose; releasing the creator's JavaScript references
-releases its compiled-module ownership. Creation observes
-`signal` before and after asynchronous work and disposes a late-created instance
-on cancellation. Neither preparation nor byte creation has an implicit deadline.
-Their signals have separate pending-operation scopes: abort after preparation
-does not revoke the reusable creator; abort after program creation does not
-dispose the program. A request owner can pass the same signal to both calls,
-as above. URL loading retains its 120-second acquisition deadline.
-Neither route promises prompt cancellation of a non-abortable operation. The
-error and `cleanupError` rules below apply to both loading routes. Cancellation
-does not stop compilation already in progress or preempt synchronous Lean
-execution; a late compilation result is rejected before returning a creator.
-A worker owner may terminate its worker
-when required. UI mounting and retained-callback lifetimes
-keep their existing ownership rules.
+- **Option placement:** Pass `imports`, `hostBindings`, and
+  `defaultHostBindings` to **`prepareRuntime(...)`** (browser and Node entry
+  points keep their usual host defaults when omitted). `runtime.createProgram(...)`
+  accepts **only** `irPackageSet` and optional `expectedExports` / `signal` and
+  rejects host-configuration options with `TypeError`.
+- **Admission & isolation:** `prepareRuntime` copies bytes/envelope at entry,
+  verifies canonical content ID, VIR compatibility, and Wasm SHA-256/length,
+  and compiles the `WebAssembly.Module` without creating a live instance or
+  fetching `runtimeModule`. It returns a frozen `{ createProgram }` creator
+  reusable across independent programs. Raw `WebAssembly.Module`, URLs, or
+  unverified identity strings cannot substitute for `wasmBytes` +
+  `runtimeManifest` + `expectedRuntimeContentId`. The development Wasm is not
+  interchangeable with a bundle's release Wasm.
+- **Matching assets:** Keep compiler, SDK JS, Wasm, and packages from the same
+  build; the envelope cannot attest to arbitrary executing JS.
+- **Scope & cancellation:** Each `program` exposes only `call`, `callWith`,
+  `status`, and idempotent `dispose` (disposing a program leaves `runtime`
+  reusable). Neither `prepareRuntime` nor `runtime.createProgram` imposes an
+  implicit deadline (URL loading keeps its 120 s deadline). Cancellation scopes
+  are per-call: aborting after `prepareRuntime` does not invalidate `runtime`,
+  and aborting after `createProgram` does not dispose `program`. Cancellation
+  cannot preempt in-flight compilation or synchronous Lean execution (terminate
+  the worker if needed).
 
 ## Pending-creation cancellation
 
-`signal` cancels only pending creation. After success, the program belongs to its
-explicit `dispose()` lifecycle; a later abort neither disposes it nor interrupts
-calls. Hosts must still dispose stale successful results. A cancellation is named
-`AbortError`; inspect an own `cleanupError` even when ignoring stale cancellation:
+`signal` cancels pending creation only. Cancellation rejects with `AbortError`;
+always check `Object.hasOwn(error, "cleanupError")` even when suppressing
+expected `AbortError`s (cleanup can throw `undefined` or `null`):
 
 ```js
 try {
@@ -156,25 +109,12 @@ try {
 }
 ```
 
-Here `options` includes the caller's pending signal, `acceptCandidate` retains the
-current candidate or disposes a stale one, and `reportCleanup` is the host's
-diagnostic handler. Property presence matters: cleanup can throw
-`undefined` or `null`. This handling does not replace explicit program disposal.
-
-See the [browser lifecycle contract](../reference/RESOURCE_BUNDLES.md#browser-lifecycle)
-for `program.status`, failure and disposal. A failed instance still needs disposal;
-do not automatically replay its last call on a replacement.
-
 ## Overlapping loads
 
-A component can unmount or request another program while `createProgram` is
-pending. Each mount **and** unmount must invalidate older work. Dispose a stale
-successful result; do not let a stale rejection update the current view. Keep
-this policy in the host, not in the runtime or a shared singleton.
-
-Here is a single-component example. `setStatus` is a synchronous, non-throwing
-view update; it should also clear stale displayed results when loading/disposed.
-Event handlers use only `current`, never a candidate captured by an older mount.
+Each mount **and** unmount must invalidate older pending work so stale
+successes are disposed and stale rejections never overwrite the current view.
+Keep this policy in the host component (`setStatus` must be synchronous and
+non-throwing; event handlers read only `current`):
 
 <!-- resource-mount-example -->
 ```js
@@ -213,9 +153,6 @@ async function mount() {
 ```
 <!-- /resource-mount-example -->
 
-Observe every `mount()` promise, for example `mount().catch(reportError)` where
-`reportError` logs diagnostics rather than changing this component's view. The
-generation check already owns view updates. Unmount invalidates pending work
-even when disposal throws; report that error too. It does not cancel acquisition:
-late successful results are disposed when they arrive. Separate components have
-separate generations and program ownership.
+Observe every `mount()` promise (e.g. `mount().catch(reportError)`). Unmount
+invalidates pending work even if `dispose()` throws; separate components keep
+independent generations.

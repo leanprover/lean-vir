@@ -155,7 +155,7 @@ try {
 For advanced lifecycle control (cancellation, `expectedExports`, overlapping
 loads), see [resource lifecycle](RESOURCE_LIFETIME.md). For opaque Lean state,
 see [opaque Lean state](OPAQUE_LEAN_STATE.md). For Lake internals and retained
-contributor tools, see [build internals](BUILD_WORKFLOWS.md).
+contributor tools, see [build architecture](../reference/BUILD_ARCHITECTURE.md).
 
 ### Show loading progress
 

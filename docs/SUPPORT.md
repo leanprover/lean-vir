@@ -17,7 +17,7 @@ interop:
 Supported means documented, maintained, and tested for the stated workflow and
 pinned Lean/VIR versions. It does not promise arbitrary Lean programs, every
 host environment, or compatibility across revisions. Runtime selection follows
-the owning [VIR source revision](reference/RESOURCE_BUNDLES.md#client-libraries-and-automatic-preparation).
+the owning [VIR source revision](reference/BUILD_ARCHITECTURE.md#runtime-acquisition-is-a-separate-branch).
 
 VIR maintains only the current contracts, with no legacy APIs or backward
 compatibility layers. Applications must refresh their build setup and deploy
