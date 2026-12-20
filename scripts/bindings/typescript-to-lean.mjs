@@ -14,7 +14,7 @@ import {
 } from "./binding-modalities.mjs";
 import { leanBinderIdentifier, validateLeanIdentifier } from "./lean-syntax.mjs";
 import { checkAncestorMethods, planNominalViews, renderNominalViews } from "./nominal-views.mjs";
-import { renderProviderForwards } from "./provider-forwards.mjs";
+import { isCast, renderProviderForwards } from "./provider-forwards.mjs";
 import { generateDescriptorFile } from "./typescript-descriptors.mjs";
 import { emitGeneratedFile, requiredValue } from "./tool-utils.mjs";
 
@@ -262,6 +262,18 @@ function omissionNote(operation) {
     : `Leaves out the optional ${list}, so JavaScript applies their defaults.`;
 }
 
+// States whether Lean can catch the binding's JavaScript throw, and names the
+// failures the configuration documents. A recoverable binding without
+// documented failures, or a cast, which never throws, carries no note.
+function throwsNote(operation) {
+  if (isCast(operation)) return "";
+  if (operation.recoverable === false) {
+    return "Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.";
+  }
+  if (operation.throws === undefined) return "";
+  return `Throws ${leanDocText(operation.throws.failure)}; a Lean \`catch\` receives it as \`.js value\`.`;
+}
+
 function renderOperation(operation, profile, compact) {
   const args = [
     ...(operation.receiver.kind === "argument" ? [operation.receiver.argument] : []),
@@ -293,6 +305,7 @@ function renderOperation(operation, profile, compact) {
     distinctUpstreamDocumentation,
     semanticDoc?.note,
     omissionNote(operation),
+    throwsNote(operation),
     operation.typescript.kind === "protocol"
       ? "Binding contract: `generation.protocolOperations`."
       : `Upstream declaration: ${source}`,
@@ -307,6 +320,7 @@ function renderOperation(operation, profile, compact) {
   const summary = [
     semanticDoc?.note ?? `Native ${operationLabel} \`${operation.typescript.member}\`.`,
     omissionNote(operation),
+    throwsNote(operation),
   ].filter(Boolean).join(" ");
   const link = operation.typescript.kind === "protocol" ? "" : ` [TypeScript](${source}).`;
   const documentation = compact

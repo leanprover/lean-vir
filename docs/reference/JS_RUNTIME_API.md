@@ -171,8 +171,10 @@ instances must call `_initialize()` once before any other export.
 ## Errors and recovery
 
 - **Recoverable errors:** Uncaught Lean errors (`Lean.Vir.Error.lean`) throw in
-  JS and leave the runtime healthy. Only built-in `js.json.parse` and
-  `js.decodeURIComponent` throws reach a Lean `catch` as `.js value`
+  JS and leave the runtime healthy. A Lean `catch` can recover from throws of
+  generated browser bindings, `js.json.parse` and `js.decodeURIComponent`,
+  received as `.js value`; every other built-in binding's documentation says
+  Lean cannot recover
   ([JS_EXCEPTIONS.md](../guides/JS_EXCEPTIONS.md)). Other effectful binding
   throws block further host calls for that invocation and rethrow to JS while
   keeping the runtime alive for independent calls. Same-realm `Error` identity

@@ -30,6 +30,8 @@ Generated binding for reviewed VIR protocol `infoview.client-notification-effect
 
 Calls the upstream infoview hook with the exact method, callback and dependency array or undefined. Upstream treats undefined as omitted and owns subscription and cleanup; VIR neither queues nor filters notifications.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-infoview-protocol-v1` (bridge-handle retention): receiver none; method js-resource/borrowed/call; callback js-resource/borrowed/call; deps js-resource/borrowed/call; result immediate/value.
@@ -54,6 +56,8 @@ Generated binding for reviewed VIR protocol `infoview.request-options.empty`.
 
 Constructs an ordinary empty ClientRequestOptions object, omitting abortSignal rather than substituting null.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-infoview-protocol-v1` (bridge-handle retention): receiver none; result js-resource/owned.
@@ -67,6 +71,8 @@ opaque empty : Lean.Vir.RuntimeM (Infoview.ClientRequestOptions)
 Generated binding for reviewed VIR protocol `infoview.request-options.abort-signal`.
 
 Assigns the exact native AbortSignal to options.abortSignal without wrapping the signal or changing cancellation behavior.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -95,6 +101,8 @@ private opaque callRaw
 Generated binding for reviewed VIR protocol `infoview.rpc-session.call`.
 
 Calls the exact position-specific infoview RPC session with the exact method string and request object, omits its optional ClientRequestOptions argument, and returns its native Promise.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -126,6 +134,8 @@ private opaque callWithOptionsRaw
 Generated binding for reviewed VIR protocol `infoview.rpc-session.call-options`.
 
 Passes the exact request data, ClientRequestOptions and AbortSignal to the position-specific session. Cancellation and Promise settlement follow the official RPC client and server.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 

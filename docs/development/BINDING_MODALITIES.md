@@ -356,6 +356,33 @@ Use exceptions for bridge policy TypeScript cannot express (such as `consumed`
 terminal handles), not to restate profile defaults. Omitting the optional
 `semantics` field leaves the operation visibly `unreviewed`.
 
+## Recoverable Throws
+
+Every generated member access is wrapped with the runtime's recovery marker, so
+Lean can catch its synchronous throw as `.js value` and continue, as any
+JavaScript caller could. Two kinds are not wrapped: a `global` access, whose
+failure means the host is not a browser, and a cast, which never throws. An
+operation outside `RuntimeM`, `DomM` and `ReactM` is never recoverable. Argument and result conversion failures still stop the Lean action, and
+recovery never undoes what the member changed. A hand-written provider is
+recoverable only when it calls the runtime's `recoverable` and
+`generation.recoverableProviders` lists its target. Every operation record
+carries `recoverable`, and every binding that is not recoverable, except a cast,
+gets a generated "cannot recover" note, in every library. A test checks each record
+against the shipped host bindings.
+
+`generation.throws` (unrelated to `generation.exceptions` above) documents the
+known failures of generated providers, keyed by host target:
+
+- `failure` describes the throw, including any change the member makes before
+  it, and is repeated in the Lean documentation;
+- `names` lists the error `name` values the member can throw. The Chromium
+  check `smokeBrowserRecoverableThrows` triggers each entry once and requires
+  one of its names, so it does not confirm every listed name.
+
+Entries for unknown targets, casts, or bindings that are not recoverable fail
+generation. Most generated bindings have no entry: the list covers the failures
+reviewed so far, not every throw.
+
 ## Authored vs. Generated Ownership
 
 - **Authored config owns:** pinned declarations, reviewed mappings (from which

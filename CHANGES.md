@@ -35,6 +35,12 @@
    `Lean.Vir.Error.lean`. Unreleased resource compatibility 25 covers the new
    layout; rebuild programs and deploy JavaScript and Wasm from the same VIR
    revision (#370).
+ - [browser] Lean can catch a throw from generated browser bindings and keep
+   calling JavaScript, as JavaScript code can. Read a DOM failure with
+   `e.name?` or `e.as? DOMException`. Every binding whose throw Lean cannot
+   recover from, in any library, now says so in its documentation. 28 bindings
+   document known failures, such as an invalid selector. Catching does not undo
+   what the member already changed (#368).
 
 # VIR v4.37.1
 ------------------------------

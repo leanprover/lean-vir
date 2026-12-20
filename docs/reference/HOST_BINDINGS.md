@@ -52,8 +52,10 @@ arguments):
   named converter between one `Js` resource and one supported Lean value.
 - **Synchronous-only & exceptions:** Return a `Promise` only at a `Js.Promise`
   or `Js.Any` boundary (returning a Promise for a scalar/value boundary throws
-  and observes the discarded Promise's rejection). Only built-in `js.json.parse`
-  and `js.decodeURIComponent` throws reach a Lean `catch` as `.js value`; for
+  and observes the discarded Promise's rejection). A Lean `catch` can recover
+  from throws of generated browser bindings, `js.json.parse` and
+  `js.decodeURIComponent`, which it receives as `.js value`; every other
+  built-in binding's documentation says Lean cannot recover. For
   custom bindings, return an explicit supported value for expected failures and let
   unexpected throws propagate ([JS_EXCEPTIONS.md](../guides/JS_EXCEPTIONS.md#handling-expected-failures-in-custom-bindings)).
   Other effectful host throws block further host calls for that invocation and
@@ -162,6 +164,11 @@ removes), React roots, and Infoview hover observers/viewport listeners.
   `browser.animation.*`, `browser.abortSignal.*`, `browser.fetch.*`), and
   `infoview.*`. Faithful bindings own short names; explicit conversion helpers
   (`CanvasStyle.ofString`, `EventListener.ofLean`) stay separate.
+- **Recoverable browser throws:** Lean can catch the synchronous throw of a
+  generated browser member access and continue. A binding whose throw Lean
+  cannot recover from says so in its documentation, in every library.
+  `browser.domException.*` reads the `name` and `message` of a caught
+  `DOMException`. Overriding a built-in target loses its recovery ([JS_EXCEPTIONS.md](../guides/JS_EXCEPTIONS.md)).
 - **React (`lean-vir/react-host-bindings`):** Passed to
   `createBrowserHostBindings({ reactHostBindings })` as a factory (never a
   preconstructed map) so React roots share the browser host's `HostLifecycle`
@@ -188,6 +195,27 @@ const vir = await createVirRuntime({
   hostBindings: { "demo.bumpNat": (n) => n + 1n },
 });
 ```
+
+#### Passing an omitted optional parameter
+
+Generated bindings leave out optional JavaScript parameters unless the binding
+configuration forwards them, and each binding's documentation names what it
+leaves out, for example "Leaves out the optional `options?: FocusOptions`".
+Until VIR ships a binding that passes the parameter, declare a target for the
+call you need:
+
+```lean
+@[vir_js "app.focusWithOptions"]
+opaque focusWithOptions (element : @& Lean.Vir.Browser.HTMLElement)
+    (options : @& Lean.Vir.Js.Any) : Lean.Vir.Browser.DomM Unit
+```
+
+```js
+hostBindings: { "app.focusWithOptions": (element, options) => element.focus(options) },
+```
+
+Build the options object with the `Js.Object` operations, or pass a value
+received from JavaScript.
 
 Validation suites: [HARNESS.md](../HARNESS.md#runtime-browser-and-analysis-work),
 [generation GC](../HARNESS.md#generation-gc-and-mocked-shell-lifetime), and

@@ -121,6 +121,28 @@ open scoped Lean.Vir.Js
     if (← e.name?) == some "SyntaxError" then Js.Nullable.null
     else throw e
 
+/-- A generated DOM binding recovers. The handler reads a DOMException's name
+and rethrows anything else. -/
+@[vir_export] def selectorError (element : Element) (selector : Js.String) : DomM Js.String := do
+  try
+    if ← element.matchesSelector selector then js#"matched" else js#"unmatched"
+  catch e =>
+    let some error ← e.as? DOMException | throw e
+    error.getName
+
+/-- A generated constructor recovers from its TypeError. -/
+@[vir_export] def parseURL (text : Js.String) : DomM Js.Any := do
+  try
+    return Js.erase (← URL.createAbsolute text)
+  catch e => e.toJs
+
+/-- A missing browser global is a host setup error, which Lean cannot recover from. -/
+@[vir_export] def currentDocument : DomM Js.String := do
+  try
+    let _ ← Document.current
+    js#"document"
+  catch _ => js#"recovered"
+
 abbrev AppM := RuntimeM
 
 @[vir_export] def explicitThrow (x : Js.Any) : AppM Unit :=

@@ -21,6 +21,8 @@ Generated binding for reviewed VIR protocol `js.encodeURIComponent`.
 
 Calls the native URI component function with a JavaScript string. Native URIError propagates as a host exception.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result js-resource/owned.
@@ -58,6 +60,8 @@ Generated binding for reviewed VIR protocol `js.typeof`.
 
 Applies the JavaScript typeof operator directly to the exact value.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result js-resource/owned.
@@ -82,6 +86,8 @@ private opaque strictEqualRaw
 Generated binding for reviewed VIR protocol `js.strictEqual`.
 
 Compares exact native values with JavaScript strict equality.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -114,6 +120,8 @@ Generated binding for reviewed VIR protocol `js.array.isArray`.
 
 Tests the native array brand across realms; the boolean result does not assert an element view.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result immediate/value.
@@ -133,6 +141,8 @@ Generated binding for reviewed VIR protocol `js.array.ofFloats`.
 
 Copies a Lean array of floats to an ordinary JavaScript number array in one call.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; values lean-owned/borrowed/call; result js-resource/owned.
@@ -151,6 +161,8 @@ private opaque emptyRaw : RuntimeM (Lean.Vir.Js.Array Lean.Vir.Js.Any)
 Generated binding for reviewed VIR protocol `javascript.array.empty`.
 
 Constructs an empty native JavaScript Array.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -175,6 +187,8 @@ private opaque pushRaw
 Generated binding for reviewed VIR protocol `javascript.array.push`.
 
 Selects the one-item arity of Array<T>.push(...items: T[]): number. The receiver and item share T; no erasure or conversion occurs.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -201,6 +215,8 @@ private opaque mapRaw
 Generated binding for reviewed VIR protocol `javascript.array.map`.
 
 Selects Array<T>.map<U>'s exact three-argument callback with no thisArg. The declared Js.Function3 receives the element, native number index and original native source array. The provider calls array.map(callback) directly: holes, species construction, the initial iteration bound, mutations during iteration, callback errors and result identity remain native. This does not expose the optional thisArg signature.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -229,6 +245,8 @@ Generated binding for reviewed VIR protocol `javascript.array.filter`.
 
 Selects Array<T>.filter's ordinary predicate overload with no thisArg and no type-guard narrowing. The three-argument callback receives the native element, number index and original native source array; its generic native result uses JavaScript truthiness. The provider calls array.filter(callback) directly, preserving holes, species construction, the initial iteration bound, mutations, short-circuiting and callback errors.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; array js-resource/borrowed/call; callback js-resource/borrowed/call; result js-resource/owned.
@@ -255,6 +273,8 @@ private opaque findRaw
 Generated binding for reviewed VIR protocol `javascript.array.find`.
 
 Selects Array<T>.find's ordinary predicate overload with no thisArg and no type-guard narrowing. The three-argument callback receives the native value, number index and original native source array; its generic native result uses JavaScript truthiness. The provider calls array.find(callback) directly, preserving native hole visits, the initial iteration bound, mutations, short-circuiting and callback errors.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -283,6 +303,8 @@ Generated binding for reviewed VIR protocol `javascript.array.some`.
 
 Selects Array<T>.some's ordinary three-argument predicate with no thisArg. Its generic native result uses JavaScript truthiness, rather than restricting the callback to Bool; native short-circuiting, holes, mutations and callback errors are preserved by array.some(callback).
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; array js-resource/borrowed/call; callback js-resource/borrowed/call; result immediate/value.
@@ -308,6 +330,8 @@ private opaque everyRaw
 Generated binding for reviewed VIR protocol `javascript.array.every`.
 
 Selects Array<T>.every's ordinary predicate overload with no thisArg and no type-guard narrowing. Its generic native result uses JavaScript truthiness, rather than restricting the callback to Bool; native short-circuiting, holes, mutations and callback errors are preserved by array.every(callback).
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -335,6 +359,8 @@ Generated binding for reviewed VIR protocol `javascript.array.for-each`.
 
 Selects Array<T>.forEach's exact three-argument void callback with no thisArg. The provider calls array.forEach(callback) directly, preserving holes, the initial iteration bound, mutations and callback errors.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; array js-resource/borrowed/call; callback js-resource/borrowed/call; result immediate/value.
@@ -360,6 +386,8 @@ Generated binding for reviewed VIR protocol `javascript.array.join`.
 
 Selects Array<T>.join's optional separator as an explicit JavaScript UndefinedOr String. The provider calls array.join(separator) directly, preserving native coercion of values, null, undefined and holes without a Lean-side conversion.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; array js-resource/borrowed/call; separator js-resource/borrowed/call; result js-resource/owned.
@@ -384,6 +412,8 @@ Generated binding for reviewed VIR protocol `javascript.array.length`.
 
 Returns the exact native JavaScript Number stored in Array.length.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; array js-resource/borrowed/call; result immediate/value.
@@ -407,6 +437,8 @@ private opaque getRaw
 Generated binding for reviewed VIR protocol `javascript.array.item`.
 
 Preserves Array<T>'s [n: number]: T relationship. This is the TypeScript unchecked-index lane: native holes and missing entries remain undefined, without a bounds check or null conversion. It does not implement noUncheckedIndexedAccess.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -433,6 +465,8 @@ Generated binding for reviewed VIR protocol `js.arrayBuffer.toBytes`.
 
 Copies exactly the visible bytes to Lean.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result lean-owned/value.
@@ -449,6 +483,8 @@ Generated binding for reviewed VIR protocol `js.arrayBuffer.ofBytes`.
 
 Copies the bytes into newly owned storage using the native element byte order.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; bytes lean-owned/borrowed/call; result js-resource/owned.
@@ -464,6 +500,8 @@ opaque ofBytes
 Generated binding for reviewed VIR protocol `js.arrayBuffer.create`.
 
 Constructs a zero-initialized native ArrayBuffer with the given length.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -485,6 +523,8 @@ Generated binding for reviewed VIR protocol `javascript.boolean.is-boolean`.
 
 Native typeof boolean test, preserving false and rejecting boxed Boolean values without coercion.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result immediate/value.
@@ -500,6 +540,8 @@ opaque isBoolean
 Generated binding for reviewed VIR protocol `javascript.boolean.from-any`.
 
 Checks typeof boolean and returns the exact value, including false. Throws TypeError on other kinds without coercion.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -517,6 +559,8 @@ Generated binding for reviewed VIR protocol `javascript.boolean.not`.
 
 VIR-owned native JavaScript ! operator for boolean resources, without a Lean Bool conversion.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value immediate/value/call; result immediate/value.
@@ -532,6 +576,8 @@ opaque not
 Generated binding for reviewed VIR protocol `javascript.boolean.equal`.
 
 VIR-owned native JavaScript boolean strict-equality operator, without a Lean Bool conversion or eager logical operation.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -561,6 +607,8 @@ Generated binding for reviewed VIR protocol `javascript.construction.field`.
 
 Compiler lowering for native object/JSX literals: CreateDataPropertyOrThrow semantics, defining an own writable enumerable configurable property without invoking inherited setters. Not ordinary assignment or the full Object.defineProperty API.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; object js-resource/borrowed/call; name js-resource/borrowed/call; value js-resource/borrowed/call; result immediate/value.
@@ -588,6 +636,8 @@ Generated binding for reviewed VIR protocol `javascript.construction.element`.
 
 Compiler lowering for dense native array/JSX child-argument literals: defines the next own data property at array.length without calling push or inherited setters. The element shape remains correlated with the array shape. Not the general Array.push API.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; array js-resource/borrowed/call; value js-resource/borrowed/call; result immediate/value.
@@ -613,6 +663,8 @@ Generated binding for reviewed VIR protocol `javascript.construction.array-from-
 
 Compiler-only JSX lowering: structural lifting creates a fresh dense native array from temporary Lean child values; the host publishes that exact array without copying it.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; values lean-owned/borrowed/call; result js-resource/owned.
@@ -632,6 +684,8 @@ def arrayFromValues
 Generated binding for reviewed VIR protocol `javascript.construction.object-from-fields`.
 
 Compiler-only JSX lowering: makes fresh native props with ordered own writable enumerable configurable data properties from temporary Lean field pairs.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -653,6 +707,8 @@ Generated binding for reviewed VIR protocol `js.error.isError`.
 
 Tests for a native Error object from any realm, as Error.isError does.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result immediate/value.
@@ -668,6 +724,8 @@ opaque isError
 Generated binding for reviewed VIR protocol `js.error.create`.
 
 Creates an Error with a message, as new Error(message) does.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -685,6 +743,8 @@ Generated binding for reviewed VIR protocol `js.error.nameOf`.
 
 Reads the string name of any thrown value, or null. Never throws: a missing, non-string or throwing name gives null.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result js-resource/owned.
@@ -700,6 +760,8 @@ opaque nameOf
 Generated binding for reviewed VIR protocol `js.error.messageOf`.
 
 Reads the string message of any thrown value, falling back to String(value). Never throws.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -721,6 +783,8 @@ Generated binding for reviewed VIR protocol `js.float32Array.toArray`.
 
 Copies the native elements to a Lean array in one call.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result lean-owned/value.
@@ -736,6 +800,8 @@ opaque toArray
 Generated binding for reviewed VIR protocol `js.float32Array.ofArray`.
 
 Copies the Lean sequence and applies native typed-array numeric conversion.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -753,6 +819,8 @@ Generated binding for reviewed VIR protocol `js.float32Array.toBytes`.
 
 Copies exactly the visible bytes to Lean.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result lean-owned/value.
@@ -769,6 +837,8 @@ Generated binding for reviewed VIR protocol `js.float32Array.ofBytes`.
 
 Copies the bytes into newly owned storage using the native element byte order.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; bytes lean-owned/borrowed/call; result js-resource/owned.
@@ -784,6 +854,8 @@ opaque ofBytes
 Generated binding for reviewed VIR protocol `js.float32Array.create`.
 
 Constructs a zero-initialized native Float32Array with the given length.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -810,6 +882,8 @@ Generated binding for reviewed VIR protocol `javascript.function.of-lean-nullary
 
 Converts a Lean action to an exact zero-argument JavaScript function returning its native result.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; callback callback/owned/until-release; result js-resource/owned.
@@ -831,6 +905,8 @@ Generated binding for reviewed VIR protocol `javascript.function.of-lean-nullary
 
 Converts a Lean action to an exact zero-argument JavaScript function returning undefined.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; callback callback/owned/until-release; result js-resource/owned.
@@ -851,6 +927,8 @@ private opaque ofLean2Raw
 Generated binding for reviewed VIR protocol `javascript.function.of-lean-binary`.
 
 Converts a Lean binary callback to an exact JavaScript function with the same argument and result shapes.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -882,6 +960,8 @@ Generated binding for reviewed VIR protocol `javascript.function.of-lean-unary`.
 
 Explicitly converts a transferred Lean unary callback into an ordinary JavaScript function with the same call shape.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; callback callback/owned/until-release; result js-resource/owned.
@@ -909,6 +989,8 @@ private opaque ofLean3Raw
 Generated binding for reviewed VIR protocol `javascript.function.of-lean-ternary`.
 
 Explicitly converts a transferred Lean ternary callback into an ordinary JavaScript function with the same three-argument and result call shape.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -942,6 +1024,8 @@ Generated binding for reviewed VIR protocol `javascript.function.of-lean-binary-
 
 Explicitly converts a transferred Lean binary callback with a discarded result into an ordinary JavaScript function.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; callback callback/owned/until-release; result js-resource/owned.
@@ -968,6 +1052,8 @@ private opaque ofLean3VoidRaw
 Generated binding for reviewed VIR protocol `javascript.function.of-lean-ternary-void`.
 
 Explicitly converts a transferred Lean ternary callback with a discarded result into an ordinary JavaScript function.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -998,6 +1084,8 @@ Generated binding for reviewed VIR protocol `javascript.function.of-lean-unary-v
 
 Explicitly converts a transferred Lean unary callback with a discarded result into an ordinary JavaScript function.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; callback callback/owned/until-release; result js-resource/owned.
@@ -1023,6 +1111,8 @@ private opaque callRaw
 Generated binding for reviewed VIR protocol `javascript.function.call`.
 
 Calls an exact unary JavaScript function with one exact JavaScript argument and returns its exact JavaScript result.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -1053,6 +1143,8 @@ Generated binding for reviewed VIR protocol `javascript.function.call-void`.
 
 Calls the exact JavaScript function with one exact JavaScript argument and discards its void result.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; function js-resource/borrowed/call; argument js-resource/borrowed/call; result immediate/value.
@@ -1078,6 +1170,8 @@ Generated binding for reviewed VIR protocol `javascript.function.call0`.
 
 Calls the exact JavaScript function with 0 exact arguments and returns its exact JavaScript result; this is a plain call without a receiver.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; function js-resource/borrowed/call; result js-resource/owned.
@@ -1097,6 +1191,8 @@ def call0
 Generated binding for reviewed VIR protocol `javascript.function.call0-void`.
 
 Calls the exact JavaScript function with 0 exact arguments and discards its void return; this is a plain call without a receiver.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -1120,6 +1216,8 @@ private opaque call2Raw
 Generated binding for reviewed VIR protocol `javascript.function.call2`.
 
 Calls the exact JavaScript function with 2 exact arguments and returns its exact JavaScript result; this is a plain call without a receiver.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -1154,6 +1252,8 @@ Generated binding for reviewed VIR protocol `javascript.function.call2-void`.
 
 Calls the exact JavaScript function with 2 exact arguments and discards its void return; this is a plain call without a receiver.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; function js-resource/borrowed/call; argument1 js-resource/borrowed/call; argument2 js-resource/borrowed/call; result immediate/value.
@@ -1184,6 +1284,8 @@ private opaque call3Raw
 Generated binding for reviewed VIR protocol `javascript.function.call3`.
 
 Calls the exact JavaScript function with 3 exact arguments and returns its exact JavaScript result; this is a plain call without a receiver.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -1221,6 +1323,8 @@ private opaque call3VoidRaw
 Generated binding for reviewed VIR protocol `javascript.function.call3-void`.
 
 Calls the exact JavaScript function with 3 exact arguments and discards its void return; this is a plain call without a receiver.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -1272,6 +1376,8 @@ Generated binding for reviewed VIR protocol `javascript.nat.to-string`.
 
 Calls the native numeric toString method with an explicit value-or-undefined radix; formatting, range errors and radix conversion remain native.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; radix js-resource/borrowed/call; result js-resource/owned.
@@ -1288,6 +1394,8 @@ opaque toString
 Generated binding for reviewed VIR protocol `javascript.nat.add`.
 
 VIR-owned native JavaScript bigint + operator for nonnegative bigint resources. TypeScript does not declare operators; addition closes the Nat subset without decoding, coercion, or checks.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -1306,6 +1414,8 @@ Generated binding for reviewed VIR protocol `javascript.nat.mul`.
 
 VIR-owned native JavaScript bigint * operator for the nonnegative bigint Nat subset, without decoding, coercion, or checks.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; left js-resource/borrowed/call; right js-resource/borrowed/call; result js-resource/owned.
@@ -1322,6 +1432,8 @@ opaque mul
 Generated binding for reviewed VIR protocol `javascript.nat.equal`.
 
 VIR-owned native JavaScript bigint strict-equality operator for the nonnegative bigint Nat subset, without coercion.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -1340,6 +1452,8 @@ Generated binding for reviewed VIR protocol `javascript.nat.lt`.
 
 VIR-owned native JavaScript bigint < operator for the nonnegative bigint Nat subset, without coercion.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; left js-resource/borrowed/call; right js-resource/borrowed/call; result immediate/value.
@@ -1356,6 +1470,8 @@ opaque lt
 Generated binding for reviewed VIR protocol `javascript.nat.le`.
 
 VIR-owned native JavaScript bigint <= operator for the nonnegative bigint Nat subset, without coercion.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -1383,6 +1499,8 @@ Generated binding for reviewed VIR protocol `javascript.node-list.length`.
 
 Returns the exact native JavaScript Number stored in NodeList.length.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; nodes js-resource/borrowed/call; result immediate/value.
@@ -1406,6 +1524,8 @@ private opaque itemRaw
 Generated binding for reviewed VIR protocol `javascript.node-list.item`.
 
 Calls NodeList.item and represents a missing entry as JavaScript null.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -1431,6 +1551,8 @@ private opaque toArrayRaw
 Generated binding for reviewed VIR protocol `javascript.node-list.to-array`.
 
 Copies a NodeList into a JavaScript Array without crossing its entries into Lean.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -1458,6 +1580,8 @@ Generated binding for reviewed VIR protocol `javascript.nullable.null`.
 
 Constructs a JavaScript null resource for a statically selected phantom type.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; result js-resource/owned.
@@ -1480,6 +1604,8 @@ Generated binding for reviewed VIR protocol `javascript.number.is-number`.
 
 Native typeof number test, including NaN, infinities and negative zero; boxed numbers are not numbers.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result immediate/value.
@@ -1496,6 +1622,8 @@ Generated binding for reviewed VIR protocol `javascript.number.from-any`.
 
 Checks typeof number and returns the exact value, including NaN, infinities and negative zero. Throws TypeError on other kinds without coercion.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result js-resource/owned.
@@ -1511,6 +1639,8 @@ opaque fromAny
 Generated binding for reviewed VIR protocol `javascript.number.to-string`.
 
 Calls the native numeric toString method with an explicit value-or-undefined radix; formatting, range errors and radix conversion remain native.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -1529,6 +1659,8 @@ Generated binding for reviewed VIR protocol `javascript.number.add`.
 
 VIR-owned native JavaScript number + operator, with native IEEE-754 semantics and no coercion.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; left immediate/value/call; right immediate/value/call; result immediate/value.
@@ -1545,6 +1677,8 @@ opaque add
 Generated binding for reviewed VIR protocol `javascript.number.sub`.
 
 VIR-owned native JavaScript number - operator, with native IEEE-754 semantics and no coercion.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -1563,6 +1697,8 @@ Generated binding for reviewed VIR protocol `javascript.number.mul`.
 
 VIR-owned native JavaScript number * operator, with native IEEE-754 semantics and no coercion.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; left immediate/value/call; right immediate/value/call; result immediate/value.
@@ -1579,6 +1715,8 @@ opaque mul
 Generated binding for reviewed VIR protocol `javascript.number.div`.
 
 VIR-owned native JavaScript number / operator, including native zero-divisor behavior, without coercion.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -1597,6 +1735,8 @@ Generated binding for reviewed VIR protocol `javascript.number.rem`.
 
 VIR-owned native JavaScript number % operator, with native IEEE-754 semantics and no coercion.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; left immediate/value/call; right immediate/value/call; result immediate/value.
@@ -1614,6 +1754,8 @@ Generated binding for reviewed VIR protocol `javascript.number.neg`.
 
 VIR-owned native JavaScript unary - operator, preserving native IEEE-754 signed-zero and NaN behavior.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value immediate/value/call; result immediate/value.
@@ -1629,6 +1771,8 @@ opaque neg
 Generated binding for reviewed VIR protocol `javascript.number.equal`.
 
 VIR-owned native JavaScript number strict-equality operator, preserving NaN and signed-zero behavior without coercion.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -1647,6 +1791,8 @@ Generated binding for reviewed VIR protocol `javascript.number.lt`.
 
 VIR-owned native JavaScript number < operator, preserving NaN behavior without coercion.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; left immediate/value/call; right immediate/value/call; result immediate/value.
@@ -1663,6 +1809,8 @@ opaque lt
 Generated binding for reviewed VIR protocol `javascript.number.le`.
 
 VIR-owned native JavaScript number <= operator, preserving NaN behavior without coercion.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -1681,6 +1829,8 @@ Generated binding for reviewed VIR protocol `javascript.number.is-nan`.
 
 Forwards Number.isNaN without coercion or conversion to a Lean Bool.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value immediate/value/call; result immediate/value.
@@ -1697,6 +1847,8 @@ Generated binding for reviewed VIR protocol `javascript.number.is-finite`.
 
 Forwards Number.isFinite without coercion or conversion to a Lean Bool.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value immediate/value/call; result immediate/value.
@@ -1712,6 +1864,8 @@ opaque isFinite
 Generated binding for reviewed VIR protocol `javascript.number.is-integer`.
 
 Forwards Number.isInteger without coercion or conversion to a Lean Bool.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -1732,6 +1886,8 @@ namespace Js.Object
 Generated binding for reviewed VIR protocol `js.object.callMethod`.
 
 Reads the named property once and calls it with the original receiver and native argument array. Native TypeError and exceptions propagate.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -1755,6 +1911,8 @@ private opaque keysRaw
 Generated binding for reviewed VIR protocol `js.object.keys`.
 
 Returns the native array of own enumerable string keys in native order.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -1781,6 +1939,8 @@ Generated binding for reviewed VIR protocol `js.object.hasOwn`.
 
 Checks an exact own property using the string arm of PropertyKey.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; object js-resource/borrowed/call; key js-resource/borrowed/call; result immediate/value.
@@ -1800,6 +1960,8 @@ def hasOwn
 Generated binding for reviewed VIR protocol `javascript.object.empty`.
 
 Constructs an ordinary empty JavaScript object without a VIR-specific props representation.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -1821,6 +1983,8 @@ private opaque setRaw
 Generated binding for reviewed VIR protocol `javascript.object.set`.
 
 Assigns the exact JavaScript value to the exact property name on an ordinary JavaScript object.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -1848,6 +2012,8 @@ private opaque getRaw
 Generated binding for reviewed VIR protocol `javascript.object.get`.
 
 Reads an exact property value with an erased static shape, including undefined for missing properties. A dynamic field name provides no evidence for a caller-selected result type; typed reads require a declared field contract or an explicit narrow check.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -1878,6 +2044,8 @@ Generated binding for reviewed VIR protocol `js.promise.resolve`.
 
 Resolves the exact native value. The Awaited relation selects the settlement view for typed inputs, including nested native promises and absence wrappers.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result js-resource/owned.
@@ -1905,6 +2073,8 @@ Generated binding for reviewed VIR protocol `js.promise.reject`.
 
 Creates a native rejected Promise with the exact reason. The fulfillment view is available for a subsequent recovery.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; reason js-resource/borrowed/call; result js-resource/owned.
@@ -1931,6 +2101,8 @@ Generated binding for reviewed VIR protocol `js.promise.all`.
 
 Selects a homogeneous native array of promises. The native aggregate settles with results in input order or the first rejection.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; values js-resource/borrowed/call; result js-resource/owned.
@@ -1955,6 +2127,8 @@ private opaque catchPromiseRaw
 Generated binding for reviewed VIR protocol `js.promise.catchPromise`.
 
 Selects same-view recovery through a native Promise. The native chain assimilates the returned promise and preserves the exact rejection reason.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -1981,6 +2155,8 @@ private opaque thenValueRaw
 Generated binding for reviewed VIR protocol `javascript.promise.then-value`.
 
 Selects Promise.then<B>'s B callback-return alternative and returns the exact native chain. B is not constrained to exclude promises or thenables: native resolution recursively assimilates them. This selected TypeScript relationship does not compute Awaited<B> or prove runtime settlement shape.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -2009,6 +2185,8 @@ Generated binding for reviewed VIR protocol `javascript.promise.then-promise`.
 
 Selects Promise.then<B>'s PromiseLike<B> callback-return alternative with a native Promise<B>. Returns the exact native chain, with recursive thenable assimilation and no VIR scheduling or payload validation. This is a selected TypeScript relationship, not a computed Awaited type.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; promise js-resource/borrowed/call; onFulfilled js-resource/borrowed/call; result js-resource/owned.
@@ -2036,6 +2214,8 @@ Generated binding for reviewed VIR protocol `javascript.promise.then-void`.
 
 Calls native Promise.then with an exact JavaScript callback whose result is undefined and returns the exact chained Promise.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; promise js-resource/borrowed/call; onFulfilled js-resource/borrowed/call; result js-resource/owned.
@@ -2061,6 +2241,8 @@ private opaque thenValueWithRejectionRaw
 Generated binding for reviewed VIR protocol `javascript.promise.then-value-with-rejection`.
 
 Selects Promise.then<B, B> with both handlers returning the same B shape, so B | B remains B. Rejection input is Js.Any; B does not exclude thenables, which native resolution recursively assimilates. The rejection handler handles the input Promise's rejection, not exceptions thrown by the fulfillment handler. No full overload inference or settlement-shape proof is supplied.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -2091,6 +2273,8 @@ Generated binding for reviewed VIR protocol `javascript.promise.then-void-with-r
 
 Calls native Promise.then with both exact handlers returning undefined and returns its exact chained Promise. The rejection handler handles the input Promise's rejection, not exceptions thrown by the fulfillment handler; no callback conversion or error swallowing is added.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; promise js-resource/borrowed/call; onFulfilled js-resource/borrowed/call; onRejected js-resource/borrowed/call; result js-resource/owned.
@@ -2117,6 +2301,8 @@ Generated binding for reviewed VIR protocol `javascript.promise.catch-value`.
 
 Selects Promise<T>.catch<T> with a Js.Any rejection input and recovery to the same T, so T | T remains T. Returns the exact native chain. Rejection reasons are passed unchanged; returned promises and thenables are recursively assimilated. The generic result is a selected TypeScript relationship, not runtime payload validation.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; promise js-resource/borrowed/call; onRejected js-resource/borrowed/call; result js-resource/owned.
@@ -2141,6 +2327,8 @@ Generated binding for reviewed VIR protocol `js.string.split`.
 
 Selects a string separator with no limit and returns the native string array.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; separator js-resource/borrowed/call; result js-resource/owned.
@@ -2157,6 +2345,8 @@ opaque split
 Generated binding for reviewed VIR protocol `js.string.replace`.
 
 Selects string search and replacement values, preserving native replacement substitutions.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -2176,6 +2366,8 @@ Generated binding for reviewed VIR protocol `js.string.replaceAll`.
 
 Selects string search and replacement values for every match, preserving native replacement substitutions.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; search js-resource/borrowed/call; replacement js-resource/borrowed/call; result js-resource/owned.
@@ -2193,6 +2385,8 @@ opaque replaceAll
 Generated binding for reviewed VIR protocol `javascript.string.is-string`.
 
 Native typeof string test without coercion, boxing or schema validation.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -2216,6 +2410,8 @@ Generated binding for reviewed VIR protocol `javascript.string.interpolate`.
 
 VIR-owned untagged native template interpolation step: appends JavaScript ToString(value) to the native prefix, including native coercion order, Symbol rejection and exceptions. No Lean ToString is used.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; text js-resource/borrowed/call; value js-resource/borrowed/call; result js-resource/owned.
@@ -2236,6 +2432,8 @@ Generated binding for reviewed VIR protocol `javascript.string.length`.
 
 Reads native String.length as a JavaScript number of UTF-16 code units, without decoding the string or counting Unicode code points.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result immediate/value.
@@ -2251,6 +2449,8 @@ opaque length
 Generated binding for reviewed VIR protocol `javascript.string.equal`.
 
 VIR-owned native JavaScript strict-equality operator for string resources, preserving UTF-16 code-unit identity without decoding or coercion.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -2269,6 +2469,8 @@ Generated binding for reviewed VIR protocol `javascript.string.concat`.
 
 Forwards one JavaScript string argument to String.prototype.concat without decoding, coercion, or a variadic adapter.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; suffix js-resource/borrowed/call; result js-resource/owned.
@@ -2285,6 +2487,8 @@ opaque concat
 Generated binding for reviewed VIR protocol `javascript.string.slice`.
 
 Forwards String.prototype.slice's selected start and optional end arguments, preserving native UTF-16 indexing and JavaScript coercion.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -2304,6 +2508,8 @@ Generated binding for reviewed VIR protocol `javascript.string.includes`.
 
 Forwards one search string to String.prototype.includes and leaves its position at the native default.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; search js-resource/borrowed/call; result immediate/value.
@@ -2320,6 +2526,8 @@ opaque includes
 Generated binding for reviewed VIR protocol `javascript.string.starts-with`.
 
 Forwards one search string to String.prototype.startsWith and leaves its position at the native default.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -2338,6 +2546,8 @@ Generated binding for reviewed VIR protocol `javascript.string.ends-with`.
 
 Forwards one search string to String.prototype.endsWith and leaves its position at the native default.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; search js-resource/borrowed/call; result immediate/value.
@@ -2355,6 +2565,8 @@ Generated binding for reviewed VIR protocol `javascript.string.trim`.
 
 Forwards String.prototype.trim on the native receiver without decoding or replacement whitespace semantics.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result js-resource/owned.
@@ -2370,6 +2582,8 @@ opaque trim
 Generated binding for reviewed VIR protocol `javascript.string.to-lower-case`.
 
 Forwards String.prototype.toLowerCase on the native receiver without decoding or locale-specific replacement semantics.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -2387,6 +2601,8 @@ Generated binding for reviewed VIR protocol `javascript.string.to-upper-case`.
 
 Forwards String.prototype.toUpperCase on the native receiver without decoding or locale-specific replacement semantics.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result js-resource/owned.
@@ -2402,6 +2618,8 @@ opaque toUpperCase
 Generated binding for reviewed VIR protocol `javascript.string.from-any`.
 
 Checks for a primitive JavaScript string and returns that exact value. Throws TypeError for undefined, null, boxed strings and every other kind before typed use; never coerces or calls user conversion methods.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -2423,6 +2641,8 @@ Generated binding for reviewed VIR protocol `js.string.indexOf`.
 
 Uses the default start position and preserves the UTF-16 offset or -1.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; search js-resource/borrowed/call; result immediate/value.
@@ -2439,6 +2659,8 @@ opaque indexOf
 Generated binding for reviewed VIR protocol `js.string.lastIndexOf`.
 
 Uses the default end position and preserves the UTF-16 offset or -1.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -2466,6 +2688,8 @@ Generated binding for reviewed VIR protocol `javascript.tuple2.first`.
 
 Projects position 0 of an exact native two-element tuple, preserving the first position's type and value identity.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; tuple js-resource/borrowed/call; result js-resource/owned.
@@ -2492,6 +2716,8 @@ Generated binding for reviewed VIR protocol `javascript.tuple2.second`.
 
 Projects position 1 of an exact native two-element tuple, preserving the second position's type and value identity.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; tuple js-resource/borrowed/call; result js-resource/owned.
@@ -2517,6 +2743,8 @@ Generated binding for reviewed VIR protocol `js.uint16Array.toArray`.
 
 Copies the native elements to a Lean array in one call.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result lean-owned/value.
@@ -2532,6 +2760,8 @@ opaque toArray
 Generated binding for reviewed VIR protocol `js.uint16Array.ofArray`.
 
 Copies the Lean sequence and applies native typed-array numeric conversion.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -2549,6 +2779,8 @@ Generated binding for reviewed VIR protocol `js.uint16Array.toBytes`.
 
 Copies exactly the visible bytes to Lean.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result lean-owned/value.
@@ -2565,6 +2797,8 @@ Generated binding for reviewed VIR protocol `js.uint16Array.ofBytes`.
 
 Copies the bytes into newly owned storage using the native element byte order.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; bytes lean-owned/borrowed/call; result js-resource/owned.
@@ -2580,6 +2814,8 @@ opaque ofBytes
 Generated binding for reviewed VIR protocol `js.uint16Array.create`.
 
 Constructs a zero-initialized native Uint16Array with the given length.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -2601,6 +2837,8 @@ Generated binding for reviewed VIR protocol `js.uint32Array.toArray`.
 
 Copies the native elements to a Lean array in one call.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result lean-owned/value.
@@ -2616,6 +2854,8 @@ opaque toArray
 Generated binding for reviewed VIR protocol `js.uint32Array.ofArray`.
 
 Copies the Lean sequence and applies native typed-array numeric conversion.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -2633,6 +2873,8 @@ Generated binding for reviewed VIR protocol `js.uint32Array.toBytes`.
 
 Copies exactly the visible bytes to Lean.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result lean-owned/value.
@@ -2649,6 +2891,8 @@ Generated binding for reviewed VIR protocol `js.uint32Array.ofBytes`.
 
 Copies the bytes into newly owned storage using the native element byte order.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; bytes lean-owned/borrowed/call; result js-resource/owned.
@@ -2664,6 +2908,8 @@ opaque ofBytes
 Generated binding for reviewed VIR protocol `js.uint32Array.create`.
 
 Constructs a zero-initialized native Uint32Array with the given length.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -2685,6 +2931,8 @@ Generated binding for reviewed VIR protocol `js.uint8Array.toBytes`.
 
 Copies exactly the visible bytes to Lean.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result lean-owned/value.
@@ -2701,6 +2949,8 @@ Generated binding for reviewed VIR protocol `js.uint8Array.ofBytes`.
 
 Copies the bytes into newly owned storage using the native element byte order.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; bytes lean-owned/borrowed/call; result js-resource/owned.
@@ -2716,6 +2966,8 @@ opaque ofBytes
 Generated binding for reviewed VIR protocol `js.uint8Array.create`.
 
 Constructs a zero-initialized native Uint8Array with the given length.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -2737,6 +2989,8 @@ Generated binding for reviewed VIR protocol `js.uint8ClampedArray.toBytes`.
 
 Copies exactly the visible bytes to Lean.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result lean-owned/value.
@@ -2753,6 +3007,8 @@ Generated binding for reviewed VIR protocol `js.uint8ClampedArray.ofBytes`.
 
 Copies the bytes into newly owned storage using the native element byte order.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; bytes lean-owned/borrowed/call; result js-resource/owned.
@@ -2768,6 +3024,8 @@ opaque ofBytes
 Generated binding for reviewed VIR protocol `js.uint8ClampedArray.create`.
 
 Constructs a zero-initialized native Uint8ClampedArray with the given length.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -2792,6 +3050,8 @@ Generated binding for reviewed VIR protocol `javascript.undefined`.
 
 Returns the exact JavaScript undefined value, with no Option encoding or object wrapper.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; result js-resource/owned.
@@ -2815,6 +3075,8 @@ Generated binding for reviewed VIR protocol `javascript.undefined-or.is-undefine
 
 Tests for the exact JavaScript undefined value without decoding the payload or treating null as absent.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result immediate/value.
@@ -2837,6 +3099,8 @@ private opaque getRaw
 Generated binding for reviewed VIR protocol `javascript.undefined-or.value`.
 
 Returns the exact defined payload, throwing TypeError on undefined. Checks absence, not the caller-declared payload shape.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -2862,6 +3126,8 @@ Generated binding for reviewed VIR protocol `javascript.string.of`.
 
 Explicitly converts a Lean-owned String into a JavaScript string resource.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value lean-owned/borrowed/call; result js-resource/owned.
@@ -2877,6 +3143,8 @@ opaque ofString
 Generated binding for reviewed VIR protocol `javascript.string.value`.
 
 Explicitly decodes a JavaScript string resource into a Lean-owned String.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -2894,6 +3162,8 @@ Generated binding for reviewed VIR protocol `javascript.nat.of`.
 
 Explicitly converts a Lean Nat into a nonnegative JavaScript bigint resource, preserving arbitrary precision. This is not a JavaScript number or a JSON wire number.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value immediate/value/call; result js-resource/owned.
@@ -2909,6 +3179,8 @@ opaque ofNat
 Generated binding for reviewed VIR protocol `javascript.nat.value`.
 
 Explicitly decodes a nonnegative JavaScript bigint resource as a Lean Nat, preserving arbitrary precision. Rejects JavaScript number values and negative bigints.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -2926,6 +3198,8 @@ Generated binding for reviewed VIR protocol `javascript.bool.of`.
 
 Explicitly converts a Lean Bool into a JavaScript boolean resource.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value immediate/value/call; result js-resource/owned.
@@ -2941,6 +3215,8 @@ opaque ofBool
 Generated binding for reviewed VIR protocol `javascript.bool.value`.
 
 Explicitly decodes a JavaScript boolean resource as a Lean Bool.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -2958,6 +3234,8 @@ Generated binding for reviewed VIR protocol `javascript.float.of`.
 
 Explicitly preserves a Lean Float as a JavaScript IEEE-754 number resource.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value immediate/value/call; result js-resource/owned.
@@ -2973,6 +3251,8 @@ opaque ofFloat
 Generated binding for reviewed VIR protocol `javascript.float.value`.
 
 Explicitly decodes a JavaScript IEEE-754 number resource as a Lean Float.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -2994,6 +3274,8 @@ Generated binding for reviewed VIR protocol `javascript.lean-ref.create`.
 
 Creates an ordinary self-owning JavaScript object that retains the Lean-owned value until JavaScript collection or runtime teardown.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value lean-owned/borrowed/call; result js-resource/owned.
@@ -3010,6 +3292,8 @@ opaque toJSL
 Generated binding for reviewed VIR protocol `javascript.lean-ref.value`.
 
 Returns a fresh owned Lean reference from a live self-owning JavaScript object.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 

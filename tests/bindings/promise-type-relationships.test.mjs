@@ -17,7 +17,7 @@ import { renderLeanBindings } from "../../scripts/bindings/typescript-to-lean.mj
 
 const config = await loadBindingConfig(new URL("../../Vir/Js.bindings.json", import.meta.url).pathname);
 const resolveMember = "PromiseConstructor.resolve";
-const generation = { ...config.generation,
+const generation = { ...config.generation, recoverableProviders: [],
   protocolOperations: config.generation.protocolOperations.filter(
     (op) => op.upstreamRelation.member?.startsWith("Promise.") ||
       op.upstreamRelation.member === resolveMember) };

@@ -22,6 +22,8 @@ Generated binding for reviewed VIR protocol `infoview.file-progress-effect`.
 
 Subscribes through the upstream useServerNotificationEffect to $/lean/fileProgress. The exact payload object and hook cleanup are preserved.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; callback js-resource/borrowed/call; deps js-resource/borrowed/call; result immediate/value.
@@ -39,6 +41,8 @@ Generated binding for reviewed VIR protocol `infoview.interactiveCode`.
 
 Returns the exact public upstream InteractiveCode function for React composition, not a Lean-callable render action. Supply native props with the required fmt field; the enclosing infoview owns its contexts.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; result js-resource/owned.
@@ -53,6 +57,8 @@ Generated binding for reviewed VIR protocol `infoview.editorContext`.
 
 Returns the exact upstream EditorContext for React.Hooks.useContext.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; result js-resource/owned.
@@ -66,6 +72,8 @@ opaque editorContext : Lean.Vir.RuntimeM (React.Context Infoview.EditorConnectio
 Generated binding for reviewed VIR protocol `infoview.use-rpc-session`.
 
 Calls the actual upstream React hook and returns its exact position-specific RPC session object.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -85,6 +93,8 @@ Generated binding for reviewed VIR protocol `infoview.code-with-infos.text`.
 
 Projects TaggedText.text when present, otherwise undefined. The native tagged-text union and all nested values remain unchanged.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; code js-resource/borrowed/call; result js-resource/owned.
@@ -100,6 +110,8 @@ opaque text
 Generated binding for reviewed VIR protocol `infoview.code-with-infos.append`.
 
 Projects TaggedText.append when present, otherwise undefined. The native tagged-text union and all nested values remain unchanged.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -117,6 +129,8 @@ Generated binding for reviewed VIR protocol `infoview.code-with-infos.tag`.
 
 Projects TaggedText.tag when present, otherwise undefined. The native tagged-text union and all nested values remain unchanged.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; code js-resource/borrowed/call; result js-resource/owned.
@@ -132,6 +146,8 @@ opaque tag
 Generated binding for reviewed VIR protocol `infoview.code-with-infos.strip-tags`.
 
 Specializes upstream TaggedText_stripTags to CodeWithInfos and returns its exact JavaScript string result.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -153,6 +169,8 @@ Generated binding for reviewed VIR protocol `infoview.editorApi.copyToClipboard`
 
 Returns the native editor clipboard Promise; no browser fallback or Boolean dispatch status.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; api js-resource/borrowed/call; text js-resource/borrowed/call; result js-resource/owned.
@@ -169,6 +187,8 @@ opaque copyToClipboard
 Generated binding for reviewed VIR protocol `infoview.editorApi.insertText`.
 
 Forwards exact text, kind and position or undefined. This upstream optional-position contract treats undefined as absence; not a universal omission equivalence. Returns the exact Promise.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -193,6 +213,8 @@ Generated binding for reviewed VIR protocol `infoview.server-stopped-effect`.
 
 Subscribes to the native serverStopped event with upstream useEvent. A cleared stop reason is delivered as undefined.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; connection js-resource/borrowed/call; callback js-resource/borrowed/call; deps js-resource/borrowed/call; result immediate/value.
@@ -210,6 +232,8 @@ opaque useServerStoppedEffect
 Generated binding for reviewed VIR protocol `infoview.server-restarted-effect`.
 
 Subscribes to the native serverRestarted event with upstream useEvent and preserves the initialization result object.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -229,6 +253,8 @@ Generated binding for reviewed VIR protocol `infoview.editorConnection.api`.
 
 Returns the exact native editor API receiver.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; connection js-resource/borrowed/call; result js-resource/owned.
@@ -244,6 +270,8 @@ opaque api
 Generated binding for reviewed VIR protocol `infoview.editorConnection.revealPosition`.
 
 Calls the native method with exact receiver and position; returns its Promise without handling rejection.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -261,6 +289,8 @@ opaque revealPosition
 Generated binding for reviewed VIR protocol `infoview.editorConnection.revealLocation`.
 
 Calls the upstream revealLocation with a native {uri, range} location object and returns its Promise unchanged.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -284,6 +314,8 @@ Generated binding for reviewed VIR protocol `infoview.editor-range.start`.
 
 Returns the exact LSP start position.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; range js-resource/borrowed/call; result js-resource/owned.
@@ -299,6 +331,8 @@ opaque getStart
 Generated binding for reviewed VIR protocol `infoview.editor-range.end`.
 
 Returns the exact LSP end position.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -320,6 +354,8 @@ Generated binding for reviewed VIR protocol `infoview.editor-range-position.line
 
 Returns the native LSP line number without narrowing it.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; position js-resource/borrowed/call; result js-resource/owned.
@@ -335,6 +371,8 @@ opaque line
 Generated binding for reviewed VIR protocol `infoview.editor-range-position.character`.
 
 Returns the native LSP character offset without narrowing it.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -356,6 +394,8 @@ Generated binding for reviewed VIR protocol `infoview.file-progress.text-documen
 
 Returns the exact textDocument object from the progress notification.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; params js-resource/borrowed/call; result js-resource/owned.
@@ -371,6 +411,8 @@ opaque textDocument
 Generated binding for reviewed VIR protocol `infoview.file-progress.processing`.
 
 Returns the exact processing ranges array, including entries marked FatalError.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -392,6 +434,8 @@ Generated binding for reviewed VIR protocol `infoview.file-progress.range`.
 
 Returns the exact LSP range attached to a processing item.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; info js-resource/borrowed/call; result js-resource/owned.
@@ -408,6 +452,8 @@ Generated binding for reviewed VIR protocol `infoview.file-progress.kind`.
 
 Returns the optional native LeanFileProgressKind number, including FatalError (2).
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; info js-resource/borrowed/call; result js-resource/owned.
@@ -423,6 +469,8 @@ opaque kind
 Generated binding for reviewed VIR protocol `infoview.file-progress.is-fatal`.
 
 Checks whether kind is exactly LeanFileProgressKind.FatalError; missing and other kinds return false.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -444,6 +492,8 @@ Generated binding for reviewed VIR protocol `infoview.file-progress.uri`.
 
 Returns the exact document URI string.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; document js-resource/borrowed/call; result js-resource/owned.
@@ -459,6 +509,8 @@ opaque uri
 Generated binding for reviewed VIR protocol `infoview.file-progress.version`.
 
 Returns the optional document version without inventing a default.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -480,6 +532,8 @@ Generated binding for reviewed VIR protocol `infoview.hover.modifier`.
 
 Forwards a PointerEvent or KeyboardEvent receiver and key to getModifierState.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; event js-resource/borrowed/call; key js-resource/borrowed/call; result js-resource/owned.
@@ -497,6 +551,8 @@ Generated binding for reviewed VIR protocol `infoview.hover.rect`.
 
 Returns the exact DOMRect from Element.getBoundingClientRect; placement policy remains in Lean.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; element js-resource/borrowed/call; result js-resource/owned.
@@ -513,6 +569,8 @@ Generated binding for reviewed VIR protocol `infoview.hover.portal`.
 
 Calls ReactDOM.createPortal with the exact node and the embedding document.body as the selected container; no hover behavior is implemented by the host.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; node js-resource/borrowed/call; result js-resource/owned.
@@ -528,6 +586,8 @@ opaque portal
 Generated binding for reviewed VIR protocol `infoview.hover.observe`.
 
 Observes reference/popup size and viewport scroll/resize. The exact callback performs Lean placement; returned native cleanup disconnects observers/listeners.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -551,6 +611,8 @@ Generated binding for reviewed VIR protocol `infoview.info-popup.type`.
 
 Returns exact optional InfoPopup.type, preserving tagged code and undefined.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; popup js-resource/borrowed/call; result js-resource/owned.
@@ -566,6 +628,8 @@ opaque type
 Generated binding for reviewed VIR protocol `infoview.info-popup.expr-explicit`.
 
 Returns exact optional InfoPopup.exprExplicit, preserving tagged code and undefined.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -587,6 +651,8 @@ Generated binding for reviewed VIR protocol `infoview.interactive-goal.hyps`.
 
 Returns InteractiveGoal.hyps as its exact native array.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; goal js-resource/borrowed/call; result js-resource/owned.
@@ -602,6 +668,8 @@ opaque hyps
 Generated binding for reviewed VIR protocol `infoview.interactive-goal.type`.
 
 Returns the exact InteractiveGoal.type tagged-text value.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -619,6 +687,8 @@ Generated binding for reviewed VIR protocol `infoview.interactive-goal.user-name
 
 Returns the exact optional InteractiveGoal.userName value, retaining undefined.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; goal js-resource/borrowed/call; result js-resource/owned.
@@ -634,6 +704,8 @@ opaque userName
 Generated binding for reviewed VIR protocol `infoview.interactive-goal.mvar-id`.
 
 Returns the exact optional InteractiveGoal.mvarId value, retaining undefined.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -651,6 +723,8 @@ Generated binding for reviewed VIR protocol `infoview.interactive-goal.is-insert
 
 Returns the exact optional InteractiveGoal.isInserted value, retaining undefined.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; goal js-resource/borrowed/call; result js-resource/owned.
@@ -667,6 +741,8 @@ Generated binding for reviewed VIR protocol `infoview.interactive-goal.is-remove
 
 Returns the exact optional InteractiveGoal.isRemoved value, retaining undefined.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; goal js-resource/borrowed/call; result js-resource/owned.
@@ -682,6 +758,8 @@ opaque isRemoved
 Generated binding for reviewed VIR protocol `infoview.interactive-goal.goal-prefix`.
 
 Returns the exact optional InteractiveGoal.goalPrefix value, retaining undefined.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -703,6 +781,8 @@ Generated binding for reviewed VIR protocol `infoview.interactive-hypothesis-bun
 
 Returns InteractiveHypothesisBundle.names as its exact native array.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; hypothesis js-resource/borrowed/call; result js-resource/owned.
@@ -718,6 +798,8 @@ opaque names
 Generated binding for reviewed VIR protocol `infoview.interactive-hypothesis-bundle.type`.
 
 Returns the exact InteractiveHypothesisBundle.type tagged-text value.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -735,6 +817,8 @@ Generated binding for reviewed VIR protocol `infoview.interactive-hypothesis-bun
 
 Returns the exact optional InteractiveHypothesisBundle.val tagged-text value, retaining undefined.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; hypothesis js-resource/borrowed/call; result js-resource/owned.
@@ -750,6 +834,8 @@ opaque val
 Generated binding for reviewed VIR protocol `infoview.interactive-hypothesis-bundle.is-type`.
 
 Returns the exact optional InteractiveHypothesisBundle.isType value, retaining undefined.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -767,6 +853,8 @@ Generated binding for reviewed VIR protocol `infoview.interactive-hypothesis-bun
 
 Returns the exact optional InteractiveHypothesisBundle.isInstance value, retaining undefined.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; hypothesis js-resource/borrowed/call; result js-resource/owned.
@@ -783,6 +871,8 @@ Generated binding for reviewed VIR protocol `infoview.interactive-hypothesis-bun
 
 Returns the exact optional InteractiveHypothesisBundle.isInserted value, retaining undefined.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; hypothesis js-resource/borrowed/call; result js-resource/owned.
@@ -798,6 +888,8 @@ opaque isInserted
 Generated binding for reviewed VIR protocol `infoview.interactive-hypothesis-bundle.is-removed`.
 
 Returns the exact optional InteractiveHypothesisBundle.isRemoved value, retaining undefined.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -819,6 +911,8 @@ Generated binding for reviewed VIR protocol `infoview.interactive-term-goal.rang
 
 Returns the exact optional LSP range attached to an interactive term goal, so native source ranges can be passed to revealLocation.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; goal js-resource/borrowed/call; result js-resource/owned.
@@ -835,6 +929,8 @@ Generated binding for reviewed VIR protocol `infoview.interactive-term-goal.hyps
 
 Returns InteractiveTermGoal.hyps as its exact native array.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; goal js-resource/borrowed/call; result js-resource/owned.
@@ -850,6 +946,8 @@ opaque hyps
 Generated binding for reviewed VIR protocol `infoview.interactive-term-goal.type`.
 
 Returns the exact InteractiveTermGoal.type tagged-text value.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -871,6 +969,8 @@ Generated binding for reviewed VIR protocol `infoview.panelPosition.toTdpp`.
 
 Delegates to upstream DocumentPosition.toTdpp without a VIR position record.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; position js-resource/borrowed/call; result js-resource/owned.
@@ -886,6 +986,8 @@ opaque toTdpp
 Generated binding for reviewed VIR protocol `infoview.panel-position.uri`.
 
 Returns the exact DocumentPosition.uri string.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -903,6 +1005,8 @@ Generated binding for reviewed VIR protocol `infoview.panel-position.line`.
 
 Returns the exact native JavaScript number in DocumentPosition.line; it is not narrowed to Nat.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; position js-resource/borrowed/call; result js-resource/owned.
@@ -918,6 +1022,8 @@ opaque line
 Generated binding for reviewed VIR protocol `infoview.panel-position.character`.
 
 Returns the exact native JavaScript number in DocumentPosition.character; it is not narrowed to Nat.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -939,6 +1045,8 @@ Generated binding for reviewed VIR protocol `infoview.panel-widget-props.pos`.
 
 Returns the exact native PanelWidgetProps.pos value without normalizing its document position.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; props js-resource/borrowed/call; result js-resource/owned.
@@ -955,6 +1063,8 @@ Generated binding for reviewed VIR protocol `infoview.panel-widget-props.goals`.
 
 Returns PanelWidgetProps.goals as the exact native array.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; props js-resource/borrowed/call; result js-resource/owned.
@@ -970,6 +1080,8 @@ opaque goals
 Generated binding for reviewed VIR protocol `infoview.panel-widget-props.term-goal`.
 
 Returns the exact optional PanelWidgetProps.termGoal value, retaining undefined rather than supplying a default.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -991,6 +1103,8 @@ Generated binding for reviewed VIR protocol `infoview.server-stopped.message`.
 
 Returns the native server-stopped message string.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; reason js-resource/borrowed/call; result js-resource/owned.
@@ -1006,6 +1120,8 @@ opaque message
 Generated binding for reviewed VIR protocol `infoview.server-stopped.reason`.
 
 Returns the native server-stopped reason string.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -1027,6 +1143,8 @@ Generated binding for reviewed VIR protocol `infoview.textInsertKind.here`.
 
 Returns the native here string union member.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-infoview-panel-native-v1` (bridge-handle retention): receiver none; result js-resource/owned.
@@ -1040,6 +1158,8 @@ opaque here : Lean.Vir.RuntimeM (Infoview.TextInsertKind)
 Generated binding for reviewed VIR protocol `infoview.textInsertKind.above`.
 
 Returns the native above string union member.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 

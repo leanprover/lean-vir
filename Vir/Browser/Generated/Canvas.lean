@@ -79,7 +79,7 @@ opaque closePath
     (canvasRenderingContext2D : @& CanvasRenderingContext2D) :
     DomM Unit
 
-/-- Call policy: Creates blank RGBA8 ImageData with the native default settings. Leaves out the optional `settings?: ImageDataSettings`, so JavaScript applies its default. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10347). -/
+/-- Call policy: Creates blank RGBA8 ImageData with the native default settings. Leaves out the optional `settings?: ImageDataSettings`, so JavaScript applies its default. Throws an IndexSizeError DOMException for a zero width or height, a RangeError when the pixels cannot be allocated, or a TypeError for a non-finite size; a Lean `catch` receives it as `.js value`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10347). -/
 @[vir_js "browser.canvas2d.createImageData"]
 opaque createImageData
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
@@ -187,7 +187,7 @@ opaque setFillStyle
     (style : @& CanvasStyle) :
     DomM Unit
 
-/-- Call policy: Reads RGBA8 pixels with the native default settings. Leaves out the optional `settings?: ImageDataSettings`, so JavaScript applies its default. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10350). -/
+/-- Call policy: Reads RGBA8 pixels with the native default settings. Leaves out the optional `settings?: ImageDataSettings`, so JavaScript applies its default. Throws an IndexSizeError DOMException for a zero width or height, a SecurityError DOMException for a tainted canvas, a RangeError when the pixels cannot be allocated, or a TypeError for a non-finite size; a Lean `catch` receives it as `.js value`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L10350). -/
 @[vir_js "browser.canvas2d.getImageData"]
 opaque getImageData
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
@@ -528,7 +528,7 @@ end CanvasRenderingContext2D
 
 namespace CanvasStyle
 
-/-- Native protocol operation `browser.canvas-style.of-string`. -/
+/-- Native protocol operation `browser.canvas-style.of-string`. Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error. -/
 @[vir_js_explicit_conversion "js.value.browser.canvasStyle.string"]
 opaque ofString
     (style : @& String) :
@@ -557,7 +557,7 @@ opaque setHeight
     (height : Float) :
     DomM Unit
 
-/-- Call policy: Uses the native default PNG encoding. Leaves out the optional `type?: string` and `quality?: number`, so JavaScript applies their defaults. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L17456). -/
+/-- Call policy: Uses the native default PNG encoding. Leaves out the optional `type?: string` and `quality?: number`, so JavaScript applies their defaults. Throws a SecurityError DOMException for a canvas tainted by cross-origin data; a Lean `catch` receives it as `.js value`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L17456). -/
 @[vir_js "browser.htmlCanvasElement.toDataURL"]
 opaque toDataURL
     (htmlCanvasElement : @& HTMLCanvasElement) :
@@ -609,7 +609,7 @@ opaque getWidth
     (imageData : @& ImageData) :
     DomM (Float)
 
-/-- Native protocol operation `browser.imageData.getRGBA8Data`. -/
+/-- Native protocol operation `browser.imageData.getRGBA8Data`. Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error. -/
 @[vir_js "browser.imageData.getRGBA8Data"]
 opaque getRGBA8Data
     (data : @& ImageData) :

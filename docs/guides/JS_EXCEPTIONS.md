@@ -60,6 +60,30 @@ Reading `name?` and `message` never throws, even for a value whose getters do.
 | fall back on failure | `a <|> b` |
 | keep the outcome as a value | `observing a : RuntimeM (Except Error α)` |
 
+### DOM exceptions
+
+A browser binding usually throws a `DOMException`. Its documentation names the
+failures VIR knows about, for example "Throws a SyntaxError DOMException for
+an invalid selector". Check `e.name?`, as in TypeScript, or narrow the value
+with `e.as? DOMException` when only a DOM failure will do. Rethrow the rest.
+
+```lean
+open Lean.Vir Lean.Vir.Browser
+
+/-- Returns `none` for an invalid selector and rethrows any other failure. -/
+def queryAll? (root : Element) (selector : Js.String) :
+    DomM (Option (Js.NodeList Element)) := do
+  try
+    return some (← root.querySelectorAll selector)
+  catch e =>
+    if (← e.name?) == some "SyntaxError" then return none
+    throw e
+```
+
+Catching a throw does not undo what the member already did, just as in
+JavaScript. For example, `replaceChildren` with several children can move them
+before it throws. Check the binding's documentation before you retry.
+
 After catching a recoverable throw, the handler and any `finally` block may call
 JavaScript again. Nested finalizers run inside-out before the enclosing handler;
 if multiple finalizers throw recoverable exceptions, the last one wins. Keep
@@ -81,15 +105,29 @@ the same message.
 
 ## Which failures are recoverable?
 
+A handler always runs, but it can keep calling JavaScript only after a throw
+from one of these bindings:
+
+- the browser bindings generated from TypeScript, which are most of
+  `Lean.Vir.Browser`;
+- `Js.JSON.parse` and `Js.decodeURIComponent`.
+
+Every other built-in binding says in its documentation that Lean cannot
+recover from its throw. That covers the rest of `Lean.Vir.Js`, React and
+Infoview, and a few browser bindings: timers, animation frames, abort and
+dismiss setup, some conversions, and `Document.current`, `Window.current` and
+`Console.current`, which fail only when the host is not a browser. A
+hand-written Lean helper, such as `DomM.domCallback`, follows the bindings it
+calls.
+
 Recovery follows the **exact JavaScript function** VIR invokes—binding names and
-Lean types alone cannot enable it. Wrapping, binding, or replacing either
-built-in provider loses opt-in, and there is no public switch for custom
-bindings.
+Lean types alone cannot enable it. Wrapping, binding, or replacing a built-in
+provider loses opt-in, and there is no public switch for custom bindings.
 
 | Failure source | What the caller can do |
 | --- | --- |
 | Lean error (`throw (.new "…")`) | Handle with `catch` and continue. |
-| Synchronous throw from built-in `js.json.parse` / `js.decodeURIComponent` | Handle with `catch`, which receives `.js value`; further host calls can proceed in the same invocation. |
+| Synchronous throw from a browser binding without a "cannot recover" note, or from `js.json.parse` / `js.decodeURIComponent` | Handle with `catch`, which receives `.js value`; further host calls can proceed in the same invocation. |
 | Synchronous throw from any other effectful binding | Catch in JavaScript around the export/callback call; Lean cannot turn that invocation into a success. |
 | Throw from a pure host import, or a Wasm trap | Create a fresh runtime; the instance is permanently retired (even if a JS provider catches a nested trap). |
 | Promise rejection or later callback | Handle on the Promise or inside that callback. |
@@ -110,8 +148,8 @@ unexpected Promises, and failed rollback (`AggregateError`) follow the
 
 ## Handling expected failures in custom bindings
 
-For custom bindings or built-ins without opt-in (such as
-`Browser.URL.createAbsolute`), catch the expected error on the JS side and
+For custom bindings, or built-ins that cannot be caught, catch the expected error
+on the JS side and
 return a [supported boundary value](../reference/HOST_BINDINGS.md#lean-boundary-types)
 (ordinary `@[vir_js]` imports cannot return Lean `Option` or `Except` directly;
 wrap the result in Lean if desired):

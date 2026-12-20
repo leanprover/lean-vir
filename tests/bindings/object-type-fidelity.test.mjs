@@ -12,7 +12,7 @@ import { renderLeanBindings } from "../../scripts/bindings/typescript-to-lean.mj
 
 const config = await loadBindingConfig(new URL("../../Vir/Js.bindings.json", import.meta.url).pathname);
 const generation = {
-  ...config.generation,
+  ...config.generation, recoverableProviders: [],
   protocolOperations: config.generation.protocolOperations.filter((operation) =>
     ["js.object.get", "js.string.fromAny"].includes(operation.target)),
 };

@@ -23,6 +23,8 @@ Specialization policy: Selects the Element arm of the portal container and the d
 
 Leaves out the optional `key?: Key | null`, so JavaScript applies its default.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Upstream declaration: https://unpkg.com/@types/react-dom@19.2.4/index.d.ts#L14
 
 ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; children js-resource/borrowed/call; container js-resource/borrowed/call; result js-resource/owned.
@@ -43,6 +45,8 @@ namespace React.ElementType
 Generated binding for reviewed VIR protocol `react.element-type.from-component`.
 
 Checks a React component type and returns the exact function, memo, forwardRef or lazy value; rejects strings, elements and unsupported values.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -66,6 +70,8 @@ Accepts a function that contains imperative, possibly effectful code.
 
 Call policy: Passes the exact setup and dependency array or undefined to React.useEffect. Explicit undefined follows its omitted-argument behavior; an empty array remains distinct.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Upstream declaration: node_modules/@types/react/index.d.ts
 
 ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; setup js-resource/borrowed/call; deps js-resource/borrowed/call; result immediate/value.
@@ -81,6 +87,8 @@ opaque useEffect
 /--
 Faithful generated function binding for TypeScript `React.useId`.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Upstream declaration: node_modules/@types/react/index.d.ts
 
 ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; result js-resource/owned.
@@ -94,6 +102,8 @@ opaque useId : Lean.Vir.React.ReactM (Lean.Vir.Js.String)
 Generated binding for reviewed VIR protocol `react.hooks.use-browser-layout-effect`.
 
 VIR selects React.useLayoutEffect for browser commits and React.useEffect when there is no document. Both receive the exact setup and dependency arguments.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -117,6 +127,8 @@ private opaque useReducerRaw
 Generated binding for reviewed VIR protocol `react.hooks.use-reducer`.
 
 Passes the caller's native reducer and initial value unchanged to React.useReducer and returns React's exact result array.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -145,6 +157,8 @@ Generated binding for reviewed VIR protocol `react.hooks.use-state`.
 
 Passes the exact native initial value or nullary initializer to React.useState and returns React's state/setter array with the initializer result type. Union membership does not change React's interpretation of functions.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; initial js-resource/borrowed/call; result js-resource/owned.
@@ -172,6 +186,8 @@ Generated binding for reviewed VIR protocol `react.hooks.use-ref`.
 
 Creates a typed React ref object initialized with a JavaScript-owned value.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; initial js-resource/borrowed/call; result js-resource/owned.
@@ -197,6 +213,8 @@ private opaque useMemoRaw
 Generated binding for reviewed VIR protocol `react.hooks.use-memo`.
 
 Passes the caller's native calculation function and dependency array unchanged to React.useMemo.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -225,6 +243,8 @@ Generated binding for reviewed VIR protocol `react.hooks.use-callback`.
 
 Passes a caller-selected supported native JavaScript function and dependency array unchanged to React.useCallback and returns React's selected function without erasing its exact call shape.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; callback js-resource/borrowed/call; deps js-resource/borrowed/call; result js-resource/owned.
@@ -252,6 +272,8 @@ Generated binding for reviewed VIR protocol `react.hooks.use-context`.
 
 Passes a native React context object unchanged to React.useContext and returns its current JavaScript-owned value.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; context js-resource/borrowed/call; result js-resource/owned.
@@ -275,6 +297,8 @@ namespace React.Hooks.Internal
 Generated binding for reviewed VIR protocol `react.hooks.use-reducer-with-init`.
 
 Selects React.useReducer's three-argument initializer overload with one action argument. The typed inline public declaration relates input, state and action; the monomorphic import avoids erased parameters exceeding the host ABI. All three native values and the returned tuple cross unchanged.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -305,6 +329,8 @@ Generated binding for reviewed VIR protocol `react.node.create-element`.
 
 Calls React.createElement with the exact ElementType, props object, and child array values.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; elementType js-resource/borrowed/call; props js-resource/borrowed/call; children js-resource/borrowed/call; result js-resource/owned.
@@ -332,6 +358,8 @@ Generated binding for reviewed VIR protocol `react.node.fragment`.
 
 Calls React.createElement with React.Fragment, the exact props object, and child array values.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; props js-resource/borrowed/call; children js-resource/borrowed/call; result js-resource/owned.
@@ -356,6 +384,8 @@ Generated binding for reviewed VIR protocol `react.props.with-data.children`.
 
 Returns the exact native props.children ReactNode, including undefined, a single node or an array. Does not normalize or evaluate children.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; props js-resource/borrowed/call; result js-resource/owned.
@@ -373,6 +403,8 @@ Generated binding for reviewed VIR protocol `react.props.with-data.make`.
 
 Constructs an ordinary native props object with the explicitly supplied JSL as its data field; no component function wrapping or implicit boxing.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; data js-resource/borrowed/call; result js-resource/owned.
@@ -389,6 +421,8 @@ opaque make
 Generated binding for reviewed VIR protocol `react.props.with-data.get`.
 
 Reads the exact explicit native props.data field as its declared Lean-backed value.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -416,6 +450,8 @@ Generated binding for reviewed VIR protocol `react.ref.get`.
 
 Reads the current value from React's exact mutable ref object.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; ref js-resource/borrowed/call; result js-resource/owned.
@@ -441,6 +477,8 @@ private opaque setRaw
 Generated binding for reviewed VIR protocol `react.ref.set`.
 
 Writes the exact JavaScript value to React's mutable ref object without scheduling a render.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -472,6 +510,8 @@ Generated reviewed method specialization of TypeScript `Root.render`.
 
 Specialization policy: Root rendering is a DOM effect; the exact ReactNode JavaScript value is forwarded without conversion.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Upstream declaration: https://unpkg.com/@types/react-dom@19.2.4/client.d.ts#L62
 
 ABI profile `vir-react-protocol-v1` (bridge-handle retention): root js-resource/borrowed/call; children js-resource/borrowed/call; result immediate/value.
@@ -493,6 +533,8 @@ Generated reviewed method specialization of TypeScript `Root.unmount`.
 
 Specialization policy: Unmount is terminal for the Lean root argument: it removes VIR's private active-root record and calls React's root.unmount without revoking JavaScript aliases.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Upstream declaration: https://unpkg.com/@types/react-dom@19.2.4/client.d.ts#L63
 
 ABI profile `vir-react-protocol-v1` (bridge-handle retention): root js-resource/consumed/call; result immediate/value.
@@ -513,6 +555,8 @@ Specialization policy: VIR restricts the TypeScript Container union to Element a
 
 Leaves out the optional `options?: RootOptions`, so JavaScript applies its default.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Upstream declaration: https://unpkg.com/@types/react-dom@19.2.4/client.d.ts#L86
 
 ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; container js-resource/borrowed/call; result js-resource/owned.
@@ -528,6 +572,8 @@ opaque create
 Generated binding for reviewed VIR protocol `react.root.createWithPrefix`.
 
 Root.createWithPrefix calls createRoot on an Element with only RootOptions.identifierPrefix set. React supplies the Root and useId values.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -550,6 +596,8 @@ Generated binding for reviewed VIR protocol `react.synthetic-event.native-event`
 
 Reads the exact underlying browser event from the supported React.SyntheticEvent<EventTarget, Event> view. The synthetic event itself is not a browser Event.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; event js-resource/borrowed/call; result js-resource/owned.
@@ -565,6 +613,8 @@ opaque nativeEvent
 Generated binding for reviewed VIR protocol `react.synthetic-event.key`.
 
 Returns React's normalized KeyboardEvent.key when it is a string, or undefined for non-keyboard and malformed synthetic events.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -582,6 +632,8 @@ Generated binding for reviewed VIR protocol `react.synthetic-event.target`.
 
 Reads the exact originating EventTarget; it can differ from the current listener target and is not assumed to be an Element.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; event js-resource/borrowed/call; result js-resource/owned.
@@ -597,6 +649,8 @@ opaque target
 Generated binding for reviewed VIR protocol `react.synthetic-event.current-target`.
 
 Reads the exact current listener EventTarget without an element-subtype claim. The nonnullable TypeScript view is valid during dispatch; React clears this field afterward. No snapshot or lifetime extension is inserted.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -614,6 +668,8 @@ Generated binding for reviewed VIR protocol `react.synthetic-event.default-preve
 
 Reads the exact native boolean reporting whether the synthetic event's default action was prevented.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; event js-resource/borrowed/call; result immediate/value.
@@ -630,6 +686,8 @@ Generated binding for reviewed VIR protocol `react.synthetic-event.prevent-defau
 
 Invokes the native synthetic event's preventDefault method with its original receiver and no arguments.
 
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
+
 Binding contract: `generation.protocolOperations`.
 
 ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; event js-resource/borrowed/call; result immediate/value.
@@ -645,6 +703,8 @@ opaque preventDefault
 Generated binding for reviewed VIR protocol `react.synthetic-event.stop-propagation`.
 
 Invokes the native synthetic event's stopPropagation method with its original receiver and no arguments.
+
+Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.
 
 Binding contract: `generation.protocolOperations`.
 
