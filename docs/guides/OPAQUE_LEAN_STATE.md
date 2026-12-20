@@ -31,7 +31,7 @@ after JavaScript drops the original model carrier.
 
 ## JavaScript side
 
-With the standard [application setup](EMBEDDED_RESOURCES.md) and
+With the standard [application setup](APPLICATION_SETUP.md) and
 `createProgram`, pass the opaque handles back to the same program:
 
 ```js
@@ -60,7 +60,7 @@ on UI unmount.
   associations—not arrays or callable JS functions. `JSON.stringify`, property
   copying, or structured cloning does not preserve their Lean payload. For
   persistence or wire transport, use
-  [JSON-safe codecs](../design/JSON_SAFE_VALUE_CODEC.md) (see
+  [JSON-safe codecs](JSON_SAFE_CODECS.md) (see
   [Data boundaries](DATA_BOUNDARIES.md)).
 - **Fresh carrier per `toJSL`:** Each `LeanRef.toJSL` call allocates a new JS
   object. In React, retain and forward an existing JS carrier—or use

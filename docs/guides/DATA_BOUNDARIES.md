@@ -10,23 +10,23 @@ wire/storage vs. build-time) and **who drives the call** (JavaScript vs. Lean).
 | --- | --- | --- | --- | --- |
 | Pass DOM, Canvas, React, Promise, or AbortSignal values | In-memory | Nominal `@[vir_js_interface]` views (`Element`, `Js.String`, `Js.Promise`, `Js.Array α`, `Js.Any`) and `Js α` | Zero-copy handle table; host calls are **synchronous** (async APIs cross as `Js.Promise` + `Js.Function.ofLean` callbacks); instance-local. | [Vir library](LEAN_VIR_LIBRARY.md), [Host bindings](../reference/HOST_BINDINGS.md) |
 | Keep Lean state in JS (e.g. React `useState`/props) without decoding | In-memory | `JSL α` (`LeanRef.toJSL` / `LeanRef.fromJSL`) and `RuntimeRef α` | Opaque carrier bound to one runtime instance; not serializable or clonable; dies on `dispose()`. `LeanRef.toJSL` allocates a fresh JS carrier per call. | [Opaque Lean state](OPAQUE_LEAN_STATE.md) |
-| JS host calls `@[vir_export]` with idiomatic JS values | In-memory | `program.call` / `runtime.call` (`"native"` codec) | Same process; `Number` (`UInt8/16/32`, `USize`, `Float`, `Float32`), `String`, `Boolean`, `BigInt` (`Nat`/`Int`/`UInt64`), `undefined` (`Unit`), `Uint8Array` (`ByteArray`), `Float64Array` (`FloatArray`), tagged `{ kind }` variants/options. | [JavaScript API](JS_API.md#calls-and-manifest) |
-| JS host loads/persists JSON for a Lean type *(experimental)* | Wire / storage | `Vir.Interface.JsonSafeWriter.generate` (`T → String`) + `callWith({ argumentRepresentation / resultRepresentation: "json-safe-v1" })` | Closed `Type 0` domain (no `Float`, native-server `USize`, handles, or callbacks; stdlib maps via `Vir.Interface.registerClosedLibraryAdapter`). Requires JS glue around `callWith`. | [JSON-safe codecs](../design/JSON_SAFE_VALUE_CODEC.md) |
-| Lean widget/client decodes a parsed JSON-RPC or `fetch` reply *(experimental)* | Wire / storage | `Vir.toJsonSafe` on the server and `Js.decode?` in the client, with derived instances | Host parses JSON into `Js.Any`. Wire mismatches yield `Except.error`; operational errors propagate through `RuntimeM`. | [Infoview replies](INFOVIEW.md#structured-typed-replies), [JSON-safe codecs](../design/JSON_SAFE_VALUE_CODEC.md#structured-leanjson-replies-and-lean-side-jsdecode) |
-| Defer a field in a parsed reply until used *(experimental)* | In-memory projection | `Js.Lazy α` and `Js.Lazy.decode?` | Retains the exact JS value. Generate the client decoder for the shallow projection and the server writer for the full type. | [Deferred client fields](../design/JSON_SAFE_VALUE_CODEC.md#deferred-client-fields) |
+| JS host calls `@[vir_export]` with idiomatic JS values | In-memory | `program.call` / `runtime.call` (`"native"` codec) | Same process; `Number` (`UInt8/16/32`, `USize`, `Float`, `Float32`), `String`, `Boolean`, `BigInt` (`Nat`/`Int`/`UInt64`), `undefined` (`Unit`), `Uint8Array` (`ByteArray`), `Float64Array` (`FloatArray`), tagged `{ kind }` variants/options. | [JS values](../reference/JS_VALUES.md) |
+| JS host loads/persists JSON for a Lean type *(experimental)* | Wire / storage | `Vir.Interface.JsonSafeWriter.generate` (`T → String`) + `callWith({ argumentRepresentation / resultRepresentation: "json-safe-v1" })` | Closed `Type 0` domain (no `Float`, native-server `USize`, handles, or callbacks; stdlib maps via `Vir.Interface.registerClosedLibraryAdapter`). Requires JS glue around `callWith`. | [JSON-safe codecs](JSON_SAFE_CODECS.md) |
+| Lean widget/client decodes a parsed JSON-RPC or `fetch` reply *(experimental)* | Wire / storage | `Vir.toJsonSafe` on the server and `Js.decode?` in the client, with derived instances | Host parses JSON into `Js.Any`. Wire mismatches yield `Except.error`; operational errors propagate through `RuntimeM`. | [Infoview replies](INFOVIEW.md#structured-typed-replies), [JSON-safe codecs](JSON_SAFE_CODECS.md#structured-leanjson-replies-and-lean-side-jsdecode) |
+| Defer a field in a parsed reply until used *(experimental)* | In-memory projection | `Js.Lazy α` and `Js.Lazy.decode?` | Retains the exact JS value. Generate the client decoder for the shallow projection and the server writer for the full type. | [Deferred client fields](JSON_SAFE_CODECS.md#deferred-client-fields) |
 | Keep an opaque server Lean object alive across Infoview RPC *(experimental)* | Wire (server-owned) | `Server.WithRpcRef` / `RpcPtr` kept as exact JS objects | Registered by `@leanprover/infoview`'s RPC client; copying tokens into a Lean record or JSON string breaks liveness. | [Infoview server references](INFOVIEW.md#server-references-and-response-types) |
 | Read external / third-party JSON schemas | Wire / storage | `Js.Object.get` + narrowing (`Js.String.fromAny`) or ordinary `Lean.Json` (`FromJson`) | Use for non-VIR schemas (LSP objects, external APIs). | [Infoview sessions](INFOVIEW.md#server-references-and-response-types) |
-| Ship static immutable code/data with a site | Build-time | `.irpkg` / `.virres` resource bundles | Compiled ahead of time; no runtime JSON parsing; cannot carry live server state. | [Application setup](EMBEDDED_RESOURCES.md) |
+| Ship static immutable code/data with a site | Build-time | `.irpkg` / `.virres` resource bundles | Compiled ahead of time; no runtime JSON parsing; cannot carry live server state. | [Application setup](APPLICATION_SETUP.md) |
 
 `runtime.call`, `runtime.callWith`, and `Js.decode?` share one classifier, one
 `{ native, value }` manifest descriptor format, and one JS-to-Wasm
-materialization kernel ([Native value interfaces](../design/NATIVE_VALUE_INTERFACES.md)).
+materialization kernel ([Native value interfaces](../reference/NATIVE_VALUE_INTERFACES.md)).
 
 For worker output, a `Uint8Array` lifted from `ByteArray` and a `Float64Array`
 lifted from `FloatArray` each own a fresh, standalone `ArrayBuffer`. Transfer it
 with `postMessage({ view }, [view.buffer])` without copying; the transfer
 detaches that view while leaving the runtime and other results usable
-([JavaScript API](JS_API.md#calls-and-manifest)).
+([JS values](../reference/JS_VALUES.md#binary-arrays-and-worker-transfer)).
 
 ## Sharing types across the LSP widget boundary
 
@@ -58,7 +58,7 @@ strings).
 | Side | Encode (`T → wire`) | Decode (`wire → Except String T`) |
 | --- | --- | --- |
 | **JS shell** | `callWith({ resultRepresentation: "json-safe-v1" })` | `callWith({ argumentRepresentation: "json-safe-v1" })` |
-| **Native Lean server** | `Vir.toJsonSafe` or `Vir.Interface.JsonSafeWriter.generate` | [`Vir.Interface.JsonSafeReader.generate`](../design/JSON_SAFE_VALUE_CODEC.md#read-published-json-in-native-lean) |
+| **Native Lean server** | `Vir.toJsonSafe` or `Vir.Interface.JsonSafeWriter.generate` | [`Vir.Interface.JsonSafeReader.generate`](JSON_SAFE_CODECS.md#read-published-json-in-native-lean) |
 | **Browser VIR client** | *Planned* (`Js.ToJsonSafe` / `Js.encode`) | `Js.FromJsonSafe` / `Js.decode?` |
 
 Small client-to-server requests currently pass ordinary `Js.Object` values to

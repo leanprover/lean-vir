@@ -19,7 +19,7 @@ fails on missing prerequisites and warns if Chromium is unavailable.
 
 - Always refresh JS, Wasm, and site/SDK outputs together after updating VIR;
   mixed-revision JS and Wasm are unsupported
-  ([matching runtime assets](guides/JS_API.md#matching-runtime-assets)).
+  ([matching runtime assets](reference/JS_RUNTIME_API.md#matching-runtime-assets)).
 - Wasm build env overrides: `VIR_WASM_INITIAL_MEMORY` (default 4 MiB),
   `VIR_WASM_STACK_SIZE` (default 1 MiB), `VIR_WASM_JOBS` (1..999; default up to
   8 workers bounded by CPU and 256 MiB free RAM per worker; link order is
@@ -65,7 +65,7 @@ Keep generated artifacts out of Git **except** generated bindings written by
 | Content-named runtime pack (`build/artifacts/runtime/`) | `lake build vir_resource_pack && npm run package:runtime` (maintainer only; destination must not exist). |
 | `web/dist/` (site, SDK/local archives, analysis pages) | `npm run build:site` (required before `test:pages:browser`). |
 | Embedded Infoview widget (`VirInfoview`) | `lake build VirInfoview` embeds `infoviewWidget` from the runtime pack (no npm); `VirInfoviewCore`/`VirInfoviewBindings` need no pack. |
-| Local `.irpkg` packages | [PACKAGES.md](guides/PACKAGES.md#generate-a-local-package); `VIR_PACKAGE_JOBS=1` forces serial generation. |
+| Local `.irpkg` packages | [PACKAGE_TOOLING.md](reference/PACKAGE_TOOLING.md#generate-a-local-package-prepareirpkg); `VIR_PACKAGE_JOBS=1` forces serial generation. |
 
 Ignored diagnostic outputs live under `build/` (`upstream-probe/boundary.md`,
 `upstream-probe/link.map`, `generated/*.report.md`, `fixtures/summary.json`,
@@ -251,4 +251,4 @@ publishes the SDK archive and immutable `runtime-<VIR commit>.virres` (reusing
 byte-identical assets, rejecting mismatches, rolling newly created/draft
 releases back to draft on failure), and qualifies a fresh anonymous Git
 consumer before marking a stable release Latest (RC tags remain prereleases).
-See [SDK installation](guides/PACKAGES.md#install-the-browser-sdk).
+See [SDK installation](reference/PACKAGE_TOOLING.md#install-the-browser-sdk-virsdk).

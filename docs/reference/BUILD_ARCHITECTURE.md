@@ -1,7 +1,7 @@
 # Build architecture
 
 This reference explains the Lake facets, caching, and runtime acquisition
-plumbing behind [application setup](../guides/EMBEDDED_RESOURCES.md). Ordinary
+plumbing behind [application setup](../guides/APPLICATION_SETUP.md). Ordinary
 applications declare `+Program.Module:virResourcePack` in `needs` and embed
 `include_vir_assets`—they do not run these internal steps directly.
 
@@ -90,9 +90,9 @@ Git commit (`v<Lean version>/runtime-REV.virres`) or an explicit
 
 | Entry point | Owner / callers |
 | --- | --- |
-| `include_vir_assets` + `+Module:virResourcePack` | Supported application workflow ([application setup](../guides/EMBEDDED_RESOURCES.md)). |
+| `include_vir_assets` + `+Module:virResourcePack` | Supported application workflow ([application setup](../guides/APPLICATION_SETUP.md)). |
 | `include_vir_bundle "relative/path"` | Low-level prepared-input primitive used by VIR's runtime carrier and reader tests. |
-| `+Module:vir` and `:virSdk` | Loose compiler output & SDK install for lower-level hosts and tests ([package tooling](../guides/PACKAGES.md)). |
+| `+Module:vir` and `:virSdk` | Loose compiler output & SDK install for lower-level hosts and tests ([package tooling](PACKAGE_TOOLING.md)). |
 | `virProgram`, `vir_program`, `vir_resource_program`, `virPrepare`, `vir_resource_pack` | Internal Lake plumbing and native tools (not client configuration APIs). |
 | `prepare:irpkg`, `generate:package`, `build:sdk-artifact`, `build:site` | Repository demos, fixtures, benchmarks, and releases ([scripts/packages/README.md](../../scripts/packages/README.md), [HARNESS.md](../HARNESS.md)). |
 | `vir_proof_widget` / editor snapshots | Experimental live Infoview widgets ([INFOVIEW.md](../guides/INFOVIEW.md)). |

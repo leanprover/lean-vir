@@ -2,7 +2,7 @@
 
 Repository-local build, packaging, analysis, and maintainer tooling behind the
 stable `npm run` commands in [package.json](../package.json). Application
-authors follow [application setup](../docs/guides/EMBEDDED_RESOURCES.md) and do
+authors follow [application setup](../docs/guides/APPLICATION_SETUP.md) and do
 not run these scripts.
 
 ## Directory layout

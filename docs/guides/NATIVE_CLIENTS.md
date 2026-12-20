@@ -2,7 +2,7 @@
 
 This guide covers experimental build-time APIs for Lean tools and document
 elaborators using `precompileModules := true` on VIR's pinned Lean toolchain.
-For ordinary application setup, see [application setup](EMBEDDED_RESOURCES.md).
+For ordinary application setup, see [application setup](APPLICATION_SETUP.md).
 
 Enable native precompilation in your `lakefile.lean` and import VIR's compiler
 APIs at meta time:

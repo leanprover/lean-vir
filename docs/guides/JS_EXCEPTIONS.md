@@ -66,7 +66,7 @@ Lean-only cleanup (`finally`), but further host calls stay blocked for the rest
 of that invocation and the outer JS call still throws. An independent call can
 succeed if the runtime remains live and healthy. Lookup, conversion, lowering,
 unexpected Promises, and failed rollback (`AggregateError`) follow the
-[host failure rules](../guides/JS_API.md#errors-and-recovery).
+[host failure rules](../reference/JS_RUNTIME_API.md#errors-and-recovery).
 
 ## Handling expected failures in custom bindings
 
@@ -117,4 +117,4 @@ can perform JS cleanup:
 
 The loader verifies binary call-effect tags against the manifest before
 initialization; see [call effects](../reference/IRPKG_FORMAT.md#call-effects)
-and [matching runtime assets](../guides/JS_API.md#matching-runtime-assets).
+and [matching runtime assets](../reference/JS_RUNTIME_API.md#matching-runtime-assets).

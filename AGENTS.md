@@ -62,7 +62,7 @@ Worktree removal and branch deletion also require explicit approval.
 - Follow the [API change policy](CONTRIBUTING.md#api-changes). Remove retired
   interfaces and update callers, docs and tests together. Reproduce inferred
   defects under the [review assumptions](docs/development/REVIEW_ASSUMPTIONS.md).
-- Pair JS modules with Wasm from the [same build](docs/guides/JS_API.md#matching-runtime-assets).
+- Pair JS modules with Wasm from the [same build](docs/reference/JS_RUNTIME_API.md#matching-runtime-assets).
   Keep [generated artifacts](docs/HARNESS.md#generated-artifacts) out of Git.
 - Keep `third_party/lean4-src/src/library/ir_interpreter.cpp` unmodified.
   Put demo WASI stubs and fixture providers in `wasm/upstream_shim/`. Keep

@@ -147,10 +147,10 @@ constructors (nil = scalar tag `0`, cons = tag `1` with head/tail); there are no
 ## Call path and limits
 
 `VirRuntime.call` lowers and lifts all
-[implemented manifest value types](../guides/JS_API.md#calls-and-manifest)
+[implemented manifest value types](JS_VALUES.md)
 through owned Lean objects (caching validated constructor layout plans per
 manifest owner). `Lean.Expr` uses real `vir_obj_expr_*` / `vir_obj_level_*`
 constructors so cached expression metadata is preserved. String conversion
 copies between JS UTF-16 and Lean UTF-8. Object calls trust generated summary
 and layout metadata ([validation limits](IRPKG_FORMAT.md#validation-and-trust-limits));
-always deploy [matching JS/Wasm assets](../guides/JS_API.md#matching-runtime-assets).
+always deploy [matching JS/Wasm assets](JS_RUNTIME_API.md#matching-runtime-assets).
