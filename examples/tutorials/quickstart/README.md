@@ -27,8 +27,9 @@ Python is just an example HTTP server; any server with JavaScript, JSON and Wasm
 content types can serve `_site`.
 
 No npm installation, WASI SDK, supplied runtime pack or VIR website build is
-needed. The example pins the VIR v4.37.0-rc2 release commit and the matching
-Lean toolchain. Lake fetches that commit's published runtime on a fresh build.
+needed. The example pins the VIR v4.37.1 release commit
+`18e93e5d9e06be19e9d2632783af710c03754dc7` and its Lean 4.37.1 toolchain.
+Lake fetches that commit's published runtime on a fresh build.
 You can copy this whole directory out of the repository and use the same command.
 
 ## Publish and call
