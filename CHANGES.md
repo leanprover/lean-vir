@@ -1,6 +1,10 @@
 # unreleased
 ------------------------------
 
+ - [infoview] Keep copy feedback tied to the latest click. Hiding the goal
+   panel cancels pending feedback, and clipboard cleanup can run after
+   runtime disposal (#360).
+
 # VIR v4.37.1
 ------------------------------
 

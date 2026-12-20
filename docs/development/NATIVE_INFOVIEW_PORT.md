@@ -82,11 +82,15 @@ fresh key, as does changing the session or info reference while open. Suspense
 can preserve a pending request across a hide and reveal. React can also
 restart the effect, so callers must tolerate repeated requests.
 
-The copy button writes to the clipboard in the click handler. A later click,
-a change of editor or goals, or unmount cancels pending feedback. Cleanup
-owns a cancellation slot for that editor and goal list. The label carries
-only the matching key, so new goals cannot show the old label even before
-cleanup runs. Cancellation cannot undo a clipboard write.
+The copy button starts the clipboard write in the click handler. Each click
+clears the label and gives that pending write a unique identity. The state
+updater checks this identity so a late result cannot overwrite newer feedback,
+even for the same goals.
+
+A native layout effect cleanup cancels pending feedback when the editor or
+goals change, Suspense hides the panel, or the panel unmounts. The runtime
+can also run this cleanup before React unmounts. Revealing the panel enables
+new clicks. Cancellation cannot undo a clipboard write.
 
 ## Limitations
 
