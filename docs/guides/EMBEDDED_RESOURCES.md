@@ -77,7 +77,7 @@ python3 -m http.server --directory _site 8000
 ```
 
 Open <http://localhost:8000/> to see **Hello, world**. You can copy out the
-authored example with its VIR v4.37.0-rc2 release pin and matching
+authored example with its VIR v4.37.1 release pin and matching
 [toolchain](../../examples/tutorials/quickstart/lean-toolchain). Lean/Elan, Git
 and `curl` are build prerequisites. Python is only the example HTTP server.
 No npm, WASI SDK, supplied pack or repository website build is needed.
