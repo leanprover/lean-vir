@@ -1,14 +1,28 @@
 # Use VIR in an application
 
-After adding `lean_vir` to your project, integration has three parts: mark the
-functions to export, include their assets in a resource library, and tell Lake
-to prepare those assets. The [Quickstart](../../examples/tutorials/quickstart/README.md)
-is the complete runnable project used below.
+This guide covers the supported Lake workflow for calling Lean declarations from
+JavaScript in a browser application. The [Quickstart](../../examples/tutorials/quickstart/README.md)
+is the complete runnable project referenced below.
 
-## 1. Mark the functions JavaScript may call
+## 1. Pin VIR and Lean
 
-In the [program module](../../examples/tutorials/quickstart/QuickstartApp/Program.lean),
-use `@[vir_export]` on public entry points:
+Pin `lean_vir` in `lakefile.lean` to a published release commit and match its
+[lean-toolchain](../../examples/tutorials/quickstart/lean-toolchain) (Lean
+`v4.37.1` for VIR `v4.37.1`):
+
+```lean
+require lean_vir from git "https://github.com/leanprover/lean-vir.git" @
+  "18e93e5d9e06be19e9d2632783af710c03754dc7"
+```
+
+Default runtime acquisition downloads the matching prebuilt interpreter via
+`curl` for clean Git commits with published runtime assets. For unreleased
+commits or local edits, see [Test a VIR pull request](#test-a-vir-pull-request-in-your-application).
+
+## 2. Mark exported declarations
+
+In a `module` file ([Program.lean](../../examples/tutorials/quickstart/QuickstartApp/Program.lean)),
+mark public entry points with `@[vir_export]`:
 
 ```lean
 module
@@ -19,15 +33,41 @@ public def QuickstartApp.Program.greet (name : String) : String :=
   "Hello, " ++ name
 ```
 
-One program can export several functions. The program module selects what Lake
-builds; the full declaration name selects what JavaScript calls.
+- **`@[vir_export]`** exposes a declaration to `program.call("<Full.Decl.Name>", ...)`.
+- **`@[vir_startup]`** also exports a zero-argument `Unit` (or supported-effect
+  `Unit`) hook with `startup: true` in the manifest. Startup hooks are callable,
+  not automatically executed by `createProgram`.
+- **Validation:** Both markers require a `module` source (with
+  `compiler.postponeCompile` disabled), a public executable declaration, and no
+  erased/implicit/instance binders or unsupported closure dependencies.
+  Registered JavaScript views (`Element`, `Js.Nullable Element`, etc.) appear
+  directly—do not wrap them in an extra `Js`.
+- **Visibility & removal:** Only markers in the requested module are exported
+  (dependency markers are not re-exported), and an exportless build fails.
+  `attribute [-vir_export]` / `[-vir_startup]` affects only the local
+  elaboration environment; remove the original annotation and rebuild to change
+  a compiled package's interface.
+- **Porting `@[extern]` definitions:** To use an imported `@[extern] def`'s
+  transparent Lean body instead of a native extern in this package, declare
+  `vir_extern_fallback Target.fn1, Target.fn2` before the marked entry point. It
+  rejects opaque/bodyless, non-extern, duplicate, and directly recursive targets
+  and does not alter Lean's native compiler.
 
-## 2. Include the assets in a resource library
+### What values can cross `@[vir_export]`
 
-Use an existing asset library or create one. Keep it separate from the library
-containing your program, so building the program does not depend on its own
-generated assets. Its [resource module](../../examples/tutorials/quickstart/QuickstartApp/Resources.lean)
-contains:
+| Category | Support | Examples |
+| --- | --- | --- |
+| Core interop | **Supported** | Primitives (`Bool`, `Nat`, `Int`, `UInt*`, `USize`, `Float`, `Float32`, `Char`, `String`, `Unit`), `ByteArray`, `FloatArray`, `Array` of supported elements, exact JS views (`Js.*`), opaque Lean state (`JSL α`), and Lean callbacks (`Js.Function*`). |
+| Structural & wire | **Experimental** | Records, enums, custom inductives, `Option`, `Prod`, `Sum`/`Except`, `Lean.Json`, `Lean.Expr`, and `callWith(..., { representation: "json-safe-v1" })`. |
+
+See [Data boundaries](DATA_BOUNDARIES.md) to pick a boundary representation and
+[JavaScript API](JS_API.md#calls-and-manifest) for exact JS value shapes.
+
+## 3. Embed assets in a separate resource library
+
+Create or reuse a resource library separate from your program library so
+building the program does not depend on its own assets. In
+[Resources.lean](../../examples/tutorials/quickstart/QuickstartApp/Resources.lean):
 
 ```lean
 module
@@ -37,14 +77,13 @@ public def QuickstartApp.Resources.resources : Vir.Resources.ResourceSet :=
   include_vir_assets (modules := #[QuickstartApp.Program])
 ```
 
-This is an ordinary Lean value containing the selected program and its matching
-precompiled interpreter. The include expression reads prepared assets; it does
-not run a build or download them.
+`include_vir_assets` reads prepared assets into an ordinary Lean value; it does
+not run builds or downloads itself.
 
-## 3. Add the Lake prerequisite
+## 4. Add the Lake prerequisite
 
-In [lakefile.lean](../../examples/tutorials/quickstart/lakefile.lean), register the
-program and resource modules and add `needs` to the resource library:
+In [lakefile.lean](../../examples/tutorials/quickstart/lakefile.lean), register
+both libraries and add `needs` on the resource library:
 
 ```lean
 lean_lib QuickstartProgram where
@@ -55,64 +94,118 @@ lean_lib QuickstartResources where
   needs := #[`+QuickstartApp.Program:virResourcePack]
 ```
 
-If the libraries already exist, add the prerequisite to the resource library's
-configuration. Lake prepares the program before that library compiles. Keep the
-`needs` entry: it requests the build, while the include expression uses its result.
-The program must not import the resource module that embeds it.
+Keep the `needs` entry (it triggers preparation before compiling the resource
+module), and ensure the program module never imports the resource module that
+embeds it. For a dependency-owned program, qualify only the Lake key
+(`@producer/+Program.Module:virResourcePack`); keep the semantic module name
+unqualified inside `include_vir_assets`.
 
-For a dependency-owned program, qualify only the Lake key, such as
-`@producer/+Program.Module:virResourcePack`. The literal include uses the full
-semantic module name without that package qualifier. Custom source/build roots
-and quoted module names need no authored generated paths.
-
-## Run the complete example
-
-The Quickstart includes the dependency, publisher and browser page. From the
-repository root:
-
-```bash
-cd examples/tutorials/quickstart
-lake exe publish _site
-python3 -m http.server --directory _site 8000
-```
-
-Open <http://localhost:8000/> to see **Hello, world**. You can copy out the
-authored example with its VIR v4.37.1 release pin and matching
-[toolchain](../../examples/tutorials/quickstart/lean-toolchain). Lean/Elan, Git
-and `curl` are build prerequisites. Python is only the example HTTP server.
-No npm, WASI SDK, supplied pack or repository website build is needed.
+Run the full example from `examples/tutorials/quickstart/` with
+`lake exe publish _site` and any static HTTP server; see
+[Quickstart](../../examples/tutorials/quickstart/README.md).
 
 ## Publish with the application's writer
 
 [Main.lean](../../examples/tutorials/quickstart/Main.lean) calls
-`resources.forSite "lib/vir"`, writes the returned `files`, and records the
-returned loader paths in `app.json`. The Quickstart reads its program path from
-`site.programPacks` and passes it as `programPackUrl`. The runtime
-uses a directory containing its ESM module and Wasm. Each program uses a single
-`.virres` file containing its package set and all its members. Existing asset
-writers can write the returned inventory directly.
+`resources.forSite "lib/vir"`, writes `site.files`, and records `site.runtimeModule`,
+`site.runtimeManifest`, and `site.programPacks` in `app.json`. Each runtime uses
+a directory containing its ESM loader and Wasm; each program uses a single
+`.virres` file containing its package set and members.
 
-`forSite` performs no I/O. The host owns other-asset conflicts, stale files and
-publication failure; the simple example writer is not transactional. Program
-generation remains independent of acquiring the precompiled interpreter.
-Missing acquisition is an error, never an implicit Wasm source build.
-Default acquisition requires a clean Git dependency whose exact VIR commit has
-published runtime assets. For an unreleased revision, local edits or a source
-archive, set `VIR_RUNTIME_PACK` to an explicitly built matching `.virres` file
-before running Lake. Its planned content ID is checked against cache, stage and
-downloaded bytes; replacing that file after planning cannot change the selected
-identity. See [runtime production](../reference/RESOURCE_BUNDLES.md#runtime-production).
+- `forSite` performs no I/O. Your host owns path conflicts, stale files, and
+  write atomicity (the Quickstart writer is intentionally non-transactional).
+- Program generation is independent of runtime acquisition. A missing runtime
+  is always an error—Lake never falls back to building Wasm from source.
+- For unreleased VIR commits, local edits, or source archives, pass a prebuilt
+  matching `.virres` runtime via `VIR_RUNTIME_PACK=/abs/path/to/runtime.virres`.
+  Lake verifies its planned content ID against cache, stage, and bytes;
+  replacing the file mid-build cannot change the selected identity. See
+  [runtime production](../reference/RESOURCE_BUNDLES.md#runtime-production).
 
-The page/JavaScript are embedded with Lean's standard `include_str`. An ordinary
-Lake input-directory dependency tracks those files, so frontend edits rebuild
-the publisher without regenerating the Lean program.
+Static frontend files can be embedded via Lean's `include_str` and tracked with
+an `input_dir` dependency so JS/HTML edits rebuild the publisher without
+regenerating the Lean program.
+
+## Initialize once and call Lean
+
+[main.js](../../examples/tutorials/quickstart/web/main.js) loads `app.json`,
+resolves paths relative to it, imports `site.runtimeModule`, creates the
+program, and calls Lean:
+
+```js
+const { createProgram } = await import(runtimeModuleUrl);
+const program = await createProgram({ runtimeManifestUrl, programPackUrl });
+try {
+  const greeting = program.call("QuickstartApp.Program.greet", "world");
+} finally {
+  program.dispose();
+}
+```
+
+- Each `createProgram` call creates independent Lean state; dispose finite
+  programs when done and do not automatically replay failed calls.
+- Surface `error.cause` diagnostics alongside the error message while keeping
+  the original error object in the console.
+- Published output directories are relocatable (including under nested URLs) on
+  any server serving JavaScript, JSON, and Wasm content types.
+- For custom `@[vir_js]` imports, pass `hostBindings` (plus optional
+  `defaultHostBindings` and `imports`) to `createProgram` as documented in
+  [runtime host configuration](JS_API.md#host-bindings).
+
+For advanced lifecycle control (cancellation, `expectedExports`, overlapping
+loads), see [resource lifecycle](RESOURCE_LIFETIME.md). For opaque Lean state,
+see [opaque Lean state](OPAQUE_LEAN_STATE.md). For Lake internals and retained
+contributor tools, see [build internals](BUILD_WORKFLOWS.md).
+
+### Show loading progress
+
+Pass `onProgress` to `createProgram` or `prepareProgramAssets`. It receives
+`{ phase, loaded, total }`:
+
+| Phase | Meaning |
+| --- | --- |
+| `runtime-manifest`, `program-pack` | Cumulative decoded bytes received for each concurrent download. |
+| `runtime-payloads` | Combined decoded bytes of the runtime JS and Wasm (total from verified inventory). |
+| `program-validation`, `compile`, `instantiate` | Start of validation, Wasm compilation, or instantiation (`loaded` and `total` are `null`). |
+
+`total` is `null` when decoded length is unknown (for example, compressed
+responses without an inventory size). Non-streaming platforms report bytes once
+the response completes. Callback errors are ignored and return values are not
+awaited; use `signal` to cancel.
+
+### Prepare once for interaction or workers
+
+Import `prepareProgramAssets` and `createProgram` from the `site.runtimeModule`
+URL (for example `<prefix>/<contentId>/runtime.js`). Prepare during idle time,
+then instantiate when needed:
+
+```js
+const prepared = await prepareProgramAssets({ runtimeManifestUrl, programPackUrl });
+const program = await createProgram({ prepared, onProgress });
+```
+
+In the same realm, reuse `prepared` for any number of independent programs
+(`createProgram({ prepared })` skips the `compile` phase because
+`prepareProgramAssets` already compiled the `WebAssembly.Module`). To pass the
+prepared assets to an application-owned worker, mint a fresh one-shot port:
+
+```js
+const port = prepared.share();
+worker.postMessage({ prepared: port }, [port]);
+```
+
+In the worker, import `createProgram` from the same `site.runtimeModule` URL and
+pass `{ prepared: port }`. The loader consumes and closes the port even if
+cancelled. Accept ports only from the trusted owner that prepared the assets.
+The first `share()` compacts verified member bytes; each worker receives a
+structured clone of those bytes plus the compiled `WebAssembly.Module` and
+instantiates independent Lean state. Dispose each program when finished.
 
 ## Test a VIR pull request in your application
 
-Pin your application's VIR dependency to the exact PR commit and use its Lean
-toolchain. Download the `lean-vir-runtime` artifact from the VIR CI run for that
-commit. From the application's root, set `VIR_CI_RUN_ID` to that run's numeric
-ID and run the following in Bash.
+Pin your `lean_vir` dependency to the exact PR commit with its matching Lean
+toolchain, download the `lean-vir-runtime` artifact from that commit's CI run,
+and build with `VIR_RUNTIME_PACK`:
 
 ```bash
 runtime_dir=$(mktemp -d /tmp/vir-runtime.XXXXXX)
@@ -123,90 +216,9 @@ test "${#packs[@]}" -eq 1 && test -f "${packs[0]}" &&
   VIR_RUNTIME_PACK="${packs[0]}" lake build
 ```
 
-`VIR_RUNTIME_PACK` points to the downloaded pack by absolute path. Lake
-validates the pack during the build. The published site includes its runtime
-assets and can be served independently of the pack file.
-
-After the release publishes a runtime for the landed VIR commit, pin that
-commit and check default acquisition separately in a fresh application
-checkout with an empty Lake build cache.
+Once a release publishes the runtime for the landed commit, verify default
+acquisition in a fresh checkout with an empty Lake build cache:
 
 ```bash
 env -u VIR_RUNTIME_PACK lake build
 ```
-
-## Initialize once and call Lean
-
-[main.js](../../examples/tutorials/quickstart/web/main.js) reads the generated
-configuration beside itself, resolves its paths relative to that configuration,
-imports the selected runtime and calls:
-
-```js
-program.call("QuickstartApp.Program.greet", "world");
-```
-
-It displays module-import, creation or call failures, including the diagnostic
-in `error.cause` when present. The browser console receives the original error
-object. The page disposes the finite program without retrying initialization
-or replaying a failed call. The whole published directory
-can move or be hosted under a nested URL with JavaScript, JSON and Wasm content
-types.
-
-VIR generates the interface from the root's `@[vir_export]` and `@[vir_startup]`
-declarations. Startup hooks are callable, not automatically executed. Separate
-creations have independent Lean state. For two-way interop, `Vir.Js` provides
-exact JavaScript values, Lean-backed handles and callbacks. Applications with
-`@[vir_js]` imports can supply `hostBindings` to `createProgram`. The
-`defaultHostBindings` and `imports` options follow the
-[runtime host configuration](JS_API.md#host-bindings).
-[Optional contracts/lifecycle](RESOURCE_LIFETIME.md)
-and [opaque Lean state](OPAQUE_LEAN_STATE.md) document capabilities beyond this
-first call; they are not additional application setup steps.
-
-[Build internals](BUILD_WORKFLOWS.md) account for retained developer tooling.
-DOM/React/editor integrations remain [experimental](../SUPPORT.md).
-
-### Show loading progress
-
-Pass `onProgress` to `createProgram` or `prepareProgramAssets`. The callback
-receives `{ phase, loaded, total }`.
-
-| Phase | Meaning |
-| --- | --- |
-| `runtime-manifest`, `program-pack` | Decoded bytes received for each response. These downloads run concurrently. |
-| `runtime-payloads` | Combined decoded bytes of the runtime's JavaScript and Wasm. The verified inventory supplies the total. |
-| `program-validation`, `compile`, `instantiate` | Start of validation, Wasm compilation or instance creation and installation. Both byte fields are `null`. |
-
-During a download, `loaded` is cumulative for its phase. `total` is `null`
-when the decoded length is unknown, including compressed responses without an
-inventory size. When the platform cannot stream a response, the callback
-reports the bytes together after reading it. The loader ignores callback
-errors and does not await its return value. Use `signal` to cancel.
-
-### Prepare once for interaction or workers
-
-Import `prepareProgramAssets` and `createProgram` from the generated
-`runtime.js`. Start preparation during idle time, then pass the returned
-handle when the application needs a program.
-
-```js
-const prepared = await prepareProgramAssets({ runtimeManifestUrl, programPackUrl });
-const program = await createProgram({ prepared, onProgress });
-```
-
-In the same realm, reuse that handle for any number of independent programs.
-For each application-owned worker, send a fresh one-shot port.
-
-```js
-const port = prepared.share();
-worker.postMessage({ prepared: port }, [port]);
-```
-
-In the worker, import `createProgram` from the same runtime URL and pass the
-received `prepared` port. The loader consumes and closes the accepted port
-even if creation is cancelled. Accept a port only from the trusted owner that
-prepared the assets. The first `share()` compacts the verified package members.
-Each worker receives a structured clone of those member bytes and the compiled
-`WebAssembly.Module`. Each creation
-instantiates and installs its own program, with independent Lean state and host
-configuration. Dispose each program when finished.
