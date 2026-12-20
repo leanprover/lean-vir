@@ -30,7 +30,7 @@ opaque removeProperty
     (property : @& Lean.Vir.Js.String) :
     DomM (Lean.Vir.Js.String)
 
-/-- Call policy: Omitting priority preserves CSSStyleDeclaration.setProperty's default empty priority while passing the exact declaration, property, value, and result unchanged. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L6588). -/
+/-- Call policy: Omitting priority preserves CSSStyleDeclaration.setProperty's default empty priority while passing the exact declaration, property, value, and result unchanged. Leaves out the optional `priority?: string`, so JavaScript applies its default. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L6588). -/
 @[vir_js "browser.cssStyleDeclaration.setProperty"]
 opaque setProperty
     (declaration : @& CSSStyleDeclaration)
@@ -48,14 +48,14 @@ opaque getBody
     (document : @& Document) :
     DomM (Lean.Vir.Js.Nullable (HTMLElement))
 
-/-- Specialization policy: The selected non-generic string overload passes the exact Document receiver and tag name unchanged and returns the exact element under VIR's common Element phantom type. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12929). -/
+/-- Specialization policy: The selected non-generic string overload passes the exact Document receiver and tag name unchanged and returns the exact element under VIR's common Element phantom type. Leaves out the optional `options?: ElementCreationOptions`, so JavaScript applies its default. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12929). -/
 @[vir_js "browser.document.createElement"]
 opaque createElement
     (document : @& Document)
     (tagName : @& Lean.Vir.Js.String) :
     DomM (Element)
 
-/-- Call policy: Creates an Element in the specified namespace with native default options. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12938). -/
+/-- Call policy: Creates an Element in the specified namespace with native default options. Leaves out the optional `options?: ElementCreationOptions`, so JavaScript applies its default. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12938). -/
 @[vir_js "browser.document.createElementNS"]
 opaque createElementNS
     (document : @& Document)
@@ -246,7 +246,7 @@ opaque remove
     (className : @& Lean.Vir.Js.String) :
     DomM Unit
 
-/-- Call policy: Omitting force selects DOMTokenList.toggle's standard toggle behavior without changing the receiver, token, or result. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12201). -/
+/-- Call policy: Omitting force selects DOMTokenList.toggle's standard toggle behavior without changing the receiver, token, or result. Leaves out the optional `force?: boolean`, so JavaScript applies its default. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12201). -/
 @[vir_js "browser.domTokenList.toggle"]
 opaque toggle
     (tokenList : @& DOMTokenList)
@@ -617,7 +617,7 @@ opaque blur
     (htmlElement : @& HTMLElement) :
     DomM Unit
 
-/-- Call policy: The zero-option call preserves native focus behavior. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L20132). -/
+/-- Call policy: The zero-option call preserves native focus behavior. Leaves out the optional `options?: FocusOptions`, so JavaScript applies its default. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L20132). -/
 @[vir_js "browser.htmlElement.focus"]
 opaque focus
     (htmlElement : @& HTMLElement) :
@@ -772,7 +772,7 @@ end SVGElement
 
 namespace SVGGraphicsElement
 
-/-- Specialization policy: Returns the native SVG rectangle with the default fill bounding box options. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L32804). -/
+/-- Specialization policy: Returns the native SVG rectangle with the default fill bounding box options. Leaves out the optional `options?: SVGBoundingBoxOptions`, so JavaScript applies its default. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L32804). -/
 @[vir_js "browser.svgGraphicsElement.getBBox"]
 opaque getBBox
     (svgGraphicsElement : @& SVGGraphicsElement) :

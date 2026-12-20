@@ -316,7 +316,8 @@ exception classifies the change.
 Optional parameters that are neither forwarded nor fixed are omitted by
 default: the generated call stops before the first of them, exactly like a
 shorter JavaScript call, so the host applies its own default. Omission needs no
-policy and counts as a faithful translation. Arguments are positional, so
+policy and counts as a faithful translation. The generated documentation names
+each omitted parameter and its TypeScript type. Arguments are positional, so
 nothing can be passed after an omitted parameter: a later forwarded parameter,
 fixed argument or fixed-arity rest parameter is rejected. To pass an optional
 parameter, list it in `forwardedOptionalParameters`, along with every optional
