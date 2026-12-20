@@ -251,7 +251,7 @@ opaque disconnect
     (resizeObserver : @& ResizeObserver) :
     DomM Unit
 
-/-- Call policy: Omitting options selects the native default content-box observation. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L30613). -/
+/-- Call policy: Omitting options selects the native default content-box observation. Leaves out the optional `options?: ResizeObserverOptions`, so JavaScript applies its default. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L30613). -/
 @[vir_js "browser.resizeObserver.observe"]
 opaque observe
     (resizeObserver : @& ResizeObserver)

@@ -13,6 +13,8 @@
    `ElementCSSInlineStyle` accepts only HTML, SVG and MathML elements (#356).
  - [packages] Resource compatibility advances from 24 to 25. Rebuild programs
    and deploy JavaScript and Wasm from the same VIR revision (#356).
+ - [browser] Generated binding documentation names each optional JavaScript
+   parameter a call leaves out, with its TypeScript type (#357).
 
 # VIR v4.37.1
 ------------------------------

@@ -214,6 +214,54 @@ function semanticDocumentation(operation, operationLabel) {
   return null;
 }
 
+// TypeScript text for a declaration shape, or null for a kind not printed here.
+function typeScriptText(shape) {
+  switch (shape?.kind) {
+    case "primitive":
+    case "opaque":
+      return shape.name;
+    case "literal":
+      return JSON.stringify(shape.value);
+    case "ref": {
+      const args = (shape.args ?? []).map(typeScriptText);
+      if (args.includes(null)) return null;
+      return args.length === 0 ? shape.id : `${shape.id}<${args.join(", ")}>`;
+    }
+    case "array": {
+      const element = typeScriptText(shape.element);
+      if (element === null) return null;
+      return shape.element.kind === "union" ? `(${element})[]` : `${element}[]`;
+    }
+    case "option": {
+      const element = typeScriptText(shape.element);
+      const absence = { null: "null", undefined: "undefined", nullish: "null | undefined" }[shape.absence ?? "null"];
+      return element === null || absence === undefined ? null : `${element} | ${absence}`;
+    }
+    case "union": {
+      const options = shape.options.map(typeScriptText);
+      return options.includes(null) ? null : options.join(" | ");
+    }
+  }
+  return null;
+}
+
+// Names the optional parameters the call leaves out, so a reader of the Lean
+// declaration sees what the JavaScript member also accepts.
+function omissionNote(operation) {
+  const omitted = operation.typescript.signaturePolicy?.omittedOptionalParameters ?? [];
+  if (omitted.length === 0) return "";
+  const parameters = omitted.map((name) => {
+    const type = typeScriptText(operation.typescript.shape?.args?.find((argument) => argument.name === name)?.type);
+    return type === null ? `\`${name}?\`` : `\`${name}?: ${leanDocText(type)}\``;
+  });
+  const list = parameters.length === 1
+    ? parameters[0]
+    : `${parameters.slice(0, -1).join(", ")} and ${parameters.at(-1)}`;
+  return parameters.length === 1
+    ? `Leaves out the optional ${list}, so JavaScript applies its default.`
+    : `Leaves out the optional ${list}, so JavaScript applies their defaults.`;
+}
+
 function renderOperation(operation, profile, compact) {
   const args = [
     ...(operation.receiver.kind === "argument" ? [operation.receiver.argument] : []),
@@ -244,6 +292,7 @@ function renderOperation(operation, profile, compact) {
         : `Faithful generated ${operationLabel} binding for TypeScript \`${operation.typescript.member}\`.`),
     distinctUpstreamDocumentation,
     semanticDoc?.note,
+    omissionNote(operation),
     operation.typescript.kind === "protocol"
       ? "Binding contract: `generation.protocolOperations`."
       : `Upstream declaration: ${source}`,
@@ -255,7 +304,10 @@ function renderOperation(operation, profile, compact) {
   const declaration = operation.viewParameters?.length
     ? viewBridge(operation, args, marker)
     : { raw: "", declaration: `@[${marker} "${operation.host.target}"]\n${renderSignature(operation.lean.name, typeParameters, proofParameters, args, operation.effect.lean, operation.result.lean, declarationPrefix)}` };
-  const summary = semanticDoc?.note ?? `Native ${operationLabel} \`${operation.typescript.member}\`.`;
+  const summary = [
+    semanticDoc?.note ?? `Native ${operationLabel} \`${operation.typescript.member}\`.`,
+    omissionNote(operation),
+  ].filter(Boolean).join(" ");
   const link = operation.typescript.kind === "protocol" ? "" : ` [TypeScript](${source}).`;
   const documentation = compact
     ? `/-- ${summary}${link} -/`
