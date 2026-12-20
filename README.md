@@ -6,7 +6,7 @@ It packages compiled module IR; it is not a general Lean-to-Wasm compiler.
 
 VIR officially supports the runtime, Lake package workflow, low-level object API,
 and minimal two-way JS/Lean interop. Experimental browser, React/JSX,
-ProofWidgets/Infoview, and [JSON-safe codec](docs/design/JSON_SAFE_VALUE_CODEC.md)
+ProofWidgets/Infoview, and [JSON-safe codec](docs/guides/JSON_SAFE_CODECS.md)
 helpers are also available to try, including through `import Vir`; see
 [support scope](docs/SUPPORT.md) and [data boundaries](docs/guides/DATA_BOUNDARIES.md).
 Release notes live in [CHANGES.md](CHANGES.md).
@@ -70,15 +70,15 @@ python3 -m http.server --directory _site 8000
 ```
 
 Open <http://localhost:8000/> to see Lean's greeting. Continue with the
-[application setup guide](docs/guides/EMBEDDED_RESOURCES.md) for Lake pinning,
+[application setup guide](docs/guides/APPLICATION_SETUP.md) for Lake pinning,
 export markers, publishing, and browser initialization.
 
 ## Experimental
 
-[DOM helpers](docs/guides/LEAN_VIR_LIBRARY.md),
+[Browser / DOM helpers](docs/guides/BROWSER.md),
 [React and JSX](docs/guides/REACT.md),
 [Infoview widgets and RPC](docs/guides/INFOVIEW.md),
-[JSON-safe codecs](docs/design/JSON_SAFE_VALUE_CODEC.md), and
+[JSON-safe codecs](docs/guides/JSON_SAFE_CODECS.md), and
 [native-precompiled clients](docs/guides/NATIVE_CLIENTS.md) are outside the
 official support scope. Shipping or testing them does not extend the support
 commitment in [SUPPORT.md](docs/SUPPORT.md).
@@ -96,8 +96,8 @@ npm run doctor
 
 See [CONTRIBUTING.md](CONTRIBUTING.md), [DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md),
 and [HARNESS.md](docs/HARNESS.md) before running broader builds or tests.
-For custom JS hosts and lower-level loaders, see [JS_API.md](docs/guides/JS_API.md)
-and [PACKAGES.md](docs/guides/PACKAGES.md#install-the-browser-sdk).
+For custom JS hosts and lower-level loaders, see [JS_RUNTIME_API.md](docs/reference/JS_RUNTIME_API.md)
+and [PACKAGE_TOOLING.md](docs/reference/PACKAGE_TOOLING.md#install-the-browser-sdk-virsdk).
 
 See [docs/README.md](docs/README.md) for the full documentation map.
 

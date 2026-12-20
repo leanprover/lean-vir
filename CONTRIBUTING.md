@@ -17,7 +17,7 @@ compatibility layers. When replacing an interface, remove retired code, aliases,
 and fallback paths; update repository callers, documentation, and tests
 together. A previously documented API alone is not a reason to retain it.
 Applications must refresh their build and deployed assets together; see
-[matching runtime assets](docs/guides/JS_API.md#matching-runtime-assets).
+[matching runtime assets](docs/reference/JS_RUNTIME_API.md#matching-runtime-assets).
 
 For each new required input, explain who produces it, how a public caller
 obtains it, and where ownership transfers. Examples should work through that

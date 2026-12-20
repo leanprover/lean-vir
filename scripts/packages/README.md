@@ -1,7 +1,7 @@
 # Repository packaging tools
 
 Applications do not use this directory; follow
-[application setup](../../docs/guides/EMBEDDED_RESOURCES.md). These scripts
+[application setup](../../docs/guides/APPLICATION_SETUP.md). These scripts
 serve hosted demos, tests, benchmarks, and runtime distribution.
 
 | Files | Purpose / callers |

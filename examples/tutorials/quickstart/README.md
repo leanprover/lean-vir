@@ -9,7 +9,7 @@ integration has three parts:
 3. [lakefile.lean](lakefile.lean) registers both libraries and adds `needs` so
    Lake prepares the program before compiling the resource module.
 
-See the [application setup guide](../../../docs/guides/EMBEDDED_RESOURCES.md)
+See the [application setup guide](../../../docs/guides/APPLICATION_SETUP.md)
 for how these three pieces work.
 
 ## Run it

@@ -32,7 +32,7 @@ artifact prerequisites.
   contract each fixture protects; [fixtures/manifest.json](../../fixtures/manifest.json)
   owns the executable oracle catalog.
 
-Ordinary applications follow [application setup](../guides/EMBEDDED_RESOURCES.md)
+Ordinary applications follow [application setup](../guides/APPLICATION_SETUP.md)
 rather than repository package catalogs.
 
 ## Adding repository packages and oracle fixtures
@@ -47,10 +47,10 @@ rather than repository package catalogs.
    `{ "source", "module" }` pair to the package's `fixtureInputs`.
 4. Regenerate and validate with `npm run check:package` (inspect
    `build/generated/*.report.md`; see [HARNESS.md](../HARNESS.md#smallest-useful-check)
-   and [PACKAGES.md](../guides/PACKAGES.md#generate-a-local-package) for local
+   and [PACKAGE_TOOLING.md](../reference/PACKAGE_TOOLING.md#generate-a-local-package-prepareirpkg) for local
    `/dev.html` loops).
 
-Use `vir.call(name, ...args)` ([JS_API.md](../guides/JS_API.md#calls-and-manifest))
+Use `vir.call(name, ...args)` ([JS_RUNTIME_API.md](../reference/JS_RUNTIME_API.md#calls-and-manifest))
 rather than adding per-function Wasm exports. For `@[vir_js]` imports, bind the
 target in `hostBindings` ([LEAN_VIR_LIBRARY.md](../guides/LEAN_VIR_LIBRARY.md#packages-and-host-imports));
 for closure diagnostics, see

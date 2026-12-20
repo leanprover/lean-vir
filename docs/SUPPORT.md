@@ -21,13 +21,13 @@ the owning [VIR source revision](reference/BUILD_ARCHITECTURE.md#runtime-acquisi
 
 VIR maintains only the current contracts, with no legacy APIs or backward
 compatibility layers. Applications must refresh their build setup and deploy
-[matching JavaScript/Wasm assets](guides/JS_API.md#matching-runtime-assets)
+[matching JavaScript/Wasm assets](reference/JS_RUNTIME_API.md#matching-runtime-assets)
 together. Contributors follow the [API change policy](../CONTRIBUTING.md#api-changes).
 
-Start with [application setup](guides/EMBEDDED_RESOURCES.md) (whose
+Start with [application setup](guides/APPLICATION_SETUP.md) (whose
 `createProgram` facade exposes `status`, `call`, `callWith`, and `dispose`) and
 [data boundaries](guides/DATA_BOUNDARIES.md) for two-way interop. Use the
-[JavaScript runtime API](guides/JS_API.md) only for custom host bindings or
+[JavaScript runtime API](reference/JS_RUNTIME_API.md) only for custom host bindings or
 direct runtime access.
 
 ## Experimental conveniences
@@ -50,7 +50,7 @@ determine its support status.
 readers (`Vir.Interface.JsonSafeReader.generate`), Lean-side `Js.decode?`
 decoders (`Vir.Interface.JsonSafeDecoder.generate` / `Js.FromJsonSafe`), and
 `callWith(..., { representation: "json-safe-v1" })` are implemented and
-experimental. See [the JSON-safe contract](design/JSON_SAFE_VALUE_CODEC.md) for
+experimental. See [the JSON-safe contract](guides/JSON_SAFE_CODECS.md) for
 supported domains, adapter rules, and limitations, and
 [data boundaries](guides/DATA_BOUNDARIES.md) for when to choose `json-safe-v1`
 over handles or native calls. Use matching runtime/SDK assets that include this

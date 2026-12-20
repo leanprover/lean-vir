@@ -2,7 +2,7 @@
 
 Editor widgets, ProofWidgets, and RPC integration are experimental and outside
 VIR's official [support scope](../SUPPORT.md) and
-[application workflow](EMBEDDED_RESOURCES.md). Unlike static application builds,
+[application workflow](APPLICATION_SETUP.md). Unlike static application builds,
 editor widgets retain live editor inputs without rebuilding a saved bundle.
 
 Use [React](REACT.md) for component authoring, the
@@ -143,7 +143,7 @@ deriving instance Js.FromJsonSafe for Preview.Page
 
 - Use `Js.Lazy α` / `Array (Js.Lazy α)` on a client projection to defer decoding
   large subtrees, and `Lean.Json` fields for application-defined JSON subtrees
-  ([deferred client fields](../design/JSON_SAFE_VALUE_CODEC.md#deferred-client-fields)).
+  ([deferred client fields](JSON_SAFE_CODECS.md#deferred-client-fields)).
 - Use `Js.Nullable (JSL Snapshot)` or `Js.UndefinedOr (JSL Snapshot)` for
   browser-local typed props (`JSL` is never an RPC wire format).
 - See [Data boundaries](DATA_BOUNDARIES.md#sharing-types-across-the-lsp-widget-boundary)

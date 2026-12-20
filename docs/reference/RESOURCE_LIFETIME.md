@@ -1,6 +1,6 @@
 # Optional resource contracts and lifecycle
 
-Start with [application setup](EMBEDDED_RESOURCES.md). This reference covers
+Start with [application setup](../guides/APPLICATION_SETUP.md). This reference covers
 independent `expectedExports` checks, in-memory byte preparation via the SDK,
 pending-creation cancellation, and overlapping component loads. For the full
 error-phase and status contract, see

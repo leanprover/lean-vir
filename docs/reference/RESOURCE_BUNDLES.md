@@ -2,7 +2,7 @@
 
 This reference specifies the portable bundle values, pack framing, acquisition
 tools, publication inventory, and browser loader contract behind the
-[application workflow](../guides/EMBEDDED_RESOURCES.md). For Lake facet
+[application workflow](../guides/APPLICATION_SETUP.md). For Lake facet
 plumbing and caching, see [BUILD_ARCHITECTURE.md](BUILD_ARCHITECTURE.md).
 
 ## Portable values
@@ -73,7 +73,7 @@ trusted generation builds `Checked` directly from emission without reparsing.
 
 ## Low-level embedding (`include_vir_bundle`)
 
-Application users use `include_vir_assets` ([application setup](../guides/EMBEDDED_RESOURCES.md)).
+Application users use `include_vir_assets` ([application setup](../guides/APPLICATION_SETUP.md)).
 The lower-level `include_vir_bundle "prepared.virres"` (`public import Vir.Resources.Embed`)
 reads an already-prepared regular file relative to the Lean source (enforcing
 the pack limit during read, never downloading or running Lake) and embeds typed
@@ -170,9 +170,9 @@ try {
   - `signal?: AbortSignal`
   - `onProgress?: (event: { phase: string; loaded: number | null; total: number | null }) => void`
     (also accepted by `prepareProgramAssets`; see
-    [progress phases](../guides/EMBEDDED_RESOURCES.md#show-loading-progress))
+    [progress phases](../guides/APPLICATION_SETUP.md#show-loading-progress))
   - `hostBindings`, `defaultHostBindings` (omit for browser defaults; `null` to
-    disable), and `imports` ([JS host bindings](../guides/JS_API.md#host-bindings))
+    disable), and `imports` ([JS host bindings](JS_RUNTIME_API.md#host-bindings))
 
 ### Admission and integrity rules
 
@@ -195,7 +195,7 @@ try {
   not from the loaded program.
 - Each `createProgram` creates independent Lean state, never auto-runs
   `@[vir_startup]` hooks, and returns the runtime's
-  [documented JS values](../guides/JS_API.md#calls-and-manifest). The ESM
+  [documented JS values](JS_VALUES.md). The ESM
   bootstrap itself is trusted; checks guard Lean execution integrity, not
   malicious whole-site replacement.
 
@@ -227,4 +227,4 @@ try {
   even when suppressing `AbortError`.
 
 Hosts own mount ordering and overlapping-load invalidation; see
-[RESOURCE_LIFETIME.md](../guides/RESOURCE_LIFETIME.md#overlapping-loads).
+[RESOURCE_LIFETIME.md](RESOURCE_LIFETIME.md#overlapping-loads).

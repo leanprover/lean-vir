@@ -61,7 +61,7 @@ public def QuickstartApp.Program.greet (name : String) : String :=
 | Structural & wire | **Experimental** | Records, enums, custom inductives, `Option`, `Prod`, `Sum`/`Except`, `Lean.Json`, `Lean.Expr`, and `callWith(..., { representation: "json-safe-v1" })`. |
 
 See [Data boundaries](DATA_BOUNDARIES.md) to pick a boundary representation and
-[JavaScript API](JS_API.md#calls-and-manifest) for exact JS value shapes.
+[JS values reference](../reference/JS_VALUES.md) for exact JS value shapes.
 
 ## 3. Embed assets in a separate resource library
 
@@ -150,10 +150,10 @@ try {
   any server serving JavaScript, JSON, and Wasm content types.
 - For custom `@[vir_js]` imports, pass `hostBindings` (plus optional
   `defaultHostBindings` and `imports`) to `createProgram` as documented in
-  [runtime host configuration](JS_API.md#host-bindings).
+  [runtime host configuration](../reference/JS_RUNTIME_API.md#host-bindings).
 
 For advanced lifecycle control (cancellation, `expectedExports`, overlapping
-loads), see [resource lifecycle](RESOURCE_LIFETIME.md). For opaque Lean state,
+loads), see [resource lifecycle](../reference/RESOURCE_LIFETIME.md). For opaque Lean state,
 see [opaque Lean state](OPAQUE_LEAN_STATE.md). For Lake internals and retained
 contributor tools, see [build architecture](../reference/BUILD_ARCHITECTURE.md).
 

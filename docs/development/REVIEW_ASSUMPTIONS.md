@@ -21,16 +21,16 @@ agreement before either repository implements against it.
 ## Matching build revisions
 
 JS runtime modules and Wasm binaries must come from the **same VIR revision and
-build** ([matching runtime assets](../guides/JS_API.md#matching-runtime-assets),
+build** ([matching runtime assets](../reference/JS_RUNTIME_API.md#matching-runtime-assets),
 [HARNESS.md](../HARNESS.md#setup)). Mixing revisions is unsupported (even if
 instantiation succeeds or ABI numbers match) and is not a product bug or reason
 to add compatibility adapters.
 
 ## Supported runtime construction
 
-- **Applications:** `createProgram` via [application setup](../guides/EMBEDDED_RESOURCES.md).
+- **Applications:** `createProgram` via [application setup](../guides/APPLICATION_SETUP.md).
 - **In-memory byte hosts:** SDK `prepareRuntime` → `runtime.createProgram` via
-  [in-memory admission](../guides/RESOURCE_LIFETIME.md#owned-programs-from-in-memory-bytes).
+  [in-memory admission](../reference/RESOURCE_LIFETIME.md#owned-programs-from-in-memory-bytes).
 - **Lower-level hosts:** `createVirRuntime`, `createVirRuntimeFactory`, or
   `VirRuntimeFactory` (every instance has an attached `VirHostState`, even in
   Node or with null/empty bindings).
