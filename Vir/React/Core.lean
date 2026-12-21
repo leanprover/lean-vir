@@ -57,9 +57,8 @@ scoped macro "deps#[" xs:term,* "]" : term => do
           | fail "React dependencies must be JavaScript values. Convert Lean data explicitly or depend on the inputs of a Lean action.") $value)
   `(show Lean.Vir.RuntimeM Lean.Vir.React.DependencyList from js#[$[$values],*])
 
-/-- Build an ordinary React effect callback in Lean. Each committed setup
-receives a fresh native signal for DOM listeners, timers and requests. React
-cleanup, failed setup and host disposal abort it without re-entering Lean. -/
+/-- Prepare a signal-taking setup as a native React callback. Each invocation
+gets a new signal. Cleanup, failed setup and provider disposal abort it. -/
 @[inline] def EffectCallback.ofLean (start : Browser.AbortSignal → Browser.DomM Unit) :
     RuntimeM EffectCallback := do
   Browser.AbortSignal.setup (← Js.Function.ofLeanVoid fun signal => (start signal).toRuntime)
@@ -70,6 +69,31 @@ namespace Hooks
   match deps with
   | none => Js.UndefinedOr.undefined
   | some xs => pure (.ofJs xs)
+
+namespace Cleanup
+
+-- Allocate the release function only after setup succeeds. React decides
+-- when to run both callbacks, including on dependency changes and replay.
+@[inline] private def toCallback (setup : Browser.DomM (Option (Browser.DomM Unit))) :
+    ReactM EffectCallback :=
+  Js.Function.ofLean0 <| Browser.DomM.toRuntime do
+    let some cleanup ← setup | return ← Js.UndefinedOr.undefined
+    return .ofJs (← Browser.DomM.domAction cleanup)
+
+/-- Run a Lean effect after commit. Return the action React should run on
+cleanup, or `return none`. Keep the runtime live until React has unmounted.
+Omit `deps` for every commit. Use `deps#[]` for no reactive inputs. -/
+@[inline] def useEffect (setup : Browser.DomM (Option (Browser.DomM Unit)))
+    (deps : Option DependencyList := none) : ReactM Unit := do
+  Native.useEffect (← toCallback setup) (← effectDeps deps)
+
+/-- Like `useEffect` with a returned Lean cleanup, before paint in a browser
+and as a passive effect without a document. -/
+@[inline] def useBrowserLayoutEffect (setup : Browser.DomM (Option (Browser.DomM Unit)))
+    (deps : Option DependencyList := none) : ReactM Unit := do
+  Native.useBrowserLayoutEffect (← toCallback setup) (← effectDeps deps)
+
+end Cleanup
 
 namespace Dom
 
@@ -93,10 +117,11 @@ A native `EffectCallback` takes an explicit `Js.UndefinedOr DependencyList`. -/
 
 end Dom
 
--- Let Lean check each lambda against a concrete signal type. Native setups
--- resolve directly to the generated binding, preserving function identity.
+-- Each overload gives a do block or lambda a concrete expected type.
+-- Native callbacks pass straight through, preserving function identity.
 export Native (useEffect useBrowserLayoutEffect)
 export Dom (useEffect useBrowserLayoutEffect)
+export Cleanup (useEffect useBrowserLayoutEffect)
 
 end Hooks
 

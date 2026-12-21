@@ -250,7 +250,7 @@ function addDismissLayer(lifecycle, doc, layer) {
 export function createTimerHostBindings(lifecycle) {
   const timeouts = new Map();
   const intervals = new Map();
-  function schedule(tokens, callback, delay, signal, oneShot) {
+  function schedule(tokens, callback, delay, oneShot, signal) {
     const group = signal && resourcesFor(signal);
     const register = oneShot ? globalThis.setTimeout : globalThis.setInterval;
     const cancel = oneShot ? globalThis.clearTimeout : globalThis.clearInterval;
@@ -272,15 +272,17 @@ export function createTimerHostBindings(lifecycle) {
     return registration.token;
   }
   return {
-    "browser.timer.setTimeout": (callback, delayMs, signal) =>
-      schedule(timeouts, callback, delayMs, signal, true),
+    "browser.abortSignal.delay": (signal, callback, delayMs) =>
+      schedule(timeouts, callback, delayMs, true, signal),
+    "browser.timer.setTimeout": (callback, delayMs) =>
+      schedule(timeouts, callback, delayMs, true),
     "browser.timer.clearTimeout": timeout => {
       const registration = timeouts.get(timeout);
       if (registration === undefined) globalThis.clearTimeout(timeout);
       else registration.dispose();
     },
-    "browser.timer.setInterval": (callback, delayMs, signal) =>
-      schedule(intervals, callback, delayMs, signal, false),
+    "browser.timer.setInterval": (callback, delayMs) =>
+      schedule(intervals, callback, delayMs, false),
     "browser.timer.clearInterval": interval => {
       const registration = intervals.get(interval);
       if (registration === undefined) globalThis.clearInterval(interval);

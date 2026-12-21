@@ -19,10 +19,11 @@ private def useAttachment {α : Type}
     let state ← RuntimeRef.new (none : Option α)
     Ref.Internal.resetOnDispose slot signal (← Js.Nullable.null)
     Ref.set slot (Js.Nullable.ofJs (← LeanRef.toJSL (signal, state)))
-  useEffect fun _ => do
-    let some value := Js.Nullable.toOption (← Ref.get slot) | return
+  useEffect do
+    let some value := Js.Nullable.toOption (← Ref.get slot) | return none
     let (signal, state) ← LeanRef.fromJSL value
     update signal state
+    return none
 
 private def itemIndex? (items : Array Element) (target : Element) : DomM (Option Nat) := do
   for item in items, i in [:items.size] do
@@ -170,8 +171,8 @@ def useDismiss (anchor popup : Ref (Js.Nullable Element)) (active : Bool)
       Ref.set state (← JsValue.ofBool false)
   -- A second key can arrive before passive effects run, especially on Preact.
   -- Publish the callback and subscribe during the same commit.
-  useBrowserLayoutEffect fun _ => do
-    unless active do return
+  useBrowserLayoutEffect do
+    unless active do return none
     Ref.set latest (Js.Nullable.ofJs (← DomM.domAction dismiss))
     Ref.set consume (← JsValue.ofBool consumeEscape)
     -- A ref can keep its identity while React replaces the popup node. Retire a
@@ -181,6 +182,7 @@ def useDismiss (anchor popup : Ref (Js.Nullable Element)) (active : Bool)
       | some current =>
         unless ← Js.strictEqual previous current do clearPress
       | none => clearPress
+    return none
   let pressDependency ← Js.Nullable.ofOption pressState
   let deps ← deps#[anchor, popup, ← JsValue.ofBool active, pressDependency]
   useBrowserLayoutEffect (deps := deps) fun signal => do
@@ -319,10 +321,10 @@ private def attachFloating (signal : AbortSignal) (dispose : Js.Function0 Unit)
     return (← origin.matchesSelector trigger) || (← surface.matchesSelector keep)
   let schedule : DomM Unit := do
     cancel
-    let timer ← Timer.setTimeout (do
+    let timer ← Browser.Internal.delayUntilAbort signal (do
       pending.set none
       if ← pressed.get then return
-      unless ← occupied do (← leaveAction.get)) 140 signal
+      unless ← occupied do (← leaveAction.get)) 140
     pending.set (some timer)
   let enter ← Browser.Internal.guardedListener signal fun _ => cancel
   let leave ← Browser.Internal.guardedListener signal fun _ => schedule

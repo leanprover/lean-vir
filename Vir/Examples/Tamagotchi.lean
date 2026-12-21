@@ -802,8 +802,9 @@ def tick (hook : ViewReducerState) : DomM Unit :=
   dispatchViewAction hook .tick
 
 def useLiveTick (hook : ViewReducerState) : ReactM Unit := do
-  Hooks.useEffect (deps := ← deps#[]) fun signal => do
-    discard <| Lean.Vir.Browser.Timer.setInterval (tick hook) (UInt64.ofNat liveTickMs.toNat).toFloat signal
+  Hooks.useEffect (deps := ← deps#[]) do
+    let id ← Lean.Vir.Browser.Timer.setInterval (tick hook) (UInt64.ofNat liveTickMs.toNat).toFloat
+    return Lean.Vir.Browser.Timer.clearInterval id
 
 def widgetStyleNode : ReactM Node := do
   let text ← Node.text (← Lean.Vir.JsValue.ofString widgetCss)
@@ -942,22 +943,5 @@ def View : RuntimeM (FunctionComponent Props) := FunctionComponent.ofLean fun _ 
     "style" := (← widgetStyle)
   }
   jsx%{<div @props={widgetProps}>{pure css}{pure body}</div>}
-
-def mount (selector : String) : DomM Bool := do
-  let component ← View
-  let container ← Lean.Vir.Browser.Document.querySelector
-    (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)
-  match Lean.Vir.Js.Nullable.toOption container with
-  | none => pure false
-  | some container => do
-      let root ← Lean.Vir.React.Root.create container
-      let props ← Lean.Vir.Js.Object.empty
-      let node ← Lean.Vir.React.ReactM.run do
-        Lean.Vir.React.Node.functionComponent component props (← Lean.Vir.Js.Array.empty)
-      Lean.Vir.React.Root.render root node
-      pure true
-
-def mountDefault : DomM Bool :=
-  mount "#react-pet-root"
 
 end ReactTamagotchi

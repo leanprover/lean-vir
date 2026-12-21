@@ -6,7 +6,7 @@ Author: Emilio J. Gallego Arias
 
 import assert from "node:assert/strict";
 
-import { basePath, navigate, waitForReady } from "./harness.mjs";
+import { basePath, evaluate, navigate, waitForReady } from "./harness.mjs";
 import { clickSelector, waitForBrowserState } from "./page-actions.mjs";
 
 export async function smokeReactTamagotchi(cdp, origin) {
@@ -16,6 +16,7 @@ export async function smokeReactTamagotchi(cdp, origin) {
     timeoutMessage: "React Tamagotchi did not mount",
   });
 
+  await checkCooperativeReload(cdp);
   await clickSelector(cdp, "#react-pet-action-ignore");
   await waitForBrowserState(cdp, reactStateScript(`
     state.mood === "hungry" &&
@@ -45,6 +46,55 @@ export async function smokeReactTamagotchi(cdp, origin) {
     art: "pet",
     toggleChecked: false,
   });
+}
+
+// Ask the page to reload during the new widget's passive setup, while
+// React is committing and a Lean call is still on the stack.
+async function checkCooperativeReload(cdp) {
+  await evaluate(cdp, `(() => {
+    const start = window.setInterval, stop = window.clearInterval;
+    const trace = window.virReload = { events: [], errors: [] };
+    const failed = event => trace.errors.push(event.message);
+    window.addEventListener("error", failed);
+    let first, firstWidget;
+    window.setInterval = function (run, delay, ...args) {
+      const id = start.call(this, run, delay, ...args);
+      if (delay === 1000) {
+        trace.events.push("start");
+        if (first === undefined) {
+          first = id;
+          firstWidget = document.querySelector("#react-pet-widget");
+          const button = document.querySelector("#react-reload");
+          if (button.disabled) trace.errors.push("reload still disabled at passive setup");
+          button.click();
+          if (button.disabled) trace.events.push("reload");
+        } else if (document.querySelector("#react-pet-widget") === firstWidget) {
+          trace.errors.push("the original widget was never replaced");
+        }
+      }
+      return id;
+    };
+    window.clearInterval = function (id) {
+      if (id === first) trace.events.push("stop");
+      return stop.call(this, id);
+    };
+    trace.restore = () => {
+      window.removeEventListener("error", failed);
+      window.setInterval = start;
+      window.clearInterval = stop;
+      delete window.virReload;
+    };
+  })()`);
+  try {
+    await clickSelector(cdp, "#react-reload");
+    const trace = await waitForBrowserState(cdp, `(() => {
+      const { events, errors } = window.virReload;
+      return { ready: errors.length > 0 || events.length >= 4, value: { events, errors } };
+    })()`, { timeoutMessage: "React reload did not release the previous interval" });
+    assert.deepEqual(trace, { events: ["start", "reload", "stop", "start"], errors: [] });
+  } finally {
+    await evaluate(cdp, "window.virReload.restore()");
+  }
 }
 
 function reactStateScript(condition) {

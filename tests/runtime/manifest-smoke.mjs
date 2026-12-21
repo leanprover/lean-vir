@@ -430,7 +430,9 @@ for (const kind of ["Timeout", "Interval"]) {
   const timer = hostImportTarget(`browser.timer.set${kind}`);
   assert.equal(timer?.args[0]?.type?.value?.tag, "function");
   assert.equal(timer?.args[1]?.type?.value?.tag, "number");
-  assert.equal(timer?.args[2]?.type?.native?.metadata?.declaration, "Lean.Vir.Js.UndefinedOr");
+  assert.equal(timer?.args.length, 2);
+  const clear = hostImportTarget(`browser.timer.clear${kind}`);
+  assert.equal(clear?.args[0]?.type?.native?.metadata?.declaration, `Lean.Vir.Browser.${kind}`);
   assert.equal(timer?.result?.native?.metadata?.declaration, `Lean.Vir.Browser.${kind}`);
 }
 const animationFrameImport = hostRuntime.interfaceManifest.hostImports.find(
@@ -467,6 +469,7 @@ if (reactRenderNodeImport !== undefined) {
   assert.equal(reactRenderNodeImport.result?.value?.tag, "unit");
 }
 for (const target of [
+  "js.value.function.nullaryVoid",
   "js.value.function.unaryVoid",
 ]) {
   const entry = hostImportTarget(target);

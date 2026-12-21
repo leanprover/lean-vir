@@ -2,6 +2,7 @@
 
 import { checkInteractions } from "./react-interactions-entry.js";
 import * as React from "react";
+import { createRoot } from "react-dom/client";
 import { createBrowserHostBindings } from "../../web/src/vir-host-bindings.js";
 import { createBrowserReactHostBindings } from "../../web/src/vir-react-host-bindings.js";
 import { createVirRuntime, VIR_HOST_DISPOSE } from "../../web/src/vir-runtime.js";
@@ -45,10 +46,9 @@ async function checkFailedAttachment(wasmBytes, packageBytes, scenario) {
     const [mount, reconcile] = effects;
     unmount = mount();
     if (scenario === "transfer") {
-      const finishCommit = reconcile();
+      check(reconcile() === undefined, "reconciliation has no per-commit cleanup");
       item.focus();
       check(document.activeElement === item && item.tabIndex === 0, "expected a focused roving item");
-      finishCommit();
       // The retained item is second. Fail before the ordinary loop reaches it.
       const inserted = document.createElement("span");
       inserted.dataset.item = "inserted";
@@ -70,6 +70,32 @@ async function checkFailedAttachment(wasmBytes, packageBytes, scenario) {
   }
 }
 
+async function checkReturnedCleanup(call) {
+  const root = createRoot(document.createElement("div"));
+  const events = [];
+  const report = event => events.push(event);
+  function Sample({ enabled }) {
+    call("useCleanup", enabled, report);
+    return null;
+  }
+  const render = enabled => React.act(async () => {
+    root.render(React.createElement(Sample, { enabled }));
+  });
+  const cycle = "layout,passive,release layout,release passive";
+  try {
+    await render(false);
+    await render(true);
+    await render(true);
+    check(events.join() === "layout,passive", "stable dependencies restarted a Lean effect");
+    await render(false);
+    check(events.join() === cycle, "dependency change must release each effect once");
+    await render(true);
+  } finally {
+    await React.act(async () => root.unmount());
+  }
+  check(events.join() === cycle + "," + cycle, "unmount must finish both Lean cleanups");
+}
+
 export async function checkPortalPrefix(wasmBytes, packageBytes) {
   for (const scenario of ["roving", "floating", "transfer"]) {
     await checkFailedAttachment(wasmBytes, packageBytes, scenario);
@@ -88,6 +114,7 @@ export async function checkPortalPrefix(wasmBytes, packageBytes) {
   const previousActEnvironment = globalThis.IS_REACT_ACT_ENVIRONMENT;
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   try {
+    await checkReturnedCleanup(call);
     const prefixes = ["alpha-", "beta-"];
     let roots;
     await React.act(async () => {

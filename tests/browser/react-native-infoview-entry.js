@@ -8,7 +8,7 @@ import { countLiveCallbacks } from "../support/lean-ownership.js";
 import * as React from "react";
 import { createRoot } from "react-dom/client";
 import { TaggedText_stripTags } from "@leanprover/infoview-api";
-import { createVirRuntime } from "../../web/src/vir-runtime.js";
+import { createVirRuntime, VIR_HOST_DISPOSE } from "../../web/src/vir-runtime.js";
 import { createBrowserHostBindings } from "../../web/src/vir-host-bindings.js";
 import { createBrowserReactHostBindings } from "../../web/src/vir-react-host-bindings.js";
 import { runNativeGoalPanel } from "../infoview/native-goals-entry.js";
@@ -105,6 +105,7 @@ globalThis.runProofWidgetsNativeChildren = async (wasm, pkg) => {
   const runtime = await createVirRuntime({
     wasmModule: new WebAssembly.Module(new Uint8Array(wasm)),
     irPackageSet: [new Uint8Array(pkg)],
+    defaultHostBindings: null,
     hostBindings,
   });
   const iterateCallbacks = runtime.hostState.leanObjectHandleCells[Symbol.iterator];
@@ -122,9 +123,11 @@ globalThis.runProofWidgetsNativeChildren = async (wasm, pkg) => {
   const fixtures = document.createElement("div");
   document.body.append(peer, fixtures);
   const query = selector => fixtures.querySelector(selector);
+  const peerRoot = createRoot(peer);
+  let petRoot;
   try {
-    await React.act(async () => check(runtime.call("ReactTamagotchi.mount", `#${peer.id}`),
-      "peer Tamagotchi mounts"));
+    const Pet = runtime.call("ReactTamagotchi.View");
+    await React.act(async () => peerRoot.render(React.createElement(Pet)));
     check(callbackRegistryScans === 0 && countLiveCallbacks(runtime.hostState) > 0,
       "real Lean callbacks own closure roots without a per-call registry census");
     await React.act(async () => peer.querySelector("#react-pet-art-toggle").click());
@@ -694,7 +697,6 @@ globalThis.runProofWidgetsNativeChildren = async (wasm, pkg) => {
       ["ReactInput.mountCheckbox", "native-checkbox"],
       ["ReactInput.mountSelectTextarea", "native-fields"],
       ["ReactInput.mountAttributes", "native-attributes"],
-      ["ReactTamagotchi.mount", "native-pet"],
     ]) {
       const container = document.createElement("div");
       container.id = id;
@@ -747,6 +749,8 @@ globalThis.runProofWidgetsNativeChildren = async (wasm, pkg) => {
     check(attributes.style.color === "rgb(1, 2, 3)" && attributes.style.marginTop === "4px" &&
       attributes.tabIndex === 3 && attributes.dataset.case === "attributes",
     "native style, numeric and data attributes preserve values");
+    petRoot = createRoot(fixtures.appendChild(document.createElement("div")));
+    await React.act(async () => petRoot.render(React.createElement(Pet)));
     const pet = query("#react-pet-widget");
     check(pet !== null && JSON.stringify([...pet.querySelectorAll(".react-pet-action-button")]
       .map(button => button.id)) === JSON.stringify(["feed", "play", "nap", "wake", "ignore"]
@@ -781,8 +785,15 @@ globalThis.runProofWidgetsNativeChildren = async (wasm, pkg) => {
     return true;
   } finally {
     delete runtime.hostState.leanObjectHandleCells[Symbol.iterator];
-    try { await React.act(async () => runtime.dispose()); }
-    finally {
+    try {
+      await React.act(async () => {
+        petRoot?.unmount();
+        peerRoot.unmount();
+        // The other fixture roots belong to our preconstructed host map.
+        hostBindings[VIR_HOST_DISPOSE]();
+      });
+    } finally {
+      runtime.dispose();
       fixtures.remove();
       peer.remove();
       document.title = previousTitle;

@@ -638,7 +638,7 @@ test("one signal stops native events, queued continuations, timers and geometry 
       getPropertyPriority: () => "important",
       setProperty: (...args) => calls.push(args),
     };
-    let signal, settled, timeout, interval;
+    let signal, settled, timeout, duringAbort;
     const cleanup = b["browser.abortSignal.setup"](owner => {
       signal = owner;
       b["browser.abortSignal.saveStyle"](owner, style, "position");
@@ -646,24 +646,32 @@ test("one signal stops native events, queued continuations, timers and geometry 
       b["browser.eventTarget.addEventListener"](target, "ping", () => calls.push("event"), { signal });
       const then = b["browser.abortSignal.unlessAborted"](owner, () => calls.push("settled"));
       settled = Promise.resolve().then(then);
-      const early = b["browser.timer.setTimeout"](() => calls.push("early"), 0, owner);
+      const early = b["browser.abortSignal.delay"](owner, () => calls.push("early"), 0);
       b["browser.timer.clearTimeout"](early);
       early.run();
-      timeout = b["browser.timer.setTimeout"](() => calls.push("timeout"), 10, owner);
-      interval = b["browser.timer.setInterval"](() => calls.push("interval"), 20, owner);
+      timeout = b["browser.abortSignal.delay"](owner, () => calls.push("timeout"), 10);
+      duringAbort = b["browser.abortSignal.delay"](owner, () => calls.push("aborting"), 15);
       owner.addEventListener("abort", () => {
         env.notify();
-        interval.run();
+        // Deliver a one-shot while the signal is aborted but its cleanups
+        // have not yet drained. A fired timeout leaves the platform queue.
+        pending.delete(duringAbort);
+        duringAbort.run();
       });
     })();
     assert.ok(signal instanceof AbortSignal);
-    assert.deepEqual([...pending], [timeout, interval]);
+    assert.deepEqual([...pending], [timeout, duringAbort]);
+    const interval = b["browser.timer.setInterval"](() => calls.push("interval"), 20);
     target.dispatchEvent(new Event("ping"));
     interval.run();
     env.notify();
     if (providerFirst) lifecycle.dispose();
     cleanup();
     assert.equal(signal.aborted, true);
+    if (!providerFirst) {
+      assert.deepEqual([...pending], [interval], "an ordinary timer has its own lifetime");
+      b["browser.timer.clearInterval"](interval);
+    }
     assert.equal(pending.size, 0);
     assert.equal(lifecycle.debugResourceCounts().active, 0);
     assert.equal(env.observations.length, 0);
@@ -673,9 +681,7 @@ test("one signal stops native events, queued continuations, timers and geometry 
     timeout.run();
     await settled;
     assert.deepEqual(calls, ["event", "interval", "resize", ["position", "initial", "important"]]);
-    for (const name of ["setTimeout", "setInterval"]) {
-      assert.throws(() => b[`browser.timer.${name}`](assert.fail, 10, signal), e => e === signal.reason);
-    }
+    assert.throws(() => b["browser.abortSignal.delay"](signal, assert.fail, 10), e => e === signal.reason);
     assert.equal(pending.size, 0);
     lifecycle.dispose();
   }

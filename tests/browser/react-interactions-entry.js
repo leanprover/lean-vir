@@ -133,13 +133,16 @@ export async function checkInteractions(wasmBytes, packageBytes) {
       listener({ late: true });
     };
   }
-  function EffectSample({ source }) {
+  function Tick() {
     runtime.call("Vir.Fixtures.ReactPortalPrefix.useLiveTick");
-    runtime.call("Vir.Fixtures.ReactPortalPrefix.useSubscription", source, report);
     return null;
   }
-  const renderEffects = (source = subscribe) => React.act(async () => {
-    effectRoot.render(h(React.StrictMode, null, h(EffectSample, { source })));
+  function EffectSample({ source, ticking }) {
+    runtime.call("Vir.Fixtures.ReactPortalPrefix.useSubscription", source, report);
+    return ticking ? h(Tick) : null;
+  }
+  const renderEffects = (source = subscribe, ticking = true) => React.act(async () => {
+    effectRoot.render(h(React.StrictMode, null, h(EffectSample, { source, ticking })));
   });
   function checkSubscriptions(active) {
     check(subscriptions.length === deliveries.length &&
@@ -424,9 +427,12 @@ export async function checkInteractions(wasmBytes, packageBytes) {
       listenersSince(window, retiredListenerBaseline).length >= 4,
       "teardown fixture did not attach all three interaction hooks");
     check(activeObservers.size === 1, "floating hook did not attach its ResizeObserver");
-    check(activeIntervals.size === 1, "Tamagotchi tick was not active before disposal");
+    // React owns the Lean cleanup. Leave only the explicitly cancellable
+    // subscription and interaction hooks mounted for provider-first teardown.
+    await renderEffects(subscribe, false);
+    check(activeIntervals.size === 0, "removing the tick did not run its Lean cleanup");
+    checkSubscriptions(true);
     runtime.dispose();
-    check(activeIntervals.size === 0, "runtime disposal did not cancel the Tamagotchi interval");
     subscriptions.at(-1).listener({ retired: true });
     checkSubscriptions(false);
     const teardownErrors = [];

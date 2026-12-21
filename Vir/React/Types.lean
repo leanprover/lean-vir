@@ -163,9 +163,8 @@ abbrev MemoCalculation (α : Type) : Type :=
   Lean.Vir.Js.Function0 α
 
 /-- Native JavaScript setup function returning a cleanup function or undefined.
-For Lean DOM work, pass `fun signal => do ...` directly to `Hooks.useEffect`
-or `Hooks.useBrowserLayoutEffect`. Use `EffectCallback.ofLean` to prepare
-a native setup separately. -/
+Pass a Lean `do` block returning cleanup or `none` directly to `Hooks.useEffect`
+or `Hooks.useBrowserLayoutEffect`. Use `fun signal => do ...` for cancellation. -/
 abbrev EffectCallback : Type :=
   Lean.Vir.Js.Function0 (Lean.Vir.Js.UndefinedOr (Lean.Vir.Js.Function0 Unit))
 

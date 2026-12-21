@@ -104,7 +104,15 @@ ownership cell per target (native JS functions acquire no Lean lifetime):
 
 ## UI cleanup versus runtime disposal
 
-Unmount owned React UI while Lean cleanup callbacks are still callable:
+The owner of a healthy program [unmounts its React roots](../guides/REACT.md#closing-a-program)
+before calling `dispose()`. Keep the provider active through unmount, including
+any pending effect setup. A component cleanup can run during replay, hiding,
+or before its children clean up. Only the owner can decide to end the program.
+
+`dispose()` is synchronous, terminal and idempotent. It cannot wait for
+React to finish a commit. Call it directly for unpublished candidates or
+programs without live UI. A fatal failure blocks Lean callbacks immediately.
+Host cleanup has no guarantee of running Lean code after a failure.
 
 | Operation | Effect on generation |
 | --- | --- |
@@ -138,7 +146,8 @@ one cleanup list per signal and one dismissal stack per document.
   Preconstructed `hostBindings` / `defaultHostBindings` maps stay
   application-owned (`bindings[VIR_HOST_DISPOSE]()` is the caller's
   responsibility; VIR never disposes shared maps).
-- [Lean React effects](../guides/REACT.md#effect-cleanup) and standalone
+- [Returned Lean cleanups](../guides/REACT.md#effect-cleanup) use native React
+  setup and release callbacks. Signal-taking effects and cancellable standalone
   mounts use `Browser.AbortSignal.setup`. Preparing the function acquires
   nothing. Each invocation registers a fresh controller before running user
   code. A retired direct Lean setup is skipped. Setup failure, the returned
@@ -146,7 +155,7 @@ one cleanup list per signal and one dismissal stack per document.
 - **Native cancellation** stops listeners registered with the signal. For
   resources without a native signal option, the first acquisition creates a
   cleanup list. After abort, the owner drains it in reverse acquisition order.
-  This includes disconnecting observers, clearing timers, restoring styles,
+  This includes disconnecting observers, clearing popup delays, restoring styles,
   attributes and refs, and removing dismissal layers. The last layer in a
   document detaches the shared listeners.
 - **Subscriptions** acquire the listener and its native unsubscribe function
@@ -170,7 +179,7 @@ one cleanup list per signal and one dismissal stack per document.
   native abort event listeners.
   The platform reports exceptions from those listeners.
 - **Callback retirement** is checked before entering direct Lean callbacks
-  for signal-bound timers, geometry tracking and dismissal. Guard
+  for popup delays, geometry tracking and dismissal. Guard
   [queued callbacks](../guides/REACT.md#cancellation) before wrapping them.
   Weak keys keep the signal from retaining settled handlers.
 - **Transactional publication:** Before each host call, VIR opens a private

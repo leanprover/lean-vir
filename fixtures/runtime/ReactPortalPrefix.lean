@@ -51,6 +51,18 @@ open scoped Lean.Vir.Js
   Hooks.useEffect (deps := ← deps#[source, report]) fun signal =>
     signal.subscribe source fun value => Js.Function.callVoid report value
 
+/-- Return cleanup only on enabled commits. Both phases run in Lean. -/
+@[vir_export] def useCleanup (enabled : Bool) (report : Js.Function1 Js.String Unit) : ReactM Unit := do
+  let deps ← deps#[← JsValue.ofBool enabled, report]
+  Hooks.useBrowserLayoutEffect (deps := deps) do
+    unless enabled do return none
+    report.callVoid (← js#"layout")
+    return some do report.callVoid (← js#"release layout")
+  Hooks.useEffect (deps := deps) do
+    unless enabled do return none
+    report.callVoid (← js#"passive")
+    return some do report.callVoid (← js#"release passive")
+
 /-- Exercise the application's live interval hook through this browser fixture. -/
 @[vir_export] def useLiveTick : ReactM Unit := do
   ReactTamagotchi.useLiveTick (← ReactTamagotchi.useViewState)

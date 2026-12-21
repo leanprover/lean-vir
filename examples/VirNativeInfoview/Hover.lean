@@ -53,9 +53,9 @@ def later (control : Control) (delay : Float) (f : State → State) : Browser.Do
   let some signal ← control.lifetime.get | return
   if ← signal.aborted then return
   cancel control
-  let timer ← Browser.Timer.setTimeout (do
+  let timer ← Browser.Internal.delayUntilAbort signal (do
     control.timer.set none
-    change control f) delay signal
+    change control f) delay
   control.timer.set (some timer)
 
 def hideLater (control : Control) : Browser.DomM Unit :=

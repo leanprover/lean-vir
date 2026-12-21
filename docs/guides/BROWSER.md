@@ -59,11 +59,12 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   removes the exact listener on abort. Native duplicate registration rules
   still apply. Without a signal, call `target.removeEventListener` with the
   same target, event name, listener and capture flag (default `false`).
-- **Timers and observers** can share a signal. Pass it as the last argument to
-  `Timer.setTimeout`, `Timer.setInterval` or `anchor.observeGeometry popup update`.
-  The optional timer argument is a VIR extension. Scheduling after abort throws
-  the signal's reason before creating a timer. [Guard queued callbacks](REACT.md#cancellation)
-  before starting more timers. Clear timers early with their ordinary handles.
+- **Timers** take a callback and a delay in milliseconds. Keep the handle
+  from `Timer.setTimeout action delay` or `Timer.setInterval action delay`
+  and release it with `Timer.clearTimeout` or `Timer.clearInterval`. In a
+  [React effect](REACT.md#hook-dependencies), return the release action.
+- **Observers** can share a signal with event listeners. Use
+  `anchor.observeGeometry popup update signal` to follow two elements.
   With `DomM.observeResize`, retain the returned observer and
   call `disconnect` yourself. `Animation.requestAnimationFrame` passes the
   browser timestamp as `Float`. Cancel the returned handle with
@@ -115,28 +116,6 @@ and unsubscribes as soon as the source returns. The source must unwind any
 partial setup if it throws, including when the listener throws. Both setup
 and unsubscribe must be synchronous. Cleanup must work after the Lean
 runtime retires. See [host ownership](../reference/HOST_BINDINGS.md#active-resources).
-
-### Discarded intervals
-
-When an `AbortSignal` is in scope, Lean warns if you discard the handle
-from a direct `Timer.setInterval` call without passing a signal. This
-includes `let _ ←` and an explicit `none`. Choose the lifetime at the call
-site, even inside a named setup or a nested callback.
-
-```lean
-import Vir.Browser
-open Lean.Vir.Browser
-
-def start (tick : DomM Unit) (signal : AbortSignal) : DomM Unit := do
-  discard <| Timer.setInterval tick 1000 signal
-```
-
-For manual cancellation, keep the handle and pass it to `Timer.clearInterval`.
-The check only sees direct calls and local signal types. It does not follow
-monad lifts, helper calls or a signal option stored in a variable. It cannot
-verify that a retained handle gets cleared. If you intend an interval to run until its provider is disposed,
-put `set_option linter.vir.discardedInterval false in` before the declaration
-or expression.
 
 ## Navigation
 

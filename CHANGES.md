@@ -4,19 +4,17 @@
  - [infoview] Keep copy feedback tied to the latest click. Hiding the goal
    panel cancels pending feedback, and clipboard cleanup can run after
    runtime disposal (#360).
- - [react] Pass `fun signal => do ...` directly to `Hooks.useEffect` or
-   `Hooks.useBrowserLayoutEffect`. Pass its native abort signal to listeners,
-   timers, geometry tracking and requests to stop them on effect cleanup,
-   failed setup or host disposal (#361). Use `deps#[target, handler]` to build
-   a native dependency array for effects, `useMemo` and `useCallback`.
+ - [react] Pass a Lean `do` block to `Hooks.useEffect` or
+   `Hooks.useBrowserLayoutEffect`. Return a cleanup action or `none`.
+   For cancellation, pass `fun signal => do ...` and use the signal with
+   listeners, geometry tracking or requests (#361). Use `deps#[target, handler]`
+   to build a native dependency array for effects, `useMemo` and `useCallback`.
    Use `open Lean.Vir.React` and qualified hook names in place of selective
-   imports of the two overloaded effects.
+   imports of the two overloaded effects. The browser demo now mounts
+   `ReactTamagotchi.View` and unmounts its root before disposing VIR.
  - [browser] Use `signal.subscribe source fun value => ...` for native sources
    that return a synchronous unsubscribe function. Cleanup also runs if the
    first notification closes the owner during setup.
- - [browser] Lean warns when code with an `AbortSignal` in scope drops the
-   handle from a direct `Timer.setInterval` call without passing a signal.
-   Pass a signal or keep the handle for `Timer.clearInterval` (#361).
  - [infoview] Clear hover timers on hide or unmount and disconnect popups
    even if the host retires first (#361). Replace `HoverDom.observe` with
    `anchor.observeGeometry` and `HoverDom.rect` with `element.getBoundingClientRect`.

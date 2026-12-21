@@ -67,8 +67,8 @@ export async function runNativeGoalPanel(wasm, pkg, entry = "VirNativeInfoview.c
   // A missing RPC alone cannot tell cancellation from a timer firing on
   // a detached panel. Check that React clears the exact native token.
   let lastTimer, clearedTimer;
-  const schedule = hostBindings["browser.timer.setTimeout"];
-  hostBindings["browser.timer.setTimeout"] = (...args) => {
+  const schedule = hostBindings["browser.abortSignal.delay"];
+  hostBindings["browser.abortSignal.delay"] = (...args) => {
     const { setTimeout, clearTimeout } = globalThis;
     clearedTimer = undefined;
     // Intercept only the synchronous acquisition. The registration captures

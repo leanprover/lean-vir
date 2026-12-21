@@ -8,7 +8,6 @@ module
 
 public import Vir.Js
 public import Vir.Browser.Generated
-public import Vir.Browser.Timer
 
 public section
 

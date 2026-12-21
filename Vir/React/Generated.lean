@@ -262,7 +262,7 @@ Generated reviewed function call policy for TypeScript `React.useEffect`.
 
 Accepts a function that contains imperative, possibly effectful code.
 
-Call policy: Forward the native setup and dependencies unchanged. Pass `(.ofJs (← deps#[x, y]))` or `(← Js.UndefinedOr.undefined)`. For a Lean body, use `Hooks.useEffect (deps := ← deps#[x, y]) fun signal => do ...`.
+Call policy: Forward the native setup and dependencies unchanged. Pass `(.ofJs (← deps#[x, y]))` or `(← Js.UndefinedOr.undefined)`. Use `Hooks.useEffect (deps := ← deps#[x, y]) do ...` with a returned Lean cleanup or `none`. For cancellation pass `fun signal => do ...`.
 
 Upstream declaration: node_modules/@types/react/index.d.ts
 
@@ -279,7 +279,7 @@ opaque useEffect
 /--
 Generated binding for reviewed VIR protocol `react.hooks.use-browser-layout-effect`.
 
-Forward the native setup and dependencies unchanged. Pass `(.ofJs (← deps#[x, y]))` or `(← Js.UndefinedOr.undefined)`. For a Lean body, use `Hooks.useBrowserLayoutEffect (deps := ← deps#[x, y]) fun signal => do ...`. VIR selects React.useLayoutEffect in the browser or React.useEffect without a document.
+Forward the native setup and dependencies unchanged. Pass `(.ofJs (← deps#[x, y]))` or `(← Js.UndefinedOr.undefined)`. Use `Hooks.useBrowserLayoutEffect (deps := ← deps#[x, y]) do ...` with a returned Lean cleanup or `none`. For cancellation pass `fun signal => do ...`. VIR selects React.useLayoutEffect in the browser or React.useEffect without a document.
 
 Binding contract: `generation.protocolOperations`.
 

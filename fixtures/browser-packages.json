@@ -115,8 +115,7 @@
             "Tamagotchi.uiRenameFromDom",
             "Tamagotchi.uiStep",
             "Tamagotchi.uiStepFromDom",
-            "ReactTamagotchi.mount",
-            "ReactTamagotchi.mountDefault"
+            "ReactTamagotchi.View"
           ]
         },
         {

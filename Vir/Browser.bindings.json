@@ -796,6 +796,19 @@
         "result": {"type": {"lean": "Unit", "representation": "immediate"}}
       },
       {
+        "id": "browser.abortSignal.delay", "group": "abort-controller", "target": "browser.abortSignal.delay",
+        "lean": "Lean.Vir.Browser.Internal.delayUntilAbort", "marker": "vir_js",
+        "reason": "Schedule one replaceable popup action. Cancel on abort or earlier with Timer.clearTimeout.",
+        "upstreamRelation": {"kind": "vir-owned"}, "activeEffect": "register",
+        "effect": {"id": "dom", "lean": "DomM"},
+        "arguments": [
+          {"name": "signal", "type": {"lean": "AbortSignal", "representation": "js-resource"}},
+          {"name": "callback", "role": "callback", "passing": "owned", "retention": "until-release", "type": {"lean": "DomM Unit", "representation": "callback"}},
+          {"name": "delayMs", "type": {"lean": "Float", "representation": "immediate"}}
+        ],
+        "result": {"type": {"lean": "Timeout", "representation": "js-resource"}}
+      },
+      {
         "id": "browser.abortSignal.observeResize", "group": "abort-controller", "target": "browser.abortSignal.observeResize",
         "lean": "Lean.Vir.Browser.Internal.observeResizeUntilAbort", "marker": "vir_js",
         "reason": "Observe size changes in the first element’s window and disconnect on abort.",
@@ -955,16 +968,15 @@
         "id": "browser.timer.setTimeout",
         "group": "timers",
         "target": "browser.timer.setTimeout",
-        "lean": "Lean.Vir.Browser.Internal.setTimeout",
+        "lean": "Lean.Vir.Browser.Timer.setTimeout",
         "marker": "vir_js",
-        "reason": "VIR selects the function callback arm, passes the callback and numeric delay in native order, privately records pending cancellation for teardown, and returns the exact token produced by setTimeout. A supplied signal also cancels the registration on abort.",
+        "reason": "VIR selects the function callback arm, passes the callback and numeric delay in native order, privately records pending cancellation for teardown, and returns the exact token produced by setTimeout.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "setTimeout", "semantics": "preserving" },
         "activeEffect": "register",
         "effect": { "id": "dom", "lean": "DomM" },
         "arguments": [
           { "name": "callback", "role": "callback", "passing": "owned", "retention": "until-release", "type": { "lean": "DomM Unit", "representation": "callback" } },
-          { "name": "delayMs", "type": { "lean": "Float", "representation": "immediate" } },
-          { "name": "signal", "type": { "lean": "Lean.Vir.Js.UndefinedOr AbortSignal", "representation": "js-resource" } }
+          { "name": "delayMs", "type": { "lean": "Float", "representation": "immediate" } }
         ],
         "result": { "type": { "lean": "Timeout", "representation": "js-resource" } }
       },
@@ -972,16 +984,15 @@
         "id": "browser.timer.setInterval",
         "group": "timers",
         "target": "browser.timer.setInterval",
-        "lean": "Lean.Vir.Browser.Internal.setInterval",
+        "lean": "Lean.Vir.Browser.Timer.setInterval",
         "marker": "vir_js",
-        "reason": "VIR selects the function callback arm, passes the callback and numeric delay in native order, privately records pending cancellation for teardown, and returns the exact token produced by setInterval. A supplied signal also cancels the registration on abort.",
+        "reason": "VIR selects the function callback arm, passes the callback and numeric delay in native order, privately records pending cancellation for teardown, and returns the exact token produced by setInterval.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "setInterval", "semantics": "preserving" },
         "activeEffect": "register",
         "effect": { "id": "dom", "lean": "DomM" },
         "arguments": [
           { "name": "callback", "role": "callback", "passing": "owned", "retention": "until-release", "type": { "lean": "DomM Unit", "representation": "callback" } },
-          { "name": "delayMs", "type": { "lean": "Float", "representation": "immediate" } },
-          { "name": "signal", "type": { "lean": "Lean.Vir.Js.UndefinedOr AbortSignal", "representation": "js-resource" } }
+          { "name": "delayMs", "type": { "lean": "Float", "representation": "immediate" } }
         ],
         "result": { "type": { "lean": "Interval", "representation": "js-resource" } }
       }
