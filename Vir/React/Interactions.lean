@@ -53,6 +53,20 @@ private def Roving.matches (live : Roving) (root : Element) (members : Array Ele
     unless ← Js.strictEqual old item do return false
   return true
 
+-- Removing tabindex from a reused, focused span would blur it. Give the
+-- new attachment responsibility for restoring its original absence before
+-- disarming the old cleanup, even if teardown or a later DOM call throws.
+private def Roving.transferFocus? (live : Roving) (members : Array Element)
+    (signal : AbortSignal) (tab : Js.String) : DomM (Option (Element × Js.Function0 Unit)) := do
+  let some focused := Js.Nullable.toOption (← (← Document.current).getActiveElement) | return none
+  unless (← itemIndex? members focused).isSome do return none
+  for (item, forget) in live.absent do
+    if ← Js.strictEqual item focused then
+      let next ← Browser.Internal.restoreAttribute signal item tab (← Js.Nullable.null)
+      Js.Function.call0Void forget
+      return some (item, next)
+  return none
+
 /-- Keep one matching direct child in the Tab order. Left/Right, Home and End
 move focus without wrapping. The caller owns roles, activation and the selector
 for eligible items. Interactive ancestors and nested controls keep their keys. -/
@@ -63,35 +77,29 @@ def useRovingFocus (group : Ref (Js.Nullable Element)) (items : Js.String) : Rea
     let members ← match root with
       | some el => rovingMembers el items
       | none => pure #[]
-    let mut retained := none
-    if let some live ← slot.get then
-      if let some el := root then
-        if ← live.matches el members then return
-      -- Removing tabindex from a focused span would blur it. Transfer the
-      -- original absence to the new attachment when that node is reused.
-      if let some focused := Js.Nullable.toOption (← (← Document.current).getActiveElement) then
-        if (← itemIndex? members focused).isSome then
-          for (item, forget) in live.absent do
-            if ← Js.strictEqual item focused then
-              Js.Function.call0Void forget
-              retained := some item
-              break
-      slot.set none
-      Js.Function.call0Void live.dispose
-    let some root := root | do
-      Ref.set stop (← Js.Nullable.null)
-      return
-    let some first := members[0]? | do
+    let previous ← slot.get
+    if let (some live, some el) := (previous, root) then
+      if ← live.matches el members then return
+    let detach : DomM Unit := do
+      if let some live := previous then
+        slot.set none
+        Js.Function.call0Void live.dispose
+    let (some root, some first) := (root, members[0]?) | do
+      detach
       Ref.set stop (← Js.Nullable.null)
       return
     Browser.Internal.attach parent fun signal dispose => do
       let tab ← js#"tabindex"
-      let mut absent := #[]
+      let retained ← match previous with
+        | some live => live.transferFocus? members signal tab
+        | none => pure none
+      detach
+      let mut absent := retained.toArray
       let mut initial := none
       for item in members do
-        let mut old := Js.Nullable.toOption (← item.getAttribute tab)
-        if let some kept := retained then
-          if ← Js.strictEqual item kept then old := none
+        if let some (kept, _) := retained then
+          if ← Js.strictEqual item kept then continue
+        let old := Js.Nullable.toOption (← item.getAttribute tab)
         if let some value := old then
           if initial.isNone && (← JsValue.toString value) == "0" then initial := some item
         let forget ← Browser.Internal.restoreAttribute signal item tab (← Js.Nullable.ofOption old)

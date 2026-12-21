@@ -8,7 +8,8 @@ import { createVirRuntime, VIR_HOST_DISPOSE } from "../../web/src/vir-runtime.js
 
 // Run the real Lean setups separately. A React error boundary would unmount
 // the parent and hide an attachment left behind by a failed update.
-async function checkFailedAttachment(wasmBytes, packageBytes, floating) {
+async function checkFailedAttachment(wasmBytes, packageBytes, scenario) {
+  const floating = scenario === "floating";
   const effects = [];
   const bindings = createBrowserHostBindings({ reactHostBindings: createBrowserReactHostBindings });
   bindings["react.useRef"] = current => ({ current });
@@ -23,11 +24,11 @@ async function checkFailedAttachment(wasmBytes, packageBytes, floating) {
   const popup = document.createElement("div");
   root.append(item);
   document.body.append(root, popup);
-  const failure = new Error("failed listener registration");
+  const failure = new Error("failed " + scenario + " setup");
   const target = floating ? popup : root;
   let attached;
   target.addEventListener = function (type, listener, options) {
-    if (type === (floating ? "pointerdown" : "focusin")) throw failure;
+    if (scenario !== "transfer" && type === (floating ? "pointerdown" : "focusin")) throw failure;
     attached = options.signal;
     EventTarget.prototype.addEventListener.call(this, type, listener, options);
   };
@@ -43,12 +44,23 @@ async function checkFailedAttachment(wasmBytes, packageBytes, floating) {
     }
     const [mount, reconcile] = effects;
     unmount = mount();
+    if (scenario === "transfer") {
+      const finishCommit = reconcile();
+      item.focus();
+      check(document.activeElement === item && item.tabIndex === 0, "expected a focused roving item");
+      finishCommit();
+      // The retained item is second. Fail before the ordinary loop reaches it.
+      const inserted = document.createElement("span");
+      inserted.dataset.item = "inserted";
+      inserted.getAttribute = () => { throw failure; };
+      root.prepend(inserted);
+    }
     let caught;
     try { reconcile(); } catch (error) { caught = error; }
-    check(caught === failure, "setup must preserve the listener failure: " + String(caught));
-    check(attached?.aborted, "failed " + (floating ? "floating" : "roving") + " attachment stayed live");
+    check(caught === failure, "setup must preserve the original failure: " + String(caught));
+    check(attached?.aborted, scenario + " attachment stayed live");
     check(!item.hasAttribute("tabindex") && popup.style.position === "",
-      "setup must restore DOM state before parent cleanup");
+      scenario + " must restore DOM state before parent cleanup");
   } finally {
     unmount?.();
     bindings[VIR_HOST_DISPOSE]();
@@ -59,8 +71,9 @@ async function checkFailedAttachment(wasmBytes, packageBytes, floating) {
 }
 
 export async function checkPortalPrefix(wasmBytes, packageBytes) {
-  await checkFailedAttachment(wasmBytes, packageBytes, false);
-  await checkFailedAttachment(wasmBytes, packageBytes, true);
+  for (const scenario of ["roving", "floating", "transfer"]) {
+    await checkFailedAttachment(wasmBytes, packageBytes, scenario);
+  }
   const runtime = await createVirRuntime({
     wasmBytes,
     irPackageSet: [packageBytes],
