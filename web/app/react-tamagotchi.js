@@ -60,8 +60,8 @@ async function mountTamagotchi() {
     // A reload can be requested from a commit or a Lean call. Leave both
     // stacks before unmounting, then dispose before reusing the container.
     await Promise.resolve();
-    if (closed) return;
     unmount();
+    if (closed) return;
     const packageMemberBytes = await fetchBytes(`${import.meta.env.BASE_URL}${packageFile}`);
     if (closed) return;
     const runtime = await runtimeFactory.createRuntime({ irPackageSet: [packageMemberBytes] });
@@ -91,7 +91,9 @@ reloadButton.addEventListener("click", mountTamagotchi);
 window.addEventListener("pagehide", event => {
   if (event.persisted) return;
   closed = true;
-  unmount();
+  reloadButton.disabled = true;
+  // Like reload, a close request can arrive during effect setup.
+  queueMicrotask(unmount);
 });
 
 mountTamagotchi();

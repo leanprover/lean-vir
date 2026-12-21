@@ -10,13 +10,18 @@ import { basePath, evaluate, navigate, waitForReady } from "./harness.mjs";
 import { clickSelector, waitForBrowserState } from "./page-actions.mjs";
 
 export async function smokeReactTamagotchi(cdp, origin) {
-  await navigate(cdp, `${origin}${basePath}react.html`);
+  const url = `${origin}${basePath}react.html`;
+  await checkCooperativeClose(cdp, url);
+  await navigate(cdp, url);
   await waitForReady(cdp, "#react-status");
   await waitForBrowserState(cdp, reactStateScript("mounted"), {
     timeoutMessage: "React Tamagotchi did not mount",
   });
 
-  await checkCooperativeReload(cdp);
+  await evaluate(cdp, `(() => {
+    window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true }));
+    window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+  })()`);
   await clickSelector(cdp, "#react-pet-action-ignore");
   await waitForBrowserState(cdp, reactStateScript(`
     state.mood === "hungry" &&
@@ -48,52 +53,51 @@ export async function smokeReactTamagotchi(cdp, origin) {
   });
 }
 
-// Ask the page to reload during the new widget's passive setup, while
-// React is committing and a Lean call is still on the stack.
-async function checkCooperativeReload(cdp) {
-  await evaluate(cdp, `(() => {
-    const start = window.setInterval, stop = window.clearInterval;
-    const trace = window.virReload = { events: [], errors: [] };
-    const failed = event => trace.errors.push(event.message);
-    window.addEventListener("error", failed);
-    let first, firstWidget;
-    window.setInterval = function (run, delay, ...args) {
-      const id = start.call(this, run, delay, ...args);
-      if (delay === 1000) {
+// Request both kinds of close inside passive setup, while React is
+// committing and a Lean call is still on the stack.
+async function checkCooperativeClose(cdp, url) {
+  const { identifier } = await cdp.send("Page.addScriptToEvaluateOnNewDocument", {
+    source: `(() => {
+      const start = window.setInterval, stop = window.clearInterval;
+      const trace = window.virReload = { events: [], errors: [] };
+      const timers = new Set();
+      window.addEventListener("error", event => trace.errors.push(event.message));
+      let firstWidget;
+      window.setInterval = function (run, delay, ...args) {
+        const id = start.call(this, run, delay, ...args);
+        if (delay !== 1000) return id;
+        timers.add(id);
         trace.events.push("start");
-        if (first === undefined) {
-          first = id;
-          firstWidget = document.querySelector("#react-pet-widget");
+        const widget = document.querySelector("#react-pet-widget");
+        if (!firstWidget) {
+          firstWidget = widget;
           const button = document.querySelector("#react-reload");
-          if (button.disabled) trace.errors.push("reload still disabled at passive setup");
+          if (button.disabled) trace.errors.push("reload disabled at passive setup");
           button.click();
           if (button.disabled) trace.events.push("reload");
-        } else if (document.querySelector("#react-pet-widget") === firstWidget) {
-          trace.errors.push("the original widget was never replaced");
+        } else {
+          if (widget === firstWidget) trace.errors.push("the original widget was never replaced");
+          trace.events.push("pagehide");
+          window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: false }));
         }
-      }
-      return id;
-    };
-    window.clearInterval = function (id) {
-      if (id === first) trace.events.push("stop");
-      return stop.call(this, id);
-    };
-    trace.restore = () => {
-      window.removeEventListener("error", failed);
-      window.setInterval = start;
-      window.clearInterval = stop;
-      delete window.virReload;
-    };
-  })()`);
+        return id;
+      };
+      window.clearInterval = function (id) {
+        if (timers.delete(id)) trace.events.push("stop");
+        return stop.call(this, id);
+      };
+    })()`,
+  });
   try {
-    await clickSelector(cdp, "#react-reload");
+    await navigate(cdp, url);
     const trace = await waitForBrowserState(cdp, `(() => {
       const { events, errors } = window.virReload;
-      return { ready: errors.length > 0 || events.length >= 4, value: { events, errors } };
-    })()`, { timeoutMessage: "React reload did not release the previous interval" });
-    assert.deepEqual(trace, { events: ["start", "reload", "stop", "start"], errors: [] });
+      const removed = !document.querySelector("#react-pet-widget");
+      return { ready: errors.length > 0 || (removed && events.length >= 6), value: { events, errors } };
+    })()`, { timeoutMessage: "React reload or pagehide failed to release its interval" });
+    assert.deepEqual(trace, { events: ["start", "reload", "stop", "start", "pagehide", "stop"], errors: [] });
   } finally {
-    await evaluate(cdp, "window.virReload.restore()");
+    await cdp.send("Page.removeScriptToEvaluateOnNewDocument", { identifier });
   }
 }
 
