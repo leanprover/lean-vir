@@ -27,6 +27,10 @@
    type-check in VIR code, even after unfolding `RuntimeM`. `RuntimeRef` is an
    `ST.Ref` of that world. Native code runs an action with `RuntimeM.run`
    (#370).
+ - [lean] Read a caught error as TypeScript does: `e.name?`, `e.message`,
+   `e.as? View` for `instanceof`, and `e.toJs` for the value JavaScript sees.
+   `Js.Error` views any `Error` from any realm, and `Js.Error.create` makes
+   one (#371).
  - [packages] The Wasm runtime reads a Lean error's message directly from
    `Lean.Vir.Error.lean`. Unreleased resource compatibility 25 covers the new
    layout; rebuild programs and deploy JavaScript and Wasm from the same VIR

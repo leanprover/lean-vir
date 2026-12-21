@@ -63,6 +63,10 @@ const JS_VALUE_BINDINGS = Object.freeze({
   }),
   "js.encodeURIComponent": value => encodeURIComponent(value),
   "js.decodeURIComponent": recoverable(value => decodeURIComponent(value)),
+  "js.error.isError": isError,
+  "js.error.create": message => new Error(message),
+  "js.error.nameOf": errorNameOf,
+  "js.error.messageOf": errorMessageOf,
   ...methodBindings("js.number", { toString: 1 }),
   ...methodBindings("js.nat", { toString: 1 }),
   "js.string.equal": (left, right) => left === right,
@@ -113,6 +117,54 @@ const JS_VALUE_BINDINGS = Object.freeze({
   },
   "js.nullable.null": () => null,
 });
+
+const nativeIsError = typeof Error.isError === "function" ? Error.isError : null;
+
+// Error.isError checks the native Error brand across realms. Engines without it
+// fall back to Object.prototype.toString, which Symbol.toStringTag can spoof.
+function isError(value) {
+  if (nativeIsError !== null) return nativeIsError(value);
+  if (value === null || (typeof value !== "object" && typeof value !== "function")) return false;
+  try {
+    return Object.prototype.toString.call(value) === "[object Error]";
+  } catch {
+    return false;
+  }
+}
+
+// Reading a thrown value's fields must not throw again: a missing, non-string or
+// throwing `name` gives undefined.
+function errorNameOf(value) {
+  if (value === null || value === undefined) return undefined;
+  try {
+    const name = value.name;
+    return typeof name === "string" ? name : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+// A string `message` when there is one, otherwise String(value), as a template
+// literal would show it. Values that String rejects fall back to their tag.
+function errorMessageOf(value) {
+  if (value !== null && (typeof value === "object" || typeof value === "function")) {
+    try {
+      const message = value.message;
+      if (typeof message === "string") return message;
+    } catch {
+      // Fall through to the string form.
+    }
+  }
+  try {
+    return String(value);
+  } catch {
+    try {
+      return Object.prototype.toString.call(value);
+    } catch {
+      return "[object Object]";
+    }
+  }
+}
 
 export function createJsValueHostBindings() {
   return { ...JS_VALUE_BINDINGS };

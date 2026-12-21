@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import { pathToFileURL } from "node:url";
 import { cp, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
+import vm from "node:vm";
 import { IR_PACKAGE_SECTION, readIrPackageInfo, replaceIrPackageManifest } from "../../scripts/packages/irpkg-format.mjs";
 import { createVirRuntime } from "../../web/src/vir-runtime-node.js";
 import { recoverable } from "../../web/src/runtime/recoverable.js";
@@ -158,6 +159,30 @@ async function check(name, input, createBrowserHostBindings) {
       }
     }
     console.log(name, "JSON, URI, untyped catch, mixed Lean and JS errors, nested finally PASS");
+
+    // What a handler reads from a thrown value: e.name?, e.message, e.as? Js.Error.
+    const throwing = new Proxy({}, { get() { throw new Error("getter"); } });
+    const frameError = new (vm.runInNewContext("RangeError"))("other realm");
+    const cases = [
+      [new TypeError("bad type"), "TypeError|bad type|true"],
+      [new DOMException("bad selector", "SyntaxError"), "SyntaxError|bad selector|true"],
+      [frameError, "RangeError|other realm|true"],
+      [{ name: "Custom", message: "plain object" }, "Custom|plain object|false"],
+      ["oops", "-|oops|false"],
+      [42, "-|42|false"],
+      [null, "-|null|false"],
+      [undefined, "-|undefined|false"],
+      [throwing, "-|[object Object]|false"],
+    ];
+    for (const [value, expected] of cases) assert.equal(call("inspect", value), expected);
+    assert.equal(call("inspectLean"), "Error|lean message|false");
+    const created = call("leanErrorToJs");
+    assert.ok(created instanceof Error);
+    assert.equal(created.message, "lean message");
+    assert.equal(call("thrownToJs", original), original);
+    assert.equal(call("nullOnSyntaxError", "{"), null);
+    assert.deepEqual(call("nullOnSyntaxError", "[3]"), [3]);
+    console.log(name, "error name, message, instanceof Error and toJs PASS");
 
     const nested = call("nestedCallback");
     assert.throws(() => nested(0n), /outer IO/);

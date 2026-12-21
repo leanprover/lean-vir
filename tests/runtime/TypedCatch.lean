@@ -89,6 +89,38 @@ open scoped Lean.Vir.Js
   finally
     recordCleanup
 
+/-- What a handler sees for a thrown value: name, message and `instanceof Error`. -/
+@[vir_export] def inspect (x : Js.Any) : RuntimeM Js.String := do
+  try
+    throwValue x
+    js#"no throw"
+  catch e =>
+    let name := (← e.name?).getD "-"
+    let isError := (← e.as? Js.Error).isSome
+    JsValue.ofString s!"{name}|{← e.message}|{isError}"
+
+@[vir_export] def inspectLean : RuntimeM Js.String := do
+  try
+    throw (.new "lean message")
+  catch e =>
+    let isError := (← e.as? Js.Error).isSome
+    JsValue.ofString s!"{(← e.name?).getD "-"}|{← e.message}|{isError}"
+
+@[vir_export] def leanErrorToJs : RuntimeM Js.Any := do
+  try throw (.new "lean message") catch e => e.toJs
+
+@[vir_export] def thrownToJs (x : Js.Any) : RuntimeM Js.Any := do
+  try
+    throwValue x
+    return Js.erase (← js#"no throw")
+  catch e => e.toJs
+
+@[vir_export] def nullOnSyntaxError (text : Js.String) : RuntimeM (Js.Nullable Js.Any) := do
+  try Js.Nullable.ofOption (some (← Js.JSON.parse text))
+  catch e =>
+    if (← e.name?) == some "SyntaxError" then Js.Nullable.null
+    else throw e
+
 abbrev AppM := RuntimeM
 
 @[vir_export] def explicitThrow (x : Js.Any) : AppM Unit :=
