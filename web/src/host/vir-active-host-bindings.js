@@ -134,7 +134,7 @@ export function createHostLifecycle() {
 // Effects and replaceable attachments use the same acquisition. A child's
 // native signal follows its parent immediately. Its manual releases run on
 // the owner's call stack so failures reach the caller of cleanup.
-function acquireSignal(lifecycle) {
+function runSetup(lifecycle, setup) {
   lifecycle.requireActive();
   let controller = new AbortController();
   const signal = lifecycle.signal
@@ -154,14 +154,19 @@ function acquireSignal(lifecycle) {
     throwCollectedErrors(errors, "effect cleanup failed");
   };
   lifecycle.addDisposable(cleanup, cleanup);
-  return [signal, cleanup];
+  // A failed attachment must release its own partial work even when
+  // the parent remains mounted across commits.
+  try {
+    setup(signal, cleanup);
+    return cleanup;
+  } catch (error) {
+    throwWithCleanup(error, cleanup, "effect setup failed during cleanup");
+  }
 }
 
-// Only this immediate acquisition belongs to the current host transaction.
-export function childSignal(parent) {
-  const child = acquireSignal(resourcesFor(parent));
-  registerHostCallRollback(child[1]);
-  return child;
+export function attach(parent, setup) {
+  const cleanup = runSetup(resourcesFor(parent), setup);
+  registerHostCallRollback(cleanup);
 }
 
 // The caller owns the returned setup and chooses when to invoke it. There
@@ -169,13 +174,7 @@ export function childSignal(parent) {
 export function createAbortableSetup(lifecycle) {
   return setup => () => {
     if (callbackRetired(setup)) return undefined;
-    const [signal, cleanup] = acquireSignal(lifecycle);
-    try {
-      setup(signal);
-      return cleanup;
-    } catch (error) {
-      throwWithCleanup(error, cleanup, "effect setup failed during cleanup");
-    }
+    return runSetup(lifecycle, signal => setup(signal));
   };
 }
 

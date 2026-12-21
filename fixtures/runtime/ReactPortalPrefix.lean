@@ -24,6 +24,9 @@ open scoped Lean.Vir.Js
 @[vir_export] def component (value : Js.Any) : ReactM (Js.Nullable ElementType) := do
   Js.Nullable.ofOption (← ElementType.fromComponent? value)
 
+@[vir_export] def observeGeometry (anchor : Element) (signal : AbortSignal) : DomM Unit :=
+  anchor.observeGeometry anchor (pure ()) signal
+
 /-- Called from a native component. The component owns the refs and open state. -/
 @[vir_export] def useInteractions
     (group anchor popup : Ref (Js.Nullable Browser.Element))

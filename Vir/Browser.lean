@@ -135,9 +135,11 @@ The guarded function still implements the native one-argument EventListener ABI.
 
 open scoped Lean.Vir.Js in
 /-- Follow both elements and the anchor's window until cancellation.
-The caller chooses when to position initially. -/
+The caller chooses when to position initially. An already aborted signal
+skips observation without accessing either element. -/
 def Element.observeGeometry (anchor popup : Element) (update : DomM Unit)
     (signal : AbortSignal) : DomM Unit := do
+  if ← signal.aborted then return
   let view ← Internal.observeResizeUntilAbort signal (← js#[anchor, popup]) update
   let listener ← Internal.guardedListener signal fun _ => update
   view.toEventTarget.addEventListener (← js#"resize") listener (signal := signal)

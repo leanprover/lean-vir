@@ -115,6 +115,7 @@ async function checkProducedBundle(jsDir, temporary, entries) {
 // An application may bundle the matching SDK separately from its renderer.
 // Exercise both extracted copies, including reentrant calls in either direction.
 function checkSplitProviders(first, second, firstBoundary, secondBoundary) {
+  assert.notEqual(firstBoundary, secondBoundary, "exercise two distinct SDK module copies");
   const released = [];
   const cleanup = first["browser.abortSignal.setup"](signal => {
     const acquire = (provider, name) => provider["browser.abortSignal.subscribe"](

@@ -516,8 +516,11 @@ test("a combined signal retires replaced observers and follows parent shutdown",
   let calls = 0;
   const close = bindings["browser.abortSignal.setup"](parent => {
     const attach = env => {
-      const [signal, release] = bindings["browser.abortSignal.child"](parent);
-      bindings["browser.abortSignal.observeResize"](signal, [env.reference], () => calls++);
+      let release;
+      bindings["browser.abortSignal.attach"](parent, (signal, dispose) => {
+        bindings["browser.abortSignal.observeResize"](signal, [env.reference], () => calls++);
+        release = dispose;
+      });
       return release;
     };
     const old = attach(first);
@@ -536,6 +539,43 @@ test("a combined signal retires replaced observers and follows parent shutdown",
   assert.equal(second.observations.length, 0);
 });
 
+test("failed setup releases only the new attachment, even when cleanup throws", () => {
+  const b = createBrowserHostBindings();
+  const setup = new Error("setup failed"), release = new Error("release failed");
+  let sibling, failed, calls = 0;
+  const close = b["browser.abortSignal.setup"](parent => {
+    b["browser.abortSignal.attach"](parent, signal => { sibling = signal; });
+    assert.throws(() => b["browser.abortSignal.attach"](parent, signal => {
+      failed = signal;
+      b["browser.abortSignal.subscribe"](signal, () => () => { calls++; throw release; }, assert.fail);
+      throw setup;
+    }), error => {
+      assert.deepEqual(error.errors, [setup, release]);
+      return true;
+    });
+    assert.equal(failed.aborted, true);
+    assert.equal(sibling.aborted, false);
+    assert.equal(parent.aborted, false);
+  })();
+  close();
+  assert.equal(sibling.aborted, true);
+  assert.equal(calls, 1);
+});
+
+test("a failed host call releases an attachment even after its setup returned", () => {
+  const b = createBrowserHostBindings();
+  const close = b["browser.abortSignal.setup"](parent => {
+    const transaction = beginHostCallTransaction();
+    let child;
+    b["browser.abortSignal.attach"](parent, signal => { child = signal; });
+    assert.equal(child.aborted, false);
+    abortHostCallTransaction(transaction);
+    assert.equal(child.aborted, true);
+    assert.equal(parent.aborted, false);
+  })();
+  close();
+});
+
 test("attachment failures reach the caller on replacement and parent cleanup", () => {
   for (const replace of [false, true]) {
     const lifecycle = createHostLifecycle();
@@ -544,8 +584,11 @@ test("attachment failures reach the caller on replacement and parent cleanup", (
     const env = geometryEnvironment({ failDisconnect: failure });
     let child, release;
     const close = b["browser.abortSignal.setup"](parent => {
-      [child, release] = b["browser.abortSignal.child"](parent);
-      b["browser.abortSignal.observeResize"](child, [env.reference], () => assert.fail("late observer"));
+      b["browser.abortSignal.attach"](parent, (signal, dispose) => {
+        child = signal;
+        release = dispose;
+        b["browser.abortSignal.observeResize"](signal, [env.reference], () => assert.fail("late observer"));
+      });
     })();
     assert.throws(replace ? release : close, e => e === failure);
     assert.equal(child.aborted, true);

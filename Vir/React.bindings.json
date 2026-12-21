@@ -336,8 +336,8 @@
       },
       {
         "id": "react.ref.resetOnDispose", "group": "references", "target": "react.ref.resetOnDispose",
-        "lean": "Lean.Vir.React.Ref.resetOnDispose", "marker": "vir_js",
-        "reason": "Reset a mutable ref when the signal aborts, including after Lean retirement.",
+        "lean": "Lean.Vir.React.Ref.Internal.resetOnDispose", "marker": "vir_js",
+        "reason": "Reset an interaction ref when the signal aborts, including after Lean retirement. Registration on an already aborted signal throws its reason and leaves the ref unchanged.",
         "upstreamRelation": { "kind": "vir-owned" }, "activeEffect": "register",
         "typeParameters": ["α"], "viewParameters": ["α"], "effect": { "id": "dom", "lean": "Lean.Vir.Browser.DomM" },
         "arguments": [

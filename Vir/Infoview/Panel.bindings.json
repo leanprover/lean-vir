@@ -597,7 +597,7 @@
       "lean": {"public": ["Lean.Vir.Infoview.HoverDom"]},
       "upstream": {"kind":"typescript", "package":"typescript",
         "declarations":["node_modules/typescript/lib/lib.dom.d.ts", "node_modules/@types/react-dom/index.d.ts"],
-        "roots":["Element", "MouseEvent", "ResizeObserver", "createPortal"]}
+        "roots":["MouseEvent", "createPortal"]}
     },
     {
       "id": "components", "title": "Upstream React components",

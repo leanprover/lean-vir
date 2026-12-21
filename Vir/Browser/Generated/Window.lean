@@ -176,11 +176,12 @@ end History
 
 namespace Internal
 
-/-- Native protocol operation `browser.abortSignal.child`. -/
-@[vir_js "browser.abortSignal.child"]
-opaque childSignal
-    (parent : @& AbortSignal) :
-    DomM (Lean.Vir.Js.Tuple2 AbortSignal (Lean.Vir.Js.Function0 Unit))
+/-- Native protocol operation `browser.abortSignal.attach`. -/
+@[vir_js "browser.abortSignal.attach"]
+opaque attach
+    (parent : @& AbortSignal)
+    (setup : AbortSignal → Lean.Vir.Js.Function0 Unit → DomM Unit) :
+    DomM Unit
 
 /-- Native protocol operation `browser.abortSignal.observeResize`. -/
 @[vir_js "browser.abortSignal.observeResize"]

@@ -4,9 +4,63 @@ import { checkInteractions } from "./react-interactions-entry.js";
 import * as React from "react";
 import { createBrowserHostBindings } from "../../web/src/vir-host-bindings.js";
 import { createBrowserReactHostBindings } from "../../web/src/vir-react-host-bindings.js";
-import { createVirRuntime } from "../../web/src/vir-runtime.js";
+import { createVirRuntime, VIR_HOST_DISPOSE } from "../../web/src/vir-runtime.js";
+
+// Run the real Lean setups separately. A React error boundary would unmount
+// the parent and hide an attachment left behind by a failed update.
+async function checkFailedAttachment(wasmBytes, packageBytes, floating) {
+  const effects = [];
+  const bindings = createBrowserHostBindings({ reactHostBindings: createBrowserReactHostBindings });
+  bindings["react.useRef"] = current => ({ current });
+  bindings["react.useEffect"] = setup => { effects.push(setup); };
+  bindings["react.useBrowserLayoutEffect"] = () => {};
+  const runtime = await createVirRuntime({
+    wasmBytes, irPackageSet: [packageBytes], defaultHostBindings: null, hostBindings: bindings,
+  });
+  const root = document.createElement("section");
+  const item = document.createElement("span");
+  item.dataset.item = "trigger";
+  const popup = document.createElement("div");
+  root.append(item);
+  document.body.append(root, popup);
+  const failure = new Error("failed listener registration");
+  const target = floating ? popup : root;
+  let attached;
+  target.addEventListener = function (type, listener, options) {
+    if (type === (floating ? "pointerdown" : "focusin")) throw failure;
+    attached = options.signal;
+    EventTarget.prototype.addEventListener.call(this, type, listener, options);
+  };
+  let unmount;
+  try {
+    const ref = current => ({ current });
+    if (floating) {
+      runtime.call("Vir.Fixtures.ReactPortalPrefix.usePortalInteractions",
+        ref(item), ref(popup), ref(false), true, false, false, () => {});
+    } else {
+      runtime.call("Vir.Fixtures.ReactPortalPrefix.useInteractions",
+        ref(root), ref(null), ref(null), ref(false), false, () => {});
+    }
+    const [mount, reconcile] = effects;
+    unmount = mount();
+    let caught;
+    try { reconcile(); } catch (error) { caught = error; }
+    check(caught === failure, "setup must preserve the listener failure: " + String(caught));
+    check(attached?.aborted, "failed " + (floating ? "floating" : "roving") + " attachment stayed live");
+    check(!item.hasAttribute("tabindex") && popup.style.position === "",
+      "setup must restore DOM state before parent cleanup");
+  } finally {
+    unmount?.();
+    bindings[VIR_HOST_DISPOSE]();
+    runtime.dispose();
+    root.remove();
+    popup.remove();
+  }
+}
 
 export async function checkPortalPrefix(wasmBytes, packageBytes) {
+  await checkFailedAttachment(wasmBytes, packageBytes, false);
+  await checkFailedAttachment(wasmBytes, packageBytes, true);
   const runtime = await createVirRuntime({
     wasmBytes,
     irPackageSet: [packageBytes],
@@ -42,6 +96,12 @@ export async function checkPortalPrefix(wasmBytes, packageBytes) {
       "unmount must remove only the portal owned by that root");
 
     checkDecodedContainers(call);
+
+    // A detached document has no window. A cancelled request must not touch it.
+    const owner = new AbortController();
+    owner.abort();
+    const detached = document.implementation.createHTMLDocument();
+    call("observeGeometry", detached.body, owner.signal);
   } finally {
     try {
       await React.act(async () => runtime.dispose());

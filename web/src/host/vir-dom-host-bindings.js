@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
-import { childSignal, resourcesFor } from "./vir-active-host-bindings.js";
+import { attach, resourcesFor } from "./vir-active-host-bindings.js";
 import { identityBindings } from "./vir-js-value-bindings.js";
 import { browserForwards } from "./vir-common-host-bindings.js";
 import { hasNativeGetterBrand } from "./generated/browser-forwards.js";
@@ -15,13 +15,6 @@ import { throwWithCleanup } from "../runtime/cleanup.js";
 // wrapper owns its callback through a weak key. Abort drops the whole table,
 // including callbacks whose wrappers are still held by pending Promises.
 const signalCallbacks = new WeakMap();
-
-function clearAbortedCallbacks() {
-  // A manually dispatched event does not change the native signal state.
-  if (!this.aborted) return;
-  signalCallbacks.delete(this);
-  this.removeEventListener("abort", clearAbortedCallbacks);
-}
 
 function makeGuard(signal) {
   return function guarded(argument) {
@@ -42,12 +35,9 @@ function unlessAborted(signal, callback) {
   let callbacks = signalCallbacks.get(signal);
   if (callbacks === undefined) {
     callbacks = new WeakMap();
-    try {
-      signal.addEventListener("abort", clearAbortedCallbacks);
-    } catch (error) {
-      throwWithCleanup(error, () => signal.removeEventListener("abort", clearAbortedCallbacks),
-        "callback guard failed during cleanup");
-    }
+    // Use the owner's cleanup path even when an earlier listener stops
+    // propagation. Individual guards are independent of host call rollback.
+    resourcesFor(signal).addDisposable(callbacks, () => signalCallbacks.delete(signal));
     signalCallbacks.set(signal, callbacks);
   }
   // The wrapper is a weak key. A failed conversion cannot retain it, and
@@ -116,7 +106,7 @@ export const EVENT_BINDINGS = Object.freeze({
     "browser.focusEvent", "browser.keyboardEvent", "browser.mouseEvent", "browser.pointerEvent",
     "browser.popStateEvent", "browser.uiEvent", "browser.wheelEvent",
   ),
-  "browser.abortSignal.child": childSignal,
+  "browser.abortSignal.attach": attach,
   "browser.abortSignal.observeResize": observeResize,
   "browser.abortSignal.restoreAttribute": (signal, element, name, prior) =>
     resourcesFor(signal).defer(() => prior === null ? element.removeAttribute(name) : element.setAttribute(name, prior)),

@@ -784,13 +784,16 @@
         "result": { "type": { "lean": "AbortSignal", "representation": "js-resource" } }
       },
       {
-        "id": "browser.abortSignal.child", "group": "abort-controller", "target": "browser.abortSignal.child",
-        "lean": "Lean.Vir.Browser.Internal.childSignal", "marker": "vir_js",
-        "reason": "A replaceable attachment shares cancellation with its owner and returns a native function for early cleanup.",
+        "id": "browser.abortSignal.attach", "group": "abort-controller", "target": "browser.abortSignal.attach",
+        "lean": "Lean.Vir.Browser.Internal.attach", "marker": "vir_js",
+        "reason": "Run setup synchronously with a child signal and its early cleanup. Failure releases partial work immediately. Success leaves the child attached to the parent.",
         "upstreamRelation": {"kind": "vir-owned"}, "activeEffect": "register",
         "effect": {"id": "dom", "lean": "DomM"},
-        "arguments": [{"name": "parent", "type": {"lean": "AbortSignal", "representation": "js-resource"}}],
-        "result": {"type": {"lean": "Lean.Vir.Js.Tuple2 AbortSignal (Lean.Vir.Js.Function0 Unit)", "representation": "js-resource"}}
+        "arguments": [
+          {"name": "parent", "type": {"lean": "AbortSignal", "representation": "js-resource"}},
+          {"name": "setup", "role": "callback", "passing": "owned", "retention": "call", "type": {"lean": "AbortSignal → Lean.Vir.Js.Function0 Unit → DomM Unit", "representation": "callback"}}
+        ],
+        "result": {"type": {"lean": "Unit", "representation": "immediate"}}
       },
       {
         "id": "browser.abortSignal.observeResize", "group": "abort-controller", "target": "browser.abortSignal.observeResize",

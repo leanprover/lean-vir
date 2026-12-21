@@ -10,13 +10,14 @@ open Browser
 open scoped Lean.Vir.Js
 
 -- A stable ref can point at new nodes. Reconcile on each commit and cancel
--- an old attachment on either replacement or effect cleanup.
+-- an old attachment on either replacement or effect cleanup. Publish the
+-- new slot inside Internal.attach so a failed setup rolls back immediately.
 private def useAttachment {α : Type}
     (update : AbortSignal → RuntimeRef (Option α) → DomM Unit) : ReactM Unit := do
   let slot ← useRef (← Js.Nullable.null (α := JSL (AbortSignal × RuntimeRef (Option α))))
   useEffect (deps := ← deps#[]) fun signal => do
     let state ← RuntimeRef.new (none : Option α)
-    slot.resetOnDispose signal (← Js.Nullable.null)
+    Ref.Internal.resetOnDispose slot signal (← Js.Nullable.null)
     Ref.set slot (Js.Nullable.ofJs (← LeanRef.toJSL (signal, state)))
   useEffect fun _ => do
     let some value := Js.Nullable.toOption (← Ref.get slot) | return
@@ -80,64 +81,61 @@ def useRovingFocus (group : Ref (Js.Nullable Element)) (items : Js.String) : Rea
     let some root := root | do
       Ref.set stop (← Js.Nullable.null)
       return
-    if members.isEmpty then
+    let some first := members[0]? | do
       Ref.set stop (← Js.Nullable.null)
       return
-    js#let (signal, dispose) ← Browser.Internal.childSignal parent
-    let tab ← js#"tabindex"
-    let mut absent := #[]
-    let mut initial := none
-    for item in members do
-      let mut old := Js.Nullable.toOption (← item.getAttribute tab)
-      if let some kept := retained then
-        if ← Js.strictEqual item kept then old := none
-      if let some value := old then
-        if initial.isNone && (← JsValue.toString value) == "0" then initial := some item
-      let forget ← Browser.Internal.restoreAttribute signal item tab (← Js.Nullable.ofOption old)
-      if old.isNone then absent := absent.push (item, forget)
-    let mut selected := initial <|> members[0]?
-    for choice in [← Ref.get stop, ← (← Document.current).getActiveElement] do
-      if let some item := Js.Nullable.toOption choice then
-        if (← itemIndex? members item).isSome then selected := some item
-    let some current := selected | do
-      Ref.set stop (← Js.Nullable.null)
-      return
-    let zero ← js#"0"
-    let skip ← js#"-1"
-    for item in members do
-      item.setAttribute tab (if ← Js.strictEqual item current then zero else skip)
-    Ref.set stop (Js.Nullable.ofJs current)
-    let focus ← Browser.Internal.guardedListener signal fun event => do
-      let some target ← event.targetOption | return
-      if (← itemIndex? members target).isNone then return
-      if let some prior := Js.Nullable.toOption (← Ref.get stop) then
-        if ← Js.strictEqual prior target then return
-        prior.setAttribute tab skip
-      target.setAttribute tab zero
-      Ref.set stop (Js.Nullable.ofJs target)
-    let move ← Browser.Internal.guardedListener signal fun event => do
-      let some raw ← event.as? KeyboardEvent | return
-      let key ← JsValue.toString (← raw.getKey)
-      unless key ∈ ["ArrowLeft", "ArrowRight", "Home", "End"] do return
-      -- Holding an arrow should keep moving focus. Activation owns repeat policy.
-      if (← event.getDefaultPrevented) || (← raw.getIsComposing) ||
-          (← raw.getAltKey) || (← raw.getCtrlKey) || (← raw.getMetaKey) ||
-          (← raw.getShiftKey) then return
-      let some target ← event.targetOption | return
-      let some index ← itemIndex? members target | return
-      let next := match key with
-        | "ArrowLeft" => index - 1
-        | "ArrowRight" => min (members.size - 1) (index + 1)
-        | "Home" => 0
-        | _ => members.size - 1
-      if next == index then return
-      let some item := members[next]? | return
-      let some html ← item.as? HTMLElement | return
-      event.preventDefault
-      html.focus
-    root.toEventTarget.addEventListener (← js#"keydown") move (signal := signal)
-    root.toEventTarget.addEventListener (← js#"focusin") focus (signal := signal)
-    slot.set (some { dispose, root, members, absent })
+    Browser.Internal.attach parent fun signal dispose => do
+      let tab ← js#"tabindex"
+      let mut absent := #[]
+      let mut initial := none
+      for item in members do
+        let mut old := Js.Nullable.toOption (← item.getAttribute tab)
+        if let some kept := retained then
+          if ← Js.strictEqual item kept then old := none
+        if let some value := old then
+          if initial.isNone && (← JsValue.toString value) == "0" then initial := some item
+        let forget ← Browser.Internal.restoreAttribute signal item tab (← Js.Nullable.ofOption old)
+        if old.isNone then absent := absent.push (item, forget)
+      let mut current := initial.getD first
+      for choice in [← Ref.get stop, ← (← Document.current).getActiveElement] do
+        if let some item := Js.Nullable.toOption choice then
+          if (← itemIndex? members item).isSome then current := item
+      let zero ← js#"0"
+      let skip ← js#"-1"
+      for item in members do
+        item.setAttribute tab (if ← Js.strictEqual item current then zero else skip)
+      let focus ← Browser.Internal.guardedListener signal fun event => do
+        let some target ← event.targetOption | return
+        if (← itemIndex? members target).isNone then return
+        if let some prior := Js.Nullable.toOption (← Ref.get stop) then
+          if ← Js.strictEqual prior target then return
+          prior.setAttribute tab skip
+        target.setAttribute tab zero
+        Ref.set stop (Js.Nullable.ofJs target)
+      let move ← Browser.Internal.guardedListener signal fun event => do
+        let some raw ← event.as? KeyboardEvent | return
+        let key ← JsValue.toString (← raw.getKey)
+        unless key ∈ ["ArrowLeft", "ArrowRight", "Home", "End"] do return
+        -- Holding an arrow should keep moving focus. Activation owns repeat policy.
+        if (← event.getDefaultPrevented) || (← raw.getIsComposing) ||
+            (← raw.getAltKey) || (← raw.getCtrlKey) || (← raw.getMetaKey) ||
+            (← raw.getShiftKey) then return
+        let some target ← event.targetOption | return
+        let some index ← itemIndex? members target | return
+        let next := match key with
+          | "ArrowLeft" => index - 1
+          | "ArrowRight" => min (members.size - 1) (index + 1)
+          | "Home" => 0
+          | _ => members.size - 1
+        if next == index then return
+        let some item := members[next]? | return
+        let some html ← item.as? HTMLElement | return
+        event.preventDefault
+        html.focus
+      root.toEventTarget.addEventListener (← js#"keydown") move (signal := signal)
+      root.toEventTarget.addEventListener (← js#"focusin") focus (signal := signal)
+      Ref.set stop (Js.Nullable.ofJs current)
+      slot.set (some { dispose, root, members, absent })
 
 private def containsTarget (ref : Ref (Js.Nullable Element)) (target : Element) : DomM Bool := do
   let some root := Js.Nullable.toOption (← Ref.get ref) | return false
@@ -183,9 +181,9 @@ def useDismiss (anchor popup : Ref (Js.Nullable Element)) (active : Bool)
       return
     -- A child can move focus during layout before the parent publishes its
     -- next callback. Keep the previous callback until the layer disconnects.
-    latest.resetOnDispose signal (← Js.Nullable.null)
-    pressedPopup.resetOnDispose signal (← Js.Nullable.null)
-    if let some state := pressState then state.resetOnDispose signal (← JsValue.ofBool false)
+    Ref.Internal.resetOnDispose latest signal (← Js.Nullable.null)
+    Ref.Internal.resetOnDispose pressedPopup signal (← Js.Nullable.null)
+    if let some state := pressState then Ref.Internal.resetOnDispose state signal (← JsValue.ofBool false)
     -- A single outside click can produce both pointerdown and focusin.
     let registration ← RuntimeRef.new (none : Option (Js.Function0 Unit))
     let close : DomM Unit := do
@@ -283,11 +281,9 @@ private def hasSelection (surface : Element) : DomM Bool := do
   let some hit ← Js.cast? (target := Js Bool) result | return false
   JsValue.toBool hit
 
-private def attachFloating (parent : AbortSignal) (origin surface : Element) (pointerOpened : Bool) (onLeave : DomM Unit) :
-    DomM (Option Floating) := do
-  let some inlineStyle ← surface.as? ElementCSSInlineStyle | return none
-  js#let (signal, dispose) ← Browser.Internal.childSignal parent
-  let style ← inlineStyle.getStyle
+private def attachFloating (signal : AbortSignal) (dispose : Js.Function0 Unit)
+    (origin surface : Element) (style : CSSStyleDeclaration) (pointerOpened : Bool)
+    (onLeave : DomM Unit) : DomM Floating := do
   let computed ← (← Window.current).getComputedStyle surface
   let maxWidth ← JsValue.toString (← computed.getPropertyValue (← js#"max-width"))
   let maxHeight ← JsValue.toString (← computed.getPropertyValue (← js#"max-height"))
@@ -347,7 +343,7 @@ private def attachFloating (parent : AbortSignal) (origin surface : Element) (po
     if next != (← pointer.get) then
       pointer.set next
       if next then checkEntry
-  return some { dispose, origin, surface, update := refresh, position }
+  return { dispose, origin, surface, update := refresh, position }
 
 /-- Position a portal popup outside clipping ancestors. Follow scroll, viewport
 and element size changes. Allow a short pointer crossing between the two regions.
@@ -369,6 +365,9 @@ def useFloating (anchor popup : Ref (Js.Nullable Element)) (active : Bool)
       slot.set none
       Js.Function.call0Void live.dispose
     if let (true, some a, some b) := (active, origin, surface) then
-      slot.set (← attachFloating parent a b pointerOpened onLeave)
+      let some inlineStyle ← b.as? ElementCSSInlineStyle | return
+      Browser.Internal.attach parent fun signal dispose => do
+        let live ← attachFloating signal dispose a b (← inlineStyle.getStyle) pointerOpened onLeave
+        slot.set (some live)
 
 end Lean.Vir.React.Hooks

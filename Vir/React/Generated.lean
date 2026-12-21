@@ -435,34 +435,6 @@ def get
   do
   return Lean.Vir.JsHandleView.unsafeCast (← getRaw (Lean.Vir.JsHandleView.unsafeCast ref))
 
-@[vir_js "react.ref.resetOnDispose"]
-private opaque resetOnDisposeRaw
-    (ref : @& Lean.Vir.React.Ref Lean.Vir.Js.Any)
-    (signal : @& Lean.Vir.Browser.AbortSignal)
-    (value : @& Lean.Vir.Js.Any) :
-    Lean.Vir.Browser.DomM Unit
-
-/--
-Generated binding for reviewed VIR protocol `react.ref.resetOnDispose`.
-
-Reset a mutable ref when the signal aborts, including after Lean retirement.
-
-Binding contract: `generation.protocolOperations`.
-
-ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; ref js-resource/borrowed/call; signal js-resource/borrowed/call; value js-resource/borrowed/call; result immediate/value.
-
-This declaration is generated; edit the binding configuration.
--/
-@[inline]
-def resetOnDispose
-    {α : Type}
-    [Lean.Vir.JsHandleView α]
-    (ref : @& Lean.Vir.React.Ref α)
-    (signal : @& Lean.Vir.Browser.AbortSignal)
-    (value : @& α) :
-    Lean.Vir.Browser.DomM Unit :=
-  resetOnDisposeRaw (Lean.Vir.JsHandleView.unsafeCast ref) signal (Lean.Vir.JsHandleView.unsafeCast value)
-
 @[vir_js "react.ref.set"]
 private opaque setRaw
     (ref : @& Lean.Vir.React.Ref Lean.Vir.Js.Any)
@@ -490,6 +462,38 @@ def set
   setRaw (Lean.Vir.JsHandleView.unsafeCast ref) (Lean.Vir.JsHandleView.unsafeCast value)
 
 end React.Ref
+
+namespace React.Ref.Internal
+
+@[vir_js "react.ref.resetOnDispose"]
+private opaque resetOnDisposeRaw
+    (ref : @& Lean.Vir.React.Ref Lean.Vir.Js.Any)
+    (signal : @& Lean.Vir.Browser.AbortSignal)
+    (value : @& Lean.Vir.Js.Any) :
+    Lean.Vir.Browser.DomM Unit
+
+/--
+Generated binding for reviewed VIR protocol `react.ref.resetOnDispose`.
+
+Reset an interaction ref when the signal aborts, including after Lean retirement. Registration on an already aborted signal throws its reason and leaves the ref unchanged.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; ref js-resource/borrowed/call; signal js-resource/borrowed/call; value js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[inline]
+def resetOnDispose
+    {α : Type}
+    [Lean.Vir.JsHandleView α]
+    (ref : @& Lean.Vir.React.Ref α)
+    (signal : @& Lean.Vir.Browser.AbortSignal)
+    (value : @& α) :
+    Lean.Vir.Browser.DomM Unit :=
+  resetOnDisposeRaw (Lean.Vir.JsHandleView.unsafeCast ref) signal (Lean.Vir.JsHandleView.unsafeCast value)
+
+end React.Ref.Internal
 
 namespace React.Root
 

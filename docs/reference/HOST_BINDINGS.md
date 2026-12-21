@@ -161,9 +161,11 @@ one cleanup list per signal and one dismissal stack per document.
   runtime during a call still interrupts it with a disposal error. A source
   that receives that error from its listener must undo its partial setup.
 - **Replacement** of an interaction's DOM nodes aborts its old attachment.
-  Its manual cleanup runs synchronously, so failures reach the caller just
-  as they do on parent cleanup. Replaceable attachments and manual cleanup on
-  application-supplied signals require native `AbortSignal.any`. For a signal
+  If setup of the new attachment throws, its listeners and DOM changes are
+  unwound immediately, even while the parent stays mounted. Manual cleanup
+  runs synchronously and reports failures to the caller. Replaceable
+  attachments and guarded callbacks or manual cleanup on application-supplied
+  signals require native `AbortSignal.any`. For a signal
   from an application controller or `AbortSignal.any`, manual releases run as
   native abort event listeners.
   The platform reports exceptions from those listeners.
