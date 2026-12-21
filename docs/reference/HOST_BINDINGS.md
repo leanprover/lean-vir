@@ -122,7 +122,10 @@ DOM listeners.
 ## Active resources
 
 `HostLifecycle` tracks activities with explicit cleanup. Each provider owns
-its timers, animation frames, React roots and abortable setups.
+its timers, animation frames, React roots and abortable setups. If a renderer
+and runtime bundle separate copies of the [same SDK build](JS_RUNTIME_API.md#matching-runtime-assets),
+keep both in one JavaScript realm. They share the synchronous host call stack,
+one cleanup list per signal and one dismissal stack per document.
 
 - **Registration and teardown order** follow the resource's contract.
   One-shot timers and frames detach before delivery. Explicit cancellation
@@ -159,8 +162,10 @@ its timers, animation frames, React roots and abortable setups.
   that receives that error from its listener must undo its partial setup.
 - **Replacement** of an interaction's DOM nodes aborts its old attachment.
   Its manual cleanup runs synchronously, so failures reach the caller just
-  as they do on parent cleanup. For an application-supplied controller or
-  `AbortSignal.any`, manual releases run as native abort event listeners.
+  as they do on parent cleanup. Replaceable attachments and manual cleanup on
+  application-supplied signals require native `AbortSignal.any`. For a signal
+  from an application controller or `AbortSignal.any`, manual releases run as
+  native abort event listeners.
   The platform reports exceptions from those listeners.
 - **Callback retirement** is checked before entering direct Lean callbacks
   for signal-bound timers, geometry tracking and dismissal. Guard

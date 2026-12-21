@@ -203,7 +203,9 @@ exact array to React. `Hooks.useMemo calculate (← deps#[x, y])` and
 Use `open Lean.Vir.React` and call `Hooks.useEffect` as above. Selectively
 opening an overloaded name with `open Lean.Vir.React.Hooks (useEffect)` is
 ambiguous. If you need a selective import, open the desired signature from
-`Lean.Vir.React.Hooks.Dom` or `Lean.Vir.React.Hooks.Native`.
+`Lean.Vir.React.Hooks.Dom` or `Lean.Vir.React.Hooks.Native`. If a mistake in
+a Lean body produces diagnostics for both overloads, use `Hooks.Dom.useEffect`
+to see just the error in the body.
 
 Each time you build the array, Lean evaluates each entry once from left
 to right. Objects and functions keep their JS identity. Convert Lean data
@@ -215,8 +217,9 @@ can replay setup even with an empty array.
 ### Keyboard and popup interactions
 
 Import `Vir.React` and call the interaction hooks unconditionally in the same
-order on every render; render popups with `React.createPortal` into an unclipped
-container such as `document.body`:
+order on every render. These hooks use the current window and document for
+focus, dismissal and positioning. Keep the anchor and popup in that document.
+Use `React.createPortal` to render into an unclipped container such as `document.body`.
 
 ```lean
 open Lean.Vir Lean.Vir.React

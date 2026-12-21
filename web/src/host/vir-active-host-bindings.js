@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
-import { callbackRetired, registerHostCallRollback } from "../host-boundary.js";
+import { callbackRetired, hostContext, registerHostCallRollback } from "../host-boundary.js";
 import {
   collectCleanupError,
   throwCollectedErrors,
@@ -13,11 +13,10 @@ import {
 
 // A signal is the public cancellation token. Each setup owns a child of
 // the provider. Only resources without native signal support need this map.
-const resources = new WeakMap();
-
 export function resourcesFor(signal) {
   signal.throwIfAborted();
-  const existing = resources.get(signal);
+  const { signalResources } = hostContext();
+  const existing = signalResources.get(signal);
   if (existing) {
     existing.requireActive();
     return existing;
@@ -28,7 +27,7 @@ export function resourcesFor(signal) {
     // A private dependent signal ignores synthetic events and stopped listeners.
     AbortSignal.any([signal]).addEventListener("abort", () => group.dispose(), { once: true });
   }
-  resources.set(signal, group);
+  signalResources.set(signal, group);
   return group;
 }
 
@@ -142,7 +141,8 @@ function acquireSignal(lifecycle) {
     ? AbortSignal.any([lifecycle.signal, controller.signal])
     : controller.signal;
   // Null marks an owned signal. Allocate a cleanup list only on first use.
-  resources.set(signal, null);
+  const { signalResources } = hostContext();
+  signalResources.set(signal, null);
   const cleanup = () => {
     if (!controller) return;
     const current = controller;
@@ -150,7 +150,7 @@ function acquireSignal(lifecycle) {
     const errors = [];
     collectCleanupError(errors, () => lifecycle.removeDisposable(cleanup));
     collectCleanupError(errors, () => current.abort());
-    collectCleanupError(errors, () => resources.get(signal)?.dispose());
+    collectCleanupError(errors, () => signalResources.get(signal)?.dispose());
     throwCollectedErrors(errors, "effect cleanup failed");
   };
   lifecycle.addDisposable(cleanup, cleanup);
@@ -181,8 +181,6 @@ export function createAbortableSetup(lifecycle) {
 
 // Portals can live in unrelated DOM subtrees or React roots. Dispatch once
 // per document so a synchronous close cannot pass the same key to its parent.
-const dismissLayers = new WeakMap();
-
 export function createDismissHostBindings() {
   return {
     "browser.event.addDismissLayer": (signal, doc, escape, outside) => {
@@ -195,7 +193,7 @@ export function createDismissHostBindings() {
   };
 }
 
-function createDismissStack(doc) {
+function createDismissStack(doc, dismissLayers) {
   const layers = [];
   const keydown = event => {
     if (event.key === "Escape" && !event.defaultPrevented && !event.isComposing && !event.repeat)
@@ -230,7 +228,8 @@ function createDismissStack(doc) {
 
 function addDismissLayer(lifecycle, doc, layer) {
   lifecycle.requireActive();
-  const stack = dismissLayers.get(doc) ?? createDismissStack(doc);
+  const { dismissLayers } = hostContext();
+  const stack = dismissLayers.get(doc) ?? createDismissStack(doc, dismissLayers);
   stack.layers.push(layer);
   const remove = () => {
     const index = stack.layers.indexOf(layer);

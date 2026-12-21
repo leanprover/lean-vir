@@ -75,6 +75,10 @@ const factory = createVirRuntimeFactory({
 });
 ```
 
+Lean effect bodies also need `browser.abortSignal.setup`, supplied by
+`createBrowserHostBindings` above. Combining only React and event bindings
+omits setup and timers.
+
 When composing individual binding groups with active registrations, share one
 `createHostLifecycle()` from `lean-vir/host-bindings`. See
 [HOST_BINDINGS.md](HOST_BINDINGS.md) for the complete target map, custom

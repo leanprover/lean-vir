@@ -21,7 +21,8 @@ private def cancellation (signal : Option AbortSignal) : RuntimeM (Js.UndefinedO
   | some value => pure (Js.UndefinedOr.ofJs value)
 
 /-- Schedule a timeout. A supplied signal also cancels the pending timer.
-A synchronous throw from the timer provider stops the Lean action.
+An already aborted signal throws its reason before scheduling. Any
+synchronous throw from the timer provider stops the Lean action.
 `catch e : Lean.Vir.Js.Exception` cannot recover it. -/
 @[inline] def setTimeout (callback : DomM Unit) (delayMs : Float)
     (signal : Option AbortSignal := none) : DomM Timeout := do
@@ -29,9 +30,9 @@ A synchronous throw from the timer provider stops the Lean action.
 
 /-- Repeat until the signal aborts or the handle is cleared. In a React
 effect, use `discard <| Timer.setInterval tick delay signal`. Without a
-signal, keep the handle for `Timer.clearInterval`. A synchronous throw from the
-timer provider stops the Lean action. `catch e : Lean.Vir.Js.Exception` cannot
-recover it. -/
+signal, keep the handle for `Timer.clearInterval`. An already aborted signal
+throws its reason before scheduling. Any synchronous throw from the timer
+provider stops the Lean action. `catch e : Lean.Vir.Js.Exception` cannot recover it. -/
 @[inline] def setInterval (callback : DomM Unit) (delayMs : Float)
     (signal : Option AbortSignal := none) : DomM Interval := do
   Internal.setInterval callback delayMs (← cancellation signal)

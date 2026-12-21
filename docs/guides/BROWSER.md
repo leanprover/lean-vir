@@ -61,8 +61,10 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   same target, event name, listener and capture flag (default `false`).
 - **Timers and observers** can share a signal. Pass it as the last argument to
   `Timer.setTimeout`, `Timer.setInterval` or `anchor.observeGeometry popup update`.
-  The optional timer argument is a VIR extension. Clear timers early with their
-  ordinary handles. With `DomM.observeResize`, retain the returned observer and
+  The optional timer argument is a VIR extension. Scheduling after abort throws
+  the signal's reason before creating a timer. [Guard queued callbacks](REACT.md#cancellation)
+  before starting more timers. Clear timers early with their ordinary handles.
+  With `DomM.observeResize`, retain the returned observer and
   call `disconnect` yourself. `Animation.requestAnimationFrame` passes the
   browser timestamp as `Float`. Cancel the returned handle with
   `Animation.cancelAnimationFrame`.
@@ -130,9 +132,9 @@ def start (tick : DomM Unit) (signal : AbortSignal) : DomM Unit := do
 ```
 
 For manual cancellation, keep the handle and pass it to `Timer.clearInterval`.
-The check only sees direct calls and local signal types. It cannot verify
-that a retained handle gets cleared or that a helper propagates the right
-signal. If you intend an interval to run until its provider is disposed,
+The check only sees direct calls and local signal types. It does not follow
+monad lifts, helper calls or a signal option stored in a variable. It cannot
+verify that a retained handle gets cleared. If you intend an interval to run until its provider is disposed,
 put `set_option linter.vir.discardedInterval false in` before the declaration
 or expression.
 
