@@ -760,3 +760,36 @@ example (documentSignal layoutSignal : AbortSignal) (pending : Js.Promise Js.Str
     (← Js.Function.unlessAborted signal onReply)
     (← Js.Function.unlessAborted signal onError)
   AbortSignal.aborted signal
+
+/-! `Lean.Vir.Error` is the only error type of `RuntimeM`, `DomM` and `ReactM`.
+Untyped `catch`, `<|>`, `throw e` and `observing` cover JavaScript throws. -/
+
+example (text : Js.String) : DomM Js.Any := do
+  try Js.JSON.parse text catch e => throw e
+
+example (a b : DomM Js.Any) : DomM Js.Any := a <|> b
+
+example : React.ReactM Unit := throw (.new "message")
+
+example (value : Js.Any) : RuntimeM Unit := throw (.js value)
+
+example (action : DomM Unit) : DomM (Except Error Unit) := observing action
+
+example (action : RuntimeM Unit) : RuntimeM String := do
+  try action; return "ok"
+  catch
+    | .lean message => return message
+    | .js _ => return "js"
+
+/-! `RuntimeM` is not `IO`. Lean's `IO` functions do not work in the browser, so
+they do not type-check in VIR's monads, even after unfolding. `MonadExcept`'s
+error type is an output parameter, so `throw (IO.userError …)` is rejected too;
+write `throw (.new …)`. -/
+
+example : True := by
+  fail_if_success have _ : RuntimeM Unit := IO.println "x"
+  fail_if_success have _ : DomM Unit := IO.println "x"
+  fail_if_success have _ : React.ReactM Nat := IO.monoMsNow
+  fail_if_success have _ : RuntimeM Unit := by unfold RuntimeM; exact IO.println "x"
+  fail_if_success have _ : RuntimeM Unit := throw (IO.userError "x")
+  trivial

@@ -53,8 +53,8 @@ arguments):
 - **Synchronous-only & exceptions:** Return a `Promise` only at a `Js.Promise`
   or `Js.Any` boundary (returning a Promise for a scalar/value boundary throws
   and observes the discarded Promise's rejection). Only built-in `js.json.parse`
-  and `js.decodeURIComponent` allow `catch e : Js.Exception` in Lean; for custom
-  bindings, return an explicit supported value for expected failures and let
+  and `js.decodeURIComponent` throws reach a Lean `catch` as `.js value`; for
+  custom bindings, return an explicit supported value for expected failures and let
   unexpected throws propagate ([JS_EXCEPTIONS.md](../guides/JS_EXCEPTIONS.md#handling-expected-failures-in-custom-bindings)).
   Other effectful host throws block further host calls for that invocation and
   rethrow to JS; pure import throws trap and retire the runtime.
