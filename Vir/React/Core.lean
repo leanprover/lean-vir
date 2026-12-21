@@ -41,6 +41,65 @@ def fromComponent? (value : @& Lean.Vir.Js.Any) : ReactM (Option ElementType) :=
 
 end ElementType
 
+open scoped Lean.Vir.Js in
+/-- Build a native React dependency array from JS values of different types.
+Each entry keeps its identity. Convert Lean data explicitly before using it.
+Use `(deps := ← deps#[x, y])` with a Lean effect or `(← deps#[x, y])` with
+memo and callback hooks. Pass `(.ofJs (← deps#[x, y]))` with a native effect.
+An empty array is distinct from omitting dependencies. -/
+scoped macro "deps#[" xs:term,* "]" : term => do
+  let values ← xs.getElems.mapM fun value => do
+    let value ← Lean.Vir.Js.liftConstructionString value
+    Lean.withRef value do
+      `(@Lean.Vir.Js.erase _ (by
+          first
+          | infer_instance
+          | fail "React dependencies must be JavaScript values. Convert Lean data explicitly or depend on the inputs of a Lean action.") $value)
+  `(show Lean.Vir.RuntimeM Lean.Vir.React.DependencyList from js#[$[$values],*])
+
+/-- Build an ordinary React effect callback in Lean. Each committed setup
+receives a fresh native signal for DOM listeners, timers and requests. React
+cleanup, failed setup and host disposal abort it without re-entering Lean. -/
+@[inline] def EffectCallback.ofLean (start : Browser.AbortSignal → Browser.DomM Unit) :
+    RuntimeM EffectCallback := do
+  Browser.AbortSignal.setup (← Js.Function.ofLeanVoid fun signal => (start signal).toRuntime)
+
+namespace Hooks
+
+@[inline] private def effectDeps (deps : Option DependencyList) : ReactM (Js.UndefinedOr DependencyList) :=
+  match deps with
+  | none => Js.UndefinedOr.undefined
+  | some xs => pure (.ofJs xs)
+
+namespace Dom
+
+/-- Run Lean DOM work after commit. Each setup receives a fresh abort signal.
+Pass it to resources that should stop on cleanup, failed setup or host disposal.
+Use `Hooks.useEffect (deps := ← deps#[tick]) fun signal => do ...`.
+Omit `deps` for every commit. Use `deps#[]` for no reactive inputs.
+A native `EffectCallback` takes an explicit `Js.UndefinedOr DependencyList`. -/
+@[inline] def useEffect (setup : Browser.AbortSignal → Browser.DomM Unit)
+    (deps : Option DependencyList := none) : ReactM Unit := do
+  Native.useEffect (← EffectCallback.ofLean setup) (← effectDeps deps)
+
+/-- Run Lean DOM work before paint, falling back to a passive effect without a document.
+Use `Hooks.useBrowserLayoutEffect (deps := ← deps#[target]) fun signal => do ...`.
+Omit `deps` for every commit. Use `deps#[]` for no reactive inputs.
+Cleanup, failed setup and host disposal abort the signal as in `Hooks.useEffect`.
+A native `EffectCallback` takes an explicit `Js.UndefinedOr DependencyList`. -/
+@[inline] def useBrowserLayoutEffect (setup : Browser.AbortSignal → Browser.DomM Unit)
+    (deps : Option DependencyList := none) : ReactM Unit := do
+  Native.useBrowserLayoutEffect (← EffectCallback.ofLean setup) (← effectDeps deps)
+
+end Dom
+
+-- Let Lean check each lambda against a concrete signal type. Native setups
+-- resolve directly to the generated binding, preserving function identity.
+export Native (useEffect useBrowserLayoutEffect)
+export Dom (useEffect useBrowserLayoutEffect)
+
+end Hooks
+
 namespace SyntheticEvent
 
 /-- Reads the underlying browser event directly in a `DomM` action. The

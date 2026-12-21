@@ -619,6 +619,7 @@ globalThis.runProofWidgetsNativeChildren = async (wasm, pkg) => {
         await React.act(async () => root.unmount());
       }
     }
+    await checkEffectDependencies(runtime, hostBindings);
     const eventContainer = document.createElement("div");
     fixtures.append(eventContainer);
     const eventRoot = createRoot(eventContainer);
@@ -791,6 +792,64 @@ globalThis.runProofWidgetsNativeChildren = async (wasm, pkg) => {
 };
 
 globalThis.runVirNativeInfoviewUpdates = runNativeGoalPanel;
+
+async function checkEffectDependencies(runtime, hostBindings) {
+  const reads = [];
+  const signals = [];
+  const nativeCalls = [];
+  const layoutDeps = [];
+  let target = {};
+  let handler = () => {};
+  let every = 0, empty = 0, keyed = 0;
+  const callbacks = [() => { every++; }, () => { empty++; }, () => { keyed++; }];
+  const component = runtime.call("ReactCounter.dependencyProbe", ...callbacks,
+    () => { reads.push("target"); return target; },
+    () => { reads.push("handler"); return handler; },
+    signal => { signals.push(signal); });
+  const root = createRoot(document.createElement("div"));
+  const passive = hostBindings["react.useEffect"];
+  const layout = hostBindings["react.useBrowserLayoutEffect"];
+  hostBindings["react.useEffect"] = (setup, deps) => {
+    nativeCalls.push({ setup, deps });
+    return passive(setup, deps);
+  };
+  hostBindings["react.useBrowserLayoutEffect"] = (setup, deps) => {
+    layoutDeps.push(deps);
+    return layout(setup, deps);
+  };
+  async function render(commit, expectedKeyed) {
+    reads.length = 0;
+    nativeCalls.length = 0;
+    layoutDeps.length = 0;
+    await React.act(async () => root.render(React.createElement(component, { commit })));
+    check(reads.join() === "target,handler", "dependency entries run once in order");
+    check(nativeCalls.length === callbacks.length &&
+      nativeCalls.every(({ setup }, i) => setup === callbacks[i]),
+    "React receives each native setup by identity");
+    const deps = nativeCalls[2].deps;
+    check(layoutDeps.length === 1 && layoutDeps[0] === deps &&
+      deps.length === 2 && deps[0] === target && deps[1] === handler,
+    "the Lean layout effect and native passive effect receive the same array");
+    check(every === commit && empty === 1 && keyed === expectedKeyed,
+      `commit ${commit} ran omitted, empty and mixed setups ${every}, ${empty} and ${keyed} times`);
+    check(signals.length === keyed && signals.every((signal, index) =>
+      signal instanceof AbortSignal && signal.aborted === (index < keyed - 1)),
+    "only the current Lean layout setup retains a live signal");
+  }
+  try {
+    await render(1, 1);
+    await render(2, 1);
+    target = {};
+    await render(3, 2);
+    handler = () => {};
+    await render(4, 3);
+  } finally {
+    hostBindings["react.useEffect"] = passive;
+    hostBindings["react.useBrowserLayoutEffect"] = layout;
+    await React.act(async () => root.unmount());
+  }
+  check(signals.every(signal => signal.aborted), "unmount aborts the final Lean setup");
+}
 
 function check(condition, message) {
   if (!condition) throw new Error(message);

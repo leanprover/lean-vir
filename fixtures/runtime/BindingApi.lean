@@ -575,6 +575,128 @@ example (setup : React.EffectCallback) : React.ReactM Unit := do
 example (setup : React.EffectCallback) (deps : React.DependencyList) : React.ReactM Unit :=
   React.Hooks.useEffect setup (Js.UndefinedOr.ofJs deps)
 
+open scoped Lean.Vir.React in
+example (setup : React.EffectCallback) (target : EventTarget) (tick : Js.Function0 Js.String)
+    (active : Bool) : React.ReactM Unit := do
+  let flag ← JsValue.ofBool active
+  let deps ← deps#[target, tick, flag, js#"key", (js#!"active={flag}")]
+  React.Hooks.useEffect setup (.ofJs deps)
+  React.Hooks.useBrowserLayoutEffect setup (.ofJs (← deps#[]))
+  let _ ← React.Hooks.useMemo tick deps
+  let _ ← React.Hooks.useCallback tick deps
+  pure ()
+
+-- The literal adds no conversions or wrappers around native entries.
+open scoped Lean.Vir.React in
+example (target : EventTarget) (tick : Js.Function0 Unit) (active : Bool) :
+    deps#[target, tick, ← JsValue.ofBool active] =
+    js#[Js.erase target, Js.erase tick, Js.erase (← JsValue.ofBool active)] := rfl
+
+open scoped Lean.Vir.React in
+example (_run : DomM Unit) (_f : Nat → Nat) (_s : Js.String) : True := by
+  fail_if_success have _ := deps#["text"]
+  fail_if_success have _ := deps#[true]
+  fail_if_success have _ := deps#[_run]
+  fail_if_success have _ := deps#[_f]
+  fail_if_success have _ : RuntimeM (Js.Array Js.String) := deps#[_s]
+  trivial
+
+-- The timer's optional signal must not make Lean infer Option AbortSignal
+-- for an unannotated lambda. Both qualified names also accept native setups.
+open scoped Lean.Vir.React in
+example (tick : Js.Function0 Unit) (native : React.EffectCallback)
+    (xs : Js.UndefinedOr React.DependencyList) : React.ReactM Unit := do
+  React.Hooks.useEffect (deps := ← deps#[tick]) fun signal => do
+    discard <| Timer.setInterval tick.callVoid 1000 signal
+  Lean.Vir.React.Hooks.useBrowserLayoutEffect fun signal => do
+    if ← signal.aborted then return
+    tick.callVoid
+  React.Hooks.useBrowserLayoutEffect native xs
+  Lean.Vir.React.Hooks.useEffect native xs
+
+example (setup : AbortSignal → DomM Unit) (xs : React.DependencyList) : React.ReactM Unit :=
+  React.Hooks.useEffect setup xs
+
+example (_setup : AbortSignal → DomM Unit) (_action : DomM Unit) : True := by
+  fail_if_success have _ := React.Hooks.useEffect _action
+  fail_if_success have _ := React.Hooks.useEffect _setup true
+  fail_if_success have _ := React.Hooks.useEffect fun (_ : AbortSignal) => pure true
+  trivial
+
+-- Warn once at the dropped timer even if another resource uses the signal.
+-- The next call has the same arguments, but the caller clears its handle.
+/--
+@ +4:15...51
+warning: This interval has no signal and its handle is discarded. Pass an `AbortSignal` or keep the handle for `Timer.clearInterval`.
+
+Note: This linter can be disabled with `set_option linter.vir.discardedInterval false`
+-/
+#guard_msgs (positions := true) in
+example (tick : Js.Function0 Unit) : React.ReactM Unit :=
+  React.Hooks.useEffect fun signal => do
+    discard <| Timer.setTimeout tick.callVoid 100 signal
+    discard <| Timer.setInterval tick.callVoid 1000
+    let id ← Timer.setInterval tick.callVoid 1000
+    Timer.clearInterval id
+
+-- Check named setups at their definition, even with an anonymous binder.
+/--
+@ +2:10...46
+warning: This interval has no signal and its handle is discarded. Pass an `AbortSignal` or keep the handle for `Timer.clearInterval`.
+
+Note: This linter can be disabled with `set_option linter.vir.discardedInterval false`
+-/
+#guard_msgs (positions := true) in
+private def lostInterval (tick : Js.Function0 Unit) : AbortSignal → DomM Unit := fun _ => do
+  let _ ← Timer.setInterval tick.callVoid 1000
+  pure ()
+
+#guard_msgs in
+example (tick : Js.Function0 Unit) : React.ReactM Unit :=
+  React.Hooks.useBrowserLayoutEffect (lostInterval tick)
+
+-- Resolve a renamed interval inside a listener that runs after setup.
+open Lean.Vir.Browser.Timer renaming setInterval → every in
+/--
+@ +4:17...41
+warning: This interval has no signal and its handle is discarded. Pass an `AbortSignal` or keep the handle for `Timer.clearInterval`.
+
+Note: This linter can be disabled with `set_option linter.vir.discardedInterval false`
+-/
+#guard_msgs (positions := true) in
+example (tick : Js.Function0 Unit) : React.ReactM Unit :=
+  React.Hooks.useBrowserLayoutEffect fun _ => do
+    discard <| EventListener.ofLean fun _ => do
+      discard <| every tick.callVoid 1000
+
+-- Nested callbacks may use a different signal. Never choose one for the author.
+#guard_msgs in
+example (tick : Js.Function0 Unit) (inner : AbortSignal) : React.ReactM Unit :=
+  React.Hooks.useBrowserLayoutEffect fun outer => do
+    discard <| Timer.setInterval tick.callVoid 1000 outer
+    discard <| EventListener.ofLean fun _ => do
+      let _ ← Timer.setInterval tick.callVoid 1000 inner
+      discard <| Timer.setTimeout tick.callVoid 200
+
+#guard_msgs in
+example (tick : Js.Function0 Unit) : DomM Unit :=
+  discard <| Timer.setInterval tick.callVoid 1000
+
+#guard_msgs in
+example (_ : AbortSignal) : DomM Unit := do
+  let setInterval (_ : Float) : DomM Bool := pure false
+  discard <| setInterval 1000
+
+#guard_msgs in
+set_option linter.vir.discardedInterval false in
+example (tick : Js.Function0 Unit) (_ : AbortSignal) : DomM Unit :=
+  discard <| Timer.setInterval tick.callVoid 1000
+
+#guard_msgs in
+example (tick : Js.Function0 Unit) (_ : AbortSignal) : DomM Unit :=
+  set_option linter.vir.discardedInterval false in
+  discard <| Timer.setInterval tick.callVoid 1000
+
 -- Removed arity implementations and conversion wrappers stay absent.
 example : True := by
   fail_if_success have _ := Lean.Vir.React.Hooks.useEffectWithoutDeps

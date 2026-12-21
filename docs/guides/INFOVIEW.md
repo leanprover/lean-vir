@@ -168,7 +168,8 @@ the upstream hook (`EditorContext` owns subscription; VIR does not queue or
 filter). Its `deps : Js.UndefinedOr React.DependencyList` preserves the
 distinction between `undefined` (re-subscribes on render, tracking editor
 connection replacement) and an explicit array such as `[]` (**must explicitly
-include the editor connection** when it can change).
+include the editor connection** when it can change). See
+[hook dependencies](REACT.md#hook-dependencies) for the Lean arguments.
 
 **Keyed replacement and notification lifetime:** Replacing a mounted widget by
 changing its React key or runtime generation resets page hooks and tears down

@@ -11,8 +11,30 @@ import {
   throwWithCleanup,
 } from "../runtime/cleanup.js";
 
+// A signal is the public cancellation token. Each setup owns a child of
+// the provider. Only resources without native signal support need this map.
+const resources = new WeakMap();
+
+export function resourcesFor(signal) {
+  signal.throwIfAborted();
+  const existing = resources.get(signal);
+  if (existing) {
+    existing.requireActive();
+    return existing;
+  }
+  const group = new HostLifecycle(signal);
+  if (existing === undefined) {
+    // An external controller or AbortSignal.any owns its own cancellation.
+    // A private dependent signal ignores synthetic events and stopped listeners.
+    AbortSignal.any([signal]).addEventListener("abort", () => group.dispose(), { once: true });
+  }
+  resources.set(signal, group);
+  return group;
+}
+
 export class HostLifecycle {
-  constructor() {
+  constructor(signal) {
+    this.signal = signal;
     this.phase = "active";
     this.activeCleanups = new Map();
   }
@@ -40,6 +62,37 @@ export class HostLifecycle {
     return undefined;
   }
 
+  guard(callback) {
+    this.requireActive();
+    const dispatch = (...args) => {
+      if (!callback || this.phase !== "active" || this.signal?.aborted) return;
+      // Reading retirement metadata on a callable proxy may trigger disposal.
+      if (!callbackRetired(callback) && callback && this.phase === "active" && !this.signal?.aborted)
+        return callback(...args);
+    };
+    // A failed platform removal or a queued delivery may retain dispatch.
+    // A single host call can also roll back while the group stays active.
+    dispatch.detach = () => { callback = null; };
+    return dispatch;
+  }
+
+  // Register rollback with the acquiring call, never the ambient call that
+  // happened to run a React effect. A transfer can disarm restoration.
+  defer(release) {
+    const forget = () => {
+      release = null;
+      this.removeDisposable(cleanup);
+    };
+    const cleanup = () => {
+      const run = release;
+      forget();
+      run?.();
+    };
+    this.addDisposable(cleanup, cleanup);
+    registerHostCallRollback(cleanup);
+    return forget;
+  }
+
   // Debug-only lifecycle visibility for runtime tests; not a stable host API.
   debugResourceCounts() {
     return {
@@ -53,7 +106,8 @@ export class HostLifecycle {
     this.phase = "disposing";
     const errors = [];
     try {
-      for (const cleanup of Array.from(this.activeCleanups.values())) {
+      const cleanups = Array.from(this.activeCleanups.values());
+      for (const cleanup of this.signal ? cleanups.reverse() : cleanups) {
         collectCleanupError(errors, cleanup);
       }
       this.activeCleanups.clear();
@@ -65,6 +119,7 @@ export class HostLifecycle {
   }
 
   requireActive() {
+    this.signal?.throwIfAborted();
     if (this.phase !== "active") {
       throw new Error(
         "host lifecycle cannot register active resources while disposing or disposed",
@@ -77,31 +132,49 @@ export function createHostLifecycle() {
   return new HostLifecycle();
 }
 
+// Effects and replaceable attachments use the same acquisition. A child's
+// native signal follows its parent immediately. Its manual releases run on
+// the owner's call stack so failures reach the caller of cleanup.
+function acquireSignal(lifecycle) {
+  lifecycle.requireActive();
+  let controller = new AbortController();
+  const signal = lifecycle.signal
+    ? AbortSignal.any([lifecycle.signal, controller.signal])
+    : controller.signal;
+  // Null marks an owned signal. Allocate a cleanup list only on first use.
+  resources.set(signal, null);
+  const cleanup = () => {
+    if (!controller) return;
+    const current = controller;
+    controller = null;
+    const errors = [];
+    collectCleanupError(errors, () => lifecycle.removeDisposable(cleanup));
+    collectCleanupError(errors, () => current.abort());
+    collectCleanupError(errors, () => resources.get(signal)?.dispose());
+    throwCollectedErrors(errors, "effect cleanup failed");
+  };
+  lifecycle.addDisposable(cleanup, cleanup);
+  return [signal, cleanup];
+}
+
+// Only this immediate acquisition belongs to the current host transaction.
+export function childSignal(parent) {
+  const child = acquireSignal(resourcesFor(parent));
+  registerHostCallRollback(child[1]);
+  return child;
+}
+
 // The caller owns the returned setup and chooses when to invoke it. There
 // is no relationship to a host call which happens to be on the stack then.
 export function createAbortableSetup(lifecycle) {
   return setup => () => {
-    // A host can retire a Lean setup between render and the passive phase.
     if (callbackRetired(setup)) return undefined;
-    lifecycle.requireActive();
-    let controller = new AbortController();
-    const signal = controller.signal;
-    const cleanup = () => {
-      const owned = controller;
-      if (owned === null) return;
-      controller = null;
-      const errors = [];
-      collectCleanupError(errors, () => lifecycle.removeDisposable(cleanup));
-      // Abort sets signal.aborted before invoking any reentrant listeners.
-      collectCleanupError(errors, () => owned.abort());
-      throwCollectedErrors(errors, "abortable cleanup failed");
-    };
+    const [signal, cleanup] = acquireSignal(lifecycle);
     try {
-      lifecycle.addDisposable(cleanup, cleanup);
       setup(signal);
       return cleanup;
     } catch (error) {
-      throwWithCleanup(error, cleanup, "abortable setup failed during cleanup");
+      throwWithCleanup(error, cleanup, "effect setup failed during cleanup");
     }
   };
 }
@@ -110,10 +183,15 @@ export function createAbortableSetup(lifecycle) {
 // per document so a synchronous close cannot pass the same key to its parent.
 const dismissLayers = new WeakMap();
 
-export function createDismissHostBindings(lifecycle) {
+export function createDismissHostBindings() {
   return {
-    "browser.event.addDismissLayer": (doc, escape, outside) =>
-      addDismissLayer(lifecycle, doc, { escape, outside }),
+    "browser.event.addDismissLayer": (signal, doc, escape, outside) => {
+      const group = resourcesFor(signal);
+      return addDismissLayer(group, doc, {
+        escape: group.guard(escape),
+        outside: group.guard(outside),
+      });
+    },
   };
 }
 
@@ -132,10 +210,20 @@ function createDismissStack(doc) {
       layer.outside(event);
     }
   };
-  doc.addEventListener("keydown", keydown);
-  doc.addEventListener("focusin", outside);
-  doc.addEventListener("pointerdown", outside);
-  const stack = { layers, keydown, outside };
+  const listeners = [["keydown", keydown], ["focusin", outside], ["pointerdown", outside]];
+  const remove = () => {
+    const errors = [];
+    for (const [name, handler] of listeners) {
+      collectCleanupError(errors, () => doc.removeEventListener(name, handler));
+    }
+    throwCollectedErrors(errors, "dismiss listener removal failed");
+  };
+  try {
+    for (const [name, handler] of listeners) doc.addEventListener(name, handler);
+  } catch (error) {
+    throwWithCleanup(error, remove, "dismiss listener setup failed");
+  }
+  const stack = { layers, remove };
   dismissLayers.set(doc, stack);
   return stack;
 }
@@ -147,13 +235,13 @@ function addDismissLayer(lifecycle, doc, layer) {
   const remove = () => {
     const index = stack.layers.indexOf(layer);
     if (index < 0) return;
+    layer.escape.detach();
+    layer.outside.detach();
     lifecycle.removeDisposable(layer);
     stack.layers.splice(index, 1);
     if (stack.layers.length === 0) {
-      doc.removeEventListener("keydown", stack.keydown);
-      doc.removeEventListener("focusin", stack.outside);
-      doc.removeEventListener("pointerdown", stack.outside);
       dismissLayers.delete(doc);
+      stack.remove();
     }
   };
   lifecycle.addDisposable(layer, remove);
@@ -164,40 +252,41 @@ function addDismissLayer(lifecycle, doc, layer) {
 export function createTimerHostBindings(lifecycle) {
   const timeouts = new Map();
   const intervals = new Map();
+  function schedule(tokens, callback, delay, signal, oneShot) {
+    const group = signal && resourcesFor(signal);
+    const register = oneShot ? globalThis.setTimeout : globalThis.setInterval;
+    const cancel = oneShot ? globalThis.clearTimeout : globalThis.clearInterval;
+    const registration = createCallbackRegistration(lifecycle, callback, {
+      oneShot,
+      signal,
+      schedule: run => register.call(globalThis, run, delay),
+      cancel: cancel.bind(globalThis),
+      onInactive: (token, inactive) => {
+        group?.removeDisposable(inactive);
+        if (tokens.get(token) === inactive) tokens.delete(token);
+      },
+    });
+    if (registration.active) {
+      tokens.set(registration.token, registration);
+      group?.addDisposable(registration, registration.dispose);
+    }
+    registerHostCallRollback(registration.dispose);
+    return registration.token;
+  }
   return {
-    "browser.timer.setTimeout": (callback, delayMs) => {
-      const registration = createCallbackRegistration(lifecycle, callback, {
-        oneShot: true,
-        schedule: (run) => globalThis.setTimeout(run, delayMs),
-        cancel: globalThis.clearTimeout.bind(globalThis),
-        onInactive: (token) => timeouts.delete(token),
-      });
-      if (registration.active) timeouts.set(registration.token, registration);
-      registerHostCallRollback(registration.dispose);
-      return registration.token;
-    },
-    "browser.timer.clearTimeout": (timeout) => {
+    "browser.timer.setTimeout": (callback, delayMs, signal) =>
+      schedule(timeouts, callback, delayMs, signal, true),
+    "browser.timer.clearTimeout": timeout => {
       const registration = timeouts.get(timeout);
       if (registration === undefined) globalThis.clearTimeout(timeout);
       else registration.dispose();
-      return undefined;
     },
-    "browser.timer.setInterval": (callback, delayMs) => {
-      const registration = createCallbackRegistration(lifecycle, callback, {
-        oneShot: false,
-        schedule: (run) => globalThis.setInterval(run, delayMs),
-        cancel: globalThis.clearInterval.bind(globalThis),
-        onInactive: (token) => intervals.delete(token),
-      });
-      intervals.set(registration.token, registration);
-      registerHostCallRollback(registration.dispose);
-      return registration.token;
-    },
-    "browser.timer.clearInterval": (interval) => {
+    "browser.timer.setInterval": (callback, delayMs, signal) =>
+      schedule(intervals, callback, delayMs, signal, false),
+    "browser.timer.clearInterval": interval => {
       const registration = intervals.get(interval);
       if (registration === undefined) globalThis.clearInterval(interval);
       else registration.dispose();
-      return undefined;
     },
   };
 }
@@ -231,7 +320,7 @@ export function createAnimationHostBindings(
 function createCallbackRegistration(
   lifecycle,
   callback,
-  { oneShot, schedule, cancel, onInactive },
+  { oneShot, signal, schedule, cancel, onInactive },
 ) {
   let token;
   let active = true;
@@ -245,20 +334,24 @@ function createCallbackRegistration(
     dispose: () => {
       if (!active) return undefined;
       active = false;
+      callback = null;
       lifecycle.removeDisposable(registration);
-      onInactive?.(token);
+      onInactive?.(token, registration);
       cancel(token);
       return undefined;
     },
   };
   const run = (...args) => {
     if (!active) return undefined;
+    const invoke = callback;
     if (oneShot) {
       active = false;
+      callback = null;
       lifecycle.removeDisposable(registration);
-      onInactive?.(token);
+      onInactive?.(token, registration);
     }
-    return callback(...args);
+    if (signal && (callbackRetired(invoke) || signal.aborted)) return;
+    return invoke(...args);
   };
   token = schedule(run);
   if (active) {

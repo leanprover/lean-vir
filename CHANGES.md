@@ -4,6 +4,22 @@
  - [infoview] Keep copy feedback tied to the latest click. Hiding the goal
    panel cancels pending feedback, and clipboard cleanup can run after
    runtime disposal (#360).
+ - [react] Pass `fun signal => do ...` directly to `Hooks.useEffect` or
+   `Hooks.useBrowserLayoutEffect`. Pass its native abort signal to listeners,
+   timers, geometry tracking and requests to stop them on effect cleanup,
+   failed setup or host disposal (#361). Use `deps#[target, handler]` to build
+   a native dependency array for effects, `useMemo` and `useCallback`.
+   Use `open Lean.Vir.React` and qualified hook names in place of selective
+   imports of the two overloaded effects.
+ - [browser] Use `signal.subscribe source fun value => ...` for native sources
+   that return a synchronous unsubscribe function. Cleanup also runs if the
+   first notification closes the owner during setup.
+ - [browser] Lean warns when code with an `AbortSignal` in scope drops the
+   handle from a direct `Timer.setInterval` call without passing a signal.
+   Pass a signal or keep the handle for `Timer.clearInterval` (#361).
+ - [infoview] Clear hover timers on hide or unmount and disconnect popups
+   even if the host retires first (#361). Replace `HoverDom.observe` with
+   `anchor.observeGeometry` and `HoverDom.rect` with `element.getBoundingClientRect`.
  - [browser] Narrow a view with `x.as? View`, as in
    `element.as? HTMLCanvasElement` or `event.as? KeyboardEvent`. Each cast is
    generated from a native getter brand, so it also accepts values from other
@@ -11,8 +27,8 @@
    and `EventTarget.asElement` helpers and their `Nullable` variants are
    removed. `HTMLCanvasElement` now accepts canvases from other frames, and
    `ElementCSSInlineStyle` accepts only HTML, SVG and MathML elements (#356).
- - [packages] Resource compatibility advances from 24 to 25. Rebuild programs
-   and deploy JavaScript and Wasm from the same VIR revision (#356).
+ - [packages] Resource compatibility advances from 24 to 26. Rebuild programs
+   and deploy JavaScript and Wasm from the same VIR revision (#356, #361).
  - [browser] Generated binding documentation names each optional JavaScript
    parameter a call leaves out, with its TypeScript type (#357).
 

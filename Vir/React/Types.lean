@@ -162,7 +162,10 @@ abbrev ReducerTuple (state action : Type) : Type :=
 abbrev MemoCalculation (α : Type) : Type :=
   Lean.Vir.Js.Function0 α
 
-/-- Native JavaScript setup function returning a cleanup function or undefined. -/
+/-- Native JavaScript setup function returning a cleanup function or undefined.
+For Lean DOM work, pass `fun signal => do ...` directly to `Hooks.useEffect`
+or `Hooks.useBrowserLayoutEffect`. Use `EffectCallback.ofLean` to prepare
+a native setup separately. -/
 abbrev EffectCallback : Type :=
   Lean.Vir.Js.Function0 (Lean.Vir.Js.UndefinedOr (Lean.Vir.Js.Function0 Unit))
 
@@ -290,7 +293,9 @@ the exact same function object, so its component identity is preserved.
 
 end FunctionComponent
 
-/-- React dependency lists are ordinary JavaScript arrays. -/
+/-- React dependency lists are ordinary JavaScript arrays. With `Vir.React`
+and `open Lean.Vir.React`, use `deps#[x, y]` for mixed JS values. Keep the
+length constant and leave the array unchanged while React retains it. -/
 abbrev DependencyList : Type :=
   Lean.Vir.Js.Array Lean.Vir.Js.Any
 

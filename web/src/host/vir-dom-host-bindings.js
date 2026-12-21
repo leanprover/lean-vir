@@ -4,10 +4,11 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
+import { childSignal, resourcesFor } from "./vir-active-host-bindings.js";
 import { identityBindings } from "./vir-js-value-bindings.js";
 import { browserForwards } from "./vir-common-host-bindings.js";
 import { hasNativeGetterBrand } from "./generated/browser-forwards.js";
-import { callbackRetired } from "../host-boundary.js";
+import { callbackRetired, isPromiseLike, observeUnexpectedPromise } from "../host-boundary.js";
 import { throwWithCleanup } from "../runtime/cleanup.js";
 
 // A long-lived signal must not keep settled Promise handlers alive. The
@@ -61,12 +62,71 @@ export function createDOMTokenListHostBindings() {
   return { ...DOM_TOKEN_LIST_BINDINGS };
 }
 
+// Acquire and register in a single host call. The first notification can
+// synchronously close the owner before the source hands back its cleanup.
+function subscribeUntilAbort(signal, source, listener) {
+  if (signal.aborted) return;
+  const group = resourcesFor(signal);
+  const dispatch = group.guard(listener);
+  let unsubscribe;
+  try {
+    unsubscribe = source(dispatch);
+    if (typeof unsubscribe !== "function") {
+      if (isPromiseLike(unsubscribe)) observeUnexpectedPromise(unsubscribe);
+      throw new TypeError("subscribe must synchronously return an unsubscribe function");
+    }
+  } catch (error) {
+    dispatch.detach();
+    throw error;
+  }
+  const stop = () => {
+    dispatch.detach();
+    const result = unsubscribe();
+    if (isPromiseLike(result)) {
+      observeUnexpectedPromise(result);
+      throw new TypeError("unsubscribe must run synchronously");
+    }
+  };
+  if (signal.aborted) stop();
+  else group.defer(stop);
+}
+
+function observeResize(signal, elements, callback) {
+  const view = elements[0].ownerDocument.defaultView;
+  subscribeUntilAbort(signal, update => {
+    const observer = new view.ResizeObserver(() => update());
+    const disconnect = () => observer.disconnect();
+    try {
+      for (const element of elements) {
+        if (signal.aborted) break;
+        observer.observe(element);
+      }
+    } catch (error) {
+      update.detach();
+      throwWithCleanup(error, disconnect, "resize observation failed during cleanup");
+    }
+    return disconnect;
+  }, callback);
+  return view;
+}
+
 export const EVENT_BINDINGS = Object.freeze({
   ...browserForwards(
     "browser.abortController", "browser.abortSignal", "browser.event", "browser.eventTarget",
     "browser.focusEvent", "browser.keyboardEvent", "browser.mouseEvent", "browser.pointerEvent",
     "browser.popStateEvent", "browser.uiEvent", "browser.wheelEvent",
   ),
+  "browser.abortSignal.child": childSignal,
+  "browser.abortSignal.observeResize": observeResize,
+  "browser.abortSignal.restoreAttribute": (signal, element, name, prior) =>
+    resourcesFor(signal).defer(() => prior === null ? element.removeAttribute(name) : element.setAttribute(name, prior)),
+  "browser.abortSignal.saveStyle": (signal, style, name) => {
+    const value = style.getPropertyValue(name);
+    const priority = style.getPropertyPriority(name);
+    resourcesFor(signal).defer(() => style.setProperty(name, value, priority));
+  },
+  "browser.abortSignal.subscribe": (signal, source, listener) =>
+    subscribeUntilAbort(signal, dispatch => source(value => dispatch(value)), listener),
   "browser.abortSignal.unlessAborted": unlessAborted,
   ...identityBindings("js.value.browser", ["eventListener"]),
   "browser.event.formValue": (event) => formControlEventValue(event),

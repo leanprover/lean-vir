@@ -161,12 +161,9 @@ completeness, and Strict Mode replay safety remain application responsibilities.
   `Tuple2.first`/`second` projection without allocating a Lean pair or invoking
   JS iterators. Use `SetStateAction.ofValue` / `ofUpdater` and
   `Js.Function.callVoid` to invoke setters.
-- **`Hooks.useEffect` & `DependencyList`:** Setup returns `undefined` or a
-  zero-arg cleanup (`Js.Function.ofLean0Void`, widened via `Js.UndefinedOr.ofJs`).
-  Pass `Js.UndefinedOr.undefined` to run after every commit or
-  `Js.UndefinedOr.ofJs (js#[Js.erase x, ...])` for exact dependencies. **Never
-  mutate a `DependencyList` while React retains it.** Use `DomM.toRuntime` for a
-  zero-cost view of `DomM` inside `RuntimeM` callbacks.
+- Pass a Lean function directly to `Hooks.useEffect` or
+  `Hooks.useBrowserLayoutEffect`. Use its signal for [cleanup](#effect-cleanup)
+  and its [dependencies](#hook-dependencies) to control when setup repeats.
 - **Refs & events:** Refs are native `{ current }` objects (`Ref.get`/`Ref.set`).
   Event handlers receive `React.SyntheticEvent` (`nativeEvent`,
   `nativeEventInDom`, `target`, `currentTarget`, `defaultPrevented`,
@@ -174,6 +171,46 @@ completeness, and Strict Mode replay safety remain application responsibilities.
   Read `currentTarget` synchronously during dispatch—React may clear it after
   the handler returns. Narrow `target` explicitly before element access; use
   `Browser.KeyboardEvent` for `isComposing`, modifiers, and `repeat`.
+
+### Hook dependencies
+
+Use `deps#[...]` to build a native `DependencyList` from JS values of different
+types. For example, restart a timer when its callback changes.
+
+```lean
+import Vir.React
+
+open Lean.Vir Lean.Vir.Browser Lean.Vir.React
+
+def useTicker (tick : Js.Function0 Unit) : ReactM Unit := do
+  Hooks.useEffect (deps := ← deps#[tick]) fun signal => do
+    discard <| Timer.setInterval tick.callVoid 1000 signal
+```
+
+| Intent | Lean setup `AbortSignal → DomM Unit` | Native setup `EffectCallback` |
+| --- | --- | --- |
+| Run after every commit | Omit `deps` | `(← Js.UndefinedOr.undefined)` |
+| No reactive inputs | `(deps := ← deps#[])` | `(.ofJs (← deps#[]))` |
+| Follow an existing array `xs` | `(deps := xs)` | `(.ofJs xs)` |
+
+Lean selects the hook by the setup type. A Lean body can take an optional
+array. A native setup receives the usual React call with no arguments and
+returns `undefined` or a cleanup function. Pass its dependencies explicitly,
+as in `Hooks.useEffect setup (.ofJs (← deps#[x, y]))`. Both forms pass the
+exact array to React. `Hooks.useMemo calculate (← deps#[x, y])` and
+`Hooks.useCallback callback (← deps#[x, y])` require an array.
+
+Use `open Lean.Vir.React` and call `Hooks.useEffect` as above. Selectively
+opening an overloaded name with `open Lean.Vir.React.Hooks (useEffect)` is
+ambiguous. If you need a selective import, open the desired signature from
+`Lean.Vir.React.Hooks.Dom` or `Lean.Vir.React.Hooks.Native`.
+
+Each time you build the array, Lean evaluates each entry once from left
+to right. Objects and functions keep their JS identity. Convert Lean data
+explicitly, as in `deps#[anchor, ← JsValue.ofBool active]`. A Lean action has
+no JS identity. Use its reactive inputs as dependencies. Keep the length
+constant and leave the array unchanged while React retains it. Strict Mode
+can replay setup even with an empty array.
 
 ### Keyboard and popup interactions
 
@@ -211,9 +248,55 @@ def usePicker (group anchor popup : Ref (Js.Nullable Browser.Element))
   selected text. The hook owns inline positioning, size limits, and overflow
   while active—set size limits before opening.
 
-All three hooks perform no DOM work during SSR and release listeners, observers,
-and timers on unmount. See [ReactPortalPrefix.lean](../../fixtures/runtime/ReactPortalPrefix.lean)
-and [react-interactions-entry.js](../../tests/browser/react-interactions-entry.js).
+All three hooks skip DOM work during SSR. Their listeners, observers, and
+timers are released on unmount or disposal of the owning browser provider.
+See [ReactPortalPrefix.lean](../../fixtures/runtime/ReactPortalPrefix.lean) and [react-interactions-entry.js](../../tests/browser/react-interactions-entry.js).
+
+### Effect cleanup
+
+Pass `Hooks.useEffect` a setup function. For work that must happen before
+paint, use `Hooks.useBrowserLayoutEffect`. Each time React runs a Lean
+setup, including Strict Mode replay, it receives a fresh native `AbortSignal`.
+
+```lean
+import Vir.React
+
+open Lean.Vir Lean.Vir.Browser Lean.Vir.React
+
+def usePlacement (anchor popup : Element) (position : DomM Unit) : ReactM Unit :=
+  Hooks.useBrowserLayoutEffect fun signal => do
+    position
+    anchor.observeGeometry popup position signal
+```
+
+`observeGeometry` watches both elements and listens for resize and captured
+scroll events in the anchor's window. Use elements in the same window. If
+you have refs, read the current nodes inside setup, as in
+[Hover.lean](../../examples/VirNativeInfoview/Hover.lean).
+
+Pass the same signal to each resource that should stop together.
+
+- `target.addEventListener name listener (signal := signal)` lets the browser
+  remove the exact listener on abort. Use a distinct listener for an independent
+  registration. With no signal, remove the listener yourself.
+- `Timer.setTimeout action delay signal` and `Timer.setInterval action delay signal`
+  return the usual timer handles. Clear them early with `Timer.clearTimeout`
+  or `Timer.clearInterval`. The optional signal is a VIR extension.
+  Passing it to a listener leaves any interval started by that listener
+  independent. Pass it to the interval too if both should stop together.
+  See the [discarded interval warning](BROWSER.md#discarded-intervals).
+- For a [native subscription](BROWSER.md#native-subscriptions) that returns
+  an unsubscribe function, use `signal.subscribe source fun value => ...`.
+  Include the source and the listener's reactive inputs in the dependencies.
+- For [async work](#cancellation), pass the signal to the request and guard
+  queued continuations. Use `AbortSignal.any` to combine lifetimes, for
+  example when replacing a popup without unmounting its owner.
+
+React cleanup, a setup exception or disposal of the owning provider aborts the
+signal once. Cleanup runs in JavaScript even if Lean has retired. Work started
+without the signal keeps its own lifetime. With a
+[shared binding map](../reference/HOST_BINDINGS.md#active-resources), the
+application owns provider disposal. Unmount each UI before retiring its runtime.
 
 ## Implemented calls and gaps
 
@@ -237,7 +320,10 @@ and [Vir/React/Core.lean](../../Vir/React/Core.lean) (baseline:
 
 ## Cancellation
 
-Start async requests in a passive effect using `Browser.AbortSignal.setup`:
+Start requests in a passive effect. Direct Lean setups use
+`EffectCallback.ofLean` internally. You can also call it to construct a
+native setup separately. For an existing JavaScript function `start` that
+takes a signal, use the underlying adapter with native dependencies:
 
 ```lean
 Hooks.useEffect (← Browser.AbortSignal.setup start) deps
@@ -247,7 +333,7 @@ Each invocation (including Strict Mode replays) passes a fresh native
 `AbortSignal` to `start` and returns native cleanup that aborts on replacement,
 unmount, or setup failure (no work runs during SSR).
 
-**Guard every direct Lean callback with `Js.Function.unlessAborted` before
+**Guard queued unary void callbacks with `Js.Function.unlessAborted` before
 adding any JS wrapper or decorator.** Wrapping first hides the synchronous
 runtime-retirement check (needed for callbacks already queued ahead of a fatal
 Wasm trap). Never copy private callback metadata.

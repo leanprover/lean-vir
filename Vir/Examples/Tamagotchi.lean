@@ -802,13 +802,8 @@ def tick (hook : ViewReducerState) : DomM Unit :=
   dispatchViewAction hook .tick
 
 def useLiveTick (hook : ViewReducerState) : ReactM Unit := do
-  let effect ← Js.Function.ofLean0 <| DomM.toRuntime do
-    let interval ← Lean.Vir.Browser.Timer.setInterval (tick hook)
-      (UInt64.ofNat liveTickMs.toNat).toFloat
-    let cleanup ← Js.Function.ofLean0Void <| DomM.toRuntime do
-      Lean.Vir.Browser.Timer.clearInterval interval
-    pure (Js.UndefinedOr.ofJs cleanup)
-  Hooks.useEffect effect (Js.UndefinedOr.ofJs (← js#[]))
+  Hooks.useEffect (deps := ← deps#[]) fun signal => do
+    discard <| Lean.Vir.Browser.Timer.setInterval (tick hook) (UInt64.ofNat liveTickMs.toNat).toFloat signal
 
 def widgetStyleNode : ReactM Node := do
   let text ← Node.text (← Lean.Vir.JsValue.ofString widgetCss)

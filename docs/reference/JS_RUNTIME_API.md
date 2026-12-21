@@ -34,7 +34,7 @@ construction of `runtime/core.js` is an internal test harness operation only.
 **Always deploy JS runtime modules and Wasm binaries from the same VIR revision
 and build.** Refresh your build setup, SDK/runtime, deployed assets, and
 browser caches together after updating VIR (current resource compatibility:
-**25**). Mixing revisions is unsupported and has undefined behavior even if
+**26**). Mixing revisions is unsupported and has undefined behavior even if
 instantiation succeeds or ABI numbers match; retired interfaces are removed
 without compatibility adapters ([API change policy](../../CONTRIBUTING.md#api-changes)).
 

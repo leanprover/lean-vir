@@ -136,6 +136,7 @@
             "ReactCounter.mount",
             "ReactCounter.initialProbe",
             "ReactCounter.callbackShapeProbe",
+            "ReactCounter.dependencyProbe",
             "ReactCounter.reducerInitializerProbe",
             "ReactCounter.eventProbe",
             "ReactCounter.mountDefault",

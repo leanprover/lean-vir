@@ -5,6 +5,7 @@ Author: Emilio J. Gallego Arias
 */
 
 export const demoHostImportTargets = [
+  "browser.abortSignal.setup",
   "browser.animation.cancelAnimationFrame",
   "browser.animation.requestAnimationFrame",
   "browser.cssStyleDeclaration.setProperty",
@@ -34,7 +35,6 @@ export const demoHostImportTargets = [
   "browser.htmlInputElement.setValue",
   "browser.keyboardEvent.cast",
   "browser.keyboardEvent.getKey",
-  "browser.timer.clearInterval",
   "browser.timer.clearTimeout",
   "browser.timer.setInterval",
   "browser.timer.setTimeout",
@@ -82,7 +82,6 @@ export const demoHostImportTargets = [
   "js.value.browser.eventListener",
   "js.value.function.binary",
   "js.value.function.nullary",
-  "js.value.function.nullaryVoid",
   "js.value.function.ternary",
   "js.value.function.unary",
   "js.value.function.unaryVoid",
@@ -100,6 +99,7 @@ export const demoHostImportTargets = [
   "react.syntheticEvent.nativeEvent",
   "react.syntheticEvent.preventDefault",
   "react.syntheticEvent.stopPropagation",
+  "react.useBrowserLayoutEffect",
   "react.useCallback",
   "react.useEffect",
   "react.useId",

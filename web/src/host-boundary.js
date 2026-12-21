@@ -16,6 +16,25 @@ export function disposeHostBindings(bindings) {
   if (typeof disposer === "function") disposer.call(bindings);
 }
 
+export function isPromiseLike(value) {
+  return (
+    value !== null &&
+    (typeof value === "object" || typeof value === "function") &&
+    typeof value.then === "function"
+  );
+}
+
+// A synchronous API must report its contract error even when a native Promise
+// rejects later. The intrinsic checks the brand across realms without calling
+// an arbitrary thenable's application code.
+export function observeUnexpectedPromise(value) {
+  try {
+    void Promise.prototype.then.call(value, undefined, () => {});
+  } catch {
+    // Preserve the synchronous boundary error if observation fails.
+  }
+}
+
 let externrefTableSupport = null;
 
 export function hasExternrefTableSupport() {

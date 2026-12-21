@@ -176,11 +176,76 @@ end History
 
 namespace Internal
 
+/-- Native protocol operation `browser.abortSignal.child`. -/
+@[vir_js "browser.abortSignal.child"]
+opaque childSignal
+    (parent : @& AbortSignal) :
+    DomM (Lean.Vir.Js.Tuple2 AbortSignal (Lean.Vir.Js.Function0 Unit))
+
+/-- Native protocol operation `browser.abortSignal.observeResize`. -/
+@[vir_js "browser.abortSignal.observeResize"]
+opaque observeResizeUntilAbort
+    (signal : @& AbortSignal)
+    (elements : @& Lean.Vir.Js.Array Element)
+    (callback : DomM Unit) :
+    DomM (Window)
+
+/-- Native protocol operation `browser.abortSignal.restoreAttribute`. -/
+@[vir_js "browser.abortSignal.restoreAttribute"]
+opaque restoreAttribute
+    (signal : @& AbortSignal)
+    (element : @& Element)
+    (name : @& Lean.Vir.Js.String)
+    (prior : @& Lean.Vir.Js.Nullable Lean.Vir.Js.String) :
+    DomM (Lean.Vir.Js.Function0 Unit)
+
+/-- Native protocol operation `browser.abortSignal.saveStyle`. -/
+@[vir_js "browser.abortSignal.saveStyle"]
+opaque saveStyle
+    (signal : @& AbortSignal)
+    (style : @& CSSStyleDeclaration)
+    (name : @& Lean.Vir.Js.String) :
+    DomM Unit
+
+@[vir_js "browser.abortSignal.subscribe"]
+private opaque subscribeRaw
+    (signal : @& AbortSignal)
+    (source : @& Lean.Vir.Browser.Subscribe Lean.Vir.Js.Any)
+    (listener : Lean.Vir.Js.Any → RuntimeM Unit) :
+    DomM Unit
+
+/-- Native protocol operation `browser.abortSignal.subscribe`. -/
+@[inline]
+def subscribe
+    {α : Type}
+    [Lean.Vir.JsHandleView α]
+    (signal : @& AbortSignal)
+    (source : @& Lean.Vir.Browser.Subscribe α)
+    (listener : α → RuntimeM Unit) :
+    DomM Unit :=
+  subscribeRaw signal (Lean.Vir.JsHandleView.unsafeCast source) (fun input0 => listener (Lean.Vir.JsHandleView.unsafeCast input0))
+
 /-- Native protocol operation `browser.internal.ownedString`. -/
 @[vir_js_explicit_conversion "js.string.owned"]
 opaque ownedString
     (value : @& String) :
     Lean.Vir.RuntimeM (Lean.Vir.Js.String)
+
+/-- Native protocol operation `browser.timer.setTimeout`. -/
+@[vir_js "browser.timer.setTimeout"]
+opaque setTimeout
+    (callback : DomM Unit)
+    (delayMs : Float)
+    (signal : @& Lean.Vir.Js.UndefinedOr AbortSignal) :
+    DomM (Timeout)
+
+/-- Native protocol operation `browser.timer.setInterval`. -/
+@[vir_js "browser.timer.setInterval"]
+opaque setInterval
+    (callback : DomM Unit)
+    (delayMs : Float)
+    (signal : @& Lean.Vir.Js.UndefinedOr AbortSignal) :
+    DomM (Interval)
 
 end Internal
 
@@ -311,20 +376,6 @@ opaque clearInterval
 opaque clearTimeout
     (timeout : Timeout) :
     DomM Unit
-
-/-- Native protocol operation `browser.timer.setTimeout`. -/
-@[vir_js "browser.timer.setTimeout"]
-opaque setTimeout
-    (callback : DomM Unit)
-    (delayMs : Float) :
-    DomM (Timeout)
-
-/-- Native protocol operation `browser.timer.setInterval`. -/
-@[vir_js "browser.timer.setInterval"]
-opaque setInterval
-    (callback : DomM Unit)
-    (delayMs : Float) :
-    DomM (Interval)
 
 end Timer
 

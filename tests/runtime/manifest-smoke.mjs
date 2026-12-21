@@ -426,17 +426,13 @@ const getCheckedImport = hostRuntime.interfaceManifest.hostImports.find(
 assert.equal(getCheckedImport?.result?.value?.tag, "boolean");
 const setCheckedImport = hostImportTarget("browser.htmlInputElement.setChecked");
 assert.equal(setCheckedImport?.args[1]?.type?.value?.tag, "boolean");
-const setTimeoutImport = hostRuntime.interfaceManifest.hostImports.find(
-  (entry) => entry.target === "browser.timer.setTimeout",
-);
-assert.equal(setTimeoutImport?.args[0]?.type?.value?.tag, "function");
-assert.equal(setTimeoutImport?.args[1]?.type?.value?.tag, "number");
-const setIntervalImport = hostImportTarget("browser.timer.setInterval");
-assert.equal(setIntervalImport?.args[0]?.type?.value?.tag, "function");
-assert.equal(setIntervalImport?.args[1]?.type?.value?.tag, "number");
-assert.equal(setIntervalImport?.result?.native?.metadata?.declaration, "Lean.Vir.Browser.Interval");
-const clearIntervalImport = hostImportTarget("browser.timer.clearInterval");
-assert.equal(clearIntervalImport?.args[0]?.type?.native?.metadata?.declaration, "Lean.Vir.Browser.Interval");
+for (const kind of ["Timeout", "Interval"]) {
+  const timer = hostImportTarget(`browser.timer.set${kind}`);
+  assert.equal(timer?.args[0]?.type?.value?.tag, "function");
+  assert.equal(timer?.args[1]?.type?.value?.tag, "number");
+  assert.equal(timer?.args[2]?.type?.native?.metadata?.declaration, "Lean.Vir.Js.UndefinedOr");
+  assert.equal(timer?.result?.native?.metadata?.declaration, `Lean.Vir.Browser.${kind}`);
+}
 const animationFrameImport = hostRuntime.interfaceManifest.hostImports.find(
   (entry) => entry.target === "browser.animation.requestAnimationFrame",
 );
@@ -471,7 +467,7 @@ if (reactRenderNodeImport !== undefined) {
   assert.equal(reactRenderNodeImport.result?.value?.tag, "unit");
 }
 for (const target of [
-  "js.value.function.nullaryVoid",
+  "js.value.function.unaryVoid",
 ]) {
   const entry = hostImportTarget(target);
   assert.equal(entry?.effect, "runtime");

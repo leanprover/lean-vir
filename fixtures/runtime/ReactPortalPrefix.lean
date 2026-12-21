@@ -3,6 +3,7 @@ module
 
 public import Vir.ProofWidgets.Jsx
 public import Vir.React
+public import Vir.Examples.Tamagotchi
 public meta import Vir.Attributes
 
 public section
@@ -40,6 +41,16 @@ open scoped Lean.Vir.Js
   Hooks.useDismiss anchor popup active dismiss (consumeEscape := consumeEscape)
     (pressState := some pressState)
   Hooks.useFloating anchor popup active dismiss (pointerOpened := pointerOpened)
+
+/-- The native source can send its first value before returning unsubscribe. -/
+@[vir_export] def useSubscription (source : Subscribe Js.Object)
+    (report : Js.Function1 Js.Object Unit) : ReactM Unit := do
+  Hooks.useEffect (deps := ← deps#[source, report]) fun signal =>
+    signal.subscribe source fun value => Js.Function.callVoid report value
+
+/-- Exercise the application's live interval hook through this browser fixture. -/
+@[vir_export] def useLiveTick : ReactM Unit := do
+  ReactTamagotchi.useLiveTick (← ReactTamagotchi.useViewState)
 
 @[vir_export] def mount (container portalTarget : Element) (identifierPrefix : Js.String) :
     DomM Root := do
