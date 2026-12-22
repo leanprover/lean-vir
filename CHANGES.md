@@ -14,7 +14,9 @@
    `ReactTamagotchi.View` and unmounts its root before disposing VIR.
  - [browser] Use `signal.subscribe source fun value => ...` for native sources
    that return a synchronous unsubscribe function. Cleanup also runs if the
-   first notification closes the owner during setup.
+   first notification closes the owner during setup. Schedule a cancellable
+   timeout with `signal.delay? action ms`. It returns `none` if the signal
+   has already aborted (#361).
  - [infoview] Clear hover timers on hide or unmount and disconnect popups
    even if the host retires first (#361). Replace `HoverDom.observe` with
    `anchor.observeGeometry` and `HoverDom.rect` with `element.getBoundingClientRect`.
@@ -25,8 +27,6 @@
    and `EventTarget.asElement` helpers and their `Nullable` variants are
    removed. `HTMLCanvasElement` now accepts canvases from other frames, and
    `ElementCSSInlineStyle` accepts only HTML, SVG and MathML elements (#356).
- - [packages] Resource compatibility advances from 24 to 26. Rebuild programs
-   and deploy JavaScript and Wasm from the same VIR revision (#356, #361).
  - [browser] Generated binding documentation names each optional JavaScript
    parameter a call leaves out, with its TypeScript type (#357).
  - [lean] `RuntimeM`, `DomM` and `ReactM` have one error type,
@@ -45,10 +45,10 @@
    `e.as? View` for `instanceof`, and `e.toJs` to convert it to a JavaScript value.
    `Js.Error` views any `Error` from any realm, and `Js.Error.create` makes
    one (#371).
- - [packages] The Wasm runtime reads a Lean error's message directly from
-   `Lean.Vir.Error.lean`. Unreleased resource compatibility 25 covers the new
-   layout; rebuild programs and deploy JavaScript and Wasm from the same VIR
-   revision (#370).
+ - [packages] Resource compatibility advances from 24 to 26 for the browser
+   bindings and the new error layout. Wasm reads the message directly from
+   `Lean.Vir.Error.lean`. Rebuild programs and deploy JavaScript and Wasm
+   from the same VIR revision (#356, #361, #370).
 
 # VIR v4.37.1
 ------------------------------

@@ -71,11 +71,19 @@ end DomM
 /-- Listen until abort. The native source may notify immediately and must
 return a synchronous native unsubscribe function that works after Lean retires.
 An already aborted signal skips setup. If the signal aborts during setup,
-VIR unsubscribes as soon as the source returns. A synchronous throw from the
-source stops the Lean action. `catch e : Lean.Vir.Js.Exception` cannot recover it. -/
+VIR unsubscribes as soon as the source returns. Until then the source owns
+partial setup. A synchronous throw from the source stops the Lean action
+under the host exception policy in `docs/guides/JS_EXCEPTIONS.md`. -/
 @[inline] def AbortSignal.subscribe [JsHandleView α] (signal : AbortSignal)
     (source : Subscribe α) (listener : α → DomM Unit) : DomM Unit :=
   Internal.subscribe signal source fun value => (listener value).toRuntime
+
+/-- Schedule a one-shot timer that abort cancels. Return `none` without scheduling
+if the signal has already aborted. Use `Timer.clearTimeout` on the returned
+handle to cancel earlier. The delay is in milliseconds. -/
+@[inline] def AbortSignal.delay? (signal : AbortSignal) (action : DomM Unit)
+    (ms : Float) : DomM (Option Timeout) := do
+  return Js.Nullable.toOption (← Internal.delayUntilAbort signal action ms)
 
 namespace DOMNode
 

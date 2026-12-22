@@ -27,6 +27,12 @@ open scoped Lean.Vir.Js
 @[vir_export] def observeGeometry (anchor : Element) (signal : AbortSignal) : DomM Unit :=
   anchor.observeGeometry anchor (pure ()) signal
 
+@[vir_export] def delay (signal : AbortSignal) (report : Js.Function0 Unit)
+    (cancel : Bool) : DomM Bool := do
+  let some timer ← signal.delay? (Js.Function.call0Void report) 0 | return false
+  if cancel then Timer.clearTimeout timer
+  return true
+
 /-- Called from a native component. The component owns the refs and open state. -/
 @[vir_export] def useInteractions
     (group anchor popup : Ref (Js.Nullable Browser.Element))

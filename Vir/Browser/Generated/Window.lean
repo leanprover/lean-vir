@@ -189,7 +189,7 @@ opaque delayUntilAbort
     (signal : @& AbortSignal)
     (callback : DomM Unit)
     (delayMs : Float) :
-    DomM (Timeout)
+    DomM (Lean.Vir.Js.Nullable Timeout)
 
 /-- Native protocol operation `browser.abortSignal.observeResize`. -/
 @[vir_js "browser.abortSignal.observeResize"]

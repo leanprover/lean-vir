@@ -51,12 +51,11 @@ def cancel (control : Control) : Browser.DomM Unit := do
 
 def later (control : Control) (delay : Float) (f : State → State) : Browser.DomM Unit := do
   let some signal ← control.lifetime.get | return
-  if ← signal.aborted then return
   cancel control
-  let timer ← Browser.Internal.delayUntilAbort signal (do
+  let timer ← signal.delay? (do
     control.timer.set none
     change control f) delay
-  control.timer.set (some timer)
+  control.timer.set timer
 
 def hideLater (control : Control) : Browser.DomM Unit :=
   later control 300 fun state => { state with visible := state.pinned }
@@ -104,7 +103,8 @@ def focus (control : Control) (event : Browser.Event) : Browser.DomM Unit := do
   enterPopup control
   change control fun state => { state with visible := true, highlighted := true }
 
-/-- Preserve the control across renders, with a fresh lifetime on replay. -/
+/-- Keep the state and timer across renders. Parent callbacks belong to the
+current render and the layout effect gives each replay a fresh lifetime. -/
 def useControl (parent : Parent) : ReactM (Control × State) := do
   js#let (state, setter) ← Hooks.useState (← LeanRef.toJSL ({} : State))
   let slot ← Hooks.useRef (← Js.UndefinedOr.undefined (α := JSL Control))
@@ -112,7 +112,7 @@ def useControl (parent : Parent) : ReactM (Control × State) := do
     | some value => LeanRef.fromJSL value
     | none => do
       let control : Control := {
-        setter, parent
+        setter, parent := {}
         value := ← RuntimeRef.new {}
         timer := ← RuntimeRef.new none
         lifetime := ← RuntimeRef.new none }
@@ -125,7 +125,7 @@ def useControl (parent : Parent) : ReactM (Control × State) := do
     -- A hidden tag can miss pointerout. Keep pins but drop transient previews.
     if replay then
       change control fun state => { state with highlighted := false, visible := state.pinned }
-  return (control, ← LeanRef.fromJSL state)
+  return ({ control with parent }, ← LeanRef.fromJSL state)
 
 private def byId (id : Js.String) : Browser.DomM (Option (Browser.Element)) := do
   let document ← Browser.Document.current

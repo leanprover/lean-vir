@@ -63,6 +63,10 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   from `Timer.setTimeout action delay` or `Timer.setInterval action delay`
   and release it with `Timer.clearTimeout` or `Timer.clearInterval`. In a
   [React effect](REACT.md#hook-dependencies), return the release action.
+  To share a cancellation signal, VIR provides `signal.delay? action ms`.
+  It returns `none` if already aborted. Otherwise it returns `some timer`
+  and cancels the timeout on abort. Use `Timer.clearTimeout timer` to cancel
+  just that timer while keeping the signal live.
 - **Observers** can share a signal with event listeners. Use
   `anchor.observeGeometry popup update signal` to follow two elements.
   With `DomM.observeResize`, retain the returned observer and

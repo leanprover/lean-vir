@@ -169,7 +169,7 @@ def useDismiss (anchor popup : Ref (Js.Nullable Element)) (active : Bool)
     Ref.set pressedPopup (← Js.Nullable.null)
     if let some state := pressState then
       Ref.set state (← JsValue.ofBool false)
-  -- A second key can arrive before passive effects run, especially on Preact.
+  -- A second key can arrive before passive effects run.
   -- Publish the callback and subscribe during the same commit.
   useBrowserLayoutEffect do
     unless active do return none
@@ -321,11 +321,11 @@ private def attachFloating (signal : AbortSignal) (dispose : Js.Function0 Unit)
     return (← origin.matchesSelector trigger) || (← surface.matchesSelector keep)
   let schedule : DomM Unit := do
     cancel
-    let timer ← Browser.Internal.delayUntilAbort signal (do
+    let timer ← signal.delay? (do
       pending.set none
       if ← pressed.get then return
       unless ← occupied do (← leaveAction.get)) 140
-    pending.set (some timer)
+    pending.set timer
   let enter ← Browser.Internal.guardedListener signal fun _ => cancel
   let leave ← Browser.Internal.guardedListener signal fun _ => schedule
   let down ← Browser.Internal.guardedListener signal fun _ => pressed.set true

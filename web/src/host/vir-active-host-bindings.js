@@ -273,7 +273,7 @@ export function createTimerHostBindings(lifecycle) {
   }
   return {
     "browser.abortSignal.delay": (signal, callback, delayMs) =>
-      schedule(timeouts, callback, delayMs, true, signal),
+      signal.aborted ? null : schedule(timeouts, callback, delayMs, true, signal),
     "browser.timer.setTimeout": (callback, delayMs) =>
       schedule(timeouts, callback, delayMs, true),
     "browser.timer.clearTimeout": timeout => {

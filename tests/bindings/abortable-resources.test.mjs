@@ -681,7 +681,7 @@ test("one signal stops native events, queued continuations, timers and geometry 
     timeout.run();
     await settled;
     assert.deepEqual(calls, ["event", "interval", "resize", ["position", "initial", "important"]]);
-    assert.throws(() => b["browser.abortSignal.delay"](signal, assert.fail, 10), e => e === signal.reason);
+    assert.equal(b["browser.abortSignal.delay"](signal, assert.fail, 10), null);
     assert.equal(pending.size, 0);
     lifecycle.dispose();
   }

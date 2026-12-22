@@ -233,14 +233,18 @@ Use `open Lean.Vir.React` and call `Hooks.useEffect` as above. Selectively
 opening an overloaded name with `open Lean.Vir.React.Hooks (useEffect)` is
 ambiguous. For a selective import or a more focused diagnostic, choose
 `Hooks.Cleanup` for returned cleanup, `Hooks.Dom` for a signal or
-`Hooks.Native` for a native callback.
+`Hooks.Native` for a native callback. If Lean lists several overloads for a
+`do` block ending in a `DomM Unit` action, add `return none` after the action
+when there is nothing to release.
 
 Each time you build the array, Lean evaluates each entry once from left
 to right. Objects and functions keep their JS identity. Convert Lean data
 explicitly, as in `deps#[anchor, ← JsValue.ofBool active]`. A Lean action has
-no JS identity. Use its reactive inputs as dependencies. Keep the length
-constant and leave the array unchanged while React retains it. Strict Mode
-can replay setup even with an empty array.
+no JS identity. Use its reactive inputs as dependencies. Wrapping the same
+Lean value with `LeanRef.toJSL` on each render creates a new JS identity.
+Using it as a dependency repeats the effect. Keep the array length constant
+and leave the array unchanged while React retains it. Strict Mode can replay
+setup even with an empty array.
 
 ### Keyboard and popup interactions
 
@@ -279,8 +283,10 @@ def usePicker (group anchor popup : Ref (Js.Nullable Browser.Element))
   selected text. The hook owns inline positioning, size limits, and overflow
   while active—set size limits before opening.
 
-All three hooks skip DOM work during SSR. Their listeners, observers, and
-timers are released on unmount or disposal of the owning browser provider.
+All three hooks skip DOM work during SSR. Replaceable attachments require
+[native `AbortSignal.any`](../reference/HOST_BINDINGS.md#active-resources).
+Unmounting or disposing the owning browser provider releases the hooks'
+listeners, observers, and timers.
 See [ReactPortalPrefix.lean](../../fixtures/runtime/ReactPortalPrefix.lean) and [react-interactions-entry.js](../../tests/browser/react-interactions-entry.js).
 
 ### Effect cleanup
@@ -294,6 +300,8 @@ The block has type `DomM (Option (DomM Unit))`. Lean wraps an action in
 so Lean can infer the inner monad. Write `return none` when there is nothing
 to release. Each setup must finish synchronously. If it throws before returning,
 React never receives a cleanup. Release partial work where it was acquired.
+See [which host failures Lean can recover from](JS_EXCEPTIONS.md#which-failures-are-recoverable)
+before relying on `finally` to make further browser calls.
 
 Use `fun signal => do ...` when resources support cancellation or a queued
 callback could outlive the effect. Each invocation receives a fresh native
@@ -323,6 +331,8 @@ Pass the same signal to each resource that should stop together.
 - For a [native subscription](BROWSER.md#native-subscriptions) that returns
   an unsubscribe function, use `signal.subscribe source fun value => ...`.
   Include the source and the listener's reactive inputs in the dependencies.
+- For a [one-shot timer](BROWSER.md), `signal.delay? action ms` cancels the
+  pending action on abort. It returns `none` if already aborted.
 - For [async work](#cancellation), pass the signal to the request and guard
   queued continuations. Use `AbortSignal.any` to combine lifetimes, for
   example when replacing a popup without unmounting its owner.

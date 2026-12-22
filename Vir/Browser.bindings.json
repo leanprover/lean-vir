@@ -798,7 +798,7 @@
       {
         "id": "browser.abortSignal.delay", "group": "abort-controller", "target": "browser.abortSignal.delay",
         "lean": "Lean.Vir.Browser.Internal.delayUntilAbort", "marker": "vir_js",
-        "reason": "Schedule one replaceable popup action. Cancel on abort or earlier with Timer.clearTimeout.",
+        "reason": "Schedule a one-shot timer, returning null if already aborted. Cancel on abort or earlier with Timer.clearTimeout.",
         "upstreamRelation": {"kind": "vir-owned"}, "activeEffect": "register",
         "effect": {"id": "dom", "lean": "DomM"},
         "arguments": [
@@ -806,7 +806,7 @@
           {"name": "callback", "role": "callback", "passing": "owned", "retention": "until-release", "type": {"lean": "DomM Unit", "representation": "callback"}},
           {"name": "delayMs", "type": {"lean": "Float", "representation": "immediate"}}
         ],
-        "result": {"type": {"lean": "Timeout", "representation": "js-resource"}}
+        "result": {"type": {"lean": "Lean.Vir.Js.Nullable Timeout", "representation": "js-resource"}}
       },
       {
         "id": "browser.abortSignal.observeResize", "group": "abort-controller", "target": "browser.abortSignal.observeResize",

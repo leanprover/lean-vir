@@ -96,6 +96,21 @@ async function checkReturnedCleanup(call) {
   check(events.join() === cycle + "," + cycle, "unmount must finish both Lean cleanups");
 }
 
+async function checkDelay(call) {
+  const owner = new AbortController();
+  const live = new AbortController();
+  const calls = [];
+  const delay = (signal, name, cancel = false) => call("delay", signal, () => calls.push(name), cancel);
+  check(delay(owner.signal, "cancelled"), "a live signal must return a timer");
+  owner.abort();
+  check(!delay(owner.signal, "skipped"), "an aborted signal must skip scheduling");
+  check(delay(live.signal, "cleared", true), "a timer may be cleared before abort");
+  check(delay(live.signal, "fired"), "clearing a timer must leave its signal usable");
+  await new Promise(resolve => setTimeout(resolve, 0));
+  live.abort();
+  check(calls.join() === "fired", "only the live timeout should fire");
+}
+
 export async function checkPortalPrefix(wasmBytes, packageBytes) {
   for (const scenario of ["roving", "floating", "transfer"]) {
     await checkFailedAttachment(wasmBytes, packageBytes, scenario);
@@ -115,6 +130,7 @@ export async function checkPortalPrefix(wasmBytes, packageBytes) {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   try {
     await checkReturnedCleanup(call);
+    await checkDelay(call);
     const prefixes = ["alpha-", "beta-"];
     let roots;
     await React.act(async () => {
