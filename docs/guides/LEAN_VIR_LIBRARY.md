@@ -43,7 +43,8 @@ For JSON wire transport or Lean-side RPC decoding (`Js.decode?`), see
 - `RuntimeM`, `DomM` and `ReactM` support Lean `try`/`catch`/`finally`, `<|>`
   and `throw` with one error type, `Lean.Vir.Error`: a Lean error
   (`throw (.new "…")`) or a thrown JavaScript value (`.js value`), as in
-  TypeScript ([JS_EXCEPTIONS.md](JS_EXCEPTIONS.md)). Native code, such as a
+  TypeScript. Read a caught error with `e.name?`, `e.message` and `e.as? View`
+  ([JS_EXCEPTIONS.md](JS_EXCEPTIONS.md)). Native code, such as a
   `lake test` program, runs an action with `RuntimeM.run` / `DomM.run`.
 - `RuntimeRef α` (`new`, `get`, `set`, `modify`, `modifyGet` in `RuntimeM`)
   holds Lean-owned mutable state shared across callbacks.

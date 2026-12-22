@@ -646,6 +646,74 @@ opaque objectFromFields
 
 end Js.Construction
 
+namespace Js.Error
+
+/--
+Generated binding for reviewed VIR protocol `js.error.isError`.
+
+Tests for a native Error object from any realm, as Error.isError does.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "js.error.isError"]
+opaque isError
+    (value : @& Lean.Vir.Js.Any) :
+    RuntimeM (Bool)
+
+/--
+Generated binding for reviewed VIR protocol `js.error.create`.
+
+Creates an Error with a message, as new Error(message) does.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; message js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "js.error.create"]
+opaque create
+    (message : @& Lean.Vir.Js.String) :
+    RuntimeM (Lean.Vir.Js.Error)
+
+/--
+Generated binding for reviewed VIR protocol `js.error.nameOf`.
+
+Reads the string name of any thrown value, or null. Never throws: a missing, non-string or throwing name gives null.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "js.error.nameOf"]
+opaque nameOf
+    (value : @& Lean.Vir.Js.Any) :
+    RuntimeM (Lean.Vir.Js.Nullable Lean.Vir.Js.String)
+
+/--
+Generated binding for reviewed VIR protocol `js.error.messageOf`.
+
+Reads the string message of any thrown value, falling back to String(value). Never throws.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "js.error.messageOf"]
+opaque messageOf
+    (value : @& Lean.Vir.Js.Any) :
+    RuntimeM (Lean.Vir.Js.String)
+
+end Js.Error
+
 namespace Js.Float32Array
 
 /--

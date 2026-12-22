@@ -22,12 +22,39 @@ def parseOrEmpty (text : Js.String)
 
 `.js value` holds the exact thrown JS value (objects, symbols, `null`,
 `undefined`) without stringification or realm checks. Filter for the errors you
-expect and rethrow the others with `throw e`.
+expect and rethrow the others with `throw e`. A handler reads an error as
+TypeScript does:
+
+```lean
+open Lean.Vir
+
+def parse? (text : Js.String) : RuntimeM (Option Js.Any) := do
+  try
+    return some (← Js.JSON.parse text)
+  catch e =>
+    if (← e.name?) == some "SyntaxError" then return none
+    throw e
+```
+
+- `e.name?` is the thrown value's string `name`, such as `"SyntaxError"` or
+  `"TypeError"`, and `"Error"` for a Lean error.
+- `e.message` is the string `message`, or `String(value)` for a thrown value
+  without one.
+- `e.as? View` narrows a thrown value, as `instanceof` does: `e.as? Js.Error`
+  for any `Error` from any realm, or a browser view. A Lean error gives `none`.
+- `e.toJs` converts the error to a JavaScript value: the thrown value itself, or
+  a new `Error` with a Lean error's message. An error that escapes an export is
+  reported as [Boundary guarantees](#boundary-guarantees) describes.
+
+Reading `name?` and `message` never throws, even for a value whose getters do.
 
 | TypeScript | Lean |
 | --- | --- |
 | `try { a() } catch { b() } finally { c() }` | `try a catch _ => b finally c` |
 | `catch (e) { …; throw e }` | `catch e => …; throw e` |
+| `e.name === "SyntaxError"` | `(← e.name?) == some "SyntaxError"` |
+| `e.message` | `← e.message` |
+| `e instanceof Error` | `(← e.as? Js.Error).isSome` |
 | `throw new Error("bad state")` | `throw (.new "bad state")` |
 | `throw value` | `throw (.js value)` |
 | fall back on failure | `a <|> b` |
