@@ -397,8 +397,9 @@ def message : Error → RuntimeM _root_.String
   | .js value => do JsValue.toString (← Js.Error.messageOf value)
 
 /--
-The JavaScript value JavaScript sees for this error: the thrown value itself, or
-for a Lean error, a new `Error` with the same message.
+Converts this error to a JavaScript value: the thrown value itself, or for a
+Lean error, a new `Error` with the same message. An error that escapes an export
+instead follows the export's own rules for reporting it.
 -/
 def toJs : Error → RuntimeM Js.Any
   | .lean message => do return Js.erase (← Js.Error.create (← JsValue.ofString message))

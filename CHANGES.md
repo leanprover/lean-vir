@@ -28,7 +28,7 @@
    `ST.Ref` of that world. Native code runs an action with `RuntimeM.run`
    (#370).
  - [lean] Read a caught error as TypeScript does: `e.name?`, `e.message`,
-   `e.as? View` for `instanceof`, and `e.toJs` for the value JavaScript sees.
+   `e.as? View` for `instanceof`, and `e.toJs` to convert it to a JavaScript value.
    `Js.Error` views any `Error` from any realm, and `Js.Error.create` makes
    one (#371).
  - [packages] The Wasm runtime reads a Lean error's message directly from

@@ -42,8 +42,9 @@ def parse? (text : Js.String) : RuntimeM (Option Js.Any) := do
   without one.
 - `e.as? View` narrows a thrown value, as `instanceof` does: `e.as? Js.Error`
   for any `Error` from any realm, or a browser view. A Lean error gives `none`.
-- `e.toJs` is the value JavaScript sees: the thrown value itself, or a new
-  `Error` with a Lean error's message.
+- `e.toJs` converts the error to a JavaScript value: the thrown value itself, or
+  a new `Error` with a Lean error's message. An error that escapes an export is
+  reported as [Boundary guarantees](#boundary-guarantees) describes.
 
 Reading `name?` and `message` never throws, even for a value whose getters do.
 
