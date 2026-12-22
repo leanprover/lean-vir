@@ -208,11 +208,11 @@
       {
         "id": "js.error.nameOf", "group": "error", "target": "js.error.nameOf",
         "lean": "Lean.Vir.Js.Error.nameOf", "marker": "vir_js",
-        "reason": "Reads the string name of any thrown value, or undefined. Never throws: a missing or throwing getter gives undefined.",
+        "reason": "Reads the string name of any thrown value, or null. Never throws: a missing, non-string or throwing name gives null.",
         "upstreamRelation": {"kind": "vir-owned"},
         "effect": {"id": "runtime", "lean": "RuntimeM"},
         "arguments": [{"name": "value", "type": {"lean": "Lean.Vir.Js.Any", "representation": "js-resource"}}],
-        "result": {"type": {"lean": "Lean.Vir.Js.Any", "representation": "js-resource"}}
+        "result": {"type": {"lean": "Lean.Vir.Js.Nullable Lean.Vir.Js.String", "representation": "js-resource"}}
       },
       {
         "id": "js.error.messageOf", "group": "error", "target": "js.error.messageOf",

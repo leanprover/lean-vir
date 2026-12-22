@@ -683,7 +683,7 @@ opaque create
 /--
 Generated binding for reviewed VIR protocol `js.error.nameOf`.
 
-Reads the string name of any thrown value, or undefined. Never throws: a missing or throwing getter gives undefined.
+Reads the string name of any thrown value, or null. Never throws: a missing, non-string or throwing name gives null.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -694,7 +694,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js "js.error.nameOf"]
 opaque nameOf
     (value : @& Lean.Vir.Js.Any) :
-    RuntimeM (Lean.Vir.Js.Any)
+    RuntimeM (Lean.Vir.Js.Nullable Lean.Vir.Js.String)
 
 /--
 Generated binding for reviewed VIR protocol `js.error.messageOf`.

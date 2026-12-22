@@ -122,25 +122,27 @@ const nativeIsError = typeof Error.isError === "function" ? Error.isError : null
 
 // Error.isError checks the native Error brand across realms. Engines without it
 // fall back to Object.prototype.toString, which Symbol.toStringTag can spoof.
+// A DOMException is an Error with its own tag.
 function isError(value) {
   if (nativeIsError !== null) return nativeIsError(value);
   if (value === null || (typeof value !== "object" && typeof value !== "function")) return false;
   try {
-    return Object.prototype.toString.call(value) === "[object Error]";
+    const tag = Object.prototype.toString.call(value);
+    return tag === "[object Error]" || tag === "[object DOMException]";
   } catch {
     return false;
   }
 }
 
 // Reading a thrown value's fields must not throw again: a missing, non-string or
-// throwing `name` gives undefined.
+// throwing `name` gives null.
 function errorNameOf(value) {
-  if (value === null || value === undefined) return undefined;
+  if (value === null || value === undefined) return null;
   try {
     const name = value.name;
-    return typeof name === "string" ? name : undefined;
+    return typeof name === "string" ? name : null;
   } catch {
-    return undefined;
+    return null;
   }
 }
 

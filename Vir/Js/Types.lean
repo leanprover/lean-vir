@@ -72,6 +72,9 @@ instance : JsHandleView Error where
   toHandle value := value.handle
   unsafeFromHandle := Error.unsafeFromHandle
 
+@[inline] instance : CoeOut Error ObjectRef where
+  coe := Error.toObjectRef
+
 @[inline] instance : CoeOut Object ObjectRef where
   coe := Object.toObjectRef
 

@@ -384,7 +384,7 @@ the thrown value has no string `name`.
 def name? : Error → RuntimeM (Option _root_.String)
   | .lean _ => pure (some "Error")
   | .js value => do
-    match ← Js.cast? (target := Js.String) (← Js.Error.nameOf value) with
+    match Js.Nullable.toOption (← Js.Error.nameOf value) with
     | some name => return some (← JsValue.toString name)
     | none => return none
 
