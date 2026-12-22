@@ -26,13 +26,19 @@ namespace InitializerRetirement
 @[vir_js "retirement.retain"] opaque retainHandle
     (handle : JSL (Unit → Nat)) : RuntimeM Unit
 @[vir_js "retirement.shouldFail"] opaque shouldFail : RuntimeM (Js Bool)
-@[vir_export] def persistentJs : IO Js.Object := makeToken.run
-@[vir_export] def retainFirst : IO Unit := RuntimeM.run do
+def persistentJs : IO Js.Object := makeToken.run
+def retainFirst : IO Unit := RuntimeM.run do
   let handle ← LeanRef.toJSL (fun (_ : Unit) => 17)
   retainHandle handle
-@[vir_export] def failSecond : IO Unit := do
+def failSecond : IO Unit := do
   let flag ← shouldFail.run
   if ← (JsValue.toBool flag).run then throw (IO.userError "initializer IO failure")
+def throwToken : IO Unit := RuntimeM.run do
+  throw (.js (Js.erase (← makeToken)))
+-- Keep the initializer actions in the package. Exports cannot return \`IO\`.
+@[noinline] def tokenInitializers : Array (IO Js.Object) := #[persistentJs]
+@[noinline] def unitInitializers : Array (IO Unit) := #[retainFirst, failSecond, throwToken]
+@[vir_export] def initializerCount : Nat := tokenInitializers.size + unitInitializers.size
 @[vir_export] def consume (handle : JSL (Unit → Nat)) : RuntimeM Nat := do
   let closure ← LeanRef.fromJSL handle
   pure (closure ())
@@ -50,8 +56,9 @@ end InitializerRetirement`,
   ]);
   assert.equal(generated.status, 0, `${generated.stderr}\n${generated.stdout}`);
 
+  const rootBytes = await readFile(packagePath);
   const packageBytes = appendInitializers(
-    await readFile(packagePath),
+    rootBytes,
     "InitializerRetirement.persistentJs",
     "InitializerRetirement.retainFirst",
     "InitializerRetirement.failSecond",
@@ -133,6 +140,12 @@ end InitializerRetirement`,
   } finally {
     failedRuntime.dispose();
   }
+  // `RuntimeM.run` passes an uncaught JavaScript value on to the installer.
+  const throwing = appendInitializerRecords(rootBytes, [
+    ["InitializerRetirement.retainFirstValue", "InitializerRetirement.throwToken"],
+  ]);
+  await assert.rejects(() => factory.createRuntime({ irPackageSet: [throwing] }),
+    error => error instanceof Error && error.cause === persistentToken);
   console.log("real-Wasm initializer failure retires escaped Lean closure handles; fresh factory runtime succeeds");
 } finally {
   await rm(directory, { recursive: true, force: true });

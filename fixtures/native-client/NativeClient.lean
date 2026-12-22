@@ -1,5 +1,6 @@
 module
 
+public import Vir.Runtime
 public import Vir.Resources
 public import Vir.Resources.Build
 public import Vir.Resources.Embed
@@ -86,7 +87,7 @@ public def NativeClient.nullary : Unit := ()
 public def NativeClient.multiple (text : String) (count : Nat) : Nat := text.length + count
 
 @[vir_export]
-public def NativeClient.effectful : IO Unit := pure ()
+public def NativeClient.effectful : Lean.Vir.RuntimeM Unit := pure ()
 
 @[vir_export]
 public def NativeClient.nested (values : Array (Option Nat)) : Array (Option Nat) := values

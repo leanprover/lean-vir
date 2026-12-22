@@ -13,7 +13,9 @@ try {
   const project = await createRuntimeModuleProject(join(dir, "modules"), {
     TrapDiagnostics: `module
 meta import Vir.Attributes
+public import Vir.Runtime
 public section
+open Lean.Vir
 namespace TrapDiagnostics
 def go : Nat → Nat
   | 0 => 0
@@ -21,14 +23,18 @@ def go : Nat → Nat
 @[vir_export] def depth (n : Nat) : Nat := go n
 -- Its IR body is unreachable code, which the interpreter rejects.
 @[vir_export] unsafe def unreachableBody (n : Nat) : Nat := (unsafeCast n : Empty).elim
-@[vir_export] unsafe def readTakenRef : IO Nat := do
-  let ref ← IO.mkRef (1 : Nat)
-  let _ ← ref.take
+unsafe def take (ref : RuntimeRef Nat) : RuntimeM Nat := by
+  unfold RuntimeRef at ref
+  unfold RuntimeM
+  exact liftM (ref.take : ST World Nat)
+@[vir_export] unsafe def readTakenRef : RuntimeM Nat := do
+  let ref ← RuntimeRef.new (1 : Nat)
+  let _ ← take ref
   ref.get
-@[vir_export] unsafe def retakeTakenRef : IO Nat := do
-  let ref ← IO.mkRef (1 : Nat)
-  let _ ← ref.take
-  ref.take
+@[vir_export] unsafe def retakeTakenRef : RuntimeM Nat := do
+  let ref ← RuntimeRef.new (1 : Nat)
+  let _ ← take ref
+  take ref
 end TrapDiagnostics`,
   });
   const built = project.build();

@@ -394,8 +394,8 @@ printf '%s\n' \
   '' \
   'public import Init.System.IO' \
   '' \
-  'public def Smoke.OpaqueDependency.environmentHome : IO String := do' \
-  '  return (← IO.getEnv "HOME").getD ""' > "$tmp/Smoke/OpaqueDependency.lean"
+  '@[noinline] public unsafe def Smoke.OpaqueDependency.environmentHome : String :=' \
+  '  (unsafeBaseIO (IO.getEnv "HOME")).getD ""' > "$tmp/Smoke/OpaqueDependency.lean"
 
 printf '%s\n' \
   'module' \
@@ -404,7 +404,7 @@ printf '%s\n' \
   'import Smoke.OpaqueDependency' \
   '' \
   '@[vir_export]' \
-  'public def Smoke.DeferredRuntime.home : IO String :=' \
+  'public unsafe def Smoke.DeferredRuntime.home : String :=' \
   '  Smoke.OpaqueDependency.environmentHome' > "$tmp/Smoke/DeferredRuntime.lean"
 
 printf '%s\n' 'export const smoke = true;' > "$tmp/sdk-source/lean-vir-sdk/js/vir-runtime.js"
@@ -574,7 +574,7 @@ printf '%s\n' \
   'public import Smoke.OpaqueDependency' \
   '' \
   '@[vir_export]' \
-  'public def Smoke.NewRuntime.value : IO String :=' \
+  'public unsafe def Smoke.NewRuntime.value : String :=' \
   '  Smoke.OpaqueDependency.environmentHome' > "$tmp/Smoke/NewRuntime.lean"
 
 if lake -d "$tmp" build +Smoke.NewRuntime:vir \

@@ -31,6 +31,15 @@
    `e.as? View` for `instanceof`, and `e.toJs` to convert it to a JavaScript value.
    `Js.Error` views any `Error` from any realm, and `Js.Error.create` makes
    one (#371).
+ - [lean] `@[vir_export]`, `@[vir_startup]`, callbacks and `@[vir_js]` imports
+   reject Lean's `IO`, which does not run in the browser. Change `IO α` to
+   `RuntimeM α`, `throw (IO.userError "…")` to `throw (.new "…")`, and drop
+   `RuntimeM.run`. For state shared by exports, replace
+   `initialize r : IO.Ref α ← IO.mkRef a` with
+   `initialize r : RuntimeRef α ← (RuntimeRef.new a).run` (#PR3).
+ - [build] Libraries with `precompileModules` can import `Vir.Runtime` and
+   export `RuntimeM` actions. It has its own Lake library, `VirRuntime`
+   (#PR3).
  - [packages] The Wasm runtime reads a Lean error's message directly from
    `Lean.Vir.Error.lean`. Unreleased resource compatibility 25 covers the new
    layout; rebuild programs and deploy JavaScript and Wasm from the same VIR
