@@ -2,6 +2,7 @@
 
 import { checkInteractions } from "./react-interactions-entry.js";
 import * as React from "react";
+import { createPortal, flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { createBrowserHostBindings } from "../../web/src/vir-host-bindings.js";
 import { createBrowserReactHostBindings } from "../../web/src/vir-react-host-bindings.js";
@@ -11,11 +12,12 @@ import { createVirRuntime, VIR_HOST_DISPOSE } from "../../web/src/vir-runtime.js
 // the parent and hide an attachment left behind by a failed update.
 async function checkFailedAttachment(wasmBytes, packageBytes, scenario) {
   const floating = scenario === "floating";
-  const effects = [];
+  const layouts = [], effects = [], releases = [];
   const bindings = createBrowserHostBindings({ reactHostBindings: createBrowserReactHostBindings });
   bindings["react.useRef"] = current => ({ current });
+  bindings["react.useState"] = initial => [initial, () => { throw new Error("unexpected mount refresh"); }];
   bindings["react.useEffect"] = setup => { effects.push(setup); };
-  bindings["react.useBrowserLayoutEffect"] = () => {};
+  bindings["react.useBrowserLayoutEffect"] = setup => { layouts.push(setup); };
   const runtime = await createVirRuntime({
     wasmBytes, irPackageSet: [packageBytes], defaultHostBindings: null, hostBindings: bindings,
   });
@@ -33,7 +35,6 @@ async function checkFailedAttachment(wasmBytes, packageBytes, scenario) {
     attached = options.signal;
     EventTarget.prototype.addEventListener.call(this, type, listener, options);
   };
-  let unmount;
   try {
     const ref = current => ({ current });
     if (floating) {
@@ -43,8 +44,9 @@ async function checkFailedAttachment(wasmBytes, packageBytes, scenario) {
       runtime.call("Vir.Fixtures.ReactPortalPrefix.useInteractions",
         ref(root), ref(null), ref(null), ref(false), false, () => {});
     }
-    const [mount, reconcile] = effects;
-    unmount = mount();
+    for (const setup of layouts) releases.push(setup());
+    if (!floating) releases.push(effects.shift()());
+    const [reconcile] = effects;
     if (scenario === "transfer") {
       check(reconcile() === undefined, "reconciliation has no per-commit cleanup");
       item.focus();
@@ -62,7 +64,7 @@ async function checkFailedAttachment(wasmBytes, packageBytes, scenario) {
     check(!item.hasAttribute("tabindex") && popup.style.position === "",
       scenario + " must restore DOM state before parent cleanup");
   } finally {
-    unmount?.();
+    for (const release of releases.reverse()) release?.();
     bindings[VIR_HOST_DISPOSE]();
     runtime.dispose();
     root.remove();
@@ -111,17 +113,67 @@ async function checkDelay(call) {
   check(calls.join() === "fired", "only the live timeout should fire");
 }
 
-export async function checkPortalPrefix(wasmBytes, packageBytes) {
-  for (const scenario of ["roving", "floating", "transfer"]) {
-    await checkFailedAttachment(wasmBytes, packageBytes, scenario);
-  }
-  const runtime = await createVirRuntime({
+function portalRuntime(wasmBytes, packageBytes) {
+  return createVirRuntime({
     wasmBytes,
     irPackageSet: [packageBytes],
     defaultHostBindings: () => createBrowserHostBindings({
       reactHostBindings: createBrowserReactHostBindings,
     }),
   });
+}
+
+// Production can reveal this memoized owner without rendering it. Its anchor
+// is a later sibling whose ref is still null during the owner's layout setup.
+export async function checkAttachmentReplay(wasmBytes, packageBytes) {
+  const runtime = await portalRuntime(wasmBytes, packageBytes);
+  const h = React.createElement;
+  const host = document.createElement("div");
+  const target = document.createElement("aside");
+  document.body.append(host, target);
+  const root = createRoot(host);
+  const group = React.createRef(), anchor = React.createRef(), popup = React.createRef();
+  const pending = new Promise(() => {});
+  let leaves = 0;
+  const Owner = React.memo(function Owner() {
+    runtime.call("Vir.Fixtures.ReactPortalPrefix.useInteractions",
+      group, anchor, popup, React.useRef(false), true, () => { leaves++; });
+    return createPortal(h("div", { ref: popup }, "popup"), target);
+  });
+  function Gate({ hidden }) {
+    if (hidden) throw pending;
+    return null;
+  }
+  const render = hidden => flushSync(() => root.render(h(React.Suspense, { fallback: "waiting" },
+    h(Owner), h("div", { ref: group }, h("span", { ref: anchor, "data-item": "" }, "anchor")),
+    h(Gate, { hidden }))));
+  try {
+    render(false);
+    const item = anchor.current, surface = popup.current;
+    const attached = () => item.tabIndex === 0 && surface.style.position === "fixed";
+    check(attached(), "missed the later sibling on mount");
+    item.dispatchEvent(new PointerEvent("pointerleave"));
+    render(true);
+    check(!surface.style.position, "hidden popup kept its position overrides");
+    check(item.tabIndex === 0, "hiding the popup rebuilt the roving group");
+    await new Promise(resolve => setTimeout(resolve, 220));
+    check(leaves === 0, "a pending leave closed the hidden popup");
+    render(false);
+    check(attached(), "memoized owner lost its attachments on reveal");
+    item.dispatchEvent(new PointerEvent("pointerleave"));
+    await new Promise(resolve => setTimeout(resolve, 220));
+    check(leaves === 1, "reveal must install exactly one live listener");
+  } finally {
+    try { root.unmount(); }
+    finally { runtime.dispose(); host.remove(); target.remove(); }
+  }
+}
+
+export async function checkPortalPrefix(wasmBytes, packageBytes) {
+  for (const scenario of ["roving", "floating", "transfer"]) {
+    await checkFailedAttachment(wasmBytes, packageBytes, scenario);
+  }
+  const runtime = await portalRuntime(wasmBytes, packageBytes);
   const call = (name, ...args) => runtime.call("Vir.Fixtures.ReactPortalPrefix." + name, ...args);
   const containers = [document.createElement("div"), document.createElement("div")];
   const portalTarget = document.createElement("aside");

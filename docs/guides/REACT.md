@@ -282,6 +282,10 @@ def usePicker (group anchor popup : Ref (Js.Nullable Browser.Element))
   keeps trigger focus holding the popup open). Drags ending outside preserve
   selected text. The hook owns inline positioning, size limits, and overflow
   while active—set size limits before opening.
+  When Suspense hides the component calling `useFloating`, the hook cancels
+  pending pointer leave and stops watching geometry. Your component keeps
+  the open state. On reveal, the hook reads the current refs after commit
+  and resumes tracking if the popup is still active.
 
 All three hooks skip DOM work during SSR. Replaceable attachments require
 [native `AbortSignal.any`](../reference/HOST_BINDINGS.md#active-resources).
