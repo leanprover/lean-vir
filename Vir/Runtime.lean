@@ -84,8 +84,8 @@ opaque rethrowNative (handle : @& JsHandle) : IO Empty
 Runs a runtime action from native `IO` code, such as a test under `lake test`.
 
 A Lean error becomes an `IO.userError` with the same message. In the Wasm
-runtime, an uncaught JavaScript value is reported to the JavaScript caller
-unchanged.
+runtime, an uncaught JavaScript value reaches the JavaScript caller: an `Error`
+from the same realm as itself, any other value as the `cause` of a new `Error`.
 -/
 @[noinline, nospecialize]
 def run (action : RuntimeM α) : IO α := by
