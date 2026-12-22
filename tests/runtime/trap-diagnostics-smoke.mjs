@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 */
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import test from "node:test";
+import test, { mock } from "node:test";
 import { createVirRuntimeFactory } from "../../web/src/vir-runtime-node.js";
 import { assert, createRuntimeModuleProject, join, readFile } from "./shared.mjs";
 
@@ -35,6 +35,10 @@ unsafe def take (ref : RuntimeRef Nat) : RuntimeM Nat := by
   let ref ← RuntimeRef.new (1 : Nat)
   let _ ← take ref
   take ref
+@[vir_export] def panicking (n : Nat) : Nat := if n == 0 then panic! "zero" else n
+@[vir_export] def element (n : Nat) : Nat := #[1, 2, 3][n]!
+@[vir_export] def errorText : String :=
+  toString (IO.Error.noFileOrDirectory "a.txt" 2 "missing")
 end TrapDiagnostics`,
   });
   const built = project.build();
@@ -78,11 +82,39 @@ end TrapDiagnostics`,
       const runtime = await fresh();
       try {
         assert.throws(() => runtime.call(fn), error => error === runtime.failure &&
-          /WASI proc_exit\(\d+\)/.test(error.message));
+          error.message === "Lean runtime error: null reference read" &&
+          error.cause.message === "WASI proc_exit(1)");
         assert.throws(() => runtime.call(fn), /fresh runtime/);
       } finally { runtime.dispose(); }
     });
   }
+
+  await test("a Lean panic is reported and execution continues with the default value", async () => {
+    const runtime = await fresh();
+    const printed = mock.method(console, "error", () => {});
+    try {
+      assert.equal(runtime.call("TrapDiagnostics.panicking", 0), 0n);
+      assert.equal(runtime.call("TrapDiagnostics.element", 9), 0n);
+      assert.equal(runtime.call("TrapDiagnostics.element", 1), 2n);
+      assert.equal(runtime.failure, null);
+      const lines = printed.mock.calls.map((call) => call.arguments[0]);
+      assert.equal(lines.length, 2);
+      assert.match(lines[0], /PANIC at TrapDiagnostics\.panicking .*: zero$/);
+      assert.match(lines[1], /index out of bounds/);
+    } finally {
+      printed.mock.restore();
+      runtime.dispose();
+    }
+  });
+
+  await test("an IO.Error with an OS code can be formatted", async () => {
+    const runtime = await fresh();
+    try {
+      assert.equal(runtime.call("TrapDiagnostics.errorText"),
+        "no such file or directory (error code: 2)\n  file: a.txt");
+      assert.equal(runtime.failure, null);
+    } finally { runtime.dispose(); }
+  });
 
   await test("a fresh instance is unaffected by a retired one", async () => {
     const runtime = await fresh();
