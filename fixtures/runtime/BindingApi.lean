@@ -575,6 +575,66 @@ example (setup : React.EffectCallback) : React.ReactM Unit := do
 example (setup : React.EffectCallback) (deps : React.DependencyList) : React.ReactM Unit :=
   React.Hooks.useEffect setup (Js.UndefinedOr.ofJs deps)
 
+open scoped Lean.Vir.React in
+example (setup : React.EffectCallback) (target : EventTarget) (tick : Js.Function0 Js.String)
+    (active : Bool) : React.ReactM Unit := do
+  let flag ← JsValue.ofBool active
+  let deps ← deps#[target, tick, flag, js#"key", (js#!"active={flag}")]
+  React.Hooks.useEffect setup (.ofJs deps)
+  React.Hooks.useBrowserLayoutEffect setup (.ofJs (← deps#[]))
+  let _ ← React.Hooks.useMemo tick deps
+  let _ ← React.Hooks.useCallback tick deps
+  pure ()
+
+-- The literal adds no conversions or wrappers around native entries.
+open scoped Lean.Vir.React in
+example (target : EventTarget) (tick : Js.Function0 Unit) (active : Bool) :
+    deps#[target, tick, ← JsValue.ofBool active] =
+    js#[Js.erase target, Js.erase tick, Js.erase (← JsValue.ofBool active)] := rfl
+
+open scoped Lean.Vir.React in
+example (_run : DomM Unit) (_f : Nat → Nat) (_s : Js.String) : True := by
+  fail_if_success have _ := deps#["text"]
+  fail_if_success have _ := deps#[true]
+  fail_if_success have _ := deps#[_run]
+  fail_if_success have _ := deps#[_f]
+  fail_if_success have _ : RuntimeM (Js.Array Js.String) := deps#[_s]
+  trivial
+
+-- Each hook accepts a returned cleanup, an explicit cancellation signal or
+-- an existing JS callback. Ordinary timers retain their two-argument types.
+example : (DomM Unit → Float → DomM Interval) := Timer.setInterval
+example : (DomM Unit → Float → DomM Timeout) := Timer.setTimeout
+
+open scoped Lean.Vir.React in
+example (tick : Js.Function0 Unit) (native : React.EffectCallback)
+    (xs : Js.UndefinedOr React.DependencyList) : React.ReactM Unit := do
+  React.Hooks.useEffect (deps := ← deps#[tick]) do
+    let id ← Timer.setInterval tick.callVoid 1000
+    return Timer.clearInterval id
+  React.Hooks.useBrowserLayoutEffect do
+    tick.callVoid
+    return none
+  React.Hooks.useEffect fun signal => do
+    unless ← signal.aborted do tick.callVoid
+  Lean.Vir.React.Hooks.useBrowserLayoutEffect fun signal => do
+    if ← signal.aborted then return
+    tick.callVoid
+  React.Hooks.useBrowserLayoutEffect native xs
+  Lean.Vir.React.Hooks.useEffect native xs
+
+example (setup : AbortSignal → DomM Unit) (xs : React.DependencyList) : React.ReactM Unit :=
+  React.Hooks.useEffect setup xs
+
+example (_setup : AbortSignal → DomM Unit) (_action : DomM Unit) (_signal : AbortSignal) : True := by
+  fail_if_success have _ := React.Hooks.useEffect _action
+  fail_if_success have _ := React.Hooks.useEffect _setup true
+  fail_if_success have _ := React.Hooks.useEffect fun (_ : AbortSignal) => pure true
+  fail_if_success have _ := React.Hooks.useEffect (pure true : DomM Bool)
+  fail_if_success have _ := Timer.setInterval _action 1000 _signal
+  fail_if_success have _ := Timer.setTimeout _action 1000 _signal
+  trivial
+
 -- Removed arity implementations and conversion wrappers stay absent.
 example : True := by
   fail_if_success have _ := Lean.Vir.React.Hooks.useEffectWithoutDeps

@@ -83,7 +83,7 @@ test("the Lean documentation says whether each browser throw can be caught", asy
   assert.match(dom, /Throws a SyntaxError DOMException for an invalid selector; a Lean `catch` receives it as `\.js value`\./u);
   const window = await readFile(new URL("../../Vir/Browser/Generated/Window.lean", import.meta.url), "utf8");
   assert.match(window, /`browser\.timer\.setTimeout`\. Lean cannot recover from a JavaScript throw from this binding: /u);
-  // The 14 hand-written browser bindings and the 3 global lookups carry the
+  // The 20 hand-written browser bindings and the 3 global lookups carry the
   // note. Casts never throw, so they do not.
   let notes = 0;
   for (const family of ["Canvas", "Dom", "Events", "Window", "WebGL"]) {
@@ -92,7 +92,7 @@ test("the Lean documentation says whether each browser throw can be caught", asy
   }
   assert.equal(notes, operations.filter((operation) =>
     operation.recoverable === false && operation.access?.kind !== "brand").length);
-  assert.equal(notes, 17);
+  assert.equal(notes, 23);
 });
 
 test("each record's recoverability matches the shipped provider in every library", async (t) => {

@@ -5,6 +5,7 @@ Author: Emilio J. Gallego Arias
 */
 
 export const demoHostImportTargets = [
+  "browser.abortSignal.setup",
   "browser.animation.cancelAnimationFrame",
   "browser.animation.requestAnimationFrame",
   "browser.cssStyleDeclaration.setProperty",
@@ -102,6 +103,7 @@ export const demoHostImportTargets = [
   "react.syntheticEvent.nativeEvent",
   "react.syntheticEvent.preventDefault",
   "react.syntheticEvent.stopPropagation",
+  "react.useBrowserLayoutEffect",
   "react.useCallback",
   "react.useEffect",
   "react.useId",

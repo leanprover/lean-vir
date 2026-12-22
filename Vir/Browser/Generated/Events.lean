@@ -80,6 +80,7 @@ namespace Internal
 /-- Native protocol operation `browser.event.addDismissLayer`. Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error. -/
 @[vir_js "browser.event.addDismissLayer"]
 opaque addDismissLayer
+    (signal : @& AbortSignal)
     (doc : @& Document)
     (escape : @& EventListener)
     (outside : @& EventListener) :
@@ -91,7 +92,7 @@ opaque addEventListener
     (target : @& EventTarget)
     (event : @& Lean.Vir.Js.String)
     (listener : @& EventListener)
-    (capture : Bool) :
+    (options : @& Lean.Vir.Js.Any) :
     DomM Unit
 
 /-- Native protocol operation `browser.eventTarget.removeEventListener`. -/
