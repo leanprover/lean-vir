@@ -280,6 +280,21 @@ printf '%s\n' \
   'module' \
   '' \
   'meta import Vir.Attributes' \
+  'public import Vir.Runtime' \
+  '' \
+  'open Lean.Vir' \
+  '' \
+  'initialize counter : RuntimeRef Nat ← (RuntimeRef.new 0).run' \
+  '' \
+  '@[vir_export]' \
+  'public def Smoke.Counter.next : RuntimeM Nat := do' \
+  '  counter.modify (· + 1)' \
+  '  counter.get' > "$tmp/Smoke/Counter.lean"
+
+printf '%s\n' \
+  'module' \
+  '' \
+  'meta import Vir.Attributes' \
   'public import Vir.Compiler.HostValidation' \
   '' \
   '#check vir_export' \
@@ -466,6 +481,7 @@ lake -d "$tmp" build Smoke.InterfaceClassifier
 lake -d "$tmp" build Smoke.PackagePipeline
 lake -d "$tmp" build +Smoke.Runtime:vir
 lake -d "$tmp" build +Smoke.NewRuntime:vir
+lake -d "$tmp" build +Smoke.Counter:vir
 
 if lake -d "$tmp" build +Smoke.NonModule:vir > "$tmp/nonmodule.log" 2>&1; then
   echo "non-module Lake input unexpectedly generated a package" >&2

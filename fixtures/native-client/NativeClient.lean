@@ -86,8 +86,11 @@ public def NativeClient.nullary : Unit := ()
 @[vir_export]
 public def NativeClient.multiple (text : String) (count : Nat) : Nat := text.length + count
 
+-- Package generation runs this initializer without the IR of `Vir.Runtime`.
+initialize NativeClient.counter : Lean.Vir.RuntimeRef Nat ← (Lean.Vir.RuntimeRef.new 0).run
+
 @[vir_export]
-public def NativeClient.effectful : Lean.Vir.RuntimeM Unit := pure ()
+public def NativeClient.effectful : Lean.Vir.RuntimeM Unit := NativeClient.counter.modify (· + 1)
 
 @[vir_export]
 public def NativeClient.nested (values : Array (Option Nat)) : Array (Option Nat) := values

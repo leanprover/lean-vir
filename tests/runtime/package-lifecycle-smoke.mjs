@@ -39,6 +39,18 @@ public def Lifecycle.initFailure : IO Unit := throw (IO.userError "lifecycle fai
 @[noinline] public def Lifecycle.initializers : Array (IO Unit) := #[Lifecycle.initHost, Lifecycle.initFailure]
 @[vir_export] public def Lifecycle.initializerCount : Nat := Lifecycle.initializers.size
 `,
+    // The counter from docs/guides/JS_EXCEPTIONS.md. `Vir.Runtime` is its only
+    // runtime import, so the generator must supply `RuntimeM.run` itself.
+    RuntimeOnly: `module
+meta import Vir.Attributes
+public import Vir.Runtime
+public section
+open Lean.Vir
+initialize RuntimeOnly.counter : RuntimeRef Nat ← (RuntimeRef.new 0).run
+@[vir_export] def RuntimeOnly.next : RuntimeM Nat := do
+  RuntimeOnly.counter.modify (· + 1)
+  RuntimeOnly.counter.get
+`,
   });
   const built = project.build();
   assert.equal(built.status, 0, `${built.stderr}\n${built.stdout}`);
@@ -210,6 +222,24 @@ public def Lifecycle.initFailure : IO Unit := throw (IO.userError "lifecycle fai
         assert.deepEqual(hostCalls, ["A", "B"], "fresh runtime must resolve the new host slots");
       } finally { recovered.dispose(); }
     } finally { runtime.dispose(); }
+  });
+
+  await test("exports share state created by a module that imports only Vir.Runtime", async () => {
+    const counterPath = join(directory, "runtime-only.irpkg");
+    const counter = project.runVirIrpkg([
+      counterPath, join(directory, "runtime-only.report.md"), "--target-marked-module", "RuntimeOnly",
+    ]);
+    assert.equal(counter.status, 0, `${counter.stderr}\n${counter.stdout}`);
+    const irPackageSet = [await readFile(counterPath)];
+    const first = await factory.createRuntime({ irPackageSet });
+    const second = await factory.createRuntime({ irPackageSet });
+    try {
+      assert.deepEqual([first, second, first, second, first].map(runtime => runtime.call("RuntimeOnly.next")),
+        [1n, 1n, 2n, 2n, 3n], "each runtime owns its state");
+    } finally {
+      first.dispose();
+      second.dispose();
+    }
   });
 } finally {
   await rm(directory, { recursive: true, force: true });
