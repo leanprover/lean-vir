@@ -36,10 +36,10 @@
    `RuntimeM α`, `throw (IO.userError "…")` to `throw (.new "…")`, and drop
    `RuntimeM.run`. For state shared by exports, replace
    `initialize r : IO.Ref α ← IO.mkRef a` with
-   `initialize r : RuntimeRef α ← (RuntimeRef.new a).run` (#PR3).
+   `initialize r : RuntimeRef α ← (RuntimeRef.new a).run` (#372).
  - [build] Libraries with `precompileModules` can import `Vir.Runtime` and
    export `RuntimeM` actions. It has its own Lake library, `VirRuntime`
-   (#PR3).
+   (#372).
  - [packages] The Wasm runtime reads a Lean error's message directly from
    `Lean.Vir.Error.lean`. Unreleased resource compatibility 25 covers the new
    layout; rebuild programs and deploy JavaScript and Wasm from the same VIR
