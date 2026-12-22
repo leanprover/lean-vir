@@ -29,7 +29,7 @@ namespace DomM
   unfold DomM at action
   exact action
 
-/-- Runs a browser/DOM action at an exported `IO` boundary. -/
+/-- Runs a browser/DOM action from native `IO` code; see `RuntimeM.run`. -/
 def run (action : DomM α) : IO α :=
   by
     unfold DomM at action
@@ -54,11 +54,7 @@ instance : MonadLift Lean.Vir.RuntimeM DomM where
       unfold DomM
       exact action
 
-instance : MonadExceptOf IO.Error DomM := by
-  unfold DomM
-  infer_instance
-
-instance (priority := low) : MonadExceptOf Js.Exception DomM := by
+instance : MonadExceptOf Lean.Vir.Error DomM := by
   unfold DomM
   infer_instance
 

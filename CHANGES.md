@@ -29,6 +29,26 @@
    and deploy JavaScript and Wasm from the same VIR revision (#356, #361).
  - [browser] Generated binding documentation names each optional JavaScript
    parameter a call leaves out, with its TypeScript type (#357).
+ - [lean] `RuntimeM`, `DomM` and `ReactM` have one error type,
+   `Lean.Vir.Error`: a Lean error (`.lean message`) or a thrown JavaScript
+   value (`.js value`). Untyped `catch`, `<|>`, `throw e` and `observing` now
+   cover JavaScript throws, as `catch (e)` does in TypeScript. `Js.Exception`,
+   `RuntimeFailure` and typed `catch e : Js.Exception` or `catch e : IO.Error`
+   are removed. Write `throw (.new "…")` for `throw (IO.userError "…")` and
+   `throw (.js value)` for `throwThe Js.Exception ⟨value⟩` (#370).
+ - [lean] `RuntimeM` is no longer `IO`. It runs over a world only VIR creates,
+   so Lean's `IO` functions, which do not work in the browser, no longer
+   type-check in VIR code, even after unfolding `RuntimeM`. `RuntimeRef` is an
+   `ST.Ref` of that world. Native code runs an action with `RuntimeM.run`
+   (#370).
+ - [lean] Read a caught error as TypeScript does: `e.name?`, `e.message`,
+   `e.as? View` for `instanceof`, and `e.toJs` to convert it to a JavaScript value.
+   `Js.Error` views any `Error` from any realm, and `Js.Error.create` makes
+   one (#371).
+ - [packages] The Wasm runtime reads a Lean error's message directly from
+   `Lean.Vir.Error.lean`. Unreleased resource compatibility 25 covers the new
+   layout; rebuild programs and deploy JavaScript and Wasm from the same VIR
+   revision (#370).
 
 # VIR v4.37.1
 ------------------------------
@@ -88,7 +108,7 @@
  - [lean] `RuntimeM` now uses `EIO RuntimeFailure`. Code that used
    `unfold RuntimeM` to run `IO` no longer compiles. Keep ordinary `IO` in
    the outer block and call `RuntimeM.run` there. See the
-   [error-handling rules](docs/guides/JS_EXCEPTIONS.md#error-handling-rules-in-runtimem) (#343).
+   [error-handling rules](docs/guides/JS_EXCEPTIONS.md#runtimem-is-not-io) (#343).
  - [infoview] Import `Vir.Infoview.Widget` without installing Node or npm.
    Lake embeds the widget from the runtime pack. For unpublished revisions,
    set `VIR_RUNTIME_PACK` to the matching local pack. Core and binding
