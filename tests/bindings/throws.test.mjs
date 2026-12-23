@@ -21,7 +21,7 @@ test("each documented failure names an effectful binding and exact error names",
   assert.deepEqual(matches.throws, entry);
   for (const [target, invalid, message] of [
     ["browser.element.missing", entry, /browser\.element\.missing names no generated operation/u],
-    ["browser.element.cast", entry, /documents a cast, which never throws/u],
+    ["browser.element.hasBrand", entry, /documents a cast, which never throws/u],
     ["browser.element.matches", null, /must be an object/u],
     ["browser.element.matches", { names: ["SyntaxError"] }, /must describe its failure/u],
     ["browser.element.matches", { failure: "  ", names: ["SyntaxError"] }, /must describe its failure/u],

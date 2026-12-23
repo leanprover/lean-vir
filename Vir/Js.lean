@@ -196,6 +196,16 @@ class Cast (m : Type → Type) (target : Type) [JsHandleView target] where
   expected : _root_.String
   check : @& Lean.Vir.Js.Any → m (Option target)
 
+/-- Build a checked cast from a predicate that recognizes the target view.
+Only the Boolean crosses back from the host. On success Lean reuses the
+original handle, so checking the result never needs to read the value's `then`. -/
+@[inline, instance_reducible] def Cast.ofPredicate [Monad m] [JsHandleView target] (expected : _root_.String)
+    (accepts : @& Lean.Vir.Js.Any → m Bool) : Cast m target where
+  expected := expected
+  check value := do
+    if ← accepts value then return some (JsHandleView.unsafeCast value)
+    else return none
+
 /-- Returns a checked JavaScript narrowing as an `Option`. -/
 def cast? [JsHandleView target] [Cast m target]
     (value : @& Lean.Vir.Js.Any) : m (Option target) :=
@@ -221,34 +231,18 @@ the native check, and a success keeps the exact JavaScript value.
   cast? (erase self)
 
 /-- Checked native primitive narrowing. Identity casts occur only after typeof. -/
-instance : Cast RuntimeM Lean.Vir.Js.String where
-  expected := "string"
-  check value := do
-    if ← String.isString value then
-      return some (JsHandleView.unsafeCast value)
-    else return none
+instance : Cast RuntimeM Lean.Vir.Js.String :=
+  Cast.ofPredicate "string" String.isString
 
-instance : Cast RuntimeM (Lean.Vir.Js Float) where
-  expected := "number"
-  check value := do
-    if ← Number.isNumber value then
-      return some (JsHandleView.unsafeCast value)
-    else return none
+instance : Cast RuntimeM (Lean.Vir.Js Float) :=
+  Cast.ofPredicate "number" Number.isNumber
 
-instance : Cast RuntimeM (Lean.Vir.Js Bool) where
-  expected := "boolean"
-  check value := do
-    if ← Boolean.isBoolean value then
-      return some (JsHandleView.unsafeCast value)
-    else return none
+instance : Cast RuntimeM (Lean.Vir.Js Bool) :=
+  Cast.ofPredicate "boolean" Boolean.isBoolean
 
 /-- Checked narrowing to a JavaScript `Error`, from any realm (`Error.isError`). -/
-instance : Cast RuntimeM Lean.Vir.Js.Error where
-  expected := "Error"
-  check value := do
-    if ← Error.isError value then
-      return some (JsHandleView.unsafeCast value)
-    else return none
+instance : Cast RuntimeM Lean.Vir.Js.Error :=
+  Cast.ofPredicate "Error" Error.isError
 
 namespace Nullable
 
