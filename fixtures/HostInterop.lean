@@ -72,8 +72,8 @@ def querySelectorAllCount (selector : String) : DomM Nat := do
     (← Lean.Vir.Browser.Document.current) (← Lean.Vir.JsValue.ofString selector)
   return (← Lean.Vir.Js.NodeList.length nodes).toUInt64.toNat
 
-/-- Recovers from the DOMException an invalid selector throws, reads its name,
-and keeps calling the DOM afterwards. -/
+/-- Catches the DOMException an invalid selector throws, reads its name, and
+keeps calling the DOM afterwards. -/
 def invalidSelectorRecovery (selector : String) : DomM String := do
   let document ← Lean.Vir.Browser.Document.current
   let name ← try

@@ -13,7 +13,6 @@ import { BROWSER_FORWARDS } from "../../web/src/host/generated/browser-forwards.
 import { browserForwards } from "../../web/src/host/vir-common-host-bindings.js";
 import { createBrowserHostBindings } from "../../web/src/vir-host-bindings.js";
 import { VIR_HOST_DISPOSE } from "../../web/src/host-boundary.js";
-import { canRecover } from "../../web/src/runtime/recoverable.js";
 
 const { operations } = await loadGeneratedOperations(resolve(repositoryRoot, "Vir/Browser.bindings.json"));
 const byTarget = new Map(operations.map((operation) => [operation.host.target, operation]));
@@ -157,17 +156,6 @@ test("the browser map ships the generated forwards and hand-writes only the rest
     const operation = byTarget.get(target);
     if (operation === undefined) continue;
     assert.notEqual(forwardIneligibility(operation), null, `${target} could be generated`);
-  }
-});
-
-test("generated member accesses are recoverable; globals, casts and hand-written providers are not", () => {
-  for (const operation of operations) {
-    const target = operation.host.target;
-    const expected = Object.hasOwn(BROWSER_FORWARDS, target) &&
-      !["global", "brand"].includes(operation.access?.kind);
-    assert.equal(operation.recoverable, expected, target);
-    if (Object.hasOwn(BROWSER_FORWARDS, target)) assert.equal(canRecover(BROWSER_FORWARDS[target]), expected, target);
-    if (operation.throws !== undefined) assert.equal(operation.recoverable, true, operation.host.target);
   }
 });
 

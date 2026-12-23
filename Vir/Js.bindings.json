@@ -23,7 +23,6 @@
       }
     },
     "namespace": "Lean.Vir",
-    "recoverableProviders": ["js.json.parse", "js.decodeURIComponent"],
     "abiProfile": {
       "id": "vir-javascript-protocol-v1",
       "effect": { "id": "runtime", "lean": "RuntimeM" },

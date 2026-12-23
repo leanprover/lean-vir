@@ -165,16 +165,15 @@ Use root `npm run` scripts during routine work rather than invoking files under
 - `binding-config.mjs`: sole schema + cross-field loader for
   `Vir/**/*.bindings.json`.
 - `binding-modalities.mjs`: shared TypeScript-to-Lean policy boundary feeding
-  Lean emission, generated docs, and explorer cards.
+  Lean emission, generated docs, and explorer cards. It also validates
+  `generation.throws`, the known failures repeated in the Lean documentation
+  (see [BINDING_MODALITIES.md](BINDING_MODALITIES.md#documented-throws)).
 - `provider-forwards.mjs`: emits checked-in providers under
   `web/src/host/generated/` for libraries opting in via `generation.providers`:
   exact TS member accesses without a special host marker and reviewed protocol
   `access` declarations using the ordinary `vir_js` marker (both require
   call-scoped retention, no active effect, and preserving or VIR-owned
   semantics; see [BINDING_MODALITIES.md](BINDING_MODALITIES.md#reviewed-protocol-operations)).
-  Generated member accesses are recoverable; global lookups and casts are not.
-  `generation.recoverableProviders` lists recoverable hand-written providers,
-  and `generation.throws` documents known failures.
 - `casts.mjs` and `nominal-views.mjs`: emit one VIR-owned cast operation per
   `generation.views.brands` entry and validate each brand getter against pinned
   declarations.

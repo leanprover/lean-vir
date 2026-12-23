@@ -246,22 +246,12 @@ const throwCases = `{
   },
 }`;
 
-export async function smokeBrowserRecoverableThrows(cdp) {
+export async function smokeBrowserDocumentedThrows(cdp) {
   const { generation } = JSON.parse(await readFile(new URL("../../Vir/Browser.bindings.json", import.meta.url), "utf8"));
-  // Casts never throw, and a missing global is a host setup error.
-  const plain = generation.protocolOperations
-    .filter((operation) => operation.access?.kind === "global").map((operation) => operation.target);
   const result = await evaluate(cdp, `${await generatedForwardsBundle()}
     (() => {
       const documented = ${JSON.stringify(generation.throws)};
       const forwards = virGeneratedForwards.BROWSER_FORWARDS;
-      const marker = Symbol.for("lean-vir.recoverable");
-      const plain = new Set(${JSON.stringify(plain)});
-      const wrong = Object.keys(forwards).filter((target) => {
-        const marked = Object.getOwnPropertyDescriptor(forwards[target], marker)?.value === forwards[target];
-        return marked === (plain.has(target) || target.endsWith(".cast"));
-      });
-      if (wrong.length !== 0) throw new Error("generated providers with the wrong recovery: " + wrong.join(", "));
       const cases = ${throwCases};
       const untested = Object.keys(documented).filter((target) => !(target in cases));
       if (JSON.stringify(untested) !== JSON.stringify(["browser.htmlCanvasElement.toDataURL"])) {
@@ -294,16 +284,16 @@ export async function smokeBrowserRecoverableThrows(cdp) {
           iframe.remove();
         }
       }
-      return { generated: Object.keys(forwards).length, checked };
+      return checked;
     })()`);
-  assert.deepEqual(result, { generated: 325, checked: 27 });
+  assert.equal(result, 27);
 }
 
 export async function smokeBrowserCallbacks(cdp, origin) {
   await smokeBrowserAbortController(cdp);
   await smokeBrowserElementCasts(cdp);
-  await smokeBrowserRecoverableThrows(cdp);
-  // A real DOMException from the browser reaches Lean, which recovers and continues.
+  await smokeBrowserDocumentedThrows(cdp);
+  // A real DOMException from the browser reaches Lean, which catches it and continues.
   await runDemoHostEntry(cdp, origin, "HostInterop.invalidSelectorRecovery", {
     runInputs: ["[["],
     expectedResult: "SyntaxError 1",

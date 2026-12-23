@@ -14,7 +14,7 @@ import {
 } from "./binding-modalities.mjs";
 import { leanBinderIdentifier, validateLeanIdentifier } from "./lean-syntax.mjs";
 import { checkAncestorMethods, planNominalViews, renderNominalViews } from "./nominal-views.mjs";
-import { isCast, renderProviderForwards } from "./provider-forwards.mjs";
+import { renderProviderForwards } from "./provider-forwards.mjs";
 import { generateDescriptorFile } from "./typescript-descriptors.mjs";
 import { emitGeneratedFile, requiredValue } from "./tool-utils.mjs";
 
@@ -262,16 +262,9 @@ function omissionNote(operation) {
     : `Leaves out the optional ${list}, so JavaScript applies their defaults.`;
 }
 
-// States whether Lean can catch the binding's JavaScript throw, and names the
-// failures the configuration documents. A recoverable binding without
-// documented failures, or a cast, which never throws, carries no note.
+// Names the failures that `generation.throws` documents.
 function throwsNote(operation) {
-  if (isCast(operation)) return "";
-  if (operation.recoverable === false) {
-    return "Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error.";
-  }
-  if (operation.throws === undefined) return "";
-  return `Throws ${leanDocText(operation.throws.failure)}; a Lean \`catch\` receives it as \`.js value\`.`;
+  return operation.throws === undefined ? "" : `Throws ${leanDocText(operation.throws.failure)}.`;
 }
 
 function renderOperation(operation, profile, compact) {

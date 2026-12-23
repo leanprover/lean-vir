@@ -29,7 +29,7 @@ hook-ordering, or dependency-completeness guarantees beyond React/JS.
 ## Lean boundary types
 
 Ordinary `@[vir_js "..."]` imports accept up to **15** JS value arguments
-(leading erased type/proof/proposition-typeclass parameters and the final IO
+(leading erased type/proof/proposition-typeclass parameters and the final
 world token are stripped by a generated IR wrapper; proofs precede runtime
 arguments):
 
@@ -52,14 +52,12 @@ arguments):
   named converter between one `Js` resource and one supported Lean value.
 - **Synchronous-only & exceptions:** Return a `Promise` only at a `Js.Promise`
   or `Js.Any` boundary (returning a Promise for a scalar/value boundary throws
-  and observes the discarded Promise's rejection). A Lean `catch` can recover
-  from throws of generated browser bindings, `js.json.parse` and
-  `js.decodeURIComponent`, which it receives as `.js value`; every other
-  built-in binding's documentation says Lean cannot recover. For
-  custom bindings, return an explicit supported value for expected failures and let
-  unexpected throws propagate ([JS_EXCEPTIONS.md](../guides/JS_EXCEPTIONS.md#handling-expected-failures-in-custom-bindings)).
-  Other effectful host throws block further host calls for that invocation and
-  rethrow to JS; pure import throws trap and retire the runtime.
+  a catchable `TypeError` and observes the discarded Promise's rejection). Every
+  synchronous throw from a `RuntimeM`/`DomM`/`ReactM` binding reaches Lean's
+  `catch` as `.js value` after VIR rolls back its transaction
+  ([JS_EXCEPTIONS.md](../guides/JS_EXCEPTIONS.md#which-failures-are-catchable)).
+  Uncaught `.js` values leave exports with exact JS identity. Failed rollback,
+  resource-root exhaustion, and pure-import throws retire the runtime.
 
 ## Interpreter transport
 
@@ -208,11 +206,8 @@ one cleanup list per signal and one dismissal stack per document.
   `browser.animation.*`, `browser.abortSignal.*`, `browser.fetch.*`), and
   `infoview.*`. Faithful bindings own short names; explicit conversion helpers
   (`CanvasStyle.ofString`, `EventListener.ofLean`) stay separate.
-- **Recoverable browser throws:** Lean can catch the synchronous throw of a
-  generated browser member access and continue. A binding whose throw Lean
-  cannot recover from says so in its documentation, in every library.
   `browser.domException.*` reads the `name` and `message` of a caught
-  `DOMException`. Overriding a built-in target loses its recovery ([JS_EXCEPTIONS.md](../guides/JS_EXCEPTIONS.md)).
+  `DOMException` ([JS_EXCEPTIONS.md](../guides/JS_EXCEPTIONS.md#dom-exceptions)).
 - **React (`lean-vir/react-host-bindings`):** Passed to
   `createBrowserHostBindings({ reactHostBindings })` as a factory (never a
   preconstructed map) so React roots share the browser host's `HostLifecycle`

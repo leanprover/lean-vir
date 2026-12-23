@@ -117,14 +117,8 @@
           "type": "object",
           "additionalProperties": { "$ref": "#/$defs/generationException" }
         },
-        "recoverableProviders": {
-          "description": "Host targets whose hand-written provider calls the runtime's `recoverable`, so Lean can catch its throw and continue. Generated member accesses are already recoverable. Every other binding's documentation says Lean cannot recover from its throw.",
-          "type": "array",
-          "uniqueItems": true,
-          "items": { "type": "string", "minLength": 1 }
-        },
         "throws": {
-          "description": "Known failures of recoverable operations, keyed by host target. Lean code can catch the synchronous throw as `.js value` and continue, and recovery does not undo what the member changed. Each entry describes the failure and lists the error names it can throw; a browser test triggers each entry and requires one of them.",
+          "description": "Known synchronous failures of bindings, keyed by host target. Each entry describes the failure and lists the error names it can throw. A Chromium check triggers the entries it can and requires one of these names.",
           "type": "object",
           "additionalProperties": {
             "type": "object",

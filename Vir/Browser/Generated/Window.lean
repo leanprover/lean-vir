@@ -48,7 +48,7 @@ opaque any
     (signals : @& Lean.Vir.Js.Array AbortSignal) :
     DomM (AbortSignal)
 
-/-- Native protocol operation `browser.abort-signal.setup`. Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error. -/
+/-- Native protocol operation `browser.abort-signal.setup`. -/
 @[vir_js "browser.abortSignal.setup"]
 opaque setup
     (start : @& Lean.Vir.Js.Function1 AbortSignal Unit) :
@@ -60,7 +60,7 @@ private opaque unlessAbortedRaw
     (callback : @& Lean.Vir.Js.Function1 Lean.Vir.Js.Any Unit) :
     Lean.Vir.RuntimeM (Lean.Vir.Js.Function1 Lean.Vir.Js.Any Unit)
 
-/-- Native protocol operation `browser.abort-signal.unless-aborted`. Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error. -/
+/-- Native protocol operation `browser.abort-signal.unless-aborted`. -/
 @[inline]
 def unlessAborted
     {α : Type}
@@ -74,13 +74,13 @@ end AbortSignal
 
 namespace Animation
 
-/-- Specialization policy: Lean gives the exact browser animation-frame token a phantom AnimationFrame type; the host passes that token unchanged to cancelAnimationFrame. Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L43808). -/
+/-- Specialization policy: Lean gives the exact browser animation-frame token a phantom AnimationFrame type; the host passes that token unchanged to cancelAnimationFrame. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L43808). -/
 @[vir_js "browser.animation.cancelAnimationFrame"]
 opaque cancelAnimationFrame
     (handle : AnimationFrame) :
     DomM Unit
 
-/-- Specialization policy: VIR adapts the Lean callback and privately records pending cancellation for teardown, while returning the exact token produced by requestAnimationFrame. Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L43810). -/
+/-- Specialization policy: VIR adapts the Lean callback and privately records pending cancellation for teardown, while returning the exact token produced by requestAnimationFrame. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L43810). -/
 @[vir_js "browser.animation.requestAnimationFrame"]
 opaque requestAnimationFrame
     (callback : Float → DomM Unit) :
@@ -104,7 +104,7 @@ opaque log
     (message : @& Lean.Vir.Js.String) :
     Lean.Vir.RuntimeM Unit
 
-/-- Native protocol operation `browser.console.current`. Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error. -/
+/-- Native protocol operation `browser.console.current`. -/
 @[vir_js "browser.console.current"]
 opaque current : Lean.Vir.RuntimeM (Console)
 
@@ -148,7 +148,7 @@ opaque getLength
     (history : @& History) :
     DomM (Float)
 
-/-- Specialization policy: Selects the optional string URL arm. Pass native null to keep the current URL. The browser clones state and validates the URL. Throws a DataCloneError DOMException for state that cannot be cloned, a SecurityError DOMException for a URL of another origin or too many calls, or whatever a getter of the state throws while it is cloned; a Lean `catch` receives it as `.js value`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L21956). -/
+/-- Specialization policy: Selects the optional string URL arm. Pass native null to keep the current URL. The browser clones state and validates the URL. Throws a DataCloneError DOMException for state that cannot be cloned, a SecurityError DOMException for a URL of another origin or too many calls, or whatever a getter of the state throws while it is cloned. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L21956). -/
 @[vir_js "browser.history.pushState"]
 opaque pushState
     (history : @& History)
@@ -157,7 +157,7 @@ opaque pushState
     (url : @& Lean.Vir.Js.Nullable Lean.Vir.Js.String) :
     DomM Unit
 
-/-- Specialization policy: Selects the optional string URL arm. Pass native null to keep the current URL. The browser clones state and validates the URL. Throws a DataCloneError DOMException for state that cannot be cloned, a SecurityError DOMException for a URL of another origin or too many calls, or whatever a getter of the state throws while it is cloned; a Lean `catch` receives it as `.js value`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L21962). -/
+/-- Specialization policy: Selects the optional string URL arm. Pass native null to keep the current URL. The browser clones state and validates the URL. Throws a DataCloneError DOMException for state that cannot be cloned, a SecurityError DOMException for a URL of another origin or too many calls, or whatever a getter of the state throws while it is cloned. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L21962). -/
 @[vir_js "browser.history.replaceState"]
 opaque replaceState
     (history : @& History)
@@ -176,14 +176,14 @@ end History
 
 namespace Internal
 
-/-- Native protocol operation `browser.abortSignal.attach`. Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error. -/
+/-- Native protocol operation `browser.abortSignal.attach`. -/
 @[vir_js "browser.abortSignal.attach"]
 opaque attach
     (parent : @& AbortSignal)
     (setup : AbortSignal → Lean.Vir.Js.Function0 Unit → DomM Unit) :
     DomM Unit
 
-/-- Native protocol operation `browser.abortSignal.delay`. Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error. -/
+/-- Native protocol operation `browser.abortSignal.delay`. -/
 @[vir_js "browser.abortSignal.delay"]
 opaque delayUntilAbort
     (signal : @& AbortSignal)
@@ -191,7 +191,7 @@ opaque delayUntilAbort
     (delayMs : Float) :
     DomM (Lean.Vir.Js.Nullable Timeout)
 
-/-- Native protocol operation `browser.abortSignal.observeResize`. Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error. -/
+/-- Native protocol operation `browser.abortSignal.observeResize`. -/
 @[vir_js "browser.abortSignal.observeResize"]
 opaque observeResizeUntilAbort
     (signal : @& AbortSignal)
@@ -199,7 +199,7 @@ opaque observeResizeUntilAbort
     (callback : DomM Unit) :
     DomM (Window)
 
-/-- Native protocol operation `browser.abortSignal.restoreAttribute`. Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error. -/
+/-- Native protocol operation `browser.abortSignal.restoreAttribute`. -/
 @[vir_js "browser.abortSignal.restoreAttribute"]
 opaque restoreAttribute
     (signal : @& AbortSignal)
@@ -208,7 +208,7 @@ opaque restoreAttribute
     (prior : @& Lean.Vir.Js.Nullable Lean.Vir.Js.String) :
     DomM (Lean.Vir.Js.Function0 Unit)
 
-/-- Native protocol operation `browser.abortSignal.saveStyle`. Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error. -/
+/-- Native protocol operation `browser.abortSignal.saveStyle`. -/
 @[vir_js "browser.abortSignal.saveStyle"]
 opaque saveStyle
     (signal : @& AbortSignal)
@@ -223,7 +223,7 @@ private opaque subscribeRaw
     (listener : Lean.Vir.Js.Any → RuntimeM Unit) :
     DomM Unit
 
-/-- Native protocol operation `browser.abortSignal.subscribe`. Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error. -/
+/-- Native protocol operation `browser.abortSignal.subscribe`. -/
 @[inline]
 def subscribe
     {α : Type}
@@ -234,7 +234,7 @@ def subscribe
     DomM Unit :=
   subscribeRaw signal (Lean.Vir.JsHandleView.unsafeCast source) (fun input0 => listener (Lean.Vir.JsHandleView.unsafeCast input0))
 
-/-- Native protocol operation `browser.internal.ownedString`. Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error. -/
+/-- Native protocol operation `browser.internal.ownedString`. -/
 @[vir_js_explicit_conversion "js.string.owned"]
 opaque ownedString
     (value : @& String) :
@@ -244,7 +244,7 @@ end Internal
 
 namespace Location
 
-/-- Specialization policy: Selects the string URL arm and lets the browser perform navigation. Throws a SyntaxError DOMException for a URL that does not parse, or a SecurityError DOMException when the location belongs to another origin; a Lean `catch` receives it as `.js value`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L23433). -/
+/-- Specialization policy: Selects the string URL arm and lets the browser perform navigation. Throws a SyntaxError DOMException for a URL that does not parse, or a SecurityError DOMException when the location belongs to another origin. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L23433). -/
 @[vir_js "browser.location.assign"]
 opaque assign
     (location : @& Location)
@@ -313,7 +313,7 @@ opaque getProtocol
     (location : @& Location) :
     DomM (Lean.Vir.Js.String)
 
-/-- Specialization policy: Selects the string URL arm and lets the browser perform navigation. Throws a SyntaxError DOMException for a URL that does not parse, or a SecurityError DOMException when the location belongs to another origin; a Lean `catch` receives it as `.js value`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L23445). -/
+/-- Specialization policy: Selects the string URL arm and lets the browser perform navigation. Throws a SyntaxError DOMException for a URL that does not parse, or a SecurityError DOMException when the location belongs to another origin. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L23445). -/
 @[vir_js "browser.location.replace"]
 opaque replace
     (location : @& Location)
@@ -358,26 +358,26 @@ end Response
 
 namespace Timer
 
-/-- Specialization policy: Selects a native interval token from TypeScript's number-or-undefined input. The exact token is forwarded unchanged; the terminal Lean operation removes private cancellation state without revoking JavaScript aliases. Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L44108). -/
+/-- Specialization policy: Selects a native interval token from TypeScript's number-or-undefined input. The exact token is forwarded unchanged; the terminal Lean operation removes private cancellation state without revoking JavaScript aliases. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L44108). -/
 @[vir_js "browser.timer.clearInterval"]
 opaque clearInterval
     (interval : Interval) :
     DomM Unit
 
-/-- Specialization policy: Selects a native timeout token from TypeScript's number-or-undefined input. The exact token is forwarded unchanged; the terminal Lean operation removes private cancellation state without revoking JavaScript aliases. Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L44110). -/
+/-- Specialization policy: Selects a native timeout token from TypeScript's number-or-undefined input. The exact token is forwarded unchanged; the terminal Lean operation removes private cancellation state without revoking JavaScript aliases. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L44110). -/
 @[vir_js "browser.timer.clearTimeout"]
 opaque clearTimeout
     (timeout : Timeout) :
     DomM Unit
 
-/-- Native protocol operation `browser.timer.setTimeout`. Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error. -/
+/-- Native protocol operation `browser.timer.setTimeout`. -/
 @[vir_js "browser.timer.setTimeout"]
 opaque setTimeout
     (callback : DomM Unit)
     (delayMs : Float) :
     DomM (Timeout)
 
-/-- Native protocol operation `browser.timer.setInterval`. Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error. -/
+/-- Native protocol operation `browser.timer.setInterval`. -/
 @[vir_js "browser.timer.setInterval"]
 opaque setInterval
     (callback : DomM Unit)
@@ -449,13 +449,13 @@ opaque getSearch
     (url : @& URL) :
     DomM (Lean.Vir.Js.String)
 
-/-- Native protocol operation `browser.url.createAbsolute`. Throws a TypeError for a URL that does not parse; a Lean `catch` receives it as `.js value`. -/
+/-- Native protocol operation `browser.url.createAbsolute`. Throws a TypeError for a URL that does not parse. -/
 @[vir_js "browser.url.createAbsolute"]
 opaque createAbsolute
     (url : @& Lean.Vir.Js.String) :
     DomM (URL)
 
-/-- Native protocol operation `browser.url.create`. Throws a TypeError for a URL or base that does not parse; a Lean `catch` receives it as `.js value`. -/
+/-- Native protocol operation `browser.url.create`. Throws a TypeError for a URL or base that does not parse. -/
 @[vir_js "browser.url.create"]
 opaque create
     (relative : @& Lean.Vir.Js.String)
@@ -515,7 +515,7 @@ opaque getScrollY
     (window : @& Window) :
     DomM (Float)
 
-/-- Native protocol operation `browser.window.current`. Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error. -/
+/-- Native protocol operation `browser.window.current`. -/
 @[vir_js "browser.window.current"]
 opaque current : DomM (Window)
 

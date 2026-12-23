@@ -16,7 +16,7 @@ import { renderLeanBindings } from "../../scripts/bindings/typescript-to-lean.mj
 
 const config = await loadBindingConfig(new URL("../../Vir/Js.bindings.json", import.meta.url).pathname);
 const generation = {
-  ...config.generation, recoverableProviders: [],
+  ...config.generation,
   protocolOperations: config.generation.protocolOperations.filter((operation) =>
     ["array", "function", "tuple2"].includes(operation.group) || operation.target === "js.nodeList.toArray"),
 };

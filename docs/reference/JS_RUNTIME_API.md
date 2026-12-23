@@ -165,8 +165,9 @@ See [JS_VALUES.md](JS_VALUES.md) for all JS ↔ Lean value conversion rules.
 
 The default WASI Preview 1 import table provides `CLOCK_MONOTONIC` via
 `performance.now()` (non-decreasing per instance; other clocks return `ENOSYS`),
-succeeds on `sched_yield`, throws on `proc_exit`, returns `NOSYS`/`BADF` for
-args/env/fd/poll, and rejects unknown imports before instantiation.
+succeeds on `sched_yield`, reports an empty environment, sends stderr lines to
+`console.error`, throws on `proc_exit`, returns `NOSYS`/`BADF` for args, poll and
+other fd operations, and rejects unknown imports before instantiation.
 
 Object-style `imports` options override the default table; a custom `imports`
 function must call `createVirImports(module, overrides, hostState)` (or install
@@ -175,18 +176,24 @@ instances must call `_initialize()` once before any other export.
 
 ## Errors and recovery
 
-- **Recoverable errors:** Uncaught Lean errors (`Lean.Vir.Error.lean`) throw in
-  JS and leave the runtime healthy. A Lean `catch` can recover from throws of
-  generated browser bindings, `js.json.parse` and `js.decodeURIComponent`,
-  received as `.js value`; every other built-in binding's documentation says
-  Lean cannot recover
-  ([JS_EXCEPTIONS.md](../guides/JS_EXCEPTIONS.md)). Other effectful binding
-  throws block further host calls for that invocation and rethrow to JS while
-  keeping the runtime alive for independent calls. Same-realm `Error` identity
-  is preserved; other thrown values are wrapped as `cause`.
-- **Fatal retirement:** A pure host-import throw, an escaping Wasm trap, or
-  any failure **after** package initializers start permanently retires the
-  runtime (create a fresh instance from the factory). Errors before
+- **Catchable errors:** Every synchronous throw from a `RuntimeM`/`DomM`/`ReactM`
+  host binding (built-in, custom, wrapped, or overridden) and host lookup,
+  arity, conversion, or unexpected-Promise failures reach Lean's `catch` as
+  `Lean.Vir.Error.js` after VIR rolls back its transaction
+  ([JS_EXCEPTIONS.md](../guides/JS_EXCEPTIONS.md)). Uncaught `.js` values leave
+  exports, callbacks, and startup hooks as the exact thrown JavaScript value
+  (including primitives, `null`, `undefined`, cross-realm `Error`s, and Proxies
+  without invoking traps); uncaught `.lean message` errors throw
+  `new Error(message)`. Both leave the runtime healthy.
+- **Lean panics:** `panic!` and failed `xs[i]!` accesses report their message
+  through `console.error` and continue with the type's default value, as in
+  native Lean. Internal runtime panics (such as reading an empty `ST.Ref`) retire
+  the instance with `Lean runtime error: <message>`.
+- **Fatal retirement:** A failed transactional rollback (`AggregateError`),
+  resource-root table exhaustion, a pure host-import throw, an escaping Wasm
+  trap, or any failure **after** package initializers start permanently retires
+  the runtime (create a fresh instance from the factory). A terminal fault
+  cannot be cleared or swallowed across synchronous re-entry. Errors before
   initializers run may retry on an empty runtime. Disposing during argument
   conversion rejects before entering Lean.
 - **`runtime.failure`:** Read-only `Error | null` (retains the first fatal
@@ -207,7 +214,7 @@ instances must call `_initialize()` once before any other export.
 
 - Loads descriptor-ordered format-14 `.irpkg` sets (never `.olean` or raw `.ir`).
 - Host imports are synchronous, capped at **15** JS value arguments (erased
-  parameters and IO world tokens are separate), and never await Promises
+  parameters and world tokens are separate), and never await Promises
   (suspending Lean on a Promise requires a future JSPI boundary).
 - `.irpkg` bytes and embedded manifests are trusted generated artifacts
   ([REVIEW_ASSUMPTIONS.md](../development/REVIEW_ASSUMPTIONS.md),

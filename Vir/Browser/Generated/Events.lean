@@ -46,7 +46,7 @@ opaque getTarget
     (event : @& Event) :
     DomM (Lean.Vir.Js.Nullable EventTarget)
 
-/-- Native protocol operation `browser.event.formValue`. Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error. -/
+/-- Native protocol operation `browser.event.formValue`. -/
 @[vir_js "browser.event.formValue"]
 opaque formValueNullable
     (event : @& Event) :
@@ -77,7 +77,7 @@ end FocusEvent
 
 namespace Internal
 
-/-- Native protocol operation `browser.event.addDismissLayer`. Lean cannot recover from a JavaScript throw from this binding: a `catch` runs, but later JavaScript calls fail and the JavaScript caller still gets the error. -/
+/-- Native protocol operation `browser.event.addDismissLayer`. -/
 @[vir_js "browser.event.addDismissLayer"]
 opaque addDismissLayer
     (signal : @& AbortSignal)

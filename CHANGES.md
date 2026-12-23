@@ -1,6 +1,10 @@
 # unreleased
 ------------------------------
 
+ - [examples] Retire the demo pet controls with their browser provider.
+   After a trapped callback, reinitialization attaches one fresh listener
+   per control. `Tamagotchi.uiMountFromDom` now returns an optional native
+   cleanup function in place of the listener count (#364).
  - [infoview] Keep copy feedback tied to the latest click. Hiding the goal
    panel cancels pending feedback, and clipboard cleanup can run after
    runtime disposal (#360).
@@ -45,12 +49,28 @@
    `e.as? View` for `instanceof`, and `e.toJs` to convert it to a JavaScript value.
    `Js.Error` views any `Error` from any realm, and `Js.Error.create` makes
    one (#371).
- - [browser] Lean can catch a throw from generated browser bindings and keep
-   calling JavaScript, as JavaScript code can. Read a DOM failure with
-   `e.name?` or `e.as? DOMException`. Every binding whose throw Lean cannot
-   recover from, in any library, now says so in its documentation. 28 bindings
-   document known failures, such as an invalid selector. Catching does not undo
-   what the member already changed (#368).
+ - [lean] `@[vir_export]`, `@[vir_startup]`, callbacks and `@[vir_js]` imports
+   reject Lean's `IO`, which does not run in the browser. Change `IO α` to
+   `RuntimeM α`, `throw (IO.userError "…")` to `throw (.new "…")`, and drop
+   `RuntimeM.run`. For state shared by exports, replace
+   `initialize r : IO.Ref α ← IO.mkRef a` with
+   `initialize r : RuntimeRef α ← (RuntimeRef.new a).run` (#372).
+ - [build] Libraries with `precompileModules` can import `Vir.Runtime` and
+   export `RuntimeM` actions. It has its own Lake library, `VirRuntime`
+   (#372).
+ - [runtime] Every synchronous `RuntimeM`/`DomM`/`ReactM` host-binding throw,
+   missing binding, wrong arity, conversion error, and unexpected Promise is
+   now catchable in Lean as `Lean.Vir.Error.js` (no per-provider recovery
+   marker). Uncaught `.js` values leave exports, callbacks, and startup hooks
+   with exact JavaScript identity; uncaught `.lean` errors throw
+   `new Error(message)` without `"IO action/callback failed"` prefixes. Failed
+   rollback (`AggregateError`), resource-root exhaustion, pure-import throws,
+   and Wasm traps permanently retire the runtime across synchronous re-entry
+   (#375).
+ - [browser] Narrow a caught DOM failure with `e.as? DOMException` and read its
+   `getName` and `getMessage`. The documentation of 28 browser bindings names
+   the errors they can throw, such as a SyntaxError for an invalid
+   selector (#368).
  - [packages] Resource compatibility advances from 24 to 26 for the browser
    bindings and the new error layout. Wasm reads the message directly from
    `Lean.Vir.Error.lean`. Rebuild programs and deploy JavaScript and Wasm

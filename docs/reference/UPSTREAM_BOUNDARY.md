@@ -43,7 +43,8 @@ disabled; ordinary allocator used; `githash.h` records the pinned commit).
 
 ## Monotonic time & native floating-point math
 
-- **Time:** `IO.monoNanosNow` / `IO.monoMsNow` read WASI `CLOCK_MONOTONIC`
+- **Time:** In module initializers (exports cannot use `IO`),
+  `IO.monoNanosNow` / `IO.monoMsNow` read WASI `CLOCK_MONOTONIC`
   (backed by `performance.now()`, clamped non-decreasing per instance; other
   clocks return `ENOSYS`).
 - **Float / Float32 math:** Ordinary Lean operations (e.g. `Float.exp`, `fma`,
@@ -126,20 +127,19 @@ with a fresh factory instance; see
   `vir_call_error` only on `0`). Does not use `interpreter::run_main`.
 - **Host imports (`@[vir_js]`):** Preparation replaces each host extern with an
   IR wrapper invoking `vir_js_dispatch_0`..`15` (max 15 JS value args outside
-  erased prefix and IO world; nullary pure host externs are rejected—use `Unit`
+  erased prefix and world token; nullary pure host externs are rejected—use `Unit`
   or an effect). `vir_resource_is_null` tests `null` directly in Wasm via
   `table.get` + `ref.is_null` (monomorphic `JsHandle` parameter).
 - **Callbacks:** `vir_closure_apply_objects` borrows the function from its
   retained cell, takes an invocation-owned ref (safe across reentrant release),
   and consumes `argv`.
 - **Exceptions & traps:** Runtime imports pass a stack-frame exception slot as
-  the 4th argument of `env.vir_js_call_objects` for recoverable built-ins
-  (`Lean.Vir.Error.js`; uncaught values cross `env.vir_js_uncaught` /
-  `vir_runtime_rethrow`). Other effectful throws quarantine that invocation;
-  pure throws or C++ traps record text in `runtime/trap_diagnostics.cpp` and
-  permanently retire the instance (post-trap `dispose()` runs only the six
-  permitted post-trap exports; see
-  [OBJECT_ABI.md](OBJECT_ABI.md#post-trap-resource-root-invariants)).
+  the 4th argument of `env.vir_js_call_objects` (`Lean.Vir.Error.js`; uncaught
+  values cross `env.vir_js_uncaught` / `vir_runtime_rethrow` and leave exports
+  unchanged). Failed rollback, resource-root exhaustion, pure throws, or C++
+  traps record text in `runtime/trap_diagnostics.cpp` and permanently retire the
+  instance (post-trap `dispose()` runs only the six permitted post-trap exports;
+  see [OBJECT_ABI.md](OBJECT_ABI.md#post-trap-resource-root-invariants)).
 
 ## Explicit limitations
 
@@ -151,7 +151,7 @@ with a fresh factory instance; see
 | Stack, budget & tracing | `check_system` throws C++ `lean::throwable` (`"deep recursion was detected ..."`) when < 64 KiB (or ¼ of a smaller stack) remains on the shadow stack, recording the diagnostic and **trapping/retiring** the Wasm instance rather than producing an anonymous out-of-bounds trap; `scope_restore_num_heartbeats` restores `alloc.cpp`'s counter; heartbeat enforcement, stack-info, thread finalizers, `time_task`, and `scope_trace_env` are inert (use a worker/process for interruption). |
 | Options & environment metadata | `options::get_bool` returns its default (no option store); `lean_decl_get_sorry_dep` / `lean_ir_get_sorry_dep_at` and `lean_get_export_name_for` / `_at` return `none`; `lean_environment_imports_permanent` returns `0`; `lean_eval_check_meta` always accepts; `lean_is_reserved_name` delegates to packaged IR; `elab_environment::to_kernel_env` retains the fixed env. |
 | Lazy constants (`once.cpp`) | Eight single-threaded `*_once_cold` providers implement Lean's [`lean_once_cell_t` ABI](https://github.com/leanprover/lean4/blob/6be762c4573d467cf3159beda61a8e74cc269a36/src/include/lean/lean.h#L3815) ([upstream `lean_obj_once_cold`](https://github.com/leanprover/lean4/blob/6be762c4573d467cf3159beda61a8e74cc269a36/src/runtime/object.cpp#L3001)) without atomic waits or WASI clocks; same-cell recursion traps and retires the instance. |
-| `ST.Ref` & local IO | Single-threaded `mkRef`/`get`/`swap`/`put`/`take` (reading an empty slot panics); `IO.initializing` is `true` only during `run_init`; `lean_io_eprintln` silently discards stderr (use console host bindings or IO error diagnostics). |
+| `ST.Ref` & local IO | Single-threaded `mkRef`/`get`/`swap`/`put`/`take` (reading an empty slot panics); `IO.initializing` is `true` only during `run_init`; `lean_io_eprintln`, which reports Lean panics, writes to WASI stderr (`console.error` with the default JS imports). |
 | C++ exceptions & `ppExpr` | C++ exceptions/assertions trap and retire the instance (capturing `what()` text); `Std.Format.pretty` is supported, not `Lean.PrettyPrinter.ppExpr` ([EXAMPLES_AND_FIXTURES.md](../development/EXAMPLES_AND_FIXTURES.md#known-pretty-printer-boundary)). |
 
 ## Validation

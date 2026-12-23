@@ -356,32 +356,23 @@ Use exceptions for bridge policy TypeScript cannot express (such as `consumed`
 terminal handles), not to restate profile defaults. Omitting the optional
 `semantics` field leaves the operation visibly `unreviewed`.
 
-## Recoverable Throws
+## Documented Throws
 
-Every generated member access is wrapped with the runtime's recovery marker, so
-Lean can catch its synchronous throw as `.js value` and continue, as any
-JavaScript caller could. Two kinds are not wrapped: a `global` access, whose
-failure means the host is not a browser, and a cast, which never throws. An
-operation outside `RuntimeM`, `DomM` and `ReactM` is never recoverable. Argument and result conversion failures still stop the Lean action, and
-recovery never undoes what the member changed. A hand-written provider is
-recoverable only when it calls the runtime's `recoverable` and
-`generation.recoverableProviders` lists its target. Every operation record
-carries `recoverable`, and every binding that is not recoverable, except a cast,
-gets a generated "cannot recover" note, in every library. A test checks each record
-against the shipped host bindings.
+Lean can catch the throw of any effectful binding
+([JS_EXCEPTIONS.md](../guides/JS_EXCEPTIONS.md)). `generation.throws`
+(unrelated to `generation.exceptions` above) documents the known failures,
+keyed by host target:
 
-`generation.throws` (unrelated to `generation.exceptions` above) documents the
-known failures of generated providers, keyed by host target:
-
-- `failure` describes the throw, including any change the member makes before
-  it, and is repeated in the Lean documentation;
+- `failure` completes the sentence "Throws …" in the Lean documentation. It
+  includes any change the member makes before it throws.
 - `names` lists the error `name` values the member can throw. The Chromium
-  check `smokeBrowserRecoverableThrows` triggers each entry once and requires
-  one of its names, so it does not confirm every listed name.
+  check `smokeBrowserDocumentedThrows` triggers each entry once, except the
+  tainted canvas of `toDataURL`, and requires one of its names. It does not
+  confirm every listed name.
 
-Entries for unknown targets, casts, or bindings that are not recoverable fail
-generation. Most generated bindings have no entry: the list covers the failures
-reviewed so far, not every throw.
+Entries for unknown targets, casts or pure bindings fail generation. Most
+bindings have no entry: the list covers the failures reviewed so far, not every
+throw.
 
 ## Authored vs. Generated Ownership
 

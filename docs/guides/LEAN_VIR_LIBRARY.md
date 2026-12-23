@@ -44,11 +44,11 @@ For JSON wire transport or Lean-side RPC decoding (`Js.decode?`), see
   and `throw` with one error type, `Lean.Vir.Error`: a Lean error
   (`throw (.new "…")`) or a thrown JavaScript value (`.js value`), as in
   TypeScript. Read a caught error with `e.name?`, `e.message` and `e.as? View`,
-  such as `e.as? DOMException` ([JS_EXCEPTIONS.md](JS_EXCEPTIONS.md)). Every
-  binding whose throw Lean cannot recover from says so in its documentation. Native code, such as a
+  such as `e.as? DOMException` ([JS_EXCEPTIONS.md](JS_EXCEPTIONS.md)). Native code, such as a
   `lake test` program, runs an action with `RuntimeM.run` / `DomM.run`.
 - `RuntimeRef α` (`new`, `get`, `set`, `modify`, `modifyGet` in `RuntimeM`)
-  holds Lean-owned mutable state shared across callbacks.
+  holds Lean-owned mutable state shared across callbacks. Create one for the
+  whole program with `initialize counter : RuntimeRef Nat ← (RuntimeRef.new 0).run`.
 
 ## JavaScript values and collections
 
@@ -154,7 +154,7 @@ See [Application setup](APPLICATION_SETUP.md) for `@[vir_export]`,
 [JS_VALUES.md](../reference/JS_VALUES.md) for exported value shapes.
 
 Ordinary `@[vir_js "target.name"]` host imports accept up to **15** JS value
-arguments (erased type parameters and IO world tokens are separate) over `Unit`,
+arguments (erased type parameters and world tokens are separate) over `Unit`,
 `Bool`, `Float`, exact `Js`/nullable values, and top-level monomorphic
 callbacks. Host imports execute synchronously and match a key in `hostBindings`:
 
@@ -179,8 +179,8 @@ const program = await createProgram({
 
 See [fixtures/HostInterop.lean](../../fixtures/HostInterop.lean) for full
 callback and DOM host-import examples,
-[JS_EXCEPTIONS.md](JS_EXCEPTIONS.md#handling-expected-failures-in-custom-bindings)
-for expected custom-binding errors, and
+[JS_EXCEPTIONS.md](JS_EXCEPTIONS.md#which-failures-are-catchable)
+for synchronous error handling, and
 [HOST_BINDINGS.md](../reference/HOST_BINDINGS.md#custom-targets) for lifecycle
 and rollback rules.
 

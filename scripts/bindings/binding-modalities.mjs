@@ -9,7 +9,6 @@ import {
   validateLeanIdentifier,
 } from "./lean-syntax.mjs";
 import { castProtocols } from "./casts.mjs";
-import { forwardIneligibility, forwardRecovers, hasCatchableEffect, isCast } from "./provider-forwards.mjs";
 import { validateJsValueTypeRelationships } from "./js-value-type-relationships.mjs";
 
 const immediateTypeScriptScalars = new Map([
@@ -1426,45 +1425,23 @@ export function buildGeneratedOperations(config, generation, descriptorsByRoot) 
   return operations;
 }
 
-// States, on every record, whether Lean can catch the operation's JavaScript
-// throw and continue, and documents known failures. Every generated member
-// access is recoverable, as any JavaScript caller can catch a DOM throw.
-// A hand-written provider is recoverable only when it calls the runtime's
-// `recoverable` and `generation.recoverableProviders` lists it; a test checks
-// both against the shipped host bindings. A recovered throw is not rolled back.
+// Effects whose Lean monad can catch a JavaScript throw. A throw from a pure
+// import retires the runtime instead.
+const catchableEffects = new Set(["runtime", "dom", "react"]);
+
+// Attaches the known failures that `generation.throws` documents to their
+// operation records.
 export function attachThrows(operations, generation) {
-  if (generation.providers !== undefined && !object(generation.providers)) {
-    throw new Error("generation.providers must be an object");
-  }
-  const generated = generation.providers !== undefined;
-  const handwritten = generation.recoverableProviders ?? [];
-  if (!Array.isArray(handwritten) || new Set(handwritten).size !== handwritten.length) {
-    throw new Error("generation.recoverableProviders must list distinct host targets");
-  }
-  const byTarget = new Map(operations.map((operation) => [operation.host.target, operation]));
-  for (const target of handwritten) {
-    const operation = byTarget.get(target);
-    if (operation === undefined) throw new Error(`generation.recoverableProviders ${target} names no operation`);
-    if (generated && forwardIneligibility(operation) === null) {
-      throw new Error(`generation.recoverableProviders ${target} is already a generated provider`);
-    }
-    if (!hasCatchableEffect(operation)) {
-      throw new Error(`generation.recoverableProviders ${target} has effect ${operation.effect?.id}, which Lean cannot catch in`);
-    }
-  }
-  for (const operation of operations) {
-    operation.recoverable = handwritten.includes(operation.host.target) ||
-      (generated && forwardRecovers(operation));
-  }
   if (generation.throws === undefined) return;
   if (!object(generation.throws)) throw new Error("generation.throws must be an object");
+  const byTarget = new Map(operations.map((operation) => [operation.host.target, operation]));
   for (const [target, entry] of Object.entries(generation.throws)) {
     const context = `generation.throws ${target}`;
     const operation = byTarget.get(target);
     if (operation === undefined) throw new Error(`${context} names no generated operation`);
-    if (isCast(operation)) throw new Error(`${context} documents a cast, which never throws`);
-    if (!operation.recoverable) {
-      throw new Error(`${context} documents a binding whose throw Lean cannot recover`);
+    if (operation.access?.kind === "brand") throw new Error(`${context} documents a cast, which never throws`);
+    if (!catchableEffects.has(operation.effect?.id)) {
+      throw new Error(`${context} has effect ${operation.effect?.id}, whose throw Lean cannot catch`);
     }
     if (!object(entry)) throw new Error(`${context} must be an object`);
     validateKeys(entry, ["failure", "names"], context);
