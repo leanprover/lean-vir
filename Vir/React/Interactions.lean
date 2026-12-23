@@ -370,6 +370,7 @@ def useFloating (anchor popup : Ref (Js.Nullable Element)) (active : Bool)
     (onLeave : DomM Unit) (pointerOpened : Bool := false) : ReactM Unit := do
   -- Suspense disconnects layout effects on hide but leaves passive effects
   -- mounted. Cancel the old timer and geometry tracking in the layout phase.
+  -- On reveal, React 19 replays the latest committed setup even with empty deps.
   let reconciled ← RuntimeRef.new false
   js#let (_owner, refresh) ← useState (← Js.Nullable.null (α := AbortSignal))
   let connect := fun (start : AbortSignal → DomM Unit) => do
