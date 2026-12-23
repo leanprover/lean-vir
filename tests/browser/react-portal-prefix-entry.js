@@ -134,35 +134,54 @@ export async function checkAttachmentReplay(wasmBytes, packageBytes) {
   const root = createRoot(host);
   const group = React.createRef(), anchor = React.createRef(), popup = React.createRef();
   const pending = new Promise(() => {});
-  let leaves = 0;
-  const Owner = React.memo(function Owner() {
+  let leaves = 0, renders = 0;
+  const Owner = React.memo(function Owner({ active }) {
+    renders++;
     runtime.call("Vir.Fixtures.ReactPortalPrefix.useInteractions",
-      group, anchor, popup, React.useRef(false), true, () => { leaves++; });
+      group, anchor, popup, React.useRef(false), active, () => { leaves++; });
     return createPortal(h("div", { ref: popup }, "popup"), target);
   });
   function Gate({ hidden }) {
     if (hidden) throw pending;
     return null;
   }
-  const render = hidden => flushSync(() => root.render(h(React.Suspense, { fallback: "waiting" },
-    h(Owner), h("div", { ref: group }, h("span", { ref: anchor, "data-item": "" }, "anchor")),
+  const render = (hidden, active) => flushSync(() => root.render(h(React.Suspense, { fallback: "waiting" },
+    h(Owner, { active }), h("div", { ref: group }, h("span", { ref: anchor, "data-item": "" }, "anchor")),
     h(Gate, { hidden }))));
   try {
-    render(false);
+    render(false, true);
     const item = anchor.current, surface = popup.current;
     const attached = () => item.tabIndex === 0 && surface.style.position === "fixed";
     check(attached(), "missed the later sibling on mount");
     item.dispatchEvent(new PointerEvent("pointerleave"));
-    render(true);
+    render(true, true);
     check(!surface.style.position, "hidden popup kept its position overrides");
     check(item.tabIndex === 0, "hiding the popup rebuilt the roving group");
     await new Promise(resolve => setTimeout(resolve, 220));
     check(leaves === 0, "a pending leave closed the hidden popup");
-    render(false);
+    render(false, true);
     check(attached(), "memoized owner lost its attachments on reveal");
     item.dispatchEvent(new PointerEvent("pointerleave"));
     await new Promise(resolve => setTimeout(resolve, 220));
     check(leaves === 1, "reveal must install exactly one live listener");
+
+    // A popup closed since mount must stay detached without a refresh on reveal.
+    render(false, false);
+    check(!surface.style.position, "closing kept the popup attached");
+    render(true, false);
+    const beforeReveal = renders;
+    render(false, false);
+    check(!surface.style.position && renders === beforeReveal, "reveal refreshed a closed popup");
+
+    // Start a fresh owner closed, then open it before Suspense hides it.
+    flushSync(() => root.render(null));
+    render(false, false);
+    check(!popup.current.style.position, "inactive popup attached on mount");
+    render(false, true);
+    check(popup.current.style.position === "fixed", "opening missed the popup");
+    render(true, true);
+    render(false, true);
+    check(popup.current.style.position === "fixed", "reveal lost a popup opened after mount");
   } finally {
     try { root.unmount(); }
     finally { runtime.dispose(); host.remove(); target.remove(); }
