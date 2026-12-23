@@ -65,7 +65,8 @@
    with exact JavaScript identity; uncaught `.lean` errors throw
    `new Error(message)` without `"IO action/callback failed"` prefixes. Failed
    rollback (`AggregateError`), resource-root exhaustion, pure-import throws,
-   and Wasm traps permanently retire the runtime across synchronous re-entry.
+   and Wasm traps permanently retire the runtime across synchronous re-entry
+   (#375).
  - [packages] Resource compatibility advances from 24 to 26 for the browser
    bindings and the new error layout. Wasm reads the message directly from
    `Lean.Vir.Error.lean`. Rebuild programs and deploy JavaScript and Wasm
