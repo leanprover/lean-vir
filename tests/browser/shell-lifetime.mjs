@@ -119,6 +119,9 @@ async function buildShellLifetime({ withoutRemovalInvalidation = false } = {}) {
 
 function instrumentShellSource(source, withoutRemovalInvalidation) {
   let observed = source;
+  const fatalBoundary = "class FatalRuntimeBoundary extends React.Component {";
+  assert.ok(observed.includes(fatalBoundary), "missing fatal runtime boundary");
+  observed = observed.replace(fatalBoundary, `export ${fatalBoundary}`);
   if (withoutRemovalInvalidation) {
     const layoutInvalidation = /\breturn\s+pauseHandoff\s*;/;
     assert.match(observed, layoutInvalidation, "missing layout invalidation");

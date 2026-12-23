@@ -7,7 +7,9 @@ import * as React from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { checkPublication } from "./shell-publication-cases.js";
-import VirInfoviewWidget from "../../web/app/vir-infoview-widget.js";
+import VirInfoviewWidget, {
+  FatalRuntimeBoundary as TestedFatalRuntimeBoundary,
+} from "../../web/app/vir-infoview-widget.js";
 import { VIR_HOST_DISPOSE } from "../../web/src/host-boundary.js";
 import {
   check,
@@ -847,6 +849,135 @@ async function failedCandidates() {
   );
   check(states.at(-1).disposed === 1, "invalid setup hard-disposes candidate");
   await setupFailure.unmount();
+}
+
+async function fatalBoundaryThrownValues() {
+  const foreignFrame = document.createElement("iframe");
+  document.body.append(foreignFrame);
+  const crossRealmError = new foreignFrame.contentWindow.Error(
+    "cross realm sentinel",
+  );
+  check(!(crossRealmError instanceof Error), "test value is a cross-realm Error");
+  try {
+    for (const value of [
+      null,
+      undefined,
+      false,
+      0,
+      "",
+      Symbol("thrown"),
+      crossRealmError,
+    ]) {
+      async function observeBoundary(inner) {
+        const caught = [];
+        const container = document.createElement("div");
+        document.body.append(container);
+        class ValueBoundary extends React.Component {
+          state = { error: null };
+          static getDerivedStateFromError(error) {
+            return { error: { value: error } };
+          }
+          componentDidCatch(error) {
+            caught.push(error);
+          }
+          render() {
+            return this.state.error === null
+              ? this.props.children
+              : React.createElement("span", null, "caught");
+          }
+        }
+        let attempts = 0;
+        function ThrowValue() {
+          attempts++;
+          throw value;
+        }
+        const root = createRoot(container, {
+          onUncaughtError: (error) => failures.push(error),
+          onCaughtError() {},
+        });
+        try {
+          await React.act(async () =>
+            flushSync(() =>
+              root.render(
+                React.createElement(
+                  ValueBoundary,
+                  null,
+                  inner
+                    ? React.createElement(
+                        TestedFatalRuntimeBoundary,
+                        { requestKey: 1, failure: null },
+                        React.createElement(ThrowValue),
+                      )
+                    : React.createElement(ThrowValue),
+                ),
+              ),
+            ),
+          );
+          check(
+            container.textContent === "caught" &&
+              caught.length === 1 &&
+              caught[0] === value,
+            `outer boundary catches thrown ${typeof value} value unchanged`);
+          return attempts;
+        } finally {
+          await React.act(async () => root.unmount());
+          container.remove();
+        }
+      }
+
+      const directAttempts = await observeBoundary(false);
+      const innerAttempts = await observeBoundary(true);
+      check(
+        innerAttempts === directAttempts,
+        `inner boundary preserves native React retry behavior for thrown ${typeof value} value ` +
+          `(direct=${directAttempts}, inner=${innerAttempts})`,
+      );
+    }
+  } finally {
+    foreignFrame.remove();
+  }
+
+  const failure = new Error("fatal runtime sentinel");
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container, {
+    onUncaughtError: (error) => failures.push(error),
+    onCaughtError() {},
+  });
+  let attempts = 0;
+  function RetiredValue({ shouldThrow }) {
+    attempts++;
+    if (shouldThrow) throw failure;
+    return React.createElement("span", null, "recovered");
+  }
+  const render = (requestKey, shouldThrow) =>
+    React.act(async () =>
+      flushSync(() =>
+        root.render(
+          React.createElement(
+            TestedFatalRuntimeBoundary,
+            { requestKey, failure: shouldThrow ? failure : null },
+            React.createElement(RetiredValue, { shouldThrow }),
+          ),
+        ),
+      ),
+    );
+  try {
+    await render(1, true);
+    check(
+      container.textContent === "" && attempts > 0,
+      "matching retirement remains suppressed inside the fatal boundary",
+    );
+    const retiredAttempts = attempts;
+    await render(2, false);
+    check(
+      container.textContent === "recovered" && attempts === retiredAttempts + 1,
+      "request key resets the boundary after a matching retirement",
+    );
+  } finally {
+    await React.act(async () => root.unmount());
+    container.remove();
+  }
 }
 
 async function mountedRuntimeTrap({
@@ -1824,6 +1955,7 @@ globalThis.runShellLifetime = async (
     await explicitShutdown();
     await normalUnmountFailure();
     await failedCandidates();
+    await fatalBoundaryThrownValues();
     await mountedRuntimeTrap();
     await mountedRuntimeTrap({ reconnect: true });
     await mountedRuntimeTrap({ throwIndependentCleanup: true });
