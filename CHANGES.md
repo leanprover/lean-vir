@@ -1,6 +1,10 @@
 # unreleased
 ------------------------------
 
+ - [examples] Retire the demo pet controls with their browser provider.
+   After a trapped callback, reinitialization attaches one fresh listener
+   per control. `Tamagotchi.uiMountFromDom` now returns an optional native
+   cleanup function in place of the listener count (#364).
  - [infoview] Keep copy feedback tied to the latest click. Hiding the goal
    panel cancels pending feedback, and clipboard cleanup can run after
    runtime disposal (#360).
