@@ -173,6 +173,7 @@ export class VirRuntime {
 
       initializationStarted = true;
       const frame = hostState?.beginCallFrame() ?? null;
+      // An initializer can dispose the runtime or throw a JS value via RuntimeM.run.
       let finished;
       try {
         try {
@@ -182,7 +183,6 @@ export class VirRuntime {
           throw error;
         }
         rethrowCallFrameOutcome(this, frame);
-        // An initializer can dispose the runtime or throw a JS value via RuntimeM.run.
       } finally {
         if (frame !== null) hostState.endCallFrame(frame);
       }
