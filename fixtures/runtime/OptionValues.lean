@@ -72,6 +72,14 @@ def nullableIdentity (value : Js.Nullable Js.String) : Js.Nullable Js.String := 
 @[vir_export]
 def undefinedOrIdentity (value : Js.UndefinedOr Js.String) : Js.UndefinedOr Js.String := value
 
+@[vir_export]
+def nullableString (value : Js.Nullable Js.Any) : RuntimeM (Option Js.String) :=
+  value.as? Js.String
+
+@[vir_export]
+def undefinedOrString (value : Js.UndefinedOr Js.Any) : RuntimeM (Option Js.String) :=
+  value.as? Js.String
+
 structure Bundle where
   nested : Option (Option Nat)
   marker : Option Unit

@@ -116,7 +116,8 @@ All `JsValue` pairs run in `RuntimeM`:
   mismatch; `isString`/`isNumber`/`isBoolean` return `Bool`).
 - **Nullable / UndefinedOr:** `Js.Nullable α` (`isNull`, `toOption`, `get`,
   `ofOption`) checks `null` in Wasm without copying; `Js.UndefinedOr α` tracks
-  `undefined` distinctly.
+  `undefined` distinctly. `x.as? View` narrows either one and gives `none` for
+  the missing value. `Js.UndefinedOr (Js.Nullable α)` is `T | null | undefined`.
 - **Functions & callbacks:** `Js.Function0`–`Js.Function3` represent native JS
   functions (`f.call` / `f.callVoid` with no `this`). Convert Lean closures
   explicitly with `Js.Function.ofLean0`/`ofLean`/`ofLean2`/`ofLean3` and their

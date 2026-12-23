@@ -24,8 +24,7 @@ open scoped Lean.Vir.Js
 @[vir_startup]
 def mountCanvas : DomM Unit := do
   let doc ← Document.current
-  let some el := Js.Nullable.toOption (← doc.querySelector (← js#"#plot")) | return
-  let some canvas ← el.as? HTMLCanvasElement | return
+  let some canvas ← (← doc.querySelector (← js#"#plot")).as? HTMLCanvasElement | return
   let some ctx := Js.Nullable.toOption (← canvas.getContext2D) | return
   ctx.fillRect 0.0 0.0 120.0 60.0
   let onClick ← EventListener.ofLean fun event => do
@@ -45,14 +44,19 @@ strings explicitly via `js#"..."` or `← text.toJs`). Primary inheritance chain
 support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
 `DOMNode`).
 
-- **Checked downcasts:** Narrow any unwrapped `Js.ObjectRef` view with
+- **Checked downcasts:** Narrow any `Js.ObjectRef` view with
   `x.as? View` (e.g. `target.as? Element`, `event.as? KeyboardEvent`,
   `event.as? PointerEvent`, `event.as? WheelEvent`,
   `element.as? ElementCSSInlineStyle`, `element.as? HTMLAnchorElement`), or
-  narrow `Js.Any` with `Js.cast?`. For nullable event targets, unwrap with
-  `Js.Nullable.toOption` first or use `Event.targetOption`,
-  `Event.currentTargetOption`, or `Event.inputElement?`. Casts check the view's
-  native brand (including cross-frame objects) and preserve exact JS identity.
+  narrow `Js.Any` with `Js.cast?`. A nullable value works too, and null gives
+  `none`: `(← event.getTarget).as? HTMLInputElement` is
+  `event.target instanceof HTMLInputElement`. `Event.targetOption`,
+  `Event.currentTargetOption` and `Event.inputElement?` cover common targets.
+  Casts check the view's native brand (including cross-frame objects) and
+  preserve exact JS identity.
+- **Nullable numbers:** A `number | null` getter returns
+  `Js.Nullable (Js Float)`. Read it with
+  `← (← input.getSelectionStart).toFloat?`, which gives an `Option Float`.
 - **Event listeners** can use a native signal. Wrap a Lean handler with
   `EventListener.ofLean` and pass the result to
   `target.addEventListener event listener (signal := signal)`. The browser

@@ -240,6 +240,9 @@ const throwCases = `{
   "browser.element.replaceChildren": ({ div, child }) => [div, [child, div]],
   "browser.canvas2d.getImageData": ({ context }) => [context, 0, 0, 0, 0],
   "browser.canvas2d.createImageData": ({ context }) => [context, 0, 0],
+  "browser.htmlInputElement.setSelectionStart": () => [checkbox(), 1],
+  "browser.htmlInputElement.setSelectionEnd": () => [checkbox(), 1],
+  "browser.htmlInputElement.setSelectionRange": () => [checkbox(), 1, 3],
   "browser.cssStyleDeclaration.setProperty": ({ div }) => {
     document.body.append(div);
     return [getComputedStyle(div), "color", "red"];
@@ -252,6 +255,7 @@ export async function smokeBrowserDocumentedThrows(cdp) {
     (() => {
       const documented = ${JSON.stringify(generation.throws)};
       const forwards = virGeneratedForwards.BROWSER_FORWARDS;
+      const checkbox = () => Object.assign(document.createElement("input"), { type: "checkbox" });
       const cases = ${throwCases};
       const untested = Object.keys(documented).filter((target) => !(target in cases));
       if (JSON.stringify(untested) !== JSON.stringify(["browser.htmlCanvasElement.toDataURL"])) {
@@ -286,7 +290,28 @@ export async function smokeBrowserDocumentedThrows(cdp) {
       }
       return checked;
     })()`);
-  assert.equal(result, 27);
+  assert.equal(result, 30);
+}
+
+// The selection setters take plain numbers because null means 0.
+export async function smokeBrowserNullSelection(cdp) {
+  const result = await evaluate(cdp, `(() => {
+    const read = (change) => {
+      const input = document.createElement("input");
+      input.value = "hello";
+      input.setSelectionRange(1, 3);
+      change(input);
+      return [input.selectionStart, input.selectionEnd];
+    };
+    return [null, 0].map((value) => [
+      read((input) => { input.selectionStart = value; }),
+      read((input) => { input.selectionEnd = value; }),
+      read((input) => input.setSelectionRange(value, 2)),
+      read((input) => input.setSelectionRange(1, value)),
+    ]);
+  })()`);
+  assert.deepEqual(result[0], result[1]);
+  assert.deepEqual(result[0], [[0, 3], [0, 0], [0, 2], [0, 0]]);
 }
 
 export async function smokeBrowserCallbacks(cdp, origin) {
@@ -298,6 +323,13 @@ export async function smokeBrowserCallbacks(cdp, origin) {
     runInputs: ["[["],
     expectedResult: "SyntaxError 1",
   });
+  await smokeBrowserNullSelection(cdp);
+  for (const [type, expectedResult] of [
+    ["text", "false (some 1.000000) (some 3.000000)"],
+    ["checkbox", "false none none"],
+  ]) {
+    await runDemoHostEntry(cdp, origin, "HostInterop.inputSelection", { runInputs: [type], expectedResult });
+  }
   await runDemoHostEntry(cdp, origin, "HostInterop.querySelectorAllFirstText", {
     runInputs: [".query-all-smoke"],
     expectedResult: "first browser match",

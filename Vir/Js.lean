@@ -265,6 +265,20 @@ namespace Nullable
 def toOption [JsHandleView α] (value : @& Lean.Vir.Js.Nullable α) : Option α :=
   if h : isNull value = false then some (get value h) else none
 
+/--
+Checks whether a nullable value is a `target` view, as in
+`(← event.getTarget).as? HTMLInputElement`. Like `instanceof`, null gives `none`.
+-/
+@[inline] def as? [Pure m] [JsHandleView α] (self : Lean.Vir.Js.Nullable α) (target : Type)
+    [JsHandleView target] [Cast m target] : m (Option target) :=
+  if isNull self then pure none else cast? (erase self)
+
+/-- Reads a nullable number, such as `(← input.getSelectionStart).toFloat?`. -/
+def toFloat? (value : @& Lean.Vir.Js.Nullable (Lean.Vir.Js Float)) : RuntimeM (Option Float) :=
+  match toOption value with
+  | some number => some <$> JsValue.toFloat number
+  | none => pure none
+
 def ofOption [JsHandleView α] (value : Option α) : RuntimeM (Lean.Vir.Js.Nullable α) :=
   match value with
   | none => null
@@ -280,6 +294,14 @@ def toOption [JsHandleView α] (value : @& Lean.Vir.Js.UndefinedOr α) : Runtime
     pure none
   else
     some <$> get value
+
+/--
+Checks whether a value that may be undefined is a `target` view. Like
+`instanceof`, undefined gives `none`.
+-/
+@[inline] def as? [JsHandleView α] (self : Lean.Vir.Js.UndefinedOr α) (target : Type)
+    [JsHandleView target] [Cast m target] : m (Option target) :=
+  cast? (erase self)
 
 end UndefinedOr
 

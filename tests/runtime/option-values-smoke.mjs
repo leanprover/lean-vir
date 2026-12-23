@@ -95,6 +95,14 @@ try {
         for (const value of [undefined, "α雪"]) {
           assert.equal(call("undefinedOrIdentity", value), value);
         }
+        // `as?` checks the present value and gives none for null and undefined.
+        for (const [value, expected] of [[null, none], ["α雪", some("α雪")], [7, none]]) {
+          assert.deepEqual(call("nullableString", value), expected);
+        }
+        for (const [value, expected] of [[undefined, none], ["α雪", some("α雪")], [7, none]]) {
+          assert.deepEqual(call("undefinedOrString", value), expected);
+        }
+        assert.equal(runtime.exports.vir_resource_roots_active(), 0);
         assert.deepEqual(call("jsArrayIdentity", [none, some(null), some(undefined), some(shared)]), [none, some(null), some(undefined), some(shared)]);
 
         callback = call("callback", 5n);

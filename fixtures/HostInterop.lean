@@ -97,6 +97,20 @@ def querySelectorAllArrayCount (selector : String) : DomM Nat := do
   let elements ← Lean.Vir.Js.Array.toLeanArray jsElements
   pure elements.size
 
+/-- Selects text in a new input of the given type and reads the selection
+back. An input without text selection, such as a checkbox, gives `none`. -/
+def inputSelection (type : String) : DomM String := do
+  let document ← Lean.Vir.Browser.Document.current
+  let missing ← (← document.querySelector (← "#missing-input".toJs)).as? Lean.Vir.Browser.HTMLInputElement
+  let some input ← (← document.createElement (← "input".toJs)).as? Lean.Vir.Browser.HTMLInputElement
+    | return "not an input"
+  input.setAttribute (← "type".toJs) (← type.toJs)
+  input.setValue (← "hello".toJs)
+  try input.setSelectionRange 1 3 catch _ => pure ()
+  let start ← (← input.getSelectionStart).toFloat?
+  let stop ← (← input.getSelectionEnd).toFloat?
+  return s!"{missing.isSome} {start} {stop}"
+
 def querySelectorAllFirstText (selector : String) : DomM String := do
   let element? ← do
     let nodes ← Lean.Vir.Browser.Document.querySelectorAll
