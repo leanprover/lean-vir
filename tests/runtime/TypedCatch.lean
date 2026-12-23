@@ -215,6 +215,17 @@ abbrev AppM := RuntimeM
   catch _ =>
     pure xs.size
 
+@[vir_js "test.pure"] opaque pureProbe (b : Bool) : Bool
+
+@[vir_export] def directPure (b : Bool) : Bool := pureProbe b
+
+@[vir_export] def disposeThenPure (b : Bool) : RuntimeM Bool := do
+  try
+    let _ ← probe
+    pure b
+  finally
+    if pureProbe b then recordOuter
+
 -- The interpreter rejects an unreachable IR body. Exercise retirement from
 -- a nested invocation while an eligible JS provider is still on the stack.
 @[vir_export] unsafe def trap (n : Nat) : Nat := (unsafeCast n : Empty).elim

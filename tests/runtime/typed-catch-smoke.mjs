@@ -472,6 +472,51 @@ async function checkLifetime(name, input) {
       }
     }
   }
+  // Explicit disposal followed by a pure import (directly or in a finally block)
+  // must keep runtime.failure null, never fire onFailure, and report the primary error.
+  for (const op of ["directPure", "disposeThenPure"]) {
+    for (const throwPrimary of [false, true]) {
+      const primary = new Error(`${op} primary`);
+      let failureNotifications = 0;
+      const runtime = await createVirRuntime({
+        ...input,
+        hostBindings: {
+          "test.throw": () => {},
+          "test.record": () => {},
+          "test.outer": () => {},
+          "test.caught": () => {},
+          "test.invokeOuter": () => true,
+          "test.probe": () => {
+            runtime.dispose();
+            if (throwPrimary) throw primary;
+            return true;
+          },
+          "test.pure": b => {
+            if (op === "directPure") {
+              runtime.dispose();
+              if (throwPrimary) throw primary;
+            }
+            return b;
+          },
+        },
+      });
+      runtime.onFailure(() => { failureNotifications += 1; });
+      try {
+        const label = `${name} ${op} throw=${throwPrimary}`;
+        assert.throws(
+          () => runtime.call("TypedCatch." + op, true),
+          throwPrimary ? e => e === primary : /disposed/,
+          label,
+        );
+        assert.equal(runtime.disposed, true, label);
+        assert.equal(runtime.failure, null, label);
+        await Promise.resolve();
+        assert.equal(failureNotifications, 0, label);
+      } finally {
+        runtime.dispose();
+      }
+    }
+  }
   console.log(name, "disposal and nested trap precedence PASS");
 }
 

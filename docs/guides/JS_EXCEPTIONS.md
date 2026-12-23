@@ -101,7 +101,7 @@ initialize counter : RuntimeRef Nat ← (RuntimeRef.new 0).run
 | --- | --- |
 | Lean error (`throw (.new "…")`) | Handle with `catch` and continue. |
 | Synchronous throw from any `RuntimeM`/`DomM`/`ReactM` binding (built-in, custom, wrapped or replaced) | Handle with `catch`, which receives `.js value`; further host calls can proceed in the same invocation. |
-| Missing binding, wrong arity, argument/result conversion failure, or unexpected Promise in a `RuntimeM` import | Handle with `catch` as a host `TypeError` (`.js value`) after VIR rolls back its transaction. |
+| Missing binding, wrong arity, value conversion failure, or unexpected Promise in a `RuntimeM` import | Handle with `catch` as a host `Error` (`TypeError` for lookup, arity, primitive conversion, and unexpected Promises; `.js value`) after VIR rolls back its transaction. |
 | Failed transactional rollback (`AggregateError`), resource-root exhaustion, throw from a **pure** host import, or a Wasm trap | **Terminal fault:** permanently retires the runtime (`runtime.failure`), even if an outer JS provider catches a nested error. Create a fresh runtime. |
 | Promise rejection or later callback | Handle on the Promise or inside that callback. |
 

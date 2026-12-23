@@ -167,7 +167,15 @@ export class VirRuntime {
       const frame = hostState?.beginCallFrame() ?? null;
       let finished;
       try {
-        finished = this.exports.vir_finish_ir_package_set();
+        try {
+          finished = this.exports.vir_finish_ir_package_set();
+        } catch (error) {
+          if (this.failure !== null) throw this.failure;
+          if (frame?.uncaught !== null && frame?.uncaught !== undefined) {
+            throw frame.uncaught.value;
+          }
+          throw error;
+        }
         if (this.failure !== null) throw this.failure;
         // An initializer can dispose the runtime or throw a JS value via RuntimeM.run.
         if (frame?.uncaught !== null && frame?.uncaught !== undefined) {
@@ -194,7 +202,7 @@ export class VirRuntime {
     } catch (error) {
       // Initializers can publish persistent values and opaque handles. Once
       // execution starts, failure cannot be rolled back into an empty instance.
-      const reported = initializationStarted
+      const reported = initializationStarted && !this.disposed
         ? runtimeBoundaries.get(this).fail(error)
         : error;
       const errors = [reported];
@@ -789,10 +797,10 @@ export class VirRuntime {
   }
 
   rootResourceObject(value, message, options) {
-    this.requireLiveRuntime();
+    if (this.disposed) this.requireLiveRuntime();
     const handle = this.exports.vir_obj_resource(value);
     if (handle !== 0) return handle;
-    // Preserve explicit disposal if the runtime was disposed before or during rooting.
+    // Preserve explicit disposal if the runtime was disposed during rooting.
     this.requireLiveRuntime();
     const fault = options === undefined ? new Error(message) : new Error(message, options);
     throw this.retireWithFault(fault);
@@ -928,6 +936,9 @@ function guardWasmExports(exports, hostState) {
                 throw boundary.failure;
               return result;
             } catch (error) {
+              // Explicit disposal during a host call can trigger a pure-import
+              // abort trap while Lean unwinds; do not turn disposal into a fault.
+              if (hostState?.disposed && boundary.failure === null) throw error;
               throw boundary.fail(error);
             }
           };
