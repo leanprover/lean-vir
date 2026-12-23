@@ -119,9 +119,6 @@ async function buildShellLifetime({ withoutRemovalInvalidation = false } = {}) {
 
 function instrumentShellSource(source, withoutRemovalInvalidation) {
   let observed = source;
-  const fatalBoundary = "class FatalRuntimeBoundary extends React.Component {";
-  assert.ok(observed.includes(fatalBoundary), "missing fatal runtime boundary");
-  observed = observed.replace(fatalBoundary, `export ${fatalBoundary}`);
   if (withoutRemovalInvalidation) {
     const layoutInvalidation = /\breturn\s+pauseHandoff\s*;/;
     assert.match(observed, layoutInvalidation, "missing layout invalidation");
@@ -133,7 +130,7 @@ function instrumentShellSource(source, withoutRemovalInvalidation) {
     return globalThis.__shellTest.afterLoadRuntimeService(unobservedLoadRuntimeService(options));
   }
   async function unobservedLoadRuntimeService(`);
-  return observed;
+  return `${observed}\nexport { FatalRuntimeBoundary };`;
 }
 
 async function runPendingRemovalControl(cdp, bundle, wasmBase64, packageBase64) {

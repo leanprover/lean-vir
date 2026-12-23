@@ -5,6 +5,8 @@
    After a trapped callback, reinitialization attaches one fresh listener
    per control. `Tamagotchi.uiMountFromDom` now returns an optional native
    cleanup function in place of the listener count (#364).
+ - [infoview] Forward a component's `throw null` to the surrounding React
+   error boundary without retrying the failed child unnecessarily (#383).
  - [infoview] Keep copy feedback tied to the latest click. Hiding the goal
    panel cancels pending feedback, and clipboard cleanup can run after
    runtime disposal (#360).

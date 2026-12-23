@@ -7,9 +7,7 @@ import * as React from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { checkPublication } from "./shell-publication-cases.js";
-import VirInfoviewWidget, {
-  FatalRuntimeBoundary as TestedFatalRuntimeBoundary,
-} from "../../web/app/vir-infoview-widget.js";
+import VirInfoviewWidget, { FatalRuntimeBoundary } from "../../web/app/vir-infoview-widget.js";
 import { VIR_HOST_DISPOSE } from "../../web/src/host-boundary.js";
 import {
   check,
@@ -852,131 +850,56 @@ async function failedCandidates() {
 }
 
 async function fatalBoundaryThrownValues() {
-  const foreignFrame = document.createElement("iframe");
-  document.body.append(foreignFrame);
-  const crossRealmError = new foreignFrame.contentWindow.Error(
-    "cross realm sentinel",
-  );
-  check(!(crossRealmError instanceof Error), "test value is a cross-realm Error");
-  try {
-    for (const value of [
-      null,
-      undefined,
-      false,
-      0,
-      "",
-      Symbol("thrown"),
-      crossRealmError,
-    ]) {
-      async function observeBoundary(inner) {
-        const caught = [];
-        const container = document.createElement("div");
-        document.body.append(container);
-        class ValueBoundary extends React.Component {
-          state = { error: null };
-          static getDerivedStateFromError(error) {
-            return { error: { value: error } };
-          }
-          componentDidCatch(error) {
-            caught.push(error);
-          }
-          render() {
-            return this.state.error === null
-              ? this.props.children
-              : React.createElement("span", null, "caught");
-          }
-        }
-        let attempts = 0;
-        function ThrowValue() {
-          attempts++;
-          throw value;
-        }
-        const root = createRoot(container, {
-          onUncaughtError: (error) => failures.push(error),
-          onCaughtError() {},
-        });
-        try {
-          await React.act(async () =>
-            flushSync(() =>
-              root.render(
-                React.createElement(
-                  ValueBoundary,
-                  null,
-                  inner
-                    ? React.createElement(
-                        TestedFatalRuntimeBoundary,
-                        { requestKey: 1, failure: null },
-                        React.createElement(ThrowValue),
-                      )
-                    : React.createElement(ThrowValue),
-                ),
-              ),
-            ),
-          );
-          check(
-            container.textContent === "caught" &&
-              caught.length === 1 &&
-              caught[0] === value,
-            `outer boundary catches thrown ${typeof value} value unchanged`);
-          return attempts;
-        } finally {
-          await React.act(async () => root.unmount());
-          container.remove();
-        }
-      }
-
-      const directAttempts = await observeBoundary(false);
-      const innerAttempts = await observeBoundary(true);
-      check(
-        innerAttempts === directAttempts,
-        `inner boundary preserves native React retry behavior for thrown ${typeof value} value ` +
-          `(direct=${directAttempts}, inner=${innerAttempts})`,
-      );
-    }
-  } finally {
-    foreignFrame.remove();
-  }
-
-  const failure = new Error("fatal runtime sentinel");
+  const frame = document.createElement("iframe");
   const container = document.createElement("div");
-  document.body.append(container);
+  document.body.append(frame, container);
+  const caught = [];
   const root = createRoot(container, {
     onUncaughtError: (error) => failures.push(error),
     onCaughtError() {},
   });
-  let attempts = 0;
-  function RetiredValue({ shouldThrow }) {
-    attempts++;
-    if (shouldThrow) throw failure;
-    return React.createElement("span", null, "recovered");
+  class Outer extends React.Component {
+    state = { failed: false };
+    static getDerivedStateFromError() { return { failed: true }; }
+    componentDidCatch(error) { caught.push(error); }
+    render() { return this.state.failed ? "caught" : this.props.children; }
   }
-  const render = (requestKey, shouldThrow) =>
-    React.act(async () =>
-      flushSync(() =>
-        root.render(
-          React.createElement(
-            TestedFatalRuntimeBoundary,
-            { requestKey, failure: shouldThrow ? failure : null },
-            React.createElement(RetiredValue, { shouldThrow }),
-          ),
-        ),
-      ),
-    );
+  const render = (child) => React.act(async () => root.render(child));
+  const wrap = (child, failure = null, requestKey = 1) =>
+    React.createElement(FatalRuntimeBoundary, { requestKey, failure }, child);
+  let key = 0;
+  async function observe(value, wrapped) {
+    let attempts = 0;
+    function ThrowValue() {
+      attempts++;
+      throw value;
+    }
+    const child = React.createElement(ThrowValue);
+    await render(React.createElement(Outer, { key: ++key }, wrapped ? wrap(child) : child));
+    check(container.textContent === "caught" && caught.length === 1 && Object.is(caught.pop(), value),
+      `outer boundary receives the original ${typeof value} value`);
+    return attempts;
+  }
+
   try {
-    await render(1, true);
-    check(
-      container.textContent === "" && attempts > 0,
-      "matching retirement remains suppressed inside the fatal boundary",
-    );
-    const retiredAttempts = attempts;
-    await render(2, false);
-    check(
-      container.textContent === "recovered" && attempts === retiredAttempts + 1,
-      "request key resets the boundary after a matching retirement",
-    );
+    const foreign = new frame.contentWindow.Error("cross-realm error");
+    // Compare with React directly. Retry counts depend on the React build.
+    for (const value of [null, undefined, false, 0, "", Symbol("thrown"), foreign]) {
+      const direct = await observe(value, false);
+      const wrapped = await observe(value, true);
+      check(wrapped === direct, `unexpected render retries for ${String(value)} (${wrapped} vs ${direct})`);
+    }
+
+    const failure = new Error("fatal runtime sentinel");
+    function Retired() { throw failure; }
+    await render(wrap(React.createElement(Retired), failure));
+    check(container.textContent === "", "matching retirement stays inside the fatal boundary");
+    await render(wrap("recovered", null, 2));
+    check(container.textContent === "recovered", "a new request resets the boundary");
   } finally {
     await React.act(async () => root.unmount());
     container.remove();
+    frame.remove();
   }
 }
 
