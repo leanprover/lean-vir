@@ -217,9 +217,28 @@ one direction requires an explicit `{ "missing": true, "note": "..." }` mapping
 for the other (silently dropping it fails generation). Accessor mappings may
 set `receiverName` and setter `parameterName` for Lean binder spelling without
 creating a semantic exception; type or modality differences still require
-`generation.exceptions`. For example, Canvas `fillStyle`/`strokeStyle` use the
-opaque `CanvasStyle` marker for faithful getter/setter pairs, while
-`CanvasStyle.ofString` is a separate explicit conversion into the string arm.
+`generation.exceptions`.
+
+## Unions
+
+A union without null or undefined becomes an opaque view listed in
+`generation.views.unions`. Name its TypeScript `declaration`, which is a type
+alias (`CanvasImageSource`), a property (`HTMLElement.hidden`) or a method
+parameter (`ParentNode.replaceChildren.nodes`), and list its `arms`:
+
+```json
+"CanvasStyle": {
+  "declaration": "CanvasFillStrokeStyles.fillStyle",
+  "arms": ["string", "CanvasGradient", "CanvasPattern"]
+}
+```
+
+Generation fails if the arms differ from the declaration. Each arm gets a `Coe`
+into the view that keeps the exact JavaScript value. A quoted literal arm, such
+as `'until-found'`, gets a definition instead (`HiddenState.untilFound`). `as?`
+narrows the view to any type with a `Js.Cast` instance. Every member with exactly
+these arms then uses the view, with no `generation.exceptions` entry. Other
+unions still fail generation.
 
 ## Method Selection
 

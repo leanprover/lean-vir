@@ -54,6 +54,15 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   `Event.currentTargetOption` and `Event.inputElement?` cover common targets.
   Casts check the view's native brand (including cross-frame objects) and
   preserve exact JS identity.
+- **Union types:** A parameter typed `A | B` in TypeScript takes an `A` or a
+  `B` directly, as in `ctx.setFillStyle gradient`. Narrow a union you read back
+  with `as?`, as in `(← ctx.getFillStyle).as? Js.String`. A list of elements or
+  strings also works for `replaceChildren`: `el.replaceChildren (← js#[link])`.
+  To mix them, give the array its type first:
+  ```lean
+  let children : Js.Array NodeOrText ← js#[text, link]
+  el.replaceChildren children
+  ```
 - **Nullable numbers:** A `number | null` getter returns
   `Js.Nullable (Js Float)`. Read it with
   `← (← input.getSelectionStart).toFloat?`, which gives an `Option Float`.
@@ -144,9 +153,10 @@ runtime retires. See [host ownership](../reference/HOST_BINDINGS.md#active-resou
   live) or bounding box (`SVGGraphicsElement.getBBox`) `SVGRect` coordinates
   via `SVGRect.getX`, `getY`, `getWidth`, and `getHeight`.
 - **Canvas 2D:** Acquire a nullable context with
-  `HTMLCanvasElement.getContext2D` (`Js.Nullable.toOption`). Convert styles and
-  image sources explicitly via `CanvasStyle.ofString`/`ofJsString`/
-  `ofGradient`/`ofPattern` and `CanvasImageSource.ofCanvas`/`ofImage`. Drawing
+  `HTMLCanvasElement.getContext2D` (`Js.Nullable.toOption`). Pass a string,
+  gradient or pattern as a style, as in `ctx.setFillStyle gradient` or
+  `ctx.setFillStyle (← js#"#2563eb")`, and any image, video or canvas as an
+  image source, as in `ctx.drawImage canvas 0 0`. Drawing
   operations take positional numbers and booleans; use `drawImage`,
   `drawImageScaled`, or `drawImageRegion` for the three image overloads, and
   `setLineDash` with `Js.Array (Js Float)`.

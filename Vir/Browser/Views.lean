@@ -27,7 +27,7 @@ structure AnimationFrame where
   toHandle value := value.handle
   unsafeFromHandle := AnimationFrame.unsafeFromHandle
 
-/-- Exact native `CanvasImageSource` view. -/
+/-- The TypeScript union `HTMLImageElement | SVGImageElement | HTMLVideoElement | HTMLCanvasElement | ImageBitmap | OffscreenCanvas | VideoFrame`. Pass a value of any of these types directly. -/
 @[vir_js_interface "CanvasImageSource"]
 structure CanvasImageSource where
   private mk ::
@@ -40,7 +40,7 @@ structure CanvasImageSource where
   toHandle value := value.handle
   unsafeFromHandle := CanvasImageSource.unsafeFromHandle
 
-/-- Exact native `CanvasStyle` view. -/
+/-- The TypeScript union `string | CanvasGradient | CanvasPattern`. Pass a value of any of these types directly. -/
 @[vir_js_interface "CanvasStyle"]
 structure CanvasStyle where
   private mk ::
@@ -53,7 +53,7 @@ structure CanvasStyle where
   toHandle value := value.handle
   unsafeFromHandle := CanvasStyle.unsafeFromHandle
 
-/-- Exact native `HiddenState` view. -/
+/-- The TypeScript union `boolean | "until-found"`. Pass a value of any of these types directly. -/
 @[vir_js_interface "HiddenState"]
 structure HiddenState where
   private mk ::
@@ -79,7 +79,7 @@ structure Interval where
   toHandle value := value.handle
   unsafeFromHandle := Interval.unsafeFromHandle
 
-/-- Exact native `NodeOrText` view. -/
+/-- The TypeScript union `Node | string`. Pass a value of any of these types directly. -/
 @[vir_js_interface "NodeOrText"]
 structure NodeOrText where
   private mk ::
@@ -1724,5 +1724,68 @@ structure Window extends EventTarget, AnimationFrameProvider, GlobalEventHandler
 
 @[inline] instance : CoeOut Window EventTarget where
   coe := Window.toEventTarget
+
+@[inline] instance : Coe HTMLImageElement CanvasImageSource where
+  coe := Lean.Vir.JsHandleView.unsafeCast
+
+@[inline] instance : Coe SVGImageElement CanvasImageSource where
+  coe := Lean.Vir.JsHandleView.unsafeCast
+
+@[inline] instance : Coe HTMLVideoElement CanvasImageSource where
+  coe := Lean.Vir.JsHandleView.unsafeCast
+
+@[inline] instance : Coe HTMLCanvasElement CanvasImageSource where
+  coe := Lean.Vir.JsHandleView.unsafeCast
+
+@[inline] instance : Coe ImageBitmap CanvasImageSource where
+  coe := Lean.Vir.JsHandleView.unsafeCast
+
+@[inline] instance : Coe OffscreenCanvas CanvasImageSource where
+  coe := Lean.Vir.JsHandleView.unsafeCast
+
+@[inline] instance : Coe VideoFrame CanvasImageSource where
+  coe := Lean.Vir.JsHandleView.unsafeCast
+
+/-- Checks which type a `CanvasImageSource` holds, as `typeof` and `instanceof` do. -/
+@[inline] def CanvasImageSource.as? (self : CanvasImageSource) (target : Type) [Lean.Vir.JsHandleView target]
+    [Lean.Vir.Js.Cast m target] : m (Option target) :=
+  Lean.Vir.Js.cast? (Lean.Vir.Js.erase self)
+
+@[inline] instance : Coe Lean.Vir.Js.String CanvasStyle where
+  coe := Lean.Vir.JsHandleView.unsafeCast
+
+@[inline] instance : Coe CanvasGradient CanvasStyle where
+  coe := Lean.Vir.JsHandleView.unsafeCast
+
+@[inline] instance : Coe CanvasPattern CanvasStyle where
+  coe := Lean.Vir.JsHandleView.unsafeCast
+
+/-- Checks which type a `CanvasStyle` holds, as `typeof` and `instanceof` do. -/
+@[inline] def CanvasStyle.as? (self : CanvasStyle) (target : Type) [Lean.Vir.JsHandleView target]
+    [Lean.Vir.Js.Cast m target] : m (Option target) :=
+  Lean.Vir.Js.cast? (Lean.Vir.Js.erase self)
+
+@[inline] instance : Coe (Lean.Vir.Js Bool) HiddenState where
+  coe := Lean.Vir.JsHandleView.unsafeCast
+
+/-- The `"until-found"` value of `HiddenState`. -/
+def HiddenState.untilFound : Lean.Vir.RuntimeM HiddenState := do
+  return Lean.Vir.JsHandleView.unsafeCast (← Lean.Vir.JsValue.ofString "until-found")
+
+/-- Checks which type a `HiddenState` holds, as `typeof` and `instanceof` do. -/
+@[inline] def HiddenState.as? (self : HiddenState) (target : Type) [Lean.Vir.JsHandleView target]
+    [Lean.Vir.Js.Cast m target] : m (Option target) :=
+  Lean.Vir.Js.cast? (Lean.Vir.Js.erase self)
+
+@[inline] instance : Coe DOMNode NodeOrText where
+  coe := Lean.Vir.JsHandleView.unsafeCast
+
+@[inline] instance : Coe Lean.Vir.Js.String NodeOrText where
+  coe := Lean.Vir.JsHandleView.unsafeCast
+
+/-- Checks which type a `NodeOrText` holds, as `typeof` and `instanceof` do. -/
+@[inline] def NodeOrText.as? (self : NodeOrText) (target : Type) [Lean.Vir.JsHandleView target]
+    [Lean.Vir.Js.Cast m target] : m (Option target) :=
+  Lean.Vir.Js.cast? (Lean.Vir.Js.erase self)
 
 end Lean.Vir.Browser

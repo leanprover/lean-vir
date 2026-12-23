@@ -641,6 +641,8 @@ try {
     try {
       const [pixels, blue, dataUrl, curves] = call('canvasDrawing', canvas);
       const imageOverloads = call('canvasImageOverloads', destination, stamp);
+      const [gradient, sameStyle, noText, color, literalNotBoolean, hiddenIsBoolean] =
+        call('unionNarrowing', canvas);
       const [svg, rect, viewBox, original, bounds, updated] = call('svgDrawing', mount);
       return {
         canvas: pixels instanceof Uint8ClampedArray &&
@@ -648,6 +650,8 @@ try {
         image: blue instanceof Uint8ClampedArray && blue.join() === '0,0,255,255' &&
           dataUrl.startsWith('data:image/png;base64,') &&
           imageOverloads.join() === [1,2,3,255, 1,2,3,255, 1,2,3,255, 1,2,3,255].join(),
+        unions: gradient instanceof CanvasGradient && gradient === sameStyle && noText &&
+          color === '#ff0000' && literalNotBoolean && hiddenIsBoolean,
         curves: curves[0] === 255 && curves[1] === 0 && curves[4] === 255 && curves[5] > 0,
         svg: svg instanceof SVGSVGElement && rect instanceof SVGRectElement &&
           svg === mount.firstChild && rect === svg.firstChild &&
@@ -656,7 +660,7 @@ try {
       };
     } finally { mount.remove(); program.dispose(); }
   })()`);
-  assert.deepEqual(drawing2D, { canvas: true, image: true, curves: true, svg: true, liveViewBox: true });
+  assert.deepEqual(drawing2D, { canvas: true, image: true, unions: true, curves: true, svg: true, liveViewBox: true });
   outcomes.push("generated Canvas and SVG: transform, path clipping, gradients, RGBA8 and geometry PASS");
   const drawing3D = await evaluate(cdp, `(async () => {
     const program = await openResourceProgram();

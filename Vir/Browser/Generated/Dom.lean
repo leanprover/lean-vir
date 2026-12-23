@@ -650,13 +650,13 @@ opaque focus
     (htmlElement : @& HTMLElement) :
     DomM Unit
 
-/-- Specialization policy: Passes the native boolean or until-found string without coercion. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L17771). -/
+/-- Native getter `HTMLElement.hidden`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L17771). -/
 @[vir_js "browser.htmlElement.getHidden"]
 opaque getHidden
     (htmlElement : @& HTMLElement) :
     DomM (HiddenState)
 
-/-- Specialization policy: Passes the native boolean or until-found string without coercion. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L17771). -/
+/-- Native setter `HTMLElement.hidden`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L17771). -/
 @[vir_js "browser.htmlElement.setHidden"]
 opaque setHidden
     (htmlElement : @& HTMLElement)
