@@ -6,6 +6,7 @@ Author: Emilio J. Gallego Arias
 
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 
@@ -209,10 +210,8 @@ export async function smokeBrowserElementCasts(cdp) {
   assert.deepEqual(result, { casts: 17, checked: 2 * (22 + 19), propertyReads: 0 });
 }
 
-// Each failure documented in generation.throws, with a call that must throw
-// one of the entry's exact error names. A tainted canvas needs a cross-origin
-// image, so toDataURL is not exercised. replaceChildren also checks the partial
-// change its entry documents.
+// Each documented target gets one real failure. The separate image origin
+// makes toDataURL exercise the security failure described by its entry.
 const throwCases = `{
   "browser.document.querySelector": () => [document, "[["],
   "browser.document.querySelectorAll": () => [document, "[["],
@@ -238,6 +237,7 @@ const throwCases = `{
   "browser.node.insertBefore": ({ div, child }) => [div, child, document.createElement("p")],
   "browser.node.removeChild": ({ div, child }) => [div, child],
   "browser.element.replaceChildren": ({ div, child }) => [div, [child, div]],
+  "browser.htmlCanvasElement.toDataURL": ({ taintedCanvas }) => [taintedCanvas],
   "browser.canvas2d.getImageData": ({ context }) => [context, 0, 0, 0, 0],
   "browser.canvas2d.createImageData": ({ context }) => [context, 0, 0],
   "browser.cssStyleDeclaration.setProperty": ({ div }) => {
@@ -246,17 +246,34 @@ const throwCases = `{
   },
 }`;
 
-export async function smokeBrowserDocumentedThrows(cdp) {
+export async function smokeBrowserDocumentedThrows(cdp, origin) {
   const { generation } = JSON.parse(await readFile(new URL("../../Vir/Browser.bindings.json", import.meta.url), "utf8"));
-  const result = await evaluate(cdp, `${await generatedForwardsBundle()}
-    (() => {
+  const imageRequests = new Set();
+  const fixtureServer = createServer((request, response) => {
+    imageRequests.add(new URL(request.url, "http://127.0.0.1").pathname);
+    if (request.url === "/pixel.svg") {
+      response.writeHead(200, { "content-type": "image/svg+xml" });
+      response.end('<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><rect width="1" height="1"/></svg>');
+      return;
+    }
+    response.writeHead(200, { "content-type": "text/html" });
+    response.end("<!doctype html><title>navigation target</title>");
+  });
+  await new Promise((resolve) => fixtureServer.listen(0, "127.0.0.1", resolve));
+  const otherOrigin = `http://127.0.0.1:${fixtureServer.address().port}`;
+  try {
+    const result = await evaluate(cdp, `${await generatedForwardsBundle()}
+    (async () => {
       const documented = ${JSON.stringify(generation.throws)};
       const forwards = virGeneratedForwards.BROWSER_FORWARDS;
       const cases = ${throwCases};
       const untested = Object.keys(documented).filter((target) => !(target in cases));
-      if (JSON.stringify(untested) !== JSON.stringify(["browser.htmlCanvasElement.toDataURL"])) {
-        throw new Error("untested documented failures: " + untested.join(", "));
-      }
+      if (untested.length !== 0) throw new Error("untested documented failures: " + untested.join(", "));
+      const image = new Image();
+      image.src = ${JSON.stringify(otherOrigin)} + "/pixel.svg";
+      await image.decode();
+      const taintedCanvas = document.createElement("canvas");
+      taintedCanvas.getContext("2d").drawImage(image, 0, 0);
       let checked = 0;
       for (const [target, make] of Object.entries(cases)) {
         if (!(target in documented)) throw new Error(target + " has a case but no documented failure");
@@ -268,10 +285,11 @@ export async function smokeBrowserDocumentedThrows(cdp) {
         home.append(child);
         try {
           const args = make({ div, child, frame: iframe.contentWindow,
-            context: document.createElement("canvas").getContext("2d") });
-          let error = null;
-          try { forwards[target](...args); } catch (caught) { error = caught; }
-          if (error === null) throw new Error(target + " did not throw");
+            context: document.createElement("canvas").getContext("2d"), taintedCanvas });
+          let error;
+          let didThrow = false;
+          try { forwards[target](...args); } catch (caught) { error = caught; didThrow = true; }
+          if (!didThrow) throw new Error(target + " did not throw");
           if (!documented[target].names.includes(error.name)) {
             throw new Error(target + " threw " + error.name + ", not one of " + documented[target].names.join(", "));
           }
@@ -284,15 +302,34 @@ export async function smokeBrowserDocumentedThrows(cdp) {
           iframe.remove();
         }
       }
-      return checked;
+      const frame = document.createElement("iframe");
+      document.body.append(frame);
+      const initialLoad = new Promise((resolve) => frame.addEventListener("load", resolve, { once: true }));
+      frame.src = ${JSON.stringify(otherOrigin)} + "/child";
+      await initialLoad;
+      let assignName = null;
+      try { forwards["browser.location.assign"](frame.contentWindow.location, ${JSON.stringify(origin)} + "/assigned"); }
+      catch (error) { assignName = error.name; }
+      const replaceLoad = new Promise((resolve) => frame.addEventListener("load", resolve, { once: true }));
+      let replaceName = "ok";
+      try { forwards["browser.location.replace"](frame.contentWindow.location, ${JSON.stringify(otherOrigin)} + "/replaced"); }
+      catch (error) { replaceName = error.name; }
+      await Promise.race([replaceLoad, new Promise((resolve) => setTimeout(resolve, 2000))]);
+      frame.remove();
+      return { checked, navigation: { assignName, replaceName } };
     })()`);
-  assert.equal(result, 27);
+    assert.equal(result.checked, Object.keys(generation.throws).length);
+    assert.deepEqual(result.navigation, { assignName: "SecurityError", replaceName: "ok" });
+    assert.ok(imageRequests.has("/replaced"), "cross-origin replace should navigate the child");
+  } finally {
+    await new Promise((resolve, reject) => fixtureServer.close((error) => error ? reject(error) : resolve()));
+  }
 }
 
 export async function smokeBrowserCallbacks(cdp, origin) {
   await smokeBrowserAbortController(cdp);
   await smokeBrowserElementCasts(cdp);
-  await smokeBrowserDocumentedThrows(cdp);
+  await smokeBrowserDocumentedThrows(cdp, origin);
   // A real DOMException from the browser reaches Lean, which catches it and continues.
   await runDemoHostEntry(cdp, origin, "HostInterop.invalidSelectorRecovery", {
     runInputs: ["[["],

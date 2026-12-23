@@ -366,9 +366,9 @@ keyed by host target:
 - `failure` completes the sentence "Throws …" in the Lean documentation. It
   includes any change the member makes before it throws.
 - `names` lists the error `name` values the member can throw. The Chromium
-  check `smokeBrowserDocumentedThrows` triggers each entry once, except the
-  tainted canvas of `toDataURL`, and requires one of its names. It does not
-  confirm every listed name.
+  check `smokeBrowserDocumentedThrows` exercises every documented target and
+  checks the thrown name against that target's list. It triggers one
+  representative failure per target. It does not exercise every listed name.
 
 Entries for unknown targets, casts or pure bindings fail generation. Most
 bindings have no entry: the list covers the failures reviewed so far, not every

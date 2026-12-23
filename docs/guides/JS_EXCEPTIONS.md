@@ -46,7 +46,13 @@ def parse? (text : Js.String) : RuntimeM (Option Js.Any) := do
 - `e.toJs` converts the error to a JavaScript value: the thrown value itself, or
   a new `Error` with a Lean error's message.
 
-Reading `name?` and `message` never throws, even for a value whose getters do.
+The built-in `js.error.nameOf` and `js.error.messageOf` bindings guard property
+access and string conversion, so the standard `e.name?` and `e.message` helpers
+do not let a thrown getter replace the original value. A custom override of
+either host binding must provide the behavior your caller needs. The Lean
+helpers also need their respective `js.error.nameOf` and `js.error.messageOf`
+host bindings, which the default provider supplies; `throw e` itself does not
+depend on them.
 
 | TypeScript | Lean |
 | --- | --- |
@@ -71,15 +77,20 @@ rest.
 ```lean
 open Lean.Vir Lean.Vir.Browser
 
-/-- Returns `none` for an invalid selector and rethrows any other failure. -/
+/-- Returns `none` for a native SyntaxError DOMException and rethrows other values. -/
 def queryAll? (root : Element) (selector : Js.String) :
     DomM (Option (Js.NodeList Element)) := do
   try
     return some (← root.querySelectorAll selector)
   catch e =>
+    let some _ ← e.as? DOMException | throw e
     if (← e.name?) == some "SyntaxError" then return none
     throw e
 ```
+
+This checks the error's type and name. A custom binding that throws a
+`SyntaxError` `DOMException` also matches. Binding documentation lists reviewed
+common failures. Providers and callers can still throw other values.
 
 Catching a throw does not undo what the browser already did. For example,
 `replaceChildren` with several children can move them before it throws.
