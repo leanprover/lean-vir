@@ -1,6 +1,9 @@
 # unreleased
 ------------------------------
 
+ - [sdk] Ship TypeScript declarations for the SDK entry modules and the
+   resource bundle's `createProgram`. Describe your exports with an interface
+   to have `call` checked. No TypeScript tools are needed to use VIR. (#389)
  - [examples] Retire the demo pet controls with their browser provider.
    After a trapped callback, reinitialization attaches one fresh listener
    per control. `Tamagotchi.uiMountFromDom` now returns an optional native
