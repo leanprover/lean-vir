@@ -6,6 +6,7 @@ import { dirname, join, resolve } from "node:path";
 import { performance } from "node:perf_hooks";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import { isEqualOrDescendant, resolveCanonicalPath } from "../path-guard.mjs";
 import { collectSliceProvenance } from "../provenance.mjs";
 import {
   CANONICAL_VECTORS,
@@ -72,6 +73,54 @@ async function main() {
   const virIrpkgBin = join(virRoot, ".lake/build/bin/vir_irpkg");
   const outDir = resolve(options.outDir);
   const projectDir = join(outDir, "project");
+  const irpkgPath = join(outDir, "prettyM-vir.irpkg");
+  const reportPath = join(outDir, "prettyM-vir.report.md");
+  const oracleRequestsPath = join(outDir, "oracle-requests.json");
+  const oracleOutputPath = join(outDir, "oracle-output.json");
+  const parityVectorsPath = join(outDir, "parity-vectors.json");
+  const resultPath = join(outDir, "result.json");
+
+  if (options.vectorsPath) {
+    const canonicalInput = await resolveCanonicalPath(options.vectorsPath);
+    const canonicalProject = await resolveCanonicalPath(projectDir);
+    if (isEqualOrDescendant(canonicalInput, canonicalProject)) {
+      throw new Error(
+        `--vectors (${canonicalInput}) must not reside inside managed project directory (${canonicalProject})`,
+      );
+    }
+    for (const [label, target] of [
+      ["parity-vectors.json", parityVectorsPath],
+      ["oracle-requests.json", oracleRequestsPath],
+      ["oracle-output.json", oracleOutputPath],
+      ["result.json", resultPath],
+      ["prettyM-vir.irpkg", irpkgPath],
+      ["prettyM-vir.report.md", reportPath],
+    ]) {
+      const canonicalTarget = await resolveCanonicalPath(target);
+      if (canonicalInput === canonicalTarget) {
+        throw new Error(
+          `--vectors (${canonicalInput}) collides with managed output ${label} (${canonicalTarget}); pass a distinct --out directory`,
+        );
+      }
+    }
+  }
+
+  let vectorsSha256 = null;
+  let vectors;
+  if (options.vectorsPath) {
+    const bytes = await readFile(resolve(options.vectorsPath));
+    vectorsSha256 = sha256Bytes(bytes);
+    const doc = JSON.parse(bytes.toString("utf8"));
+    assert.equal(doc.schemaVersion, "fir-vir.prettyM-node-parity-vectors/v1");
+    vectors = doc.vectors;
+  } else {
+    vectors = CANONICAL_VECTORS;
+  }
+  assert.ok(Array.isArray(vectors) && vectors.length > 0, "prettyM parity requires a non-empty vector list");
+
+  // Validate and normalize every request before touching disk or invoking Lake.
+  const normalizedRequests = vectors.map((vector) => normalizePrettyRequest(vector.request));
+
   await mkdir(projectDir, { recursive: true });
 
   await writeFile(join(projectDir, "lean-toolchain"), `${virToolchain}\n`);
@@ -92,8 +141,6 @@ async function main() {
 
   const tBuildStart = performance.now();
   run("lake", ["build", "prettyMSliceOracle", "+VirSlicePrettyM.Exports"], { cwd: projectDir });
-  const irpkgPath = join(outDir, "prettyM-vir.irpkg");
-  const reportPath = join(outDir, "prettyM-vir.report.md");
   const irpkgEnv = { ...process.env };
   delete irpkgEnv.VIR_NATIVE_EXTERN_MANIFEST;
   run(
@@ -111,23 +158,8 @@ async function main() {
   );
   const buildMs = performance.now() - tBuildStart;
 
-  let vectorsSha256 = null;
-  let vectors;
-  if (options.vectorsPath) {
-    const bytes = await readFile(resolve(options.vectorsPath));
-    vectorsSha256 = sha256Bytes(bytes);
-    const doc = JSON.parse(bytes.toString("utf8"));
-    assert.equal(doc.schemaVersion, "fir-vir.prettyM-node-parity-vectors/v1");
-    vectors = doc.vectors;
-  } else {
-    vectors = CANONICAL_VECTORS;
-  }
-  assert.ok(Array.isArray(vectors) && vectors.length > 0, "prettyM parity requires a non-empty vector list");
-
   // Run standalone native-Lean oracle over the exact requests and emit parity-vectors.json
   const oracleBin = join(projectDir, ".lake/build/bin/prettyMSliceOracle");
-  const oracleRequestsPath = join(outDir, "oracle-requests.json");
-  const oracleOutputPath = join(outDir, "oracle-output.json");
   await writeFile(
     oracleRequestsPath,
     `${JSON.stringify(vectors.map((v) => ({ name: v.name, request: v.request })), null, 2)}\n`,
@@ -178,7 +210,6 @@ async function main() {
     vectors: emittedVectors,
   };
   const parityVectorsJson = `${JSON.stringify(parityVectorsDoc, null, 2)}\n`;
-  const parityVectorsPath = join(outDir, "parity-vectors.json");
   await writeFile(parityVectorsPath, parityVectorsJson);
   const parityVectorsSha256 = sha256Bytes(Buffer.from(parityVectorsJson, "utf8"));
 
@@ -198,8 +229,9 @@ async function main() {
   let firstCallMs = null;
   try {
     assert.notEqual(runtime.findManifestEntry(slice.entry.virExport), null);
-    for (const vector of vectors) {
-      const { virFormat, width, indent, column } = normalizePrettyRequest(vector.request);
+    for (let i = 0; i < vectors.length; i += 1) {
+      const vector = vectors[i];
+      const { virFormat, width, indent, column } = normalizedRequests[i];
       preparedRequests.push({ virFormat, width, indent, column });
 
       const t0 = performance.now();
@@ -278,7 +310,7 @@ async function main() {
         steadyRoundMedianMs: Number(median(roundTotalsMs).toFixed(4)),
       },
     };
-    await writeFile(join(outDir, "result.json"), `${JSON.stringify(result, null, 2)}\n`);
+    await writeFile(resultPath, `${JSON.stringify(result, null, 2)}\n`);
     console.log(JSON.stringify(result, null, 2));
   } finally {
     runtime.dispose();

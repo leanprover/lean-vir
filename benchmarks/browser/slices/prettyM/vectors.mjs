@@ -9,6 +9,9 @@ export function sha256Text(text) {
   return sha256Bytes(Buffer.from(text, "utf8"));
 }
 
+const CANONICAL_NAT_DECIMAL = /^(?:0|[1-9][0-9]*)$/;
+const CANONICAL_INT_DECIMAL = /^(?:0|-?[1-9][0-9]*)$/;
+
 export function normalizeGroupBehavior(behavior) {
   if (behavior === undefined || behavior === null || behavior === 0 || behavior === "allOrNone") {
     return "allOrNone";
@@ -19,7 +22,7 @@ export function normalizeGroupBehavior(behavior) {
   throw new Error(`unsupported Std.Format group behavior: ${JSON.stringify(behavior)}`);
 }
 
-function normalizeNonNegativeInt(value, fieldName, { defaultValue = undefined } = {}) {
+export function normalizeNonNegativeInt(value, fieldName, { defaultValue = undefined } = {}) {
   if (value === undefined || value === null) {
     if (defaultValue !== undefined) return defaultValue;
     throw new Error(`missing required Std.Format request field: ${fieldName}`);
@@ -28,10 +31,38 @@ function normalizeNonNegativeInt(value, fieldName, { defaultValue = undefined } 
     if (value < 0n) throw new Error(`${fieldName} must be non-negative, got ${value}`);
     return value;
   }
-  if (typeof value === "number" && Number.isInteger(value) && value >= 0) {
+  if (typeof value === "number") {
+    if (!Number.isSafeInteger(value) || value < 0) {
+      throw new Error(`unsafe or negative Std.Format ${fieldName}: ${JSON.stringify(value)}`);
+    }
+    return BigInt(value);
+  }
+  if (typeof value === "string") {
+    if (!CANONICAL_NAT_DECIMAL.test(value)) {
+      throw new Error(`invalid canonical decimal for Std.Format ${fieldName}: ${JSON.stringify(value)}`);
+    }
     return BigInt(value);
   }
   throw new Error(`invalid Std.Format request ${fieldName}: ${JSON.stringify(value)}`);
+}
+
+export function normalizeSignedInt(value, fieldName) {
+  if (typeof value === "bigint") {
+    return value;
+  }
+  if (typeof value === "number") {
+    if (!Number.isSafeInteger(value)) {
+      throw new Error(`unsafe Std.Format ${fieldName}: ${JSON.stringify(value)}`);
+    }
+    return BigInt(value);
+  }
+  if (typeof value === "string") {
+    if (!CANONICAL_INT_DECIMAL.test(value)) {
+      throw new Error(`invalid canonical signed decimal for Std.Format ${fieldName}: ${JSON.stringify(value)}`);
+    }
+    return BigInt(value);
+  }
+  throw new Error(`invalid Std.Format ${fieldName}: ${JSON.stringify(value)}`);
 }
 
 export function normalizePrettyRequest(request) {
@@ -60,7 +91,13 @@ export function toVirStdFormat(node) {
     case "text":
       return { kind: "text", value: node.text };
     case "nest":
-      return { kind: "nest", fields: { indent: BigInt(node.indent), f: toVirStdFormat(node.body) } };
+      return {
+        kind: "nest",
+        fields: {
+          indent: normalizeSignedInt(node.indent, "nest.indent"),
+          f: toVirStdFormat(node.body),
+        },
+      };
     case "append":
       return {
         kind: "append",
@@ -77,7 +114,10 @@ export function toVirStdFormat(node) {
     case "tag":
       return {
         kind: "tag",
-        fields: { arg1: BigInt(node.tag), arg2: toVirStdFormat(node.body) },
+        fields: {
+          arg1: normalizeNonNegativeInt(node.tag, "tag.tag"),
+          arg2: toVirStdFormat(node.body),
+        },
       };
     default:
       throw new Error(`unsupported Std.Format node kind: ${node.kind}`);

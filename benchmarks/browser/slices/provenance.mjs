@@ -16,10 +16,16 @@ function tryGit(dir, args) {
   }
 }
 
-export function collectRepoProvenance(dir) {
+export function collectRepoProvenance(dir, { requiredTrackedFile = null } = {}) {
   const head = tryGit(dir, ["rev-parse", "HEAD"]);
   if (head === null) {
     return { commit: null, dirty: null };
+  }
+  if (requiredTrackedFile !== null) {
+    const tracked = tryGit(dir, ["ls-files", "--error-unmatch", requiredTrackedFile]);
+    if (tracked === null) {
+      return { commit: null, dirty: null };
+    }
   }
   const status = tryGit(dir, ["status", "--porcelain"]);
   return {
@@ -57,8 +63,8 @@ export async function computeDirectoryDigest(rootDir) {
 }
 
 export async function collectSliceProvenance(sliceDir, virRoot) {
-  const virRepo = collectRepoProvenance(virRoot);
-  const sliceRepo = collectRepoProvenance(sliceDir);
+  const virRepo = collectRepoProvenance(virRoot, { requiredTrackedFile: "lean-toolchain" });
+  const sliceRepo = collectRepoProvenance(sliceDir, { requiredTrackedFile: "slice.json" });
   const sliceContentSha256 = await computeDirectoryDigest(sliceDir);
   return {
     virRoot: virRepo,

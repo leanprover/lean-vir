@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import test from "node:test";
 import { deflateRawSync } from "node:zlib";
 
@@ -145,8 +145,37 @@ test("prettyM stdlib slice descriptor and format/trace helpers are valid", async
   assert.equal(defaultedReq.width, 80n);
   assert.equal(defaultedReq.indent, 0n);
   assert.equal(defaultedReq.column, 0n);
+
+  // Canonical decimal string inputs (including arbitrary-precision values) and unsafe-number rejection
+  const decimalReq = normalizePrettyRequest({
+    format: {
+      kind: "tag",
+      tag: "1",
+      body: { kind: "nest", indent: "-4", body: { kind: "text", text: "ok" } },
+    },
+    width: "80",
+    indent: "1",
+    column: "3",
+  });
+  assert.equal(decimalReq.width, 80n);
+  assert.equal(decimalReq.indent, 1n);
+  assert.equal(decimalReq.column, 3n);
+  assert.equal(decimalReq.virFormat.fields.arg1, 1n);
+  assert.equal(decimalReq.virFormat.fields.arg2.fields.indent, -4n);
+
+  const hugeDecimalReq = normalizePrettyRequest({
+    format: { kind: "tag", tag: "9007199254740993", body: { kind: "nil" } },
+    width: "9007199254740995",
+  });
+  assert.equal(hugeDecimalReq.width, 9007199254740995n);
+  assert.equal(hugeDecimalReq.virFormat.fields.arg1, 9007199254740993n);
+
   assert.throws(() => normalizePrettyRequest({ format: { kind: "nil" }, width: -1 }));
   assert.throws(() => normalizePrettyRequest({ format: { kind: "nil" }, width: 80, indent: -2 }));
+  assert.throws(() => normalizePrettyRequest({ format: { kind: "nil" }, width: 9007199254740992 }));
+  assert.throws(() => normalizePrettyRequest({ format: { kind: "nil" }, width: "080" }));
+  assert.throws(() => normalizePrettyRequest({ format: { kind: "nest", indent: "-0", body: { kind: "nil" } }, width: 80 }));
+  assert.throws(() => normalizePrettyRequest({ format: { kind: "nest", indent: 9007199254740992, body: { kind: "nil" } }, width: 80 }));
 
   const normalized = normalizeVirTrace({
     text: "ok",
@@ -264,7 +293,15 @@ test("slice provenance records repo state and deterministic slice content digest
     const d3 = await computeDirectoryDigest(dir);
     assert.notEqual(d1, d3, "real slice file edits must change slice content digest");
 
-    const prov = await collectSliceProvenance(join(appRoot, "slices/prettyM"), dir);
+    const prevCeiling = process.env.GIT_CEILING_DIRECTORIES;
+    process.env.GIT_CEILING_DIRECTORIES = dirname(dir);
+    let prov;
+    try {
+      prov = await collectSliceProvenance(join(appRoot, "slices/prettyM"), dir);
+    } finally {
+      if (prevCeiling === undefined) delete process.env.GIT_CEILING_DIRECTORIES;
+      else process.env.GIT_CEILING_DIRECTORIES = prevCeiling;
+    }
     assert.equal(prov.virRoot.commit, null);
     assert.match(prov.slice.contentSha256, /^[0-9a-f]{64}$/);
   } finally {

@@ -222,8 +222,16 @@ lean_exe «leanZipSliceOracle» where
         wasmPath = join(outDir, "vir-client-native.wasm");
         await copyFile(publicWasm, wasmPath);
       } finally {
-        if (hadPublicWasm) await copyFile(join(backupDir, "vir-upstream.wasm"), publicWasm);
-        if (hadPublicDevWasm) await copyFile(join(backupDir, "vir-upstream.dev.wasm"), publicDevWasm);
+        if (hadPublicWasm) {
+          await copyFile(join(backupDir, "vir-upstream.wasm"), publicWasm);
+        } else {
+          await rm(publicWasm, { force: true });
+        }
+        if (hadPublicDevWasm) {
+          await copyFile(join(backupDir, "vir-upstream.dev.wasm"), publicDevWasm);
+        } else {
+          await rm(publicDevWasm, { force: true });
+        }
         await rm(backupDir, { recursive: true, force: true });
       }
     }

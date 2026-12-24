@@ -28,6 +28,25 @@ private def parseBehavior (j? : Option Json) : Except String Std.Format.FlattenB
     else .error s!"unsupported group behavior number: {n}"
   | some other => .error s!"unsupported group behavior: {other}"
 
+private def maxSafeJsInt : Int := 9007199254740991
+
+private def isAsciiDigit (c : Char) : Bool :=
+  '0' ≤ c && c ≤ '9'
+
+private def isCanonicalNatDecimal (s : String) : Bool :=
+  if s == "0" then true
+  else
+    match s.toList with
+    | [] => false
+    | c :: rest => '1' ≤ c && c ≤ '9' && rest.all isAsciiDigit
+
+private def isCanonicalIntDecimal (s : String) : Bool :=
+  if isCanonicalNatDecimal s then true
+  else
+    match s.toList with
+    | '-' :: c :: rest => '1' ≤ c && c ≤ '9' && rest.all isAsciiDigit
+    | _ => false
+
 private def parseNatField (obj : Json) (key : String) (defaultVal : Option Nat := none) :
     Except String Nat :=
   match obj.getObjVal? key with
@@ -40,16 +59,34 @@ private def parseNatField (obj : Json) (key : String) (defaultVal : Option Nat :
     | some d => .ok d
     | none => .error s!"missing required Nat field '{key}'"
   | .ok (.num n) =>
-    if n.exponent == 0 && n.mantissa >= 0 then .ok n.mantissa.toNat
-    else .error s!"expected non-negative integer for '{key}', got {n}"
-  | .ok other => .error s!"expected Nat for '{key}', got {other}"
+    if n.exponent == 0 && n.mantissa >= 0 && n.mantissa <= maxSafeJsInt then
+      .ok n.mantissa.toNat
+    else
+      .error s!"expected safe non-negative integer for '{key}', got {n}"
+  | .ok (.str s) =>
+    if isCanonicalNatDecimal s then
+      match s.toNat? with
+      | some v => .ok v
+      | none => .error s!"failed to parse canonical Nat decimal for '{key}': {s}"
+    else
+      .error s!"expected canonical Nat decimal string for '{key}', got {s}"
+  | .ok other => .error s!"expected Nat or canonical decimal string for '{key}', got {other}"
 
 private def parseIntField (obj : Json) (key : String) : Except String Int :=
   match obj.getObjVal? key with
   | .ok (.num n) =>
-    if n.exponent == 0 then .ok n.mantissa
-    else .error s!"expected integer for '{key}', got {n}"
-  | .ok other => .error s!"expected Int for '{key}', got {other}"
+    if n.exponent == 0 && n.mantissa >= -maxSafeJsInt && n.mantissa <= maxSafeJsInt then
+      .ok n.mantissa
+    else
+      .error s!"expected safe integer for '{key}', got {n}"
+  | .ok (.str s) =>
+    if isCanonicalIntDecimal s then
+      match s.toInt? with
+      | some v => .ok v
+      | none => .error s!"failed to parse canonical Int decimal for '{key}': {s}"
+    else
+      .error s!"expected canonical Int decimal string for '{key}', got {s}"
+  | .ok other => .error s!"expected Int or canonical decimal string for '{key}', got {other}"
   | .error err => .error err
 
 private partial def parseFormat (j : Json) : Except String Std.Format := do
