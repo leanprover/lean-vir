@@ -47,8 +47,13 @@ export interface LoadOptions {
   readonly signal?: AbortSignal | undefined;
 }
 
-/** Verified assets that can create any number of programs in this realm. */
+declare const preparedAssets: unique symbol;
+/**
+ * Verified assets that can create any number of programs in this realm. Pass
+ * the original handle to `createProgram`. Copies and wrappers are rejected.
+ */
 export interface PreparedProgramAssets {
+  readonly [preparedAssets]: true;
   /** A one-shot port for creating a program in another thread. */
   share(): MessagePort;
 }
