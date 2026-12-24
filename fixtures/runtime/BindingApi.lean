@@ -868,6 +868,20 @@ example (_element : Element) (_events : Js.Array Event) (_any : Js.Array Js.Any)
   fail_if_success have _ : NodeOrText.Item Event := inferInstance
   trivial
 
+-- A coercion to a node can return another value, so it does not make an array of
+-- events a list of nodes. Each element of a typed array still goes through it.
+example (element : Element) (target : DOMNode) (_event : Event) (_events : Js.Array Event) : DomM Unit := by
+  letI : CoeOut Event DOMNode := ⟨fun _ => target⟩
+  fail_if_success exact element.replaceChildren _events
+  exact do
+    let children : Js.Array NodeOrText ← js#[_event]
+    element.replaceChildren children
+
+-- A library can declare that its own view extends a bound class.
+example (Card : Type) [JsHandleView Card] (element : Element) (cards : Js.Array Card) : DomM Unit :=
+  have : Js.Extends Card HTMLElement := .unsafeIntro
+  element.replaceChildren cards
+
 /-! `Lean.Vir.Error` is the only error type of `RuntimeM`, `DomM` and `ReactM`.
 Untyped `catch`, `<|>`, `throw e` and `observing` cover JavaScript throws. -/
 

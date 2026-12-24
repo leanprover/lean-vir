@@ -199,7 +199,8 @@ export function renderNominalViews(views) {
         : "fun value => value.toObjectRef";
     const coe = standalone
       ? ""
-      : `\n\n@[inline] instance : CoeOut ${name} ${parent} where\n  coe := ${project}`;
+      : `\n\n@[inline] instance : CoeOut ${name} ${parent} where\n  coe := ${project}` +
+        (coercionParent ? `\n\ninstance : Lean.Vir.Js.Extends ${name} ${parent} := .unsafeIntro` : "");
     const description = union === undefined
       ? `Exact native \`${name}\` view.`
       : `The TypeScript union \`${union.typescript}\`. Pass a value of any of these types directly.`;

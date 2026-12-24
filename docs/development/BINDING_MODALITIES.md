@@ -238,13 +238,17 @@ another configured union. Each arm gets a `Coe`
 into the view that keeps the exact JavaScript value. A quoted literal arm, such
 as `'until-found'`, gets a definition instead (`HiddenState.untilFound`). `as?`
 narrows the view to any type with a `Js.Cast` instance. Every member with exactly
-these arms then uses the view, with no `generation.exceptions` entry. Other
-unions still fail generation.
+these arms then uses the view, with no `generation.exceptions` entry. A member
+typed by an alias name, such as `CanvasImageSource`, also needs that name in
+`generation.resources`. A member that lists only string literals inline is not
+matched and fails generation, as do other unions.
 
 Do not add a coercion between `Js.Array` types. The array is mutable, so an
 element written through one type could be read back as the other. A binding that
 only reads a list takes `Js.Array α` with an evidence class in its
-`proofParameters`, as `replaceChildren` does with `NodeOrText.Item α`.
+`proofParameters`, as `replaceChildren` does with `NodeOrText.Item α`. Base that
+class on `Js.Extends`, which is generated from the TypeScript `extends` clauses.
+A `Coe` instance is not enough, because it can return another value.
 
 ## Method Selection
 

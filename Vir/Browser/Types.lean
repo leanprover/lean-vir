@@ -81,7 +81,8 @@ class NodeOrText.Item (α : Type) : Prop where
   private mk ::
 
 instance : NodeOrText.Item Js.String := ⟨⟩
-instance [CoeOTC α DOMNode] : NodeOrText.Item α := ⟨⟩
+instance : NodeOrText.Item DOMNode := ⟨⟩
+instance [Js.Extends α parent] [NodeOrText.Item parent] : NodeOrText.Item α := ⟨⟩
 
 /-- An empty array has no element to give its type, so it holds `NodeOrText`. -/
 @[default_instance 0] instance : NodeOrText.Item NodeOrText := ⟨⟩

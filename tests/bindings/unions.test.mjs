@@ -18,7 +18,7 @@ import { repositoryRoot } from "../../scripts/repository-paths.mjs";
 const { config, generation, operations } =
   await loadGeneratedOperations(resolve(repositoryRoot, "Vir/Browser.bindings.json"));
 
-async function withDeclarations(text, run, abiProfile = generation.abiProfile) {
+async function withDeclarations(text, run, abiProfile = generation.abiProfile, resources = {}) {
   const directory = await mkdtemp(join(tmpdir(), "vir-unions-"));
   try {
     const declarations = join(directory, "unions.d.ts");
@@ -26,9 +26,9 @@ async function withDeclarations(text, run, abiProfile = generation.abiProfile) {
     await run((unions) => planNominalViews({
       roots: [{ upstream: { declarations: [declarations] } }],
       generation: {
-        resources: { Leaf: { lean: "LeafView", representation: "view", semantics: "preserving", reason: "test" } },
+        resources: { ...resources, Leaf: { lean: "LeafView", representation: "view", semantics: "preserving", reason: "test" } },
         abiProfile,
-        views: { objects: ["Leaf"], unions },
+        views: { objects: ["Leaf"], standalone: ["Token"], unions },
       },
     }));
   } finally {
@@ -42,12 +42,21 @@ interface Unbound {}
 type Inner = Leaf | string;
 type Outer = Inner | number;
 type Loop = Leaf | Loop;
+type Hidden<Leaf = number> = Leaf | string;
+interface Mode { id: string }
+interface Generic<Leaf> { value: Leaf | string }
 interface Box {
   mode: boolean | "on-demand";
   other: Leaf | Unbound;
   list: Leaf[] | string;
   empty: "" | boolean;
   single: Leaf;
+  clash: "on-demand" | "onDemand" | boolean;
+  field: "handle" | boolean;
+  untyped;
+  over(value: Leaf | string): void;
+  over(value: number): void;
+  pair: Leaf | Mode;
   add(...items: (Leaf | string)[]): void;
 }
 `;
@@ -103,12 +112,38 @@ test("a union rejects repeated, shared, missing and unusable arms", async () => 
       /union Bad literal /u);
     await assert.rejects(plan({ Leaf: { declaration: "Inner", arms: ["Leaf", "string"] } }),
       /union Leaf is also listed as another view/u);
+    await assert.rejects(plan({ Bad: { declaration: "Box.clash", arms: ["'on-demand'", "'onDemand'", "boolean"] } }),
+      /union Bad literal "onDemand" needs the name onDemand, used by "on-demand"/u);
+    await assert.rejects(plan({ Bad: { declaration: "Box.field", arms: ["'handle'", "boolean"] } }),
+      /union Bad literal "handle" needs the name handle, used by the view itself/u);
+    await assert.rejects(plan({ Bad: { declaration: "Box.untyped", arms: ["Leaf", "string"] } }),
+      /Box\.untyped has no TypeScript type/u);
+    await assert.rejects(plan({ Bad: { declaration: "Box.over.value", arms: ["Leaf", "string"] } }),
+      /union Bad needs one TypeScript declaration Box\.over\.value, found 2/u);
+    await assert.rejects(plan({ Token: { declaration: "Inner", arms: ["Leaf", "string"] } }),
+      /union Token is also listed as another view/u);
+    await assert.rejects(plan({ "Bad.Name": { declaration: "Inner", arms: ["Leaf", "string"] } }),
+      /Bad\.Name.*not a supported Lean identifier/u);
+    // A type parameter named Leaf is not the interface Leaf.
+    for (const declaration of ["Hidden", "Generic.value"]) {
+      await assert.rejects(plan({ Bad: { declaration, arms: ["Leaf", "string"] } }),
+        /unsupported union arm Leaf, a type parameter/u);
+    }
+    // Here `Mode` is the interface in one place and a union view in the other.
+    await assert.rejects(plan({
+      Mode: { declaration: "Box.mode", arms: ["boolean", "'on-demand'"] },
+      Pair: { declaration: "Box.pair", arms: ["Leaf", "Mode"] },
+    }), /union Pair arm Mode has no Lean view/u);
   });
   const { number: _, ...types } = generation.abiProfile.types;
   await withDeclarations(declarations, async (plan) => {
     await assert.rejects(plan({ Any3: { declaration: "Outer", arms: ["Leaf", "string", "number"] } }),
       /union Any3 arm number has no type in generation\.abiProfile/u);
   }, { ...generation.abiProfile, types });
+  await withDeclarations(declarations, async (plan) => {
+    await assert.rejects(plan({ Item: { declaration: "Inner", arms: ["Leaf", "string"] } }),
+      /union Item needs a view of the same name in generation\.resources/u);
+  }, generation.abiProfile, { Item: { lean: "Renamed", representation: "view", semantics: "preserving", reason: "test" } });
 });
 
 test("a member finds its union view by the set of its arms", () => {
