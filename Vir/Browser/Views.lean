@@ -2033,8 +2033,8 @@ instance : SVGTag "tspan" SVGGraphicsElement := ⟨⟩
 instance : SVGTag "use" SVGGraphicsElement := ⟨⟩
 instance : SVGTag "view" SVGElement := ⟨⟩
 
-/-- The view of each event name in TypeScript's event maps. A name that is not
-listed here gives an `Event`. -/
+/-- The view of each event name in TypeScript's event maps. An event that has no
+view of its own uses the closest base class. A name that is not listed here gives an `Event`. -/
 class EventMap (name : String) (event : outParam Type)
 
 instance : EventMap "auxclick" MouseEvent := ⟨⟩

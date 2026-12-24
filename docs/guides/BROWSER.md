@@ -28,7 +28,7 @@ def mountCanvas : DomM Unit := do
   let some ctx := Js.Nullable.toOption (← canvas.getContext2D) | return
   ctx.fillRect 0.0 0.0 120.0 60.0
   canvas.addEventListener "click" fun event => do
-    if let some _ ← Event.targetOption event then
+    if let some _ ← event.targetOption then
       ctx.clearRect 0.0 0.0 120.0 60.0
 ```
 
@@ -91,15 +91,25 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   input.addEventListener "keydown" (signal := signal) fun ev => do
     if (← JsValue.toString (← ev.getKey)) == "Enter" then ev.preventDefault
   ```
-  The browser removes the listener when the signal aborts. A name that is not in
-  the maps, or whose type has no Lean view yet, gives an `Event`. The function
-  may ask for a base type instead, as in `fun (ev : Event) => ...`.
+  The browser removes the listener when the signal aborts. A literal name gives the
+  event type that TypeScript declares, or its closest base class with a native
+  check. For example, `drop` gives a `MouseEvent`, since `DragEvent` has no Lean view
+  yet. A name with no such class gives an `Event`, and so does a name that is not in
+  the maps, computed at runtime, or a `Js.String`.
   `click`, `auxclick` and `contextmenu` give a `MouseEvent`, since browsers do not
-  all deliver a `PointerEvent`. `input` and `error` give an `Event`, since a
-  checkbox or a failed image does not deliver TypeScript's type.
+  all deliver a `PointerEvent`. `input`, `error` and `abort` give an `Event`,
+  since some targets, such as a checkbox or a failed image, deliver a plain one.
   VIR checks the event before it calls your function. An event of another type, such as
   `new Event("click")` from a script, does not run the function, and the browser
-  reports a `TypeError`. A function that takes an `Event` skips this check.
+  reports a `TypeError`.
+  The function may ask for a base type instead. A function that takes an `Event`
+  skips the check. Without an annotation, passing `ev` to a function on `Event`
+  also makes `ev` an `Event`. Annotate it to keep the event's own type:
+  ```lean
+  input.addEventListener "keydown" fun (ev : KeyboardEvent) => do
+    logEvent ev  -- logEvent : Event → DomM Unit
+    let _ ← ev.getKey
+  ```
 - **Listener objects:** To remove a listener without a signal, create it with
   `EventListener.ofLean`. Then pass it to `addEventListenerHandle` and
   `removeEventListener` with the same target, event name and capture flag

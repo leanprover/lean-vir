@@ -6,20 +6,21 @@ Author: Emilio J. Gallego Arias
 
 // TypeScript's event maps give the interface of each event, as in
 // `"keydown": KeyboardEvent`. The maps of all targets become one Lean class
-// that relates an event name to a view. An event with no checked view below
-// `Event` is left out, so its listener receives an `Event`.
+// that relates an event name to a view: that of the declared interface, or of its
+// closest base class with a native check. An event with no such class is left out, so its listener receives an `Event`.
 
 import ts from "typescript";
 import { validateLeanIdentifier } from "./lean-syntax.mjs";
 import { baseClasses, checkedView } from "./tag-names.mjs";
 
-function mapMembers(map, sources) {
+function mapMembers(map, sources, path = []) {
+  if (path.includes(map)) throw new Error(`cyclic event map ${map}`);
   const declarations = sources.flatMap((source) => source.statements)
     .filter((statement) => ts.isInterfaceDeclaration(statement) && statement.name.text === map);
   if (declarations.length !== 1) throw new Error(`event map ${map} needs one TypeScript interface`);
   const bases = (declarations[0].heritageClauses ?? []).flatMap((clause) => [...clause.types]);
   return [
-    ...bases.flatMap((base) => mapMembers(base.expression.getText(), sources)),
+    ...bases.flatMap((base) => mapMembers(base.expression.getText(), sources, [...path, map])),
     ...declarations[0].members.map((member) => {
       if (!ts.isPropertySignature(member) || member.questionToken !== undefined || !ts.isStringLiteral(member.name) ||
           member.type === undefined || !ts.isTypeReferenceNode(member.type)) {
@@ -51,8 +52,9 @@ export function planEventNames(generation, hierarchy, views) {
     }
   }
   const events = [...declared].flatMap(([event, types]) => {
-    const type = overrides[event]?.type ?? [...types][0];
-    if (overrides[event] === undefined && types.size !== 1) {
+    const overridden = Object.hasOwn(overrides, event);
+    const type = overridden ? overrides[event].type : [...types][0];
+    if (!overridden && types.size !== 1) {
       throw new Error(`event ${event} has several types and needs an override: ${[...types].join(", ")}`);
     }
     if (!baseClasses(type, hierarchy).includes("Event")) throw new Error(`event ${event} has type ${type}, not an Event`);
@@ -65,8 +67,8 @@ export function planEventNames(generation, hierarchy, views) {
 export function renderEventNames(plan) {
   if (plan === undefined) return [];
   return [
-    `/-- The view of each event name in TypeScript's event maps. A name that is not
-listed here gives an \`Event\`. -/
+    `/-- The view of each event name in TypeScript's event maps. An event that has no
+view of its own uses the closest base class. A name that is not listed here gives an \`Event\`. -/
 class ${plan.name} (name : String) (event : outParam Type)`,
     plan.events.map(({ event, view }) => `instance : ${plan.name} ${JSON.stringify(event)} ${view} := ⟨⟩`).join("\n"),
   ];

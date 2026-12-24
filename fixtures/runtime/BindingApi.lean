@@ -927,7 +927,11 @@ example (input : HTMLInputElement) (win : Window) (target : EventTarget) (signal
   win.addEventListener "popstate" fun ev => do let _ ← ev.getState
   target.addEventListener "wheel" (capture := true) fun ev => do let _ ← ev.getDeltaY
   input.addEventListener "keydown" general
+  -- A function on `Event` makes an unannotated argument an `Event`.
   input.addEventListener "keydown" fun ev => general ev
+  input.addEventListener "keydown" fun (ev : KeyboardEvent) => do
+    general ev
+    let _ ← ev.getKey
   input.addEventListener "pointerup" mouse
   input.addEventListener "input" fun (ev : Event) => ev.preventDefault
   input.addEventListener "my-event" fun (ev : Event) => ev.preventDefault

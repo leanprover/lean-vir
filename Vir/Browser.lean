@@ -201,14 +201,12 @@ instance (name : String) [EventMap name event] [JsHandleView event] [Js.Cast Dom
 /-- What a listener for an `event` may take: the event itself, or a base type, as
 in TypeScript. A listener that takes an `Event` skips the check. -/
 class HandlerArg (event arg : Type) where
-  view : JsHandleView arg
   fromEvent : (Event → DomM event) → Event → DomM arg
 
-@[default_instance] instance [JsHandleView event] : HandlerArg event event := ⟨inferInstance, id⟩
-instance (priority := high) : HandlerArg event Event := ⟨inferInstance, fun _ => pure⟩
+@[default_instance] instance : HandlerArg event event := ⟨id⟩
+instance (priority := high) : HandlerArg event Event := ⟨fun _ => pure⟩
 instance (priority := low) [JsHandleView event] [JsHandleView parent] [Js.Extends event parent]
     [base : HandlerArg parent arg] : HandlerArg event arg where
-  view := base.view
   fromEvent narrow := base.fromEvent fun event => return JsHandleView.unsafeCast (← narrow event)
 
 namespace EventTarget
@@ -231,7 +229,9 @@ does not create a second registration or change its signal. -/
 
 /-- Listens with a Lean function, typed by the event name: in
 `input.addEventListener "keydown" fun ev => ...`, `ev` is a `KeyboardEvent`.
-The function may also take a base type such as `Event`. Pass a signal to stop
+The function may also take a base type such as `Event`. Without an annotation, a
+body that passes `ev` to a function on `Event` makes `ev` an `Event`, so write
+`fun (ev : KeyboardEvent) => ...` there. Pass a signal to stop
 listening on abort: `el.addEventListener "click" (signal := signal) fun ev => ...`.
 An event of another type, such as `new Event("click")` from a script, throws a
 `TypeError` that the browser reports, and the function does not run. -/
