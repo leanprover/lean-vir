@@ -91,8 +91,8 @@ declarations while keeping their generic results:
 `thenValue` and `catchValue`. `Js.Promise.CallbackResult` computes what the
 callback's result resolves to: nested promises are followed, also inside
 `Js.Nullable` and `Js.UndefinedOr`, and `Unit` becomes `Js.Undefined`. A type
-variable stands for itself, so generic code must not instantiate it with a
-promise. `catch` keeps the promise's type and does not model `T | R`.
+variable or a base view such as `Js.ObjectRef` stands for itself, as in
+TypeScript, so it must not hold a promise. `catch` keeps the promise's type and does not model `T | R`.
 
 Every native rejection handler receives `Js.Any`: TypeScript's rejection `any` gives
 no evidence for a concrete error or Lean payload type, so callers must narrow
