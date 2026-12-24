@@ -97,6 +97,20 @@ defaults). Preconstructed binding maps stay **application-owned**; a
 `defaultHostBindings: () => ...` builder transfers ownership and disposal of
 each fresh provider to VIR.
 
+By default, a missing binding throws a `TypeError` only when Lean calls it. Pass
+`requireHostBindings: true` to find missing bindings when the program is
+installed, before any Lean code runs. The error lists every missing target:
+
+```text
+Vir host import bindings not found: app.greetHost, react.useState
+```
+
+The check covers all imports in the program's manifest, so it also reports
+targets that the program never calls. It sees only the binding maps, as they are
+at installation. Leave it off if your `imports` function replaces
+`env.vir_js_call_objects` to serve other targets. `createProgram` rejects with a
+`ProgramCreationError` whose `cause` is that `TypeError`.
+
 Enable browser React 19 roots by composing the factory explicitly (passing a
 preconstructed React map is rejected so disposal reaches every React root):
 
