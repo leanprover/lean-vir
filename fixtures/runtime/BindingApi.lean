@@ -855,6 +855,11 @@ example (p : Js.Promise Js.String) (log : String → DomM Unit) : DomM (Js.Promi
     log (← e.message)
     throw e
   q.then fun s => s.trim
+-- So does one that always rejects.
+example (p : Js.Promise Js.String) (reason : Js.Any) : DomM (Js.Promise Js.String) :=
+  p.then fun _ => Js.Promise.reject reason
+example (p : Js.Promise Js.String) : DomM (Js.Promise Js.String) :=
+  p.catch fun e => do Js.Promise.reject (← e.toJs)
 
 example (_p : Js.Promise Js.String) (_el : Element) : True := by
   -- A Lean value needs a conversion.

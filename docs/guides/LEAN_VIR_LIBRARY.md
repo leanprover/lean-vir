@@ -161,6 +161,12 @@ Host imports are synchronous; native Promises cross unawaited as `Js.Promise α`
   `e` is the `Error` that [`try … catch e`](JS_EXCEPTIONS.md) gives, and
   `throw e` keeps the original value. A `catch` callback returns the promise's
   own type. Convert Lean values before returning them, for example with `toJs`.
+  To fail, use `throw` rather than returning `Js.Promise.reject`.
+
+  As in TypeScript, the result type follows the type you return. If you return a
+  promise as a less precise type, such as `Js.ObjectRef` or a type variable, JavaScript still
+  follows it, so the new promise holds its value and not an object. Return
+  `Js.erase promise` and narrow the result with `Js.cast?` when the type is unclear.
 - For callbacks that are already native functions, `thenValue`, `thenPromise`,
   `thenVoid`, `catchValue`, `catchPromise`, `thenValueWithRejection`, and
   `thenVoidWithRejection` attach exact `Js.Function1` values. Fulfillment views are static contracts (VIR does

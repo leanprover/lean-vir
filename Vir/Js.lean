@@ -399,27 +399,47 @@ If Lean finds no instance, the callback returns a Lean value, which needs a
 conversion such as `toJs`, or a `catch` callback does not match its promise.
 -/
 class Promise.CallbackResult (result : Type) (value : outParam Type) where
-  /-- Creates the native callback. -/
-  callback [JsHandleView α] : (α → RuntimeM result) → RuntimeM (Function1 α value)
+  /-- `promise.then(run)` -/
+  chain [JsHandleView α] : Promise α → (α → RuntimeM result) → RuntimeM (Promise value)
+  /-- `promise.catch(run)` -/
+  recover : Promise value → (Any → RuntimeM result) → RuntimeM (Promise value)
 
 namespace Promise
 
-/-- Creates a native callback, reading its result as what JavaScript resolves it to. -/
-@[inline] def Internal.callback [JsHandleView α] [JsHandleView result]
-    (run : α → RuntimeM result) : RuntimeM (Function1 α value) := do
-  return JsHandleView.unsafeCast (← Function.ofLean run)
+-- The callback's own result is a `result`. Only the promise that JavaScript
+-- makes from it holds a `value`, so this cast must not leave this section.
+@[inline] private def settle [JsHandleView result] (promise : Promise result) : Promise value :=
+  JsHandleView.unsafeCast promise
 
--- The default covers a callback that always throws, such as a `catch` that logs and rethrows.
-@[default_instance, inline] instance (priority := low) [JsHandleView α] : CallbackResult α α where
-  callback := Internal.callback
-@[inline] instance [CallbackResult α β] : CallbackResult (Promise α) β where
-  callback := Internal.callback
-@[inline] instance [CallbackResult α β] : CallbackResult (Nullable α) (Nullable β) where
-  callback := Internal.callback
-@[inline] instance [CallbackResult α β] : CallbackResult (UndefinedOr α) (UndefinedOr β) where
-  callback := Internal.callback
-@[inline] instance : CallbackResult Unit Undefined where
-  callback run := do return JsHandleView.unsafeCast (← Function.ofLeanVoid run)
+@[inline] private def chainView [JsHandleView α] [JsHandleView result] (promise : Promise α)
+    (run : α → RuntimeM result) : RuntimeM (Promise value) := do
+  return settle (← promise.thenValue (← Function.ofLean run))
+
+@[inline] private def recoverView [JsHandleView result] (promise : Promise value)
+    (run : Any → RuntimeM result) : RuntimeM (Promise value) := do
+  return settle (← (JsHandleView.unsafeCast promise : Promise result).catchValue (← Function.ofLean run))
+
+@[no_expose] instance (priority := low) [JsHandleView α] : CallbackResult α α where
+  chain := chainView
+  recover := recoverView
+@[no_expose] instance [CallbackResult α β] : CallbackResult (Promise α) β where
+  chain := chainView
+  recover := recoverView
+-- Types a callback that only throws or rejects, such as a `catch` that logs and
+-- rethrows. A known result type uses the instances above first.
+@[default_instance, no_expose] instance (priority := low) [JsHandleView α] : CallbackResult (Promise α) α where
+  chain := chainView
+  recover := recoverView
+@[no_expose] instance [CallbackResult α β] : CallbackResult (Nullable α) (Nullable β) where
+  chain := chainView
+  recover := recoverView
+@[no_expose] instance [CallbackResult α β] : CallbackResult (UndefinedOr α) (UndefinedOr β) where
+  chain := chainView
+  recover := recoverView
+@[no_expose] instance : CallbackResult Unit Undefined where
+  chain promise run := do promise.thenVoid (← Function.ofLeanVoid run)
+  recover promise run := do
+    promise.catchValue (JsHandleView.unsafeCast (← Function.ofLeanVoid run) : Function1 Any Undefined)
 
 /--
 Runs `onFulfilled` with the promise's value, as `promise.then(...)` does in
@@ -433,7 +453,7 @@ let data ← response.then fun r => r.json
 -/
 @[inline] def «then» [CallbackM m] [JsHandleView α] [CallbackResult result β]
     (promise : Promise α) (onFulfilled : α → m result) : m (Promise β) := do
-  promise.thenValue (← CallbackResult.callback fun value => CallbackM.toRuntime (onFulfilled value))
+  CallbackResult.chain promise fun value => CallbackM.toRuntime (onFulfilled value)
 
 /--
 Runs `onRejected` with the reason if the promise is rejected, as
@@ -445,7 +465,7 @@ Put `catch` after `then` to handle errors from both.
 -/
 @[inline] def «catch» [CallbackM m] [CallbackResult result α]
     (promise : Promise α) (onRejected : Lean.Vir.Error → m result) : m (Promise α) := do
-  promise.catchValue (← CallbackResult.callback fun reason => CallbackM.toRuntime (onRejected (.js reason)))
+  CallbackResult.recover promise fun reason => CallbackM.toRuntime (onRejected (.js reason))
 
 end Promise
 

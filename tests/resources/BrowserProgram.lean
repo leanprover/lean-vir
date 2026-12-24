@@ -271,7 +271,8 @@ public def promiseCallbacks (text : Js.String) (reason : Js.Any)
     (seen : Js.Array Js.String) : DomM (Js.Array Js.Any) := do
   let promise ← Js.Promise.resolve text
   let rejected : Js.Promise Js.String ← Js.Promise.reject reason
-  let absent : Js.Nullable (Js.Promise Js.String) := Js.Nullable.ofJs promise
+  let optional : Js.Nullable (Js.Promise Js.String) := Js.Nullable.ofJs promise
+  let absent : Js.Nullable (Js.Promise Js.String) ← Js.Nullable.ofOption none
   let record (label : String) : DomM Unit := do discard <| seen.push (← label.toJs)
   let entry {α} (promise : Js.Promise α) : Js.Any := Js.erase promise
   Js.Array.ofArray #[
@@ -281,6 +282,7 @@ public def promiseCallbacks (text : Js.String) (reason : Js.Any)
     entry (← promise.then fun _ => do
       let inner ← Js.Promise.resolve text
       inner.then fun s => s.concat s),
+    entry (← promise.then fun _ => return optional),
     entry (← promise.then fun _ => return absent),
     entry (← promise.then fun _ => record "nothing"),
     -- A rejection skips `then`. `catch` sees the same value and can rethrow it.
