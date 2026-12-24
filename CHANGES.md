@@ -100,7 +100,7 @@
  - [browser] Pass any arm of a TypeScript union directly, as in
    `ctx.setFillStyle gradient`, `ctx.drawImage canvas 0 0` and
    `el.replaceChildren (← js#[link])`. Read one back with `as?`, as in
-   `(← ctx.getFillStyle).as? Js.String`. The `CanvasStyle.of…`,
+   `(← ctx.getFillStyle).as? Js.String`, if the target has a native check. The `CanvasStyle.of…`,
    `CanvasImageSource.of…`, `NodeOrText.of…` and `HiddenState.of…` helpers are
    removed. Write `ctx.setFillStyle (← "#fff".toJs)` for `CanvasStyle.ofString`
    and `el.setHidden (← JsValue.ofBool b)` for `HiddenState.ofBool` (#385).

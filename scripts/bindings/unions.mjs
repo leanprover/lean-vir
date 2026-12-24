@@ -43,34 +43,32 @@ export function unionForShape(unions, shape) {
 }
 
 // `CanvasImageSource` names a type alias, `HTMLElement.hidden` a property, and
-// `ParentNode.replaceChildren.nodes` a parameter of a method. `generics` names
-// the type parameters in scope, which hide an interface of the same name.
+// `ParentNode.replaceChildren.nodes` a parameter of a method.
 function declaredTypes(path, sources) {
   const [owner, member, parameter] = path.split(".");
   const types = [];
-  const add = (type, ...scopes) => {
+  const add = (type) => {
     if (type === undefined) throw new Error(`${path} has no TypeScript type`);
-    const generics = scopes.flatMap((scope) => scope.typeParameters ?? []).map((item) => item.name.text);
-    types.push({ type, generics });
+    types.push(type);
   };
   for (const source of sources) {
     for (const statement of source.statements) {
       if (member === undefined) {
         if (ts.isTypeAliasDeclaration(statement) && statement.name.text === owner) {
-          add(statement.type, statement);
+          add(statement.type);
         }
         continue;
       }
       if (!ts.isInterfaceDeclaration(statement) || statement.name.text !== owner) continue;
       for (const item of statement.members) {
         if (item.name === undefined || item.name.getText(source) !== member) continue;
-        if (parameter === undefined && ts.isPropertySignature(item)) add(item.type, statement);
+        if (parameter === undefined && ts.isPropertySignature(item)) add(item.type);
         if (parameter === undefined || !ts.isMethodSignature(item)) continue;
         for (const candidate of item.parameters) {
           if (candidate.name.getText(source) !== parameter) continue;
           const { type } = candidate;
           const rest = candidate.dotDotDotToken !== undefined && type !== undefined && ts.isArrayTypeNode(type);
-          add(rest ? type.elementType : type, statement, item);
+          add(rest ? type.elementType : type);
         }
       }
     }
@@ -78,16 +76,13 @@ function declaredTypes(path, sources) {
   return types;
 }
 
-function armsOf({ type, generics }, sources, aliases = []) {
-  if (ts.isParenthesizedTypeNode(type)) return armsOf({ type: type.type, generics }, sources, aliases);
-  if (ts.isUnionTypeNode(type)) {
-    return type.types.flatMap((arm) => armsOf({ type: arm, generics }, sources, aliases));
-  }
+function armsOf(type, sources, aliases = []) {
+  if (ts.isParenthesizedTypeNode(type)) return armsOf(type.type, sources, aliases);
+  if (ts.isUnionTypeNode(type)) return type.types.flatMap((arm) => armsOf(arm, sources, aliases));
   if (primitives.has(type.kind)) return [primitives.get(type.kind)];
   if (ts.isLiteralTypeNode(type) && ts.isStringLiteral(type.literal)) return [`'${type.literal.text}'`];
   if (ts.isTypeReferenceNode(type) && ts.isIdentifier(type.typeName) && type.typeArguments === undefined) {
     const name = type.typeName.text;
-    if (generics.includes(name)) throw new Error(`unsupported union arm ${name}, a type parameter`);
     if (aliases.includes(name)) throw new Error(`recursive union alias ${name}`);
     const [alias] = declaredTypes(name, sources);
     return alias === undefined ? [name] : armsOf(alias, sources, [...aliases, name]);
@@ -95,8 +90,26 @@ function armsOf({ type, generics }, sources, aliases = []) {
   throw new Error(`unsupported union arm ${type.getText()}`);
 }
 
-// The view's own names, which a literal definition cannot reuse.
-const reservedNames = ["mk", "handle", "unsafeFromHandle"];
+// Members and unions refer to types by bare name, so a name must mean one type.
+function declaredNames(sources) {
+  const types = new Set();
+  const parameters = new Set();
+  const visit = (node) => {
+    if (ts.isTypeParameterDeclaration(node)) parameters.add(node.name.text);
+    if (ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node) ||
+        ts.isClassDeclaration(node) || ts.isEnumDeclaration(node)) {
+      if (node.name !== undefined) types.add(node.name.text);
+    }
+    ts.forEachChild(node, visit);
+  };
+  sources.forEach(visit);
+  return { types, parameters };
+}
+
+// The names Lean and the generator define for every view, which a literal
+// definition cannot reuse.
+const reservedNames = ["mk", "handle", "unsafeFromHandle", "rec", "recOn", "casesOn", "ctorIdx",
+  "noConfusion", "noConfusionType"];
 
 function planLiterals(name, arms) {
   const taken = new Map(reservedNames.map((lean) => [lean, "the view itself"]));
@@ -118,12 +131,19 @@ function planLiterals(name, arms) {
 export function planUnions(generation, sources, views) {
   const { constructor } = generation.abiProfile?.resource ?? {};
   const unions = Object.entries(generation.views.unions ?? {});
+  if (unions.length === 0) return [];
+  const names = declaredNames(sources);
   return unions.map(([name, { declaration, arms }], index) => {
     validateLeanIdentifier(name, `union ${name}`);
     if (new Set(arms).size !== arms.length) throw new Error(`union ${name} lists an arm twice`);
     // A member finds its view by its arms, so two views cannot share them.
     const twin = unions.slice(0, index).find(([, other]) => sameArms(other.arms, arms));
     if (twin !== undefined) throw new Error(`unions ${twin[0]} and ${name} have the same arms`);
+    if (declaration !== name && names.types.has(name)) {
+      throw new Error(`union ${name} has the name of another TypeScript type`);
+    }
+    const parameter = [name, ...arms].find((item) => names.parameters.has(item));
+    if (parameter !== undefined) throw new Error(`union ${name}: ${parameter} is also a TypeScript type parameter`);
     const resource = generation.resources?.[name];
     if (resource !== undefined && (resource.lean !== name || resource.representation !== "view")) {
       throw new Error(`union ${name} needs a view of the same name in generation.resources`);
@@ -146,7 +166,7 @@ export function planUnions(generation, sources, views) {
           if (type === undefined) throw new Error(`union ${name} arm ${arm} has no type in generation.abiProfile`);
           return type.representation === "view" ? type.lean : `(${constructor} ${type.lean})`;
         }
-        // A union or standalone view of the same name is not this interface.
+        // A standalone view of the same name is not this interface.
         const view = views.get(arm);
         if (view === undefined || view.standalone) throw new Error(`union ${name} arm ${arm} has no Lean view`);
         return view.name;

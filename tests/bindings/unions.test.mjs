@@ -23,12 +23,12 @@ async function withDeclarations(text, run, abiProfile = generation.abiProfile, r
   try {
     const declarations = join(directory, "unions.d.ts");
     await writeFile(declarations, text);
-    await run((unions) => planNominalViews({
+    await run((unions, objects = ["Leaf"]) => planNominalViews({
       roots: [{ upstream: { declarations: [declarations] } }],
       generation: {
         resources: { ...resources, Leaf: { lean: "LeafView", representation: "view", semantics: "preserving", reason: "test" } },
         abiProfile,
-        views: { objects: ["Leaf"], standalone: ["Token"], unions },
+        views: { objects, standalone: ["Token"], unions },
       },
     }));
   } finally {
@@ -42,9 +42,7 @@ interface Unbound {}
 type Inner = Leaf | string;
 type Outer = Inner | number;
 type Loop = Leaf | Loop;
-type Hidden<Leaf = number> = Leaf | string;
-interface Mode { id: string }
-interface Generic<Leaf> { value: Leaf | string }
+interface Token { id: string }
 interface Box {
   mode: boolean | "on-demand";
   other: Leaf | Unbound;
@@ -56,7 +54,8 @@ interface Box {
   untyped;
   over(value: Leaf | string): void;
   over(value: number): void;
-  pair: Leaf | Mode;
+  token: Leaf | Token;
+  lean: "cases-on" | boolean;
   add(...items: (Leaf | string)[]): void;
 }
 `;
@@ -124,16 +123,12 @@ test("a union rejects repeated, shared, missing and unusable arms", async () => 
       /union Token is also listed as another view/u);
     await assert.rejects(plan({ "Bad.Name": { declaration: "Inner", arms: ["Leaf", "string"] } }),
       /Bad\.Name.*not a supported Lean identifier/u);
-    // A type parameter named Leaf is not the interface Leaf.
-    for (const declaration of ["Hidden", "Generic.value"]) {
-      await assert.rejects(plan({ Bad: { declaration, arms: ["Leaf", "string"] } }),
-        /unsupported union arm Leaf, a type parameter/u);
-    }
-    // Here `Mode` is the interface in one place and a union view in the other.
-    await assert.rejects(plan({
-      Mode: { declaration: "Box.mode", arms: ["boolean", "'on-demand'"] },
-      Pair: { declaration: "Box.pair", arms: ["Leaf", "Mode"] },
-    }), /union Pair arm Mode has no Lean view/u);
+    // A standalone view is not the interface of the same name.
+    await assert.rejects(plan({ Bad: { declaration: "Box.token", arms: ["Leaf", "Token"] } }),
+      /union Bad arm Token has no Lean view/u);
+    // These literals need the names of declarations Lean makes for the view.
+    await assert.rejects(plan({ Bad: { declaration: "Box.lean", arms: ["'cases-on'", "boolean"] } }),
+      /union Bad literal "cases-on" needs the name casesOn, used by the view itself/u);
   });
   const { number: _, ...types } = generation.abiProfile.types;
   await withDeclarations(declarations, async (plan) => {
@@ -144,6 +139,32 @@ test("a union rejects repeated, shared, missing and unusable arms", async () => 
     await assert.rejects(plan({ Item: { declaration: "Inner", arms: ["Leaf", "string"] } }),
       /union Item needs a view of the same name in generation\.resources/u);
   }, generation.abiProfile, { Item: { lean: "Renamed", representation: "view", semantics: "preserving", reason: "test" } });
+});
+
+test("a union name and its arms each mean one TypeScript type", async () => {
+  const item = { Item: { declaration: "Choice", arms: ["Leaf", "string"] } };
+  const mode = { Mode: { declaration: "Choice", arms: ["Leaf", "string"] } };
+  const base = "interface Leaf { id: string }\ntype Choice = Leaf | string;\n";
+  // `Leaf | string` in these members is not the union `Choice`.
+  for (const generic of [
+    "interface Box<Leaf extends number> { value: Leaf | string }",
+    "interface Box { set<Leaf>(value: Leaf | string): void }",
+    "type Hidden<Leaf = number> = Leaf | string;",
+  ]) {
+    await withDeclarations(base + generic, (plan) => assert.rejects(plan(item),
+      /union Item: Leaf is also a TypeScript type parameter/u));
+  }
+  // A member typed `Mode`, or an interface that extends it, means the other type.
+  for (const other of ["type Mode = boolean | number;", "interface Mode { id: string }"]) {
+    await withDeclarations(base + other, (plan) => assert.rejects(plan(mode),
+      /union Mode has the name of another TypeScript type/u));
+  }
+  await withDeclarations(base, (plan) => plan({ Choice: { declaration: "Choice", arms: ["Leaf", "string"] } }));
+  // A base interface never resolves to a standalone view of the same name.
+  await withDeclarations(`${base}interface Token { id: string }
+    declare var Token: { prototype: Token; new(): Token };
+    interface Other extends Token {}`, (plan) =>
+    assert.rejects(plan({}, ["Leaf", "Other"]), /Token is a standalone view, not an interface view/u));
 });
 
 test("a member finds its union view by the set of its arms", () => {

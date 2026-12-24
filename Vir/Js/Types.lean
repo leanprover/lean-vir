@@ -48,13 +48,14 @@ instance : JsHandleView ObjectRef where
 
 /-- Evidence that `parent` is the class `α` extends, as in TypeScript. Every `α`
 value is then also a `parent` value, unlike with a coercion, which can return
-another value. The bindings generate it from the TypeScript declarations. -/
-class Extends (α : Type) (parent : outParam Type) : Prop where
-  private mk ::
+another value. The bindings generate it from the TypeScript declarations. Its
+definition is hidden, so only `Extends.unsafeIntro` can claim it. -/
+@[class] def Extends (_α : Type) (_parent : outParam Type) : Prop := True
 
 /-- Declares that `α` extends `parent`. Nothing checks this claim. Use it only
 for a view whose values JavaScript also accepts as `parent`. -/
-theorem Extends.unsafeIntro {α parent : Type} : Extends α parent := ⟨⟩
+theorem Extends.unsafeIntro {α parent : Type} : Extends α parent := by
+  unfold Extends; trivial
 
 /-- JavaScript-owned ordinary object. -/
 @[vir_js_interface]

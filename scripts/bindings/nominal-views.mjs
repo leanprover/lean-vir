@@ -118,6 +118,7 @@ export async function planNominalViews(config) {
   const names = new Set();
   function add(id, isStandalone = false) {
     const existing = views.get(id);
+    if (existing?.standalone && !isStandalone) throw new Error(`${id} is a standalone view, not an interface view`);
     if (existing) return existing;
     if (active.has(id)) throw new Error(`cyclic nominal view inheritance at ${id}`);
     active.add(id);

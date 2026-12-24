@@ -76,16 +76,18 @@ abbrev ResizeObserverCallback : Type :=
 /-- Evidence that a value of type `α` is a `Node | string`, so a call that only
 reads a list of them can take a `Js.Array α`. TypeScript also lets such an array
 stand for a `(Node | string)[]`. VIR does not, because a string pushed through
-that second type would then be read back as a node. -/
-class NodeOrText.Item (α : Type) : Prop where
-  private mk ::
+that second type would then be read back as a node. The definition is hidden, so
+only the instances below give this evidence. -/
+@[class] def NodeOrText.Item (_α : Type) : Prop := True
 
-instance : NodeOrText.Item Js.String := ⟨⟩
-instance : NodeOrText.Item DOMNode := ⟨⟩
-instance [Js.Extends α parent] [NodeOrText.Item parent] : NodeOrText.Item α := ⟨⟩
+instance : NodeOrText.Item Js.String := by unfold NodeOrText.Item; trivial
+instance : NodeOrText.Item DOMNode := by unfold NodeOrText.Item; trivial
+instance [Js.Extends α parent] [NodeOrText.Item parent] : NodeOrText.Item α := by
+  unfold NodeOrText.Item; trivial
 
 /-- An empty array has no element to give its type, so it holds `NodeOrText`. -/
-@[default_instance 0] instance : NodeOrText.Item NodeOrText := ⟨⟩
+@[default_instance 0] instance : NodeOrText.Item NodeOrText := by
+  unfold NodeOrText.Item; trivial
 
 /-- Gives the dynamic object API access to a native dataset. -/
 @[inline] def DOMStringMap.toObject (map : DOMStringMap) : Js.Object := JsHandleView.unsafeCast map
