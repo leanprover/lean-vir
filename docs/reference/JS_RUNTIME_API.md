@@ -62,6 +62,9 @@ const { createProgram }: Loader = await import(runtimeModuleUrl);
 const program = await createProgram<GreeterExports>({ runtimeManifestUrl, programPackUrl });
 ```
 
+If you depend on the `lean-vir` package instead of the SDK archive, use
+`typeof import("lean-vir/resource-program")`. That entry has types only.
+
 Node projects that set `lib` need `"DOM"` in it, which is where TypeScript keeps
 the `WebAssembly` types, unless they use `skipLibCheck`.
 

@@ -44,7 +44,7 @@ export type LeanArguments<Function> =
   [Function] extends [(...args: infer Args) => unknown]
     // TypeScript 5.0 would let a call omit rest arguments of type never.
     ? [Args] extends [never] ? [never] : Args
-    : never;
+    : [never];
 
 /** Encoding of call arguments or results. */
 export type ValueRepresentation = "native" | "json-safe-v1";
@@ -158,6 +158,7 @@ export interface PackageMetadata {
 
 export interface PackageSetMemberInfo {
   readonly module: string;
+  readonly role: "dependency" | "root";
   readonly path: string;
   readonly byteLength: number;
   readonly sha256: string;
@@ -191,10 +192,11 @@ export interface IrPackageSet {
   readonly descriptorUrl: string | URL;
   readonly members: readonly {
     readonly module: string;
+    readonly role: "dependency" | "root";
     readonly path: string;
     readonly byteLength: number;
     readonly sha256: string;
-    readonly url: string | URL;
+    readonly url: URL;
     readonly bytes: Uint8Array;
   }[];
 }
@@ -214,13 +216,13 @@ export type HostBinding = (...args: any[]) => unknown;
 /** Implementations keyed by `@[vir_js]` target name. */
 export interface HostBindings {
   readonly [target: string]: HostBinding;
-  readonly [VIR_HOST_DISPOSE]?: () => void;
+  readonly [VIR_HOST_DISPOSE]?: (() => void) | undefined;
 }
 
 /** Bindings supplied by the application, as an object or a `Map`. */
 export type HostBindingsInput =
   | HostBindings
-  | (Map<string, HostBinding> & { readonly [VIR_HOST_DISPOSE]?: () => void });
+  | (Map<string, HostBinding> & { readonly [VIR_HOST_DISPOSE]?: (() => void) | undefined });
 
 export interface HostOptions {
   /** Application bindings. They take precedence over the defaults. */

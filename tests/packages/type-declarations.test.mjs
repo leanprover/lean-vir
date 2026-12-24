@@ -79,10 +79,8 @@ const members = (module, name) => typeNamed(module, name).getProperties().map((p
 
 for (const name of modules) {
   test(`${name} declares exactly the exports it has`, async () => {
-    // The loader re-exports the runtime's types with `export type *`.
-    const typeOnly = new Set(name === "resource-program" ? declared("vir-runtime").map((symbol) => symbol.name) : []);
     const values = declared(name)
-      .filter((symbol) => valueOf(symbol).flags & ts.SymbolFlags.Value && !typeOnly.has(symbol.name))
+      .filter((symbol) => valueOf(symbol).flags & ts.SymbolFlags.Value)
       .map((symbol) => symbol.name);
     assert.deepEqual(values.sort(), Object.keys(await import(`../../web/src/${name}.js`)).sort());
   });

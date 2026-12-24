@@ -142,6 +142,7 @@ export async function programs(runtimeManifest: unknown, wasmBytes: Bytes, signa
 type Bytes = Uint8Array | ArrayBuffer;
 
 type Loader = typeof import("SDK/resource-program.js");
+same<keyof Loader, "createProgram" | "prepareProgramAssets">(true);
 export async function application(url: string, urls: { runtimeManifestUrl: URL; programPackUrl: URL }) {
   const { createProgram, prepareProgramAssets }: Loader = await import(url);
   const program = await createProgram<Greeter>({
