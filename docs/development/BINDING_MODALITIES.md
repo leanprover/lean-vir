@@ -274,7 +274,7 @@ do not use these types.
 `generation.views.tagNames` generates one Lean class per TypeScript tag name map,
 such as `"HTMLTag": "HTMLElementTagNameMap"`, with one instance per tag. A tag
 whose interface has no entry in `views.brands` uses its closest base class that
-has one, because `createElement`, `querySelector` and `closest` check every
+has one, because `createElement`, `querySelector`, `querySelectorAll` and `closest` check every
 element they type. To give a tag its own view, follow `HTMLDivElement`:
 
 - In `Vir/Browser.bindings.json`, add the interface to `views.objects` and

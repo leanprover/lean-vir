@@ -1006,11 +1006,23 @@ example (doc : Document) (root : Element) (tag : String) (name : Js.String) : Do
   let _ : Js.Nullable HTMLAnchorElement ← root.closest "a"
   let _ : Js.Nullable Element ← doc.querySelector "#plot"
   let _ ← (← doc.querySelector "#plot").as? HTMLCanvasElement
+  let _ : Js.NodeList HTMLImageElement ← doc.querySelectorAll "img"
+  let _ : Js.NodeList SVGImageElement ← root.querySelectorAll "image"
+  let _ : Js.NodeList Element ← root.querySelectorAll ".item"
+  let _ : Js.NodeList Element ← root.querySelectorAll name
+  for input in ← (← root.querySelectorAll "input").toLeanArray do input.setValue name
+  let _ : SVGSVGElement ← doc.createElementNS "http://www.w3.org/2000/svg" "svg"
+  let _ : SVGElement ← doc.createElementNS "http://www.w3.org/2000/svg" tag
+  let _ : HTMLElement ← doc.createElementNS "http://www.w3.org/1999/xhtml" "canvas"
+  let _ : Element ← doc.createElementNS tag "svg"
+  let _ : Element ← doc.createElementNS (Js.Nullable.ofJs name) name
 
 example (_doc : Document) : True := by
   fail_if_success have _ : DomM HTMLInputElement := _doc.createElement "canvas"
   fail_if_success have _ : DomM HTMLElement := _doc.createElement "my-widget"
   fail_if_success have _ := _doc.createElement 3
+  fail_if_success have _ : DomM (Js.NodeList HTMLImageElement) := _doc.querySelectorAll "canvas"
+  fail_if_success have _ : DomM SVGSVGElement := _doc.createElementNS "http://www.w3.org/2000/svg" "g"
   trivial
 
 -- A library can give its own tag a view with a native check.
@@ -1030,6 +1042,8 @@ example (input : HTMLInputElement) (win : Window) (target : EventTarget) (signal
   input.addEventListener "click" fun ev => do let _ ← ev.getClientX
   win.addEventListener "popstate" fun ev => do let _ ← ev.getState
   target.addEventListener "wheel" (capture := true) fun ev => do let _ ← ev.getDeltaY
+  target.addEventListener "wheel" (passive := false) fun ev => ev.preventDefault
+  input.addEventListener "click" (once := true) (signal := signal) fun _ => pure ()
   input.addEventListener "keydown" general
   -- A function on `Event` makes an unannotated argument an `Event`.
   input.addEventListener "keydown" fun ev => general ev

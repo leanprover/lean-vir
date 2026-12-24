@@ -1334,6 +1334,23 @@ structure Path2D extends CanvasPath where
 @[inline] instance : CoeOut Path2D Lean.Vir.Js.ObjectRef where
   coe := fun value => value.toObjectRef
 
+/-- Exact native `Performance` view. -/
+@[vir_js_interface "Performance"]
+structure Performance extends EventTarget where
+  private mk ::
+
+@[inline] def Performance.unsafeFromHandle (handle : Lean.Vir.JsHandle) : Performance :=
+  ⟨EventTarget.unsafeFromHandle handle⟩
+
+@[inline] instance : Lean.Vir.JsHandleView Performance where
+  toHandle value := value.handle
+  unsafeFromHandle := Performance.unsafeFromHandle
+
+@[inline] instance : CoeOut Performance EventTarget where
+  coe := Performance.toEventTarget
+
+instance : Lean.Vir.Js.Extends Performance EventTarget := .unsafeIntro
+
 /-- Exact native `PointerEvent` view. -/
 @[vir_js_interface "PointerEvent"]
 structure PointerEvent extends MouseEvent where

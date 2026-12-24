@@ -474,6 +474,20 @@ opaque getSearch
 
 end Location
 
+namespace Performance
+
+/-- Native method `Performance.now`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L27527). -/
+@[vir_js "browser.performance.now"]
+opaque now
+    (performance : @& Performance) :
+    DomM (Float)
+
+/-- Native protocol operation `browser.performance.current`. -/
+@[vir_js "browser.performance.current"]
+opaque current : DomM (Performance)
+
+end Performance
+
 namespace Response
 
 /-- Specialization policy: Returns the native promise unchanged, including its body-consumption and rejection behavior. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L5119). -/
