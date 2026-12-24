@@ -71,6 +71,8 @@ def main (args : List String) : IO Unit := do
       checksum := checksum + out.size
       lastOut := out
     let t1 ← IO.monoNanosNow
+    if cfg.repeats == 0 && cfg.warmup == 0 then
+      lastOut := Zip.Native.Deflate.deflateRaw input cfg.level
     if let some outPath := cfg.outBytesPath then
       IO.FS.writeBinFile outPath lastOut
     IO.println s!"\{\"mode\":\"steady-only\",\"inputBytes\":{input.size},\"outputBytes\":{lastOut.size},\"repeats\":{cfg.repeats},\"totalNs\":{t1 - t0},\"checksum\":{checksum}}"

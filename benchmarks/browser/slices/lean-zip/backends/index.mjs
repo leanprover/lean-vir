@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { performance } from "node:perf_hooks";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -26,6 +26,21 @@ function sha256(bytes) {
 
 function sha256Json(obj) {
   return sha256(Buffer.from(JSON.stringify(obj), "utf8"));
+}
+
+function collectRuntimeJsFiles(dirPath) {
+  const out = [];
+  if (!existsSync(dirPath)) return out;
+  const walk = (cur) => {
+    for (const entry of readdirSync(cur, { withFileTypes: true })) {
+      const full = join(cur, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.isFile() && /\.(?:m?js)$/.test(entry.name)) out.push(full);
+    }
+  };
+  walk(dirPath);
+  out.sort((a, b) => relative(dirPath, a).localeCompare(relative(dirPath, b)));
+  return out;
 }
 
 async function hashTrackedFiles(tracked) {
@@ -234,16 +249,24 @@ async function createNativeBackend(spec, cfg) {
 async function createVirBackend(spec, cfg, { forProfile = false } = {}) {
   const isClientNative = spec.kind === "vir-client-native";
   const virRoot = requireNonEmptyPath(cfg.virRoot, `${spec.kind}: --vir-root PATH is required`);
-  const defaultWasm = isClientNative
-    ? forProfile && cfg.virClientNativeDevWasm
-      ? cfg.virClientNativeDevWasm
-      : cfg.virClientNativeWasm
-    : forProfile
-      ? cfg.virDevWasm ?? join(virRoot, "web/public/vir-upstream.dev.wasm")
-      : cfg.virWasm ?? join(virRoot, "web/public/vir-upstream.wasm");
-
   const wasmPath = requireNonEmptyPath(
-    spec.overridePath ?? defaultWasm,
+    spec.overridePath ??
+      (isClientNative
+        ? forProfile
+          ? cfg.virClientNativeDevWasm ??
+            (cfg.virClientNativeWasm &&
+            existsSync(cfg.virClientNativeWasm.replace(/\.wasm$/, ".dev.wasm"))
+              ? cfg.virClientNativeWasm.replace(/\.wasm$/, ".dev.wasm")
+              : cfg.virClientNativeWasm)
+          : cfg.virClientNativeWasm
+        : forProfile
+          ? cfg.virDevWasm ??
+            (cfg.virWasm
+              ? existsSync(cfg.virWasm.replace(/\.wasm$/, ".dev.wasm"))
+                ? cfg.virWasm.replace(/\.wasm$/, ".dev.wasm")
+                : cfg.virWasm
+              : join(virRoot, "web/public/vir-upstream.dev.wasm"))
+          : cfg.virWasm ?? join(virRoot, "web/public/vir-upstream.wasm")),
     `${spec.kind}: Wasm path is required (pass ${isClientNative ? "--vir-client-native-wasm" : "--vir-wasm"} PATH)`,
   );
   const irpkgPath = requireNonEmptyPath(
@@ -261,27 +284,77 @@ async function createVirBackend(spec, cfg, { forProfile = false } = {}) {
     }
   }
 
+  const probeIrpkgPath = !isClientNative
+    ? cfg.virProbeIrpkg
+      ? resolve(cfg.virProbeIrpkg)
+      : join(dirname(irpkgPath), "native-extern-probe.irpkg")
+    : null;
+  if (!isClientNative && !existsSync(probeIrpkgPath)) {
+    throw new Error(
+      `vir-fallback: missing native-extern-probe.irpkg at ${probeIrpkgPath} (re-run slices/lean-zip/run-vir-parity.mjs --route vir-fallback or pass --vir-probe-irpkg PATH)`,
+    );
+  }
+
   const slice = JSON.parse(await readFile(join(sliceDir, "slice.json"), "utf8"));
   const exportName = isClientNative
     ? slice.entry.virClientNativeExport
     : slice.entry.virExport;
 
+  const runtimeSrcDir = join(virRoot, "web/src");
+  const runtimeJsFiles = collectRuntimeJsFiles(runtimeSrcDir);
   const tracked = {
     wasm: wasmPath,
     irpkg: irpkgPath,
     runtimeJs: runtimeJsPath,
+    probeIrpkg: probeIrpkgPath,
   };
+  for (const jsFile of runtimeJsFiles) {
+    const rel = relative(runtimeSrcDir, jsFile).split("\\").join("/");
+    tracked[`runtimeSrc:${rel}`] = jsFile;
+  }
   const hashes = await hashTrackedFiles(tracked);
+  const runtimeJsTreeSha256 = sha256Json(
+    runtimeJsFiles.map((jsFile) => {
+      const rel = relative(runtimeSrcDir, jsFile).split("\\").join("/");
+      return [rel, hashes[`runtimeSrc:${rel}`].sha256];
+    }),
+  );
 
   const { createVirRuntime } = await import(pathToFileURL(runtimeJsPath).href);
   const [wasmBytes, irpkgBytes] = await Promise.all([
     readFile(wasmPath),
     readFile(irpkgPath),
   ]);
+
+  if (!isClientNative) {
+    const probeBytes = await readFile(probeIrpkgPath);
+    let unexpectedClientNative = false;
+    try {
+      const probeRuntime = await createVirRuntime({ wasmBytes, irPackageSet: [probeBytes] });
+      probeRuntime.dispose();
+      unexpectedClientNative = true;
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      if (!msg.includes("ByteArray.pushUInt64LE") || !msg.includes("no native implementation")) {
+        throw new Error(`vir-fallback: unexpected error probing Wasm runtime: ${msg}`);
+      }
+    }
+    if (unexpectedClientNative) {
+      throw new Error(
+        `vir-fallback requires a generic VIR Wasm runtime without lean-zip client-native externs, but ${wasmPath} implements ByteArray.pushUInt64LE natively`,
+      );
+    }
+  }
+
   const t0 = performance.now();
   const runtime = await createVirRuntime({ wasmBytes, irPackageSet: [irpkgBytes] });
   const prepareMs = performance.now() - t0;
-  assert.notEqual(runtime.findManifestEntry(exportName), null, `${spec.kind}: missing export ${exportName}`);
+  try {
+    assert.notEqual(runtime.findManifestEntry(exportName), null, `${spec.kind}: missing export ${exportName}`);
+  } catch (error) {
+    runtime.dispose();
+    throw error;
+  }
 
   const identity = {
     backend: spec.kind,
@@ -296,6 +369,8 @@ async function createVirBackend(spec, cfg, { forProfile = false } = {}) {
     irpkgBytes: hashes.irpkg.bytes,
     runtimeJsPath,
     runtimeJsSha256: hashes.runtimeJs.sha256,
+    runtimeJsFileCount: runtimeJsFiles.length,
+    runtimeJsTreeSha256,
     forProfile,
   };
   identity.identitySha256 = sha256Json(identity);

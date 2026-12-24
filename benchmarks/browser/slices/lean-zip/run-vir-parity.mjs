@@ -225,6 +225,9 @@ lean_exe «leanZipSliceBench» where
         });
         wasmPath = join(outDir, "vir-client-native.wasm");
         await copyFile(publicWasm, wasmPath);
+        if (existsSync(publicDevWasm)) {
+          await copyFile(publicDevWasm, join(outDir, "vir-client-native.dev.wasm"));
+        }
       } finally {
         if (hadPublicWasm) {
           await copyFile(join(backupDir, "vir-upstream.wasm"), publicWasm);

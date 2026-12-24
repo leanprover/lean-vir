@@ -190,6 +190,7 @@ export function buildSweepReviewManifest(bundle) {
     comparisons,
     links: [
       { title: "Full sweep JSON with scaling exponents (sweep.json)", path: "sweep.json" },
+      { title: "Post-run artifact identity check (identity-check.json)", path: "identity-check.json" },
       { title: "Markdown summary table (sweep.md)", path: "sweep.md" },
     ],
   };
@@ -249,6 +250,12 @@ export async function writeSweepBundle(
   { allowExisting = false } = {},
 ) {
   const dir = await ensureFreshOutDir(outDir, { allowExisting });
+  if (bundle.identityCheck) {
+    await writeFile(
+      join(dir, "identity-check.json"),
+      `${JSON.stringify(bundle.identityCheck, null, 2)}\n`,
+    );
+  }
   await writeFile(join(dir, "sweep.json"), `${JSON.stringify(bundle, null, 2)}\n`);
   await writeFile(join(dir, "sweep.md"), markdownTable);
 

@@ -12,9 +12,9 @@ const REQUIRED_EXPORTS = Object.freeze([
 ]);
 
 /**
- * Load a lean-zip Emscripten package directory in Node.
- * Accepts either a package containing `lean-zip-emscripten-adapter.mjs` or
- * directly loads `lean-zip-emscripten.mjs` + `lean-zip-emscripten.wasm`.
+ * Load a lean-zip Emscripten package directory in Node from
+ * `lean-zip-emscripten.manifest.json`, `lean-zip-emscripten.mjs`, and
+ * `lean-zip-emscripten.wasm`, running its Lean module initializer.
  */
 export async function loadEmscriptenLeanZipPackage(packageDir) {
   const dir = resolve(packageDir);

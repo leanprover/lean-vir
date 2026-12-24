@@ -65,7 +65,7 @@ export function classifyFrame(name, url, sidecarCategory = null) {
   if (sidecarCategory) return sidecarCategory;
   const lower = (name || "").toLowerCase();
   if (lower === "(idle)" || lower === "(program)" || lower === "(root)") return "v8_idle";
-  if (lower === "(garbage collector)" || lower.includes("gc")) return "v8_gc";
+  if (lower === "(garbage collector)") return "v8_gc";
   if (url === "node:inspector") return "v8_profiler_overhead";
   const isWasm =
     WASM_FUNC_RE.test(name) ||

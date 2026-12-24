@@ -80,6 +80,8 @@ export function twoSidedSignTestP(positive, negative) {
 
 /**
  * Deterministic percentile bootstrap 95% CI for the median of `values`.
+ * Uses mulberry32 + full-range high-bit scaling so resampled indices have no
+ * low-bit parity correlation on even sample sizes (e.g. balanced AB/BA passes).
  */
 export function bootstrapMedianCI95(values, { iterations = 2000, seed = 0x51a75 } = {}) {
   if (!Array.isArray(values) || values.length === 0) {
@@ -89,16 +91,18 @@ export function bootstrapMedianCI95(values, { iterations = 2000, seed = 0x51a75 
     return { low: values[0], high: values[0] };
   }
   let state = seed >>> 0;
-  const nextU32 = () => {
-    state = (Math.imul(1664525, state) + 1013904223) >>> 0;
-    return state;
+  const nextUnit = () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 0x100000000;
   };
   const n = values.length;
   const bootMedians = new Array(iterations);
   const sample = new Array(n);
   for (let b = 0; b < iterations; b += 1) {
     for (let i = 0; i < n; i += 1) {
-      sample[i] = values[nextU32() % n];
+      sample[i] = values[Math.floor(nextUnit() * n)];
     }
     bootMedians[b] = median(sample);
   }
@@ -186,24 +190,30 @@ export function summarizePairedComparison(baselineNs, candidateNs) {
 
 /**
  * Fit log-log empirical scaling exponent alpha in time ~ bytes^alpha.
- * Withholds `exponent` when R^2 < minRSquared (default 0.85) so noisy or
- * warmup-skewed curves do not mask superlinear regressions.
+ * Withholds `exponent` when R^2 < minRSquared (default 0.85), while also
+ * computing `tailExponent` between the two largest distinct sizes so a
+ * superlinear tail behind fixed overhead is still flagged. When the overall
+ * fit is withheld and the tail slope does not flag superlinearity,
+ * `superlinearWarning` is reported as `"unknown"` rather than `false`.
  */
 export function fitScalingExponent(
   points,
   { superlinearThreshold = 1.3, minRSquared = 0.85 } = {},
 ) {
-  const valid = points.filter(
-    (p) => Number.isFinite(p.bytes) && p.bytes > 0 && Number.isFinite(p.medianMs) && p.medianMs > 0,
-  );
+  const valid = points
+    .filter(
+      (p) => Number.isFinite(p.bytes) && p.bytes > 0 && Number.isFinite(p.medianMs) && p.medianMs > 0,
+    )
+    .sort((a, b) => a.bytes - b.bytes);
   if (valid.length < 2) {
     return {
       points: valid.length,
       exponent: null,
       rawExponent: null,
+      tailExponent: null,
       rSquared: null,
       unreliableFit: true,
-      superlinearWarning: false,
+      superlinearWarning: "unknown",
       note: "fewer than 2 valid size points",
     };
   }
@@ -226,24 +236,48 @@ export function fitScalingExponent(
       points: valid.length,
       exponent: null,
       rawExponent: null,
+      tailExponent: null,
       rSquared: null,
       unreliableFit: true,
-      superlinearWarning: false,
+      superlinearWarning: "unknown",
       note: "identical input sizes; cannot fit scaling exponent",
     };
   }
+  // Compute tail slope between the two largest distinct sizes (catches
+  // quadratic/superlinear growth hidden behind fixed startup/copy overhead).
+  const largest = valid[valid.length - 1];
+  let prevLargest = null;
+  for (let i = valid.length - 2; i >= 0; i -= 1) {
+    if (valid[i].bytes < largest.bytes) {
+      prevLargest = valid[i];
+      break;
+    }
+  }
+  const tailSlope = prevLargest
+    ? Math.log(largest.medianMs / prevLargest.medianMs) / Math.log(largest.bytes / prevLargest.bytes)
+    : null;
+  const tailSuperlinear = tailSlope !== null && tailSlope > superlinearThreshold;
+
   const slope = sxy / sxx;
   const rSquared = syy > 0 ? (sxy * sxy) / (sxx * syy) : 1;
   const unreliableFit = rSquared < minRSquared;
+  const superlinearWarning = unreliableFit
+    ? tailSuperlinear
+      ? true
+      : "unknown"
+    : slope > superlinearThreshold || tailSuperlinear;
   return {
     points: valid.length,
     exponent: unreliableFit ? null : round(slope, 3),
     rawExponent: round(slope, 3),
+    tailExponent: tailSlope !== null ? round(tailSlope, 3) : null,
     rSquared: round(rSquared, 4),
     unreliableFit,
-    superlinearWarning: !unreliableFit && slope > superlinearThreshold,
+    superlinearWarning,
     note: unreliableFit
-      ? `R^2=${round(rSquared, 3)} < ${minRSquared}; scaling exponent withheld (warmup or fixed-overhead dominated)`
+      ? tailSuperlinear
+        ? `R^2=${round(rSquared, 3)} < ${minRSquared}; overall exponent withheld, but tail slope ${round(tailSlope, 3)} between largest sizes exceeds ${superlinearThreshold}`
+        : `R^2=${round(rSquared, 3)} < ${minRSquared}; scaling exponent withheld (warmup or fixed-overhead dominated)`
       : null,
   };
 }

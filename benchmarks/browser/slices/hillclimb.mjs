@@ -127,6 +127,7 @@ function parseCli(argv) {
     virWasm: null,
     virDevWasm: null,
     virFallbackIrpkg: null,
+    virProbeIrpkg: null,
     virClientNativeWasm: null,
     virClientNativeDevWasm: null,
     virClientNativeIrpkg: null,
@@ -173,7 +174,13 @@ function parseCli(argv) {
     else if (arg === "--repeats") opts.repeats = parsePositiveInt(requireValue(rest, ++i, arg), arg);
     else if (arg === "--passes") opts.passes = parsePositiveInt(requireValue(rest, ++i, arg), arg);
     else if (arg === "--profile-rounds") opts.profileRounds = parsePositiveInt(requireValue(rest, ++i, arg), arg);
-    else if (arg === "--profiler") opts.profiler = requireValue(rest, ++i, arg);
+    else if (arg === "--profiler") {
+      const p = requireValue(rest, ++i, arg);
+      if (!["auto", "v8", "perf", "samply"].includes(p)) {
+        throw new Error(`invalid --profiler "${p}"; expected auto|v8|perf|samply`);
+      }
+      opts.profiler = p;
+    }
     else if (arg === "--sampling-us") {
       opts.samplingIntervalUs = parsePositiveInt(requireValue(rest, ++i, arg), arg);
       if (opts.samplingIntervalUs < 10) {
@@ -185,6 +192,7 @@ function parseCli(argv) {
     else if (arg === "--vir-wasm") opts.virWasm = resolve(requireValue(rest, ++i, arg));
     else if (arg === "--vir-dev-wasm") opts.virDevWasm = resolve(requireValue(rest, ++i, arg));
     else if (arg === "--vir-fallback-irpkg") opts.virFallbackIrpkg = resolve(requireValue(rest, ++i, arg));
+    else if (arg === "--vir-probe-irpkg") opts.virProbeIrpkg = resolve(requireValue(rest, ++i, arg));
     else if (arg === "--vir-client-native-wasm") opts.virClientNativeWasm = resolve(requireValue(rest, ++i, arg));
     else if (arg === "--vir-client-native-dev-wasm") opts.virClientNativeDevWasm = resolve(requireValue(rest, ++i, arg));
     else if (arg === "--vir-client-native-irpkg") opts.virClientNativeIrpkg = resolve(requireValue(rest, ++i, arg));
@@ -233,7 +241,7 @@ Backend specs:
 Artifact flags:
   --vir-root PATH
   --native-bin PATH
-  --vir-wasm PATH / --vir-dev-wasm PATH / --vir-fallback-irpkg PATH
+  --vir-wasm PATH / --vir-dev-wasm PATH / --vir-fallback-irpkg PATH / --vir-probe-irpkg PATH
   --vir-client-native-wasm PATH / --vir-client-native-dev-wasm PATH / --vir-client-native-irpkg PATH
   --fir-package DIR
   --emscripten-package DIR / --emscripten-profile-package DIR
@@ -484,6 +492,20 @@ async function runSweep(opts) {
       }
     }
 
+    const backendVerifications = {};
+    for (const h of handles) {
+      backendVerifications[h.label] = await h.verifyIdentity();
+    }
+    const driftDetected = Object.values(backendVerifications).some((v) => v.drifted);
+    const identityCheck = {
+      schema_version: "lean-vir.hillclimb-identity-check/v1",
+      checked_post_run: true,
+      drift_detected: driftDetected,
+      backends: backendVerifications,
+      all_outputs_validated: measurements.every((m) => m.parityPassed === true),
+      harness_error: driftDetected ? "artifact identity drifted during sweep" : null,
+    };
+
     const boundaryNote =
       "Timing boundary note: `native` times pure `deflateRaw` in-process (`IO.monoNanosNow`), while Wasm backends (`emscripten`, `fir-native`, `vir-*`) include JS<->Wasm input/output ByteArray copy + call overhead. All outputs passed byte-exact parity and independent `zlib.inflateRawSync`.";
 
@@ -500,6 +522,7 @@ async function runSweep(opts) {
       repeats: opts.repeats,
       host: hostInfo(),
       backends: handles.map((h) => h.identity),
+      identityCheck,
       measurements,
       scaling,
       boundaryNote,
@@ -520,16 +543,19 @@ async function runSweep(opts) {
       "",
       "## Empirical Scaling Exponents (`time ~ bytes^alpha`)",
       "",
-      "| Backend | Level | Points | Exponent alpha | R^2 | Status |",
-      "| --- | ---: | ---: | ---: | ---: | --- |",
+      "| Backend | Level | Points | Exponent alpha | Tail alpha | R^2 | Status |",
+      "| --- | ---: | ---: | ---: | ---: | ---: | --- |",
       ...scaling.map(
         (s) =>
-          `| \`${s.backend}\` | L${s.level} | ${s.points} | ${s.exponent ?? "withheld"} | ${s.rSquared ?? "-"} | ${s.superlinearWarning ? "SUPERLINEAR (>1.30)" : s.unreliableFit ? "low R^2 (withheld)" : "ok"} |`,
+          `| \`${s.backend}\` | L${s.level} | ${s.points} | ${s.exponent ?? "withheld"} | ${s.tailExponent ?? "-"} | ${s.rSquared ?? "-"} | ${s.superlinearWarning === true ? "SUPERLINEAR (>1.30)" : s.superlinearWarning === "unknown" ? "unknown (low R^2)" : "ok"} |`,
       ),
       "",
     ];
     const markdown = mdLines.join("\n");
     await writeSweepBundle(outDir, bundle, markdown, { allowExisting: true });
+    if (driftDetected) {
+      throw new Error(`artifact identity drifted during sweep (see ${join(outDir, "identity-check.json")})`);
+    }
     console.log(markdown);
     console.log(`Saved sweep bundle to ${outDir}`);
   } finally {
@@ -758,6 +784,7 @@ async function runProfile(opts) {
       assert.equal(sha256Bytes(postBytes), expectedSha256, "post-profile native output sha256 mismatch");
     } else {
       await handle.runSteady(inputBytes, c.level, { warmup: opts.warmup, repeats: 1 });
+      let lastBytes = null;
       capture = await captureV8CpuProfile({
         outDir,
         samplingIntervalUs: opts.samplingIntervalUs,
@@ -765,15 +792,17 @@ async function runProfile(opts) {
         expectedWasmSha256: handle.identity.wasmSha256 ?? null,
         expectedWasmBytes: handle.identity.wasmBytes ?? null,
         runSteadyLoop: async () => {
-          let lastSha = null;
           for (let r = 0; r < opts.profileRounds; r += 1) {
             const res = await handle.runOnce(inputBytes, c.level);
-            lastSha = sha256Bytes(res.bytes);
+            lastBytes = res.bytes;
           }
-          assert.equal(lastSha, expectedSha256, "post-profile output sha256 mismatch");
-          return { rounds: opts.profileRounds, verifiedSha256: lastSha };
+          return { rounds: opts.profileRounds };
         },
       });
+      assert.ok(lastBytes instanceof Uint8Array, "profile steady loop produced no output bytes");
+      const postSha = sha256Bytes(lastBytes);
+      assert.equal(postSha, expectedSha256, "post-profile output sha256 mismatch");
+      capture.steadyObservation.verifiedSha256 = postSha;
     }
 
     const report = {

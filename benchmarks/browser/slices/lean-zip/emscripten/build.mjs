@@ -10,6 +10,8 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync,
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { assertPathsDisjointFromSources } from "../../path-guard.mjs";
+
 const emscriptenDir = dirname(fileURLToPath(import.meta.url));
 const sliceDir = resolve(emscriptenDir, "..");
 
@@ -27,7 +29,6 @@ function parseArgs(argv) {
     outDir: null,
     projectDir: null,
     runtimeProfile: "unthreaded",
-    extraEmccFlags: [],
   };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
@@ -38,8 +39,10 @@ function parseArgs(argv) {
     else if (arg === "--out") opts.outDir = requireValue(argv, ++i, arg);
     else if (arg === "--project-dir") opts.projectDir = requireValue(argv, ++i, arg);
     else if (arg === "--runtime-profile") opts.runtimeProfile = requireValue(argv, ++i, arg);
-    else if (arg === "--emcc-flag") opts.extraEmccFlags.push(requireValue(argv, ++i, arg));
     else throw new Error(`unknown argument: ${arg}`);
+  }
+  if (!["unthreaded", "threaded"].includes(opts.runtimeProfile)) {
+    throw new Error(`invalid --runtime-profile "${opts.runtimeProfile}"; expected unthreaded|threaded`);
   }
   if (!opts.leanZip || !opts.zipCommon || !opts.firRoot || !opts.outDir) {
     throw new Error(
@@ -72,7 +75,18 @@ function run(cmd, args, opts = {}) {
   });
 }
 
-function main() {
+function verifyCleanCheckout(root, expectedRev, label) {
+  const top = realpathSync(
+    execFileSync("git", ["-C", root, "rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim(),
+  );
+  assert.equal(top, root, `${label} must be a Git worktree root`);
+  const head = execFileSync("git", ["-C", root, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+  assert.equal(head, expectedRev, `${label} revision mismatch`);
+  const dirty = execFileSync("git", ["-C", root, "status", "--porcelain"], { encoding: "utf8" }).trim();
+  assert.equal(dirty, "", `${label} checkout must be clean`);
+}
+
+async function main() {
   const opts = parseArgs(process.argv.slice(2));
   const slice = JSON.parse(readFileSync(join(sliceDir, "slice.json"), "utf8"));
   const leanZipRoot = realpathSync(opts.leanZip);
@@ -87,16 +101,20 @@ function main() {
   const builder = join(firRoot, "integration/lcnf-c-wasm/build-emscripten.sh");
   assert.ok(existsSync(builder), `FIR build-emscripten.sh not found: ${builder}`);
 
-  // Verify pinned clean upstream checkouts
-  for (const [root, key] of [
-    [leanZipRoot, "lean-zip"],
-    [zipCommonRoot, "zip-common"],
-  ]) {
-    const head = execFileSync("git", ["-C", root, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
-    assert.equal(head, slice.sources[key].revision, `${key} revision mismatch`);
-    const dirty = execFileSync("git", ["-C", root, "status", "--porcelain"], { encoding: "utf8" }).trim();
-    assert.equal(dirty, "", `${key} checkout must be clean`);
-  }
+  verifyCleanCheckout(leanZipRoot, slice.sources["lean-zip"].revision, "lean-zip");
+  verifyCleanCheckout(zipCommonRoot, slice.sources["zip-common"].revision, "zip-common");
+
+  await assertPathsDisjointFromSources(
+    [
+      { label: "--out", path: outDir },
+      { label: "--project-dir", path: projectDir },
+      { label: "stagingRoot", path: stagingRoot },
+    ],
+    [
+      { label: "lean-zip", path: leanZipRoot },
+      { label: "zip-common", path: zipCommonRoot },
+    ],
+  );
 
   mkdirSync(projectDir, { recursive: true });
   writeFileSync(join(projectDir, "lean-toolchain"), `${firToolchain}\n`);
@@ -197,7 +215,12 @@ lean_lib «VirSliceLeanZip» where
       LEAN_PATH: stagingRoot,
     },
   });
+  verifyCleanCheckout(leanZipRoot, slice.sources["lean-zip"].revision, "lean-zip (post-build)");
+  verifyCleanCheckout(zipCommonRoot, slice.sources["zip-common"].revision, "zip-common (post-build)");
   console.log(`Built lean-zip Emscripten package in ${outDir}`);
 }
 
-main();
+main().catch((error) => {
+  console.error(error instanceof Error ? error.stack : error);
+  process.exitCode = 1;
+});

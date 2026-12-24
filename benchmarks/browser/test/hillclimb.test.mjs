@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -9,9 +9,14 @@ import {
   ensureFreshOutDir,
   writeCompareBundle,
 } from "../slices/lib/lean-profile-interop.mjs";
-import { loadWasmFunctionSidecar, summarizeV8CpuProfile } from "../slices/lib/profile-cpu.mjs";
+import {
+  classifyFrame,
+  loadWasmFunctionSidecar,
+  summarizeV8CpuProfile,
+} from "../slices/lib/profile-cpu.mjs";
 import { parsePerfReportStdio } from "../slices/lib/profile-native.mjs";
 import {
+  bootstrapMedianCI95,
   fitScalingExponent,
   summarizePairedComparison,
   summarizeSamplesMs,
@@ -45,6 +50,11 @@ test("stats: summarizePairedComparison requires >=6 passes, sign-test p<=0.05, a
   assert.equal(fiveOfSix.verdict, "inconclusive");
   assert.ok(twoSidedSignTestP(5, 1) > 0.2);
 
+  // Alternating AB/BA values must not collapse to [5, 5] due to PRNG parity correlation
+  const alternatingCI = bootstrapMedianCI95([0, 10, 0, 10, 0, 10]);
+  assert.equal(alternatingCI.low, 0);
+  assert.equal(alternatingCI.high, 10);
+
   // Noisy near-zero difference must be inconclusive
   const noisy = summarizePairedComparison(
     [100e6, 100e6, 100e6, 100e6, 100e6, 100e6],
@@ -74,7 +84,7 @@ test("stats: fitScalingExponent distinguishes linear, quadratic, and low-R^2 war
   assert.equal(quadratic.unreliableFit, false);
   assert.equal(quadratic.superlinearWarning, true);
 
-  // Warmup-inflated 1k point yields low R^2 -> exponent must be withheld
+  // Warmup-inflated 1k point yields low R^2 -> exponent withheld and warning unknown (not false)
   const skewed = fitScalingExponent([
     { bytes: 1024, medianMs: 3.0 },
     { bytes: 4096, medianMs: 0.5 },
@@ -83,6 +93,20 @@ test("stats: fitScalingExponent distinguishes linear, quadratic, and low-R^2 war
   ]);
   assert.equal(skewed.unreliableFit, true);
   assert.equal(skewed.exponent, null);
+  assert.equal(skewed.superlinearWarning, "unknown");
+
+  // Quadratic cost behind 1 ms fixed overhead (40 ms at 64 KiB) has R^2 < 0.85,
+  // but tail slope between 16 KiB and 64 KiB is >= 1.75 -> must flag superlinearWarning
+  const fixedPlusQuadratic = fitScalingExponent([
+    { bytes: 1024, medianMs: 1.0 + 40 * (1 / 64) ** 2 },
+    { bytes: 4096, medianMs: 1.0 + 40 * (4 / 64) ** 2 },
+    { bytes: 16384, medianMs: 1.0 + 40 * (16 / 64) ** 2 },
+    { bytes: 65536, medianMs: 1.0 + 40.0 },
+  ]);
+  assert.equal(fixedPlusQuadratic.unreliableFit, true);
+  assert.equal(fixedPlusQuadratic.exponent, null);
+  assert.ok(fixedPlusQuadratic.tailExponent >= 1.75);
+  assert.equal(fixedPlusQuadratic.superlinearWarning, true);
 
   const summary = summarizeSamplesMs([10, 12, 11, 13, 14]);
   assert.equal(summary.medianMs, 12);
@@ -296,4 +320,35 @@ test("lean-zip backends: parseBackendSpec supports single and VIR pair overrides
   await assert.rejects(() => openLeanZipBackend("fir-native", {}), /package directory is required/);
   await assert.rejects(() => openLeanZipBackend("emscripten", {}), /package directory is required/);
   await assert.rejects(() => openLeanZipBackend("native", {}), /missing binary path/);
+});
+
+test("profile-cpu: classifyFrame does not misclassify gcd symbols as v8_gc", () => {
+  assert.equal(classifyFrame("(garbage collector)", ""), "v8_gc");
+  assert.equal(classifyFrame("lean::gcd", "wasm://wasm/001"), "wasm_other");
+  assert.equal(classifyFrame("lean_nat_gcd", "wasm://wasm/001"), "wasm_other");
+  assert.equal(classifyFrame("l_Nat_gcd", "wasm://wasm/001"), "wasm_lean_code");
+});
+
+test("lean-zip backends: vir-fallback requires sibling native-extern-probe.irpkg", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "hillclimb-vir-probe-"));
+  try {
+    await mkdir(join(dir, "web/src"), { recursive: true });
+    const wasmPath = join(dir, "vir-upstream.wasm");
+    const irpkgPath = join(dir, "lean-zip-slice.irpkg");
+    await writeFile(wasmPath, new Uint8Array([0, 97, 115, 109]));
+    await writeFile(irpkgPath, new Uint8Array([1, 2, 3]));
+    await writeFile(join(dir, "web/src/vir-runtime-node.js"), "export async function createVirRuntime() {}\n");
+
+    await assert.rejects(
+      () =>
+        openLeanZipBackend("vir-fallback", {
+          virRoot: dir,
+          virWasm: wasmPath,
+          virFallbackIrpkg: irpkgPath,
+        }),
+      /missing native-extern-probe\.irpkg/,
+    );
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });
