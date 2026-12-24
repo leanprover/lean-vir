@@ -1,10 +1,13 @@
 # JavaScript Runtime API
 
-This reference documents the lower-level SDK runtime API (`web/src/vir-runtime.js`
-and `web/src/vir-runtime-node.js`) for custom JS hosts and direct package-set
-loading. Ordinary browser applications should start with
-[Application setup](../guides/APPLICATION_SETUP.md) (`createProgram`) and
-[Data boundaries](../guides/DATA_BOUNDARIES.md).
+This reference documents the lower-level JS/TS SDK runtime API
+(`web/src/vir-runtime.js` and `web/src/vir-runtime-node.js`) for Node.js,
+custom JS hosts, minimal interop glue, and direct package-set loading. For
+VIR's primary Lean-first browser workflow ([SUPPORT.md](../SUPPORT.md)), start
+with [Application setup](../guides/APPLICATION_SETUP.md) (`createProgram`),
+[Data boundaries](../guides/DATA_BOUNDARIES.md), and the Lean UI guides
+([Browser](../guides/BROWSER.md), [React](../guides/REACT.md),
+[Infoview](../guides/INFOVIEW.md)).
 
 Core runtime loading, object ownership, and minimal two-way interop are
 **supported**; default browser DOM/React/Infoview providers and automatic
@@ -274,9 +277,11 @@ plain `TypeError`, because the caller's arguments were fine.
   `Lean.Vir.Error.js` after VIR rolls back its transaction
   ([JS_EXCEPTIONS.md](../guides/JS_EXCEPTIONS.md)). Uncaught `.js` values leave
   exports, callbacks, and startup hooks as the exact thrown JavaScript value
-  (including primitives, `null`, `undefined`, cross-realm `Error`s, and Proxies
-  without invoking traps); uncaught `.lean message` errors throw a
-  `LeanError` with that message. Neither retires the runtime by itself.
+  (`Object.is` identity, uninspected—whatever value was thrown, including
+  `Error`, cross-realm `Error`, `DOMException`, primitives, `null`, `undefined`,
+  ordinary `Proxy` objects, and values React throws to suspend); uncaught
+  `.lean message` errors throw a `LeanError` with that message. Neither retires
+  the runtime by itself.
 - **Lean panics:** `panic!` and failed `xs[i]!` accesses report their message
   through `console.error` and continue with the type's default value, as in
   native Lean. Internal runtime panics (such as reading an empty `ST.Ref`) are
