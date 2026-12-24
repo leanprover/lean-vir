@@ -900,7 +900,7 @@ example (text token : String) (signal : AbortSignal) : DomM (Js.Promise Js.Any) 
 example (url : URL) (body : Js.Uint8Array) (headers : Headers) : DomM (Js.Promise Response) :=
   fetch url (body := body) (headers := headers)
 example : DomM (Js.Promise Response) := do
-  let init ← js%{"referrerPolicy" := js#"no-referrer"}
+  let init ← js%{"method" := js#"POST"}
   Fetch.fetchWithInit "/api/items" init
 example (send : Bool) (text : String) (signal : Option AbortSignal) : DomM (Js.Promise Response) :=
   fetch "/x" (body := if send then some text else none) (signal := signal)
@@ -914,7 +914,23 @@ example (_el : Element) : True := by
   fail_if_success have _ := fetch "/x" (headers := #[("Retry", 5)])
   fail_if_success have _ := fetch "/x" (credentials := "include")
   fail_if_success have _ := fetch "/x" (cache := .noSotre)
+  fail_if_success have _ := fetch "/x" (referrerPolicy := .never)
   trivial
+
+-- Form fields take a string or a `Blob`. Only a `Blob` can have a file name.
+example (form : FormData) (name text : Js.String) (blob : Blob) : DomM Unit := do
+  form.append name text
+  form.set name blob
+  form.appendFile name blob (← js#"report.csv")
+example (_form : FormData) (_name _text : Js.String) (_el : Element) : True := by
+  fail_if_success have _ := _form.append _name _el
+  fail_if_success have _ := _form.appendFile _name _text _name
+  trivial
+
+example (response : Js.Promise Response) : DomM (Js.Promise (Js.Nullable Js.String)) :=
+  response.then fun r => do (← r.getHeaders).get (← js#"content-type")
+example (response : Response) (save : ByteArray → DomM Unit) : DomM Unit := do
+  discard <| (← response.arrayBuffer).then fun buffer => do save (← buffer.toBytes)
 
 /-! A TypeScript union accepts each of its arms directly, subclasses included,
 and passes the same JavaScript value. `as?` narrows it back. -/

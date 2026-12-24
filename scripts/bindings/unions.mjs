@@ -118,7 +118,7 @@ function planLiterals(name, arms) {
   const taken = new Map([...reservedNames, name].map((lean) => [lean, "the view itself"]));
   return arms.map(literalValue).filter((value) => value !== undefined).map((value) => {
     const lean = validateLeanIdentifier(
-      value.replace(/[^A-Za-z0-9]+([A-Za-z0-9])/gu, (_, next) => next.toUpperCase()),
+      value === "" ? "empty" : value.replace(/[^A-Za-z0-9]+([A-Za-z0-9])/gu, (_, next) => next.toUpperCase()),
       `union ${name} literal ${JSON.stringify(value)}`,
     );
     if (taken.has(lean)) {
@@ -200,9 +200,11 @@ export function planUnions(generation, sources, views) {
     if (resource !== undefined && (resource.lean !== name || resource.representation !== "view")) {
       throw new Error(`union ${name} needs a view of the same name in generation.resources`);
     }
-    const types = declaredTypes(declaration, sources);
+    const found = declaredTypes(declaration, sources);
+    // Other overloads of a method may give the parameter one arm of the union.
+    const types = found.length > 1 ? found.filter(ts.isUnionTypeNode) : found;
     if (types.length !== 1) {
-      throw new Error(`union ${name} needs one TypeScript declaration ${declaration}, found ${types.length}`);
+      throw new Error(`union ${name} needs one TypeScript declaration ${declaration}, found ${found.length}`);
     }
     const declared = [...new Set(armsOf(types[0], sources, names.parameters))];
     if (declared.length < 2) throw new Error(`union ${name}: ${declaration} is not a union`);

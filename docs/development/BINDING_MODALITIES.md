@@ -266,7 +266,7 @@ A union of string literals that a program only passes to JavaScript can become
 a Lean inductive type instead. List its TypeScript alias in
 `generation.views.stringEnums`. `RequestCredentials` gives the constructors
 `.include`, `.omit` and `.sameOrigin`, and a `toString` with the JavaScript
-strings. A hand-written wrapper such as `fetch` converts them. Generated members
+strings. The empty string gives `.empty`. A hand-written wrapper such as `fetch` converts them. Generated members
 do not use these types.
 
 ## Tag names

@@ -55,7 +55,9 @@ interface Box {
   field: "handle" | boolean;
   untyped;
   over(value: Leaf | string): void;
-  over(value: number): void;
+  over(value: string): void;
+  twice(value: Leaf | string): void;
+  twice(value: Leaf | number): void;
   token: Leaf | Token;
   lean: "cases-on" | boolean;
   add(...items: (Leaf | string)[]): void;
@@ -109,8 +111,8 @@ test("a union rejects repeated, shared, missing and unusable arms", async () => 
       /recursive union alias Loop/u);
     await assert.rejects(plan({ Bad: { declaration: "Box.single", arms: ["Leaf"] } }),
       /union Bad: Box\.single is not a union/u);
-    await assert.rejects(plan({ Bad: { declaration: "Box.empty", arms: ["''", "boolean"] } }),
-      /union Bad literal /u);
+    assert.match(renderNominalViews(await plan({ Empty: { declaration: "Box.empty", arms: ["''", "boolean"] } })),
+      /def Empty\.empty : Lean\.Vir\.RuntimeM Empty := do\n.*ofString ""\)/u);
     await assert.rejects(plan({ Leaf: { declaration: "Inner", arms: ["Leaf", "string"] } }),
       /union Leaf is also listed as another view/u);
     await assert.rejects(plan({ Bad: { declaration: "Box.clash", arms: ["'on-demand'", "'onDemand'", "boolean"] } }),
@@ -119,8 +121,10 @@ test("a union rejects repeated, shared, missing and unusable arms", async () => 
       /union Bad literal "handle" needs the name handle, used by the view itself/u);
     await assert.rejects(plan({ Bad: { declaration: "Box.untyped", arms: ["Leaf", "string"] } }),
       /Box\.untyped has no TypeScript type/u);
-    await assert.rejects(plan({ Bad: { declaration: "Box.over.value", arms: ["Leaf", "string"] } }),
-      /union Bad needs one TypeScript declaration Box\.over\.value, found 2/u);
+    // Another overload may take one arm, but two unions are ambiguous.
+    await plan({ Over: { declaration: "Box.over.value", arms: ["Leaf", "string"] } });
+    await assert.rejects(plan({ Bad: { declaration: "Box.twice.value", arms: ["Leaf", "string"] } }),
+      /union Bad needs one TypeScript declaration Box\.twice\.value, found 2/u);
     await assert.rejects(plan({ Token: { declaration: "Inner", arms: ["Leaf", "string"] } }),
       /union Token is also listed as another view/u);
     await assert.rejects(plan({ "Bad.Name": { declaration: "Inner", arms: ["Leaf", "string"] } }),
@@ -210,7 +214,7 @@ test("a member whose type is a configured union needs no override", () => {
     assert.equal(operation.semantics.relation, "preserving", id);
   }
   assert.deepEqual(Object.keys(config.generation.views.unions),
-    ["CanvasImageSource", "CanvasStyle", "HiddenState", "NodeOrText"]);
+    ["CanvasImageSource", "CanvasStyle", "FormDataValue", "HiddenState", "NodeOrText"]);
 });
 
 test("a string enum lists every literal of its alias", async () => {
@@ -222,6 +226,7 @@ type Mixed = "a" | Leaf;
 type Single = "a";
 type Clash = "a-b" | "aB";
 type Empty = "" | "a";
+type EmptyClash = "" | "empty";
 type match = "on" | "off";
 type Type = "then" | "initialize";
 type String = "on" | "a b";
@@ -271,7 +276,8 @@ end Test\n`;
     for (const name of ["Escape", "Quote", "Close", "Open"]) {
       await assert.rejects(plan([name]), /has characters that Lean source needs escaped/u, name);
     }
-    await assert.rejects(plan(["Empty"]), /literal "" is not a supported Lean identifier/u);
+    assert.deepEqual((await plan(["Empty"])).stringEnums[0].literals[0], { value: "", lean: "empty" });
+    await assert.rejects(plan(["EmptyClash"]), /literal "empty" needs the name empty, used by ""/u);
   } finally {
     await rm(directory, { recursive: true, force: true });
   }

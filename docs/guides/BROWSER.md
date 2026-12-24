@@ -148,16 +148,23 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   buffer. Headers are name and value pairs or `Headers`. Fixed choices such as
   `.include` are checked by Lean. VIR passes only the options that differ from
   the browser's defaults. As in JavaScript, the promise resolves for any HTTP
-  status, so check `getOk`. For an option that `fetch` does not have, pass a
-  JavaScript object, which Lean does not check:
-  ```lean
-  let init ← js%{"referrerPolicy" := js#"no-referrer"}
-  let response ← Fetch.fetchWithInit "/api/items" init
-  ```
+  status, so check `getOk`. `Fetch.fetchWithInit url init` takes the options as a
+  JavaScript object, which Lean does not check.
   To send a form, find it with `root.querySelector "form"` and pass
   `(body := ← FormData.ofForm form)`, which includes its files. Create the others with
   `Headers.create #[(name, value)]`, `URLSearchParams.create #[(name, value)]`
-  and `Blob.ofString text (type := "text/csv")`.
+  and `Blob.ofString text (type := "text/csv")`. `form.append` and `form.set` take a
+  `Js.String` or a `Blob`. To name the file, use `form.appendFile name blob filename`
+  or `form.setFile`.
+- **Responses:** read a header with `(← response.getHeaders).get (← js#"content-type")`,
+  which is null if the header is missing. Read the body with `text`, `json`, `blob`,
+  `arrayBuffer` or `bytes`, and convert the last two with `toBytes`. As in
+  JavaScript, a body can be read only once, so `clone` the response first to read
+  it again:
+  ```lean
+  let bytes ← response.then fun r => r.arrayBuffer
+  discard <| bytes.then fun buffer => do save (← buffer.toBytes)
+  ```
 - **Promises:** use `promise.then fun value => ...` and
   `promise.catch fun e => ...` with [ordinary Lean callbacks](LEAN_VIR_LIBRARY.md#native-promises).
   `DomM.onSettled` is `promise.then(f, g)`, where `g` does not see errors from
