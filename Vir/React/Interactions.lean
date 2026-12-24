@@ -117,14 +117,6 @@ def useRovingFocus (group : Ref (Js.Nullable Element)) (items : Js.String) : Rea
       let skip ← js#"-1"
       for item in members do
         item.setAttribute tab (if ← Js.strictEqual item current then zero else skip)
-      root.addEventListener "focusin" (signal := signal) fun event => do
-        let some target ← event.targetOption | return
-        if (← itemIndex? members target).isNone then return
-        if let some prior := Js.Nullable.toOption (← Ref.get stop) then
-          if ← Js.strictEqual prior target then return
-          prior.setAttribute tab skip
-        target.setAttribute tab zero
-        Ref.set stop (Js.Nullable.ofJs target)
       root.addEventListener "keydown" (signal := signal) fun event => do
         let key ← JsValue.toString (← event.getKey)
         unless key ∈ ["ArrowLeft", "ArrowRight", "Home", "End"] do return
@@ -144,6 +136,14 @@ def useRovingFocus (group : Ref (Js.Nullable Element)) (items : Js.String) : Rea
         let some html ← item.as? HTMLElement | return
         event.preventDefault
         html.focus
+      root.addEventListener "focusin" (signal := signal) fun event => do
+        let some target ← event.targetOption | return
+        if (← itemIndex? members target).isNone then return
+        if let some prior := Js.Nullable.toOption (← Ref.get stop) then
+          if ← Js.strictEqual prior target then return
+          prior.setAttribute tab skip
+        target.setAttribute tab zero
+        Ref.set stop (Js.Nullable.ofJs target)
       Ref.set stop (Js.Nullable.ofJs current)
       slot.set (some { dispose, root, members, absent })
 
