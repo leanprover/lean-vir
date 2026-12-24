@@ -111,6 +111,8 @@ export class VirHostState {
       if (entry.boundary === HOST_IMPORT_BOUNDARY.OBJECT_HANDLE ||
           entry.target === JSON_SAFE_DECODER) continue;
       const binding = lookupHostBinding(entry.target, this.userBindings, this.defaultBindings);
+      // A getter or Map method of the application can retire this runtime.
+      this.requireActiveCall();
       if (typeof binding !== "function") missing.add(entry.target);
     }
     if (missing.size !== 0) {

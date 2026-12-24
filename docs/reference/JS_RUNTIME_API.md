@@ -106,7 +106,9 @@ Vir host import bindings not found: app.greetHost, react.useState
 ```
 
 The check covers all imports in the program's manifest, so it also reports
-targets that the program never calls. `createProgram` rejects with a
+targets that the program never calls. It sees only the binding maps, as they are
+at installation. Leave it off if your `imports` function replaces
+`env.vir_js_call_objects` to serve other targets. `createProgram` rejects with a
 `ProgramCreationError` whose `cause` is that `TypeError`.
 
 Enable browser React 19 roots by composing the factory explicitly (passing a
