@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
-// @ts-check
+// Types are checked by `npm run check:js-types`.
 
 /**
  * @import { BoundaryInterface, LeanObjectCell, ObjectCoreMethods, ObjectPointer, RuntimeInstance }

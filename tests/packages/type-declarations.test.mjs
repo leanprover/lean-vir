@@ -52,11 +52,18 @@ for (const [name, options] of Object.entries(resolutions)) {
   });
 }
 
-test("the SDK's JavaScript checks inside a strict allowJs project", async () => {
-  const files = sdkPayloads(root, { LEAN4_SRC: root }).map(([dest]) => dest)
-    .filter((dest) => dest.startsWith("js/")).map((dest) => join(directory, "sdk", dest));
-  assert.equal(check(files, { ...resolutions.bundler, lib: ["lib.es2024.d.ts", "lib.dom.d.ts"], allowJs: true }), "");
-});
+// Projects often include every file below them, and so the whole SDK folder.
+for (const allowJs of [false, true]) {
+  test(`a project that contains the SDK compiles with allowJs ${allowJs}`, () => {
+    const { fileNames, options, errors } = ts.parseJsonConfigFileContent({
+      compilerOptions: { module: "nodenext", strict: true, target: "es2022", lib: ["es2022", "dom"], noEmit: true, types: [], allowJs },
+      include: ["sdk"],
+    }, ts.sys, directory);
+    assert.deepEqual(errors, []);
+    assert.equal(fileNames.some((file) => file.endsWith("/runtime/core.js")), allowJs);
+    assert.equal(check(fileNames, options), "");
+  });
+}
 
 test("package specifiers resolve to the declarations", async () => {
   const app = join(directory, "app");

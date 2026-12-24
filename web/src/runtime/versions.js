@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
-// @ts-check
+// Types are checked by `npm run check:js-types`.
 
 // JavaScript build/runtime contract. The ABI guard checks the Lean mirror.
 import { IR_PACKAGE_VERSION } from "./ir-package.js";

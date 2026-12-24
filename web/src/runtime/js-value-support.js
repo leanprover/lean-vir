@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
-// @ts-check
+// Types are checked by `npm run check:js-types`.
 
 /** @import { BoundaryInterface, NativeDescriptor, NativeSignature } from "./internal-types.js" */
 import { isImmediateHostScalar } from "./value-interfaces.js";

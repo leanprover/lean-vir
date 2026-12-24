@@ -1,9 +1,8 @@
 {
-  // Type-checks the JavaScript files that start with "// @ts-check". Emits nothing.
+  // Used by scripts/check-js-types.mjs, which selects the files to check.
   // Not named tsconfig.json: esbuild would read that and could change bundles.
   "compilerOptions": {
     "strict": true,
-    // SDK users may set these too, and then check our files with them.
     "noUncheckedIndexedAccess": true,
     "exactOptionalPropertyTypes": true,
     "noEmit": true,

@@ -24,8 +24,6 @@ const SDK_PAYLOADS = [
   ["js/native-value-interfaces.d.ts", "web/src/native-value-interfaces.d.ts"],
   // Describes a resource bundle's runtime.js, which this archive does not ship.
   ["js/resource-program.d.ts", "web/src/resource-program.d.ts"],
-  // Imported by the JSDoc types of checked modules.
-  ["js/runtime/internal-types.d.ts", "web/src/runtime/internal-types.d.ts"],
   ["js/host-boundary.js", "web/src/host-boundary.js"],
   ["js/runtime/call-timing.js", "web/src/runtime/call-timing.js"],
   ["js/runtime/cleanup.js", "web/src/runtime/cleanup.js"],
