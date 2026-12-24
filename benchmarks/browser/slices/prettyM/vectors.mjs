@@ -97,8 +97,9 @@ export function normalizeVirTrace(raw) {
 }
 
 /**
- * Dual-verified 5-vector canonical corpus matching FIR f60007e22
- * `parity-vectors.json` (`sha256: 722961a3...`).
+ * Canonical 5-vector `Std.Format.prettyM` corpus conforming to
+ * `fir-vir.prettyM-node-parity-vectors/v1`, independently verified against
+ * the standalone native-Lean oracle (`VirSlicePrettyM.NativeOracle`).
  */
 export const CANONICAL_VECTORS = Object.freeze([
   {

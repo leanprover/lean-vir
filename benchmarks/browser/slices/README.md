@@ -15,7 +15,7 @@ producer protocol changes):
   `sources` and wired offline through out-of-tree `srcDir` source views.
 - **Backend producers remain independent.** VIR and FIR may compile the exact
   same upstream commit SHA under their own Lean toolchains (e.g. VIR `v4.37.1`
-  vs FIR `v4.37.0`), recording both `upstreamLeanToolchain` and
+  vs FIR `v4.37.x`), recording both `upstreamLeanToolchain` and
   `effectiveLeanToolchain` in build receipts.
 - **Node parity runs first (zero browser/Playwright dependency).** Every slice
   produces or checks a deterministic `parity-vectors.json` verified against a
@@ -63,9 +63,10 @@ node benchmarks/browser/slices/lean-zip/run-vir-parity.mjs \
 
 # 1b. lean-zip (vir-client-native, compiling upstream c/bytearray_wide_ffi.c into Wasm)
 # Requires WASI_SDK_PATH and LEAN4_SRC when --wasm is omitted.
-# Note: omitting --wasm rebuilds web/public/vir-upstream.wasm with the lean-zip
-# extern manifest; rebuild the default runtime (npm run build:demo:release) or
-# pass --wasm explicitly before running other slices.
+# The built runtime is copied to --out/vir-client-native.wasm and any existing
+# web/public/vir-upstream*.wasm is restored afterward. --route vir-fallback also
+# probes and rejects any Wasm runtime that implements lean-zip client-native
+# externs natively.
 node benchmarks/browser/slices/lean-zip/run-vir-parity.mjs \
   --lean-zip benchmarks/browser/_sources/lean-zip-module-437 \
   --zip-common benchmarks/browser/_sources/lean-zip-common-module-437 \
@@ -86,9 +87,10 @@ node benchmarks/browser/slices/illuminate/run-vir-parity.mjs \
   --study suite
 ```
 
-All runners verify that upstream checkouts are clean at their exact pinned
-revisions both before and after building, write `result.json` (plus
-`parity-vectors.json` for `lean-zip` and `illuminate`, while `prettyM` checks
-its embedded canonical traces or `--vectors PATH`) into `--out`, and label
-developer-machine timings explicitly as post-parity diagnostic observations
-only.
+All runners verify that managed output/project paths are disjoint from all
+read-only upstream checkouts before writing, verify upstream checkouts remain
+clean at their exact pinned revisions after building, emit `parity-vectors.json`
+from their standalone native-Lean oracle plus `result.json` (with `provenance`
+recording repo commit/dirty state and slice content digest) into `--out`, and
+label developer-machine timings explicitly as post-parity diagnostic
+observations only.

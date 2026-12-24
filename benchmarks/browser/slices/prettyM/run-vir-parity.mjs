@@ -6,6 +6,7 @@ import { dirname, join, resolve } from "node:path";
 import { performance } from "node:perf_hooks";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import { collectSliceProvenance } from "../provenance.mjs";
 import {
   CANONICAL_VECTORS,
   normalizePrettyRequest,
@@ -64,7 +65,8 @@ async function main() {
   const options = parseArgs(process.argv.slice(2));
   const slice = JSON.parse(await readFile(join(sliceDir, "slice.json"), "utf8"));
   const virRoot = await realpath(options.virRoot);
-  const virCommit = run("git", ["-C", virRoot, "rev-parse", "HEAD"], { capture: true }).trim();
+  const provenance = await collectSliceProvenance(sliceDir, virRoot);
+  const virCommit = provenance.virRoot.commit;
   const virToolchain = (await readFile(join(virRoot, "lean-toolchain"), "utf8")).trim();
   const wasmPath = resolve(options.wasmPath ?? join(virRoot, "web/public/vir-upstream.wasm"));
   const virIrpkgBin = join(virRoot, ".lake/build/bin/vir_irpkg");
@@ -80,12 +82,16 @@ async function main() {
       "[[lean_lib]]",
       'name = "VirSlicePrettyM"',
       `srcDir = ${JSON.stringify(join(sliceDir, "lean"))}`,
+      "[[lean_exe]]",
+      'name = "prettyMSliceOracle"',
+      `srcDir = ${JSON.stringify(join(sliceDir, "lean"))}`,
+      'root = "VirSlicePrettyM.NativeOracle"',
       "",
     ].join("\n"),
   );
 
   const tBuildStart = performance.now();
-  run("lake", ["build", "+VirSlicePrettyM.Exports"], { cwd: projectDir });
+  run("lake", ["build", "prettyMSliceOracle", "+VirSlicePrettyM.Exports"], { cwd: projectDir });
   const irpkgPath = join(outDir, "prettyM-vir.irpkg");
   const reportPath = join(outDir, "prettyM-vir.report.md");
   const irpkgEnv = { ...process.env };
@@ -117,6 +123,64 @@ async function main() {
     vectors = CANONICAL_VECTORS;
   }
   assert.ok(Array.isArray(vectors) && vectors.length > 0, "prettyM parity requires a non-empty vector list");
+
+  // Run standalone native-Lean oracle over the exact requests and emit parity-vectors.json
+  const oracleBin = join(projectDir, ".lake/build/bin/prettyMSliceOracle");
+  const oracleRequestsPath = join(outDir, "oracle-requests.json");
+  const oracleOutputPath = join(outDir, "oracle-output.json");
+  await writeFile(
+    oracleRequestsPath,
+    `${JSON.stringify(vectors.map((v) => ({ name: v.name, request: v.request })), null, 2)}\n`,
+  );
+  run(oracleBin, [oracleRequestsPath, oracleOutputPath], { cwd: projectDir });
+  const oracleRows = JSON.parse(await readFile(oracleOutputPath, "utf8"));
+  assert.equal(oracleRows.length, vectors.length, "native oracle vector count mismatch");
+
+  const emittedVectors = [];
+  for (let i = 0; i < vectors.length; i += 1) {
+    const vector = vectors[i];
+    const oracleRow = oracleRows[i];
+    assert.equal(oracleRow.name, vector.name, `native oracle vector name mismatch at index ${i}`);
+    const oracleTrace = oracleRow.trace;
+    const oracleTextSha256 = sha256Text(oracleTrace.text);
+    assert.equal(
+      oracleTextSha256,
+      vector.expectedTextSha256,
+      `[${vector.name}] native Lean oracle text sha256 differs from vector expectation`,
+    );
+    assert.ok(
+      vector.expectedTrace &&
+        typeof vector.expectedTrace.text === "string" &&
+        Array.isArray(vector.expectedTrace.events),
+      `[${vector.name}] vector must provide expectedTrace with text and ordered events`,
+    );
+    assert.equal(oracleTrace.text, vector.expectedTrace.text, `[${vector.name}] native oracle text differs from vector`);
+    assert.deepEqual(oracleTrace.events, vector.expectedTrace.events, `[${vector.name}] native oracle events differ from vector`);
+    emittedVectors.push({
+      name: vector.name,
+      request: vector.request,
+      expectedTextSha256: oracleTextSha256,
+      expectedEventCount: oracleTrace.events.length,
+      expectedTrace: oracleTrace,
+    });
+  }
+
+  const parityVectorsDoc = {
+    schemaVersion: "fir-vir.prettyM-node-parity-vectors/v1",
+    candidateName: `prettyM-${slice.variant}`,
+    notFrozenCatalogSet: true,
+    entry: slice.entry,
+    contracts: slice.contracts,
+    nativeOracleProducer: {
+      effectiveLeanToolchain: virToolchain,
+      platform: `${process.platform}-${process.arch}`,
+    },
+    vectors: emittedVectors,
+  };
+  const parityVectorsJson = `${JSON.stringify(parityVectorsDoc, null, 2)}\n`;
+  const parityVectorsPath = join(outDir, "parity-vectors.json");
+  await writeFile(parityVectorsPath, parityVectorsJson);
+  const parityVectorsSha256 = sha256Bytes(Buffer.from(parityVectorsJson, "utf8"));
 
   const { createVirRuntime } = await import(
     pathToFileURL(join(virRoot, "web/src/vir-runtime-node.js")).href
@@ -185,10 +249,14 @@ async function main() {
       notFrozenCatalogSet: true,
       passed: true,
       vectorsChecked: parityResults.length,
+      provenance,
       vectorsFile: options.vectorsPath ? resolve(options.vectorsPath) : null,
       vectorsSha256,
+      parityVectorsFile: parityVectorsPath,
+      parityVectorsSha256,
       virProducer: {
         commit: virCommit,
+        dirty: provenance.virRoot.dirty,
         effectiveLeanToolchain: virToolchain,
         entry: slice.entry.virExport,
         wasmSha256: sha256Bytes(wasmBytes),

@@ -1,12 +1,15 @@
 #!/usr/bin/env node
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { copyFile, mkdir, readFile, realpath, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { performance } from "node:perf_hooks";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { assertPathsDisjointFromSources } from "../path-guard.mjs";
+import { collectSliceProvenance } from "../provenance.mjs";
 import {
   makeBenchmarkInput,
   sha256Bytes,
@@ -100,7 +103,8 @@ async function main() {
     "zip-common",
   );
   const virRoot = await realpath(options.virRoot);
-  const virCommit = run("git", ["-C", virRoot, "rev-parse", "HEAD"], { capture: true }).trim();
+  const provenance = await collectSliceProvenance(sliceDir, virRoot);
+  const virCommit = provenance.virRoot.commit;
   const virToolchain = (await readFile(join(virRoot, "lean-toolchain"), "utf8")).trim();
   const virIrpkgBin = join(virRoot, ".lake/build/bin/vir_irpkg");
   const outDir = resolve(options.outDir);
@@ -170,40 +174,77 @@ lean_exe «leanZipSliceOracle» where
 
   // 2. Build native oracle + VIR slice exports (+ client-native Wasm if selected) + .irpkg
   const tBuildStart = performance.now();
-  run("lake", ["build", "leanZipSliceOracle", `+${targetModule}`], { cwd: projectDir });
+  const buildTargets = isClientNative
+    ? ["leanZipSliceOracle", `+${targetModule}`]
+    : ["leanZipSliceOracle", `+${targetModule}`, "+VirSliceLeanZip.NativeProbe"];
+  run("lake", ["build", ...buildTargets], { cwd: projectDir });
 
   let nativeManifestPath = null;
   let nativeManifestSha256 = null;
+  let probeIrpkgPath = null;
   let wasmPath = resolve(options.wasmPath ?? join(virRoot, "web/public/vir-upstream.wasm"));
   const irpkgEnv = { ...process.env };
   delete irpkgEnv.VIR_NATIVE_EXTERN_MANIFEST;
 
+  const manifestSource = join(sliceDir, "externs/vir-native-externs.json");
+  const manifestBytes = await readFile(manifestSource);
+  await mkdir(join(projectDir, "c"), { recursive: true });
+  await copyFile(
+    join(leanZip.root, "c/bytearray_wide_ffi.c"),
+    join(projectDir, "c/bytearray_wide_ffi.c"),
+  );
+  const stagedManifestPath = join(projectDir, "lean-vir-native-externs.json");
+  await writeFile(stagedManifestPath, manifestBytes);
+
   if (isClientNative) {
-    const manifestSource = join(sliceDir, "externs/vir-native-externs.json");
-    const manifestBytes = await readFile(manifestSource);
     nativeManifestSha256 = sha256Bytes(manifestBytes);
-    await mkdir(join(projectDir, "c"), { recursive: true });
-    await copyFile(
-      join(leanZip.root, "c/bytearray_wide_ffi.c"),
-      join(projectDir, "c/bytearray_wide_ffi.c"),
-    );
-    nativeManifestPath = join(projectDir, "lean-vir-native-externs.json");
-    await writeFile(nativeManifestPath, manifestBytes);
+    nativeManifestPath = stagedManifestPath;
     irpkgEnv.VIR_NATIVE_EXTERN_MANIFEST = nativeManifestPath;
 
     if (!options.wasmPath) {
-      run("bash", ["scripts/build-upstream-probe.sh"], {
-        cwd: virRoot,
-        env: {
-          ...process.env,
-          VIR_WASM_PROFILE: "release",
-          VIR_SKIP_PACKAGES: "1",
-          VIR_NATIVE_EXTERN_MANIFEST: nativeManifestPath,
-        },
-      });
-      wasmPath = join(outDir, "vir-client-native.wasm");
-      await copyFile(join(virRoot, "web/public/vir-upstream.wasm"), wasmPath);
+      const publicWasm = join(virRoot, "web/public/vir-upstream.wasm");
+      const publicDevWasm = join(virRoot, "web/public/vir-upstream.dev.wasm");
+      const backupDir = await mkdtemp(join(tmpdir(), "vir-wasm-backup-"));
+      const hadPublicWasm = existsSync(publicWasm);
+      const hadPublicDevWasm = existsSync(publicDevWasm);
+      try {
+        if (hadPublicWasm) await copyFile(publicWasm, join(backupDir, "vir-upstream.wasm"));
+        if (hadPublicDevWasm) await copyFile(publicDevWasm, join(backupDir, "vir-upstream.dev.wasm"));
+        run("bash", ["scripts/build-upstream-probe.sh"], {
+          cwd: virRoot,
+          env: {
+            ...process.env,
+            VIR_WASM_PROFILE: "release",
+            VIR_SKIP_PACKAGES: "1",
+            VIR_NATIVE_EXTERN_MANIFEST: nativeManifestPath,
+          },
+        });
+        wasmPath = join(outDir, "vir-client-native.wasm");
+        await copyFile(publicWasm, wasmPath);
+      } finally {
+        if (hadPublicWasm) await copyFile(join(backupDir, "vir-upstream.wasm"), publicWasm);
+        if (hadPublicDevWasm) await copyFile(join(backupDir, "vir-upstream.dev.wasm"), publicDevWasm);
+        await rm(backupDir, { recursive: true, force: true });
+      }
     }
+  } else {
+    // Emit a tiny native-extern probe package so vir-fallback can prove the
+    // loaded Wasm runtime does NOT implement lean-zip's client-native externs.
+    probeIrpkgPath = join(outDir, "native-extern-probe.irpkg");
+    const probeReportPath = join(outDir, "native-extern-probe.report.md");
+    run(
+      "lake",
+      [
+        "env",
+        virIrpkgBin,
+        probeIrpkgPath,
+        probeReportPath,
+        "--target-module",
+        "VirSliceLeanZip.NativeProbe",
+        "VirSliceLeanZip.probeWideExtern",
+      ],
+      { cwd: projectDir, env: { ...irpkgEnv, VIR_NATIVE_EXTERN_MANIFEST: stagedManifestPath } },
+    );
   }
 
   const irpkgPath = join(outDir, `lean-zip-${options.route}.irpkg`);
@@ -286,6 +327,30 @@ lean_exe «leanZipSliceOracle» where
     readFile(wasmPath),
     readFile(irpkgPath),
   ]);
+
+  if (!isClientNative) {
+    const probeBytes = await readFile(probeIrpkgPath);
+    let unexpectedClientNative = false;
+    try {
+      const probeRuntime = await createVirRuntime({
+        wasmBytes,
+        irPackageSet: [probeBytes],
+      });
+      probeRuntime.dispose();
+      unexpectedClientNative = true;
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      if (!msg.includes("ByteArray.pushUInt64LE") || !msg.includes("no native implementation")) {
+        throw new Error(`unexpected error probing fallback Wasm runtime: ${msg}`);
+      }
+    }
+    if (unexpectedClientNative) {
+      throw new Error(
+        `--route vir-fallback requires a generic VIR Wasm runtime without lean-zip client-native externs, but ${wasmPath} implements ByteArray.pushUInt64LE natively`,
+      );
+    }
+  }
+
   const tPrepare = performance.now();
   const runtime = await createVirRuntime({
     wasmBytes,
@@ -346,10 +411,12 @@ lean_exe «leanZipSliceOracle» where
       passed: true,
       casesChecked: parityResults.length,
       sources: slice.sources,
+      provenance,
       parityVectorsFile: parityVectorsPath,
       parityVectorsSha256,
       virProducer: {
         commit: virCommit,
+        dirty: provenance.virRoot.dirty,
         effectiveLeanToolchain: virToolchain,
         entry: exportName,
         nativeExternManifestSha256: nativeManifestSha256,

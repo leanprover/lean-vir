@@ -7,6 +7,7 @@ import { deflateRawSync } from "node:zlib";
 
 import { appRoot } from "../scripts/package-root.mjs";
 import { assertPathsDisjointFromSources } from "../slices/path-guard.mjs";
+import { collectSliceProvenance, computeDirectoryDigest } from "../slices/provenance.mjs";
 import {
   makeBenchmarkInput,
   sha256Bytes,
@@ -246,5 +247,27 @@ test("slice path guard rejects equal, nested ignored, and symlinked source paths
     assert.equal(await readFile(join(sourceDir, "lakefile.lean"), "utf8"), "-- original\n");
   } finally {
     await rm(root, { recursive: true, force: true });
+  }
+});
+
+test("slice provenance records repo state and deterministic slice content digest", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "slice-prov-"));
+  try {
+    await writeFile(join(dir, "a.txt"), "hello\n");
+    await mkdir(join(dir, ".lake"), { recursive: true });
+    await writeFile(join(dir, ".lake", "ignored.txt"), "noise\n");
+    const d1 = await computeDirectoryDigest(dir);
+    await writeFile(join(dir, ".lake", "ignored.txt"), "different noise\n");
+    const d2 = await computeDirectoryDigest(dir);
+    assert.equal(d1, d2, "ignored .lake files must not change slice content digest");
+    await writeFile(join(dir, "a.txt"), "changed\n");
+    const d3 = await computeDirectoryDigest(dir);
+    assert.notEqual(d1, d3, "real slice file edits must change slice content digest");
+
+    const prov = await collectSliceProvenance(join(appRoot, "slices/prettyM"), dir);
+    assert.equal(prov.virRoot.commit, null);
+    assert.match(prov.slice.contentSha256, /^[0-9a-f]{64}$/);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
   }
 });

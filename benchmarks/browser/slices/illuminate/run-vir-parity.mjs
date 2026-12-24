@@ -8,6 +8,7 @@ import { performance } from "node:perf_hooks";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { assertPathsDisjointFromSources } from "../path-guard.mjs";
+import { collectSliceProvenance } from "../provenance.mjs";
 
 const sliceDir = dirname(fileURLToPath(import.meta.url));
 
@@ -90,7 +91,8 @@ async function main() {
     "illuminate",
   );
   const virRoot = await realpath(options.virRoot);
-  const virCommit = run("git", ["-C", virRoot, "rev-parse", "HEAD"], { capture: true }).trim();
+  const provenance = await collectSliceProvenance(sliceDir, virRoot);
+  const virCommit = provenance.virRoot.commit;
   const virToolchain = (await readFile(join(virRoot, "lean-toolchain"), "utf8")).trim();
   const wasmPath = resolve(options.wasmPath ?? join(virRoot, "web/public/vir-upstream.wasm"));
   const virIrpkgBin = join(virRoot, ".lake/build/bin/vir_irpkg");
@@ -175,6 +177,7 @@ lean_exe «illuminateSliceOracle» where
     contracts: slice.contracts,
     nativeOracleProducer: {
       effectiveLeanToolchain: virToolchain,
+      platform: `${process.platform}-${process.arch}`,
     },
     vectors: vectorsOut,
   };
@@ -240,10 +243,12 @@ lean_exe «illuminateSliceOracle» where
       passed: true,
       casesChecked: parityResults.length,
       sources: slice.sources,
+      provenance,
       parityVectorsFile: parityVectorsPath,
       parityVectorsSha256,
       virProducer: {
         commit: virCommit,
+        dirty: provenance.virRoot.dirty,
         effectiveLeanToolchain: virToolchain,
         entry: exportName,
         wasmSha256: sha256Bytes(wasmBytes),
