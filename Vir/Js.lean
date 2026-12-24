@@ -166,6 +166,14 @@ macro_rules
       $[$writes:doElem]*
       pure $object)
 
+/-- Fills a new native array. The element type comes from the expected type, so
+the elements coerce to it. -/
+@[inline] def Construction.array [Monad m] [MonadLiftT RuntimeM m]
+    (fill : Lean.Vir.Js.Array α → m Unit) : m (Lean.Vir.Js.Array α) := do
+  let array ← (Lean.Vir.Js.Array.empty : RuntimeM (Lean.Vir.Js.Array α))
+  fill array
+  return array
+
 /-- Native array construction without an intermediate Lean array. -/
 scoped syntax "js#[" term,* "]" : term
 
@@ -176,10 +184,9 @@ macro_rules
     let writes ← values.getElems.mapM fun value => do
       let value ← liftConstructionString value
       `(doElem| Lean.Vir.Js.Construction.element $array $value)
-    `(do
-      let $array ← Lean.Vir.Js.Array.empty
+    `(Lean.Vir.Js.Construction.array fun $array => do
       $[$writes:doElem]*
-      pure $array)
+      pure ())
 
 /-- Expected JavaScript shape rejected by a checked cast. -/
 structure TypeConvError where
@@ -259,6 +266,18 @@ namespace Nullable
 def toOption [JsHandleView α] (value : @& Lean.Vir.Js.Nullable α) : Option α :=
   if h : isNull value = false then some (get value h) else none
 
+/--
+Checks a present value with the target's `Cast` instance, as in
+`(← event.getTarget).as? HTMLInputElement`. Null gives `none` without running the check.
+-/
+@[inline] def as? [Pure m] (self : Lean.Vir.Js.Nullable α) (target : Type)
+    [JsHandleView target] [Cast m target] : m (Option target) :=
+  if isNull self then pure none else cast? (erase self)
+
+/-- Reads a nullable number, such as `(← input.getSelectionStart).toFloat?`. -/
+def toFloat? (value : @& Lean.Vir.Js.Nullable (Lean.Vir.Js Float)) : RuntimeM (Option Float) :=
+  (toOption value).mapM JsValue.toFloat
+
 def ofOption [JsHandleView α] (value : Option α) : RuntimeM (Lean.Vir.Js.Nullable α) :=
   match value with
   | none => null
@@ -274,6 +293,15 @@ def toOption [JsHandleView α] (value : @& Lean.Vir.Js.UndefinedOr α) : Runtime
     pure none
   else
     some <$> get value
+
+/--
+Checks a present value with the target's `Cast` instance.
+Undefined gives `none` without running the check.
+-/
+@[inline] def as? [Monad m] [MonadLiftT RuntimeM m] (self : Lean.Vir.Js.UndefinedOr α)
+    (target : Type) [JsHandleView target] [Cast m target] : m (Option target) := do
+  if ← self.isUndefined then return none
+  cast? (erase self)
 
 end UndefinedOr
 

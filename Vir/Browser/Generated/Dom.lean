@@ -466,12 +466,21 @@ opaque cloneNode
     (deep : Bool) :
     DomM (Element)
 
-/-- Native protocol operation `browser.element.replaceChildren`. Throws a HierarchyRequestError DOMException for an invalid tree change. With two or more children, it first moves them into a fragment, so they may already have left their old parents. -/
 @[vir_js "browser.element.replaceChildren"]
-opaque replaceChildren
+private opaque replaceChildrenRaw
     (element : @& Element)
-    (children : @& Lean.Vir.Js.Array (NodeOrText)) :
+    (children : @& Lean.Vir.Js.Array Lean.Vir.Js.Any) :
     DomM Unit
+
+/-- Native protocol operation `browser.element.replaceChildren`. Throws a HierarchyRequestError DOMException for an invalid tree change. With two or more children, it first moves them into a fragment, so they may already have left their old parents. -/
+@[inline]
+def replaceChildren
+    {α : Type}
+    [NodeOrText.Item α]
+    (element : @& Element)
+    (children : @& Lean.Vir.Js.Array α) :
+    DomM Unit :=
+  replaceChildrenRaw element (Lean.Vir.JsHandleView.unsafeCast children)
 
 /-- Native protocol operation `browser.element.hasBrand`. -/
 @[vir_js "browser.element.hasBrand"]
@@ -645,13 +654,13 @@ opaque focus
     (htmlElement : @& HTMLElement) :
     DomM Unit
 
-/-- Specialization policy: Passes the native boolean or until-found string without coercion. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L17771). -/
+/-- Native getter `HTMLElement.hidden`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L17771). -/
 @[vir_js "browser.htmlElement.getHidden"]
 opaque getHidden
     (htmlElement : @& HTMLElement) :
     DomM (HiddenState)
 
-/-- Specialization policy: Passes the native boolean or until-found string without coercion. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L17771). -/
+/-- Native setter `HTMLElement.hidden`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L17771). -/
 @[vir_js "browser.htmlElement.setHidden"]
 opaque setHidden
     (htmlElement : @& HTMLElement)
@@ -695,6 +704,40 @@ opaque getChecked
 opaque setChecked
     (htmlInputElement : @& HTMLInputElement)
     (checked : Bool) :
+    DomM Unit
+
+/-- Native getter `HTMLInputElement.selectionEnd`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L18943). -/
+@[vir_js "browser.htmlInputElement.getSelectionEnd"]
+opaque getSelectionEnd
+    (htmlInputElement : @& HTMLInputElement) :
+    DomM (Lean.Vir.Js.Nullable (Lean.Vir.Js Float))
+
+/-- Specialization policy: Takes a plain number, because passing null is the same as passing 0. Throws an InvalidStateError DOMException for an input type without text selection, such as a checkbox. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L18943). -/
+@[vir_js "browser.htmlInputElement.setSelectionEnd"]
+opaque setSelectionEnd
+    (htmlInputElement : @& HTMLInputElement)
+    (selectionEnd : Float) :
+    DomM Unit
+
+/-- Native getter `HTMLInputElement.selectionStart`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L18949). -/
+@[vir_js "browser.htmlInputElement.getSelectionStart"]
+opaque getSelectionStart
+    (htmlInputElement : @& HTMLInputElement) :
+    DomM (Lean.Vir.Js.Nullable (Lean.Vir.Js Float))
+
+/-- Specialization policy: Takes a plain number, because passing null is the same as passing 0. Throws an InvalidStateError DOMException for an input type without text selection, such as a checkbox. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L18949). -/
+@[vir_js "browser.htmlInputElement.setSelectionStart"]
+opaque setSelectionStart
+    (htmlInputElement : @& HTMLInputElement)
+    (selectionStart : Float) :
+    DomM Unit
+
+/-- Specialization policy: Takes a plain number, because passing null is the same as passing 0. Leaves out the optional `direction?: SelectionDirection`, so JavaScript applies its default. Throws an InvalidStateError DOMException for an input type without text selection, such as a checkbox. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L19066). -/
+@[vir_js "browser.htmlInputElement.setSelectionRange"]
+opaque setSelectionRange
+    (htmlInputElement : @& HTMLInputElement)
+    (start : Float)
+    («end» : Float) :
     DomM Unit
 
 /-- Native getter `HTMLInputElement.value`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L18993). -/

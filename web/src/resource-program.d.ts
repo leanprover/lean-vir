@@ -18,7 +18,13 @@ import type {
   Program,
 } from "./vir-runtime.js";
 
-export type * from "./vir-runtime.js";
+// Listed one by one: `export type *` would also list the names of runtime values
+// that this module does not have.
+export type {
+  BoundaryInterface, Bytes, CallableInterface, CallOptions, Effect, ExpectedExports, HostBinding,
+  HostBindings, HostBindingsInput, HostOptions, LeanArguments, LeanCaller, LeanExports, LeanExportsOf,
+  Program, ProgramCreationError, ProgramCreationPhase, ValueRepresentation, VirHostState,
+} from "./vir-runtime.js";
 
 export interface ProgramProgress {
   readonly phase:

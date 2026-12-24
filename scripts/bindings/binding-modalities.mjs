@@ -10,6 +10,7 @@ import {
   validateLeanIdentifier,
 } from "./lean-syntax.mjs";
 import { castProtocols } from "./casts.mjs";
+import { unionForShape } from "./unions.mjs";
 import { validateJsValueTypeRelationships } from "./js-value-type-relationships.mjs";
 
 const immediateTypeScriptScalars = new Map([
@@ -395,14 +396,24 @@ function nullableResource(shape, generation, profile, context, symbols) {
     );
   }
   const element = translateType(shape.element, generation, profile, context, symbols);
-  if (element.representation !== "js-resource") {
-    throw new Error(`${context} nullable values require a JavaScript resource element`);
+  // An immediate number or boolean has no room for null, so the binding keeps
+  // the JavaScript value: `number | null` is `Js.Nullable (Js Float)`.
+  const boxed = element.representation === "immediate" && ["Bool", "Float"].includes(element.lean);
+  if (element.representation !== "js-resource" && !boxed) {
+    throw new Error(`${context} nullable values require a JavaScript resource, number or boolean element`);
   }
+  const lean = boxed ? `${profile.resource.constructor} ${element.lean}` : element.lean;
   return translatedType(
-    `${constructor} ${element.lean.includes(" ") ? `(${element.lean})` : element.lean}`,
+    `${constructor} ${lean.includes(" ") ? `(${lean})` : lean}`,
     "js-resource",
     [
       ...element.provenance,
+      ...(boxed
+        ? [typeProvenance(
+          "generation.abiProfile.resource.constructor",
+          `resource constructor ${profile.resource.constructor}`,
+        )]
+        : []),
       typeProvenance(
         `generation.abiProfile.resource.${constructorKey}`,
         `${absence} resource constructor ${constructor}`,
@@ -472,6 +483,14 @@ function translateType(shape, generation, profile, context, symbols) {
       typeProvenance(`generation.resources.${shape.id}`, `TypeScript ${shape.id} uses Lean marker ${marker}`),
       typeProvenance("generation.abiProfile.resource.constructor", `resource constructor ${profile.resource.constructor}`),
     ]);
+  }
+  if (shape?.kind === "union") {
+    const union = unionForShape(generation.views?.unions, shape);
+    if (union !== undefined) {
+      return translatedType(union, "js-resource", [
+        typeProvenance(`generation.views.unions.${union}`, `TypeScript union uses Lean view ${union}`),
+      ]);
+    }
   }
   throw new Error(`${context} has unsupported faithful translation ${JSON.stringify(shape)}`);
 }
