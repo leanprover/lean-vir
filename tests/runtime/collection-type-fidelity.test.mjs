@@ -103,6 +103,7 @@ test("structural array lifting creates dense own elements and releases borrowed 
   const type = arrayBoundary(nativeDescriptor("string"), { tag: "string" });
   const originalLift = runtime.readObjectString;
   const previous = Object.getOwnPropertyDescriptor(Array.prototype, "0");
+  const { length: previousLength } = Array.prototype;
   let setterCalls = 0;
   try {
     Object.defineProperty(Array.prototype, "0", {
@@ -150,6 +151,7 @@ test("structural array lifting creates dense own elements and releases borrowed 
     runtime.readObjectString = originalLift;
     if (previous) Object.defineProperty(Array.prototype, "0", previous);
     else delete Array.prototype["0"];
+    Array.prototype.length = previousLength;
   }
 });
 
