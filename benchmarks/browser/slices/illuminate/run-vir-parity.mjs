@@ -8,7 +8,13 @@ import { performance } from "node:perf_hooks";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const sliceDir = dirname(fileURLToPath(import.meta.url));
-const EXPORT_NAME = "VirSliceIlluminate.renderSceneSvgExport";
+
+function requireValue(argv, index, flag) {
+  if (index >= argv.length) {
+    throw new Error(`missing value for ${flag}`);
+  }
+  return argv[index];
+}
 
 function sha256Bytes(bytes) {
   return createHash("sha256").update(bytes).digest("hex");
@@ -28,11 +34,11 @@ function parseArgs(argv) {
   };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
-    if (arg === "--study") options.study = argv[++i];
-    else if (arg === "--illuminate") options.illuminateCheckout = argv[++i];
-    else if (arg === "--vir-root") options.virRoot = argv[++i];
-    else if (arg === "--wasm") options.wasmPath = argv[++i];
-    else if (arg === "--out") options.outDir = argv[++i];
+    if (arg === "--study") options.study = requireValue(argv, ++i, arg);
+    else if (arg === "--illuminate") options.illuminateCheckout = requireValue(argv, ++i, arg);
+    else if (arg === "--vir-root") options.virRoot = requireValue(argv, ++i, arg);
+    else if (arg === "--wasm") options.wasmPath = requireValue(argv, ++i, arg);
+    else if (arg === "--out") options.outDir = requireValue(argv, ++i, arg);
     else throw new Error(`unknown argument: ${arg}`);
   }
   if (!options.illuminateCheckout || !options.virRoot || !options.outDir) {
@@ -112,6 +118,11 @@ lean_exe «illuminateSliceOracle» where
 `;
   await writeFile(join(projectDir, "lakefile.lean"), lakefile);
 
+  const exportName = slice.entry.virExport;
+  assert.equal(typeof exportName, "string", "slice.entry.virExport must be defined");
+  const irpkgEnv = { ...process.env };
+  delete irpkgEnv.VIR_NATIVE_EXTERN_MANIFEST;
+
   const tBuildStart = performance.now();
   run("lake", ["build", "illuminateSliceOracle", "+VirSliceIlluminate.Exports"], { cwd: projectDir });
   const irpkgPath = join(outDir, "illuminate-vir.irpkg");
@@ -119,7 +130,7 @@ lean_exe «illuminateSliceOracle» where
   run(
     "lake",
     ["env", virIrpkgBin, irpkgPath, reportPath, "--target-marked-module", "VirSliceIlluminate.Exports"],
-    { cwd: projectDir },
+    { cwd: projectDir, env: irpkgEnv },
   );
   const buildMs = performance.now() - tBuildStart;
 
@@ -177,10 +188,10 @@ lean_exe «illuminateSliceOracle» where
   const parityResults = [];
   let firstCallMs = null;
   try {
-    assert.notEqual(runtime.findManifestEntry(EXPORT_NAME), null);
+    assert.notEqual(runtime.findManifestEntry(exportName), null);
     for (const c of preparedCases) {
       const t0 = performance.now();
-      const actual = runtime.call(EXPORT_NAME, BigInt(c.sceneId), BigInt(c.count));
+      const actual = runtime.call(exportName, BigInt(c.sceneId), BigInt(c.count));
       const callMs = performance.now() - t0;
       if (firstCallMs === null) firstCallMs = callMs;
       assert.equal(typeof actual, "string", `${c.id}: VIR must return String`);
@@ -200,14 +211,14 @@ lean_exe «illuminateSliceOracle» where
     const measuredRounds = 10;
     for (let w = 0; w < warmupRounds; w += 1) {
       for (const c of preparedCases) {
-        runtime.call(EXPORT_NAME, BigInt(c.sceneId), BigInt(c.count));
+        runtime.call(exportName, BigInt(c.sceneId), BigInt(c.count));
       }
     }
     const roundTotalsMs = [];
     for (let r = 0; r < measuredRounds; r += 1) {
       const t0 = performance.now();
       for (const c of preparedCases) {
-        runtime.call(EXPORT_NAME, BigInt(c.sceneId), BigInt(c.count));
+        runtime.call(exportName, BigInt(c.sceneId), BigInt(c.count));
       }
       roundTotalsMs.push(performance.now() - t0);
     }
@@ -225,7 +236,7 @@ lean_exe «illuminateSliceOracle» where
       virProducer: {
         commit: virCommit,
         effectiveLeanToolchain: virToolchain,
-        entry: EXPORT_NAME,
+        entry: exportName,
         wasmSha256: sha256Bytes(wasmBytes),
         wasmBytes: wasmBytes.length,
         irpkgSha256: sha256Bytes(irpkgBytes),

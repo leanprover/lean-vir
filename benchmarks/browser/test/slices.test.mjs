@@ -13,6 +13,7 @@ import {
 import {
   CANONICAL_VECTORS as PRETTY_M_CANONICAL_VECTORS,
   normalizeVirTrace,
+  sha256Text,
   toVirStdFormat,
 } from "../slices/prettyM/vectors.mjs";
 
@@ -102,6 +103,11 @@ test("prettyM stdlib slice descriptor and format/trace helpers are valid", async
     slice.studies.quick,
     PRETTY_M_CANONICAL_VECTORS.map((v) => v.name),
   );
+  for (const vector of PRETTY_M_CANONICAL_VECTORS) {
+    assert.ok(vector.expectedTrace, `${vector.name} must include full expectedTrace`);
+    assert.equal(sha256Text(vector.expectedTrace.text), vector.expectedTextSha256);
+    assert.equal(vector.expectedTrace.events.length, vector.expectedEventCount);
+  }
 
   const converted = toVirStdFormat(PRETTY_M_CANONICAL_VECTORS[0].request.format);
   assert.equal(converted.kind, "append");

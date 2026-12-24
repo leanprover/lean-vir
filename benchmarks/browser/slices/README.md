@@ -62,7 +62,10 @@ node benchmarks/browser/slices/lean-zip/run-vir-parity.mjs \
   --route vir-fallback --study suite
 
 # 1b. lean-zip (vir-client-native, compiling upstream c/bytearray_wide_ffi.c into Wasm)
-# Requires WASI_SDK_PATH and LEAN4_SRC for building the client-native Wasm runtime.
+# Requires WASI_SDK_PATH and LEAN4_SRC when --wasm is omitted.
+# Note: omitting --wasm rebuilds web/public/vir-upstream.wasm with the lean-zip
+# extern manifest; rebuild the default runtime (npm run build:demo:release) or
+# pass --wasm explicitly before running other slices.
 node benchmarks/browser/slices/lean-zip/run-vir-parity.mjs \
   --lean-zip benchmarks/browser/_sources/lean-zip-module-437 \
   --zip-common benchmarks/browser/_sources/lean-zip-common-module-437 \
@@ -84,6 +87,8 @@ node benchmarks/browser/slices/illuminate/run-vir-parity.mjs \
 ```
 
 All runners verify that upstream checkouts are clean at their exact pinned
-revisions both before and after building, write `parity-vectors.json` and
-`result.json` into `--out`, and label developer-machine timings explicitly as
-post-parity diagnostic observations only.
+revisions both before and after building, write `result.json` (plus
+`parity-vectors.json` for `lean-zip` and `illuminate`, while `prettyM` checks
+its embedded canonical traces or `--vectors PATH`) into `--out`, and label
+developer-machine timings explicitly as post-parity diagnostic observations
+only.

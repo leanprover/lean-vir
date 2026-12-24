@@ -16,6 +16,13 @@ import {
 
 const sliceDir = dirname(fileURLToPath(import.meta.url));
 
+function requireValue(argv, index, flag) {
+  if (index >= argv.length) {
+    throw new Error(`missing value for ${flag}`);
+  }
+  return argv[index];
+}
+
 function parseArgs(argv) {
   const options = {
     virRoot: null,
@@ -25,10 +32,10 @@ function parseArgs(argv) {
   };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
-    if (arg === "--vir-root") options.virRoot = argv[++i];
-    else if (arg === "--wasm") options.wasmPath = argv[++i];
-    else if (arg === "--vectors") options.vectorsPath = argv[++i];
-    else if (arg === "--out") options.outDir = argv[++i];
+    if (arg === "--vir-root") options.virRoot = requireValue(argv, ++i, arg);
+    else if (arg === "--wasm") options.wasmPath = requireValue(argv, ++i, arg);
+    else if (arg === "--vectors") options.vectorsPath = requireValue(argv, ++i, arg);
+    else if (arg === "--out") options.outDir = requireValue(argv, ++i, arg);
     else throw new Error(`unknown argument: ${arg}`);
   }
   if (!options.virRoot || !options.outDir) {
@@ -81,6 +88,8 @@ async function main() {
   run("lake", ["build", "+VirSlicePrettyM.Exports"], { cwd: projectDir });
   const irpkgPath = join(outDir, "prettyM-vir.irpkg");
   const reportPath = join(outDir, "prettyM-vir.report.md");
+  const irpkgEnv = { ...process.env };
+  delete irpkgEnv.VIR_NATIVE_EXTERN_MANIFEST;
   run(
     "lake",
     [
@@ -92,7 +101,7 @@ async function main() {
       "VirSlicePrettyM.Exports",
       slice.entry.virExport,
     ],
-    { cwd: projectDir },
+    { cwd: projectDir, env: irpkgEnv },
   );
   const buildMs = performance.now() - tBuildStart;
 
@@ -107,6 +116,7 @@ async function main() {
   } else {
     vectors = CANONICAL_VECTORS;
   }
+  assert.ok(Array.isArray(vectors) && vectors.length > 0, "prettyM parity requires a non-empty vector list");
 
   const { createVirRuntime } = await import(
     pathToFileURL(join(virRoot, "web/src/vir-runtime-node.js")).href
@@ -139,12 +149,14 @@ async function main() {
       const actual = normalizeVirTrace(raw);
       const actualTextSha256 = sha256Text(actual.text);
       assert.equal(actualTextSha256, vector.expectedTextSha256, `[${vector.name}] text sha256 mismatch`);
-      if (vector.expectedTrace) {
-        assert.equal(actual.text, vector.expectedTrace.text, `[${vector.name}] text mismatch`);
-        assert.deepEqual(actual.events, vector.expectedTrace.events, `[${vector.name}] events mismatch`);
-      } else {
-        assert.equal(actual.events.length, vector.expectedEventCount, `[${vector.name}] event count mismatch`);
-      }
+      assert.ok(
+        vector.expectedTrace &&
+          typeof vector.expectedTrace.text === "string" &&
+          Array.isArray(vector.expectedTrace.events),
+        `[${vector.name}] vector must provide expectedTrace with text and ordered events`,
+      );
+      assert.equal(actual.text, vector.expectedTrace.text, `[${vector.name}] text mismatch`);
+      assert.deepEqual(actual.events, vector.expectedTrace.events, `[${vector.name}] events mismatch`);
       parityResults.push({
         name: vector.name,
         passed: true,

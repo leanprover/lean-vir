@@ -14,6 +14,13 @@ import {
 
 const sliceDir = dirname(fileURLToPath(import.meta.url));
 
+function requireValue(argv, index, flag) {
+  if (index >= argv.length) {
+    throw new Error(`missing value for ${flag}`);
+  }
+  return argv[index];
+}
+
 function parseArgs(argv) {
   const options = {
     study: "quick",
@@ -27,14 +34,14 @@ function parseArgs(argv) {
   };
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
-    if (arg === "--study") options.study = argv[++i];
-    else if (arg === "--route") options.route = argv[++i];
-    else if (arg === "--lean-zip") options.leanZipCheckout = argv[++i];
-    else if (arg === "--zip-common") options.zipCommonCheckout = argv[++i];
-    else if (arg === "--vir-root") options.virRoot = argv[++i];
-    else if (arg === "--wasm") options.wasmPath = argv[++i];
-    else if (arg === "--project-dir") options.projectDir = argv[++i];
-    else if (arg === "--out") options.outDir = argv[++i];
+    if (arg === "--study") options.study = requireValue(argv, ++i, arg);
+    else if (arg === "--route") options.route = requireValue(argv, ++i, arg);
+    else if (arg === "--lean-zip") options.leanZipCheckout = requireValue(argv, ++i, arg);
+    else if (arg === "--zip-common") options.zipCommonCheckout = requireValue(argv, ++i, arg);
+    else if (arg === "--vir-root") options.virRoot = requireValue(argv, ++i, arg);
+    else if (arg === "--wasm") options.wasmPath = requireValue(argv, ++i, arg);
+    else if (arg === "--project-dir") options.projectDir = requireValue(argv, ++i, arg);
+    else if (arg === "--out") options.outDir = requireValue(argv, ++i, arg);
     else throw new Error(`unknown argument: ${arg}`);
   }
   if (!["vir-fallback", "vir-client-native"].includes(options.route)) {
