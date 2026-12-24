@@ -630,6 +630,57 @@ try {
   assert.deepEqual(standardBindings, { parser: true, fields: true, console: true, promise: true });
   outcomes.push("VIR-2b DOMParser, markup, URL, Console and DomM Promise composition PASS");
 
+  const promiseCallbacks = await evaluate(cdp, `(async () => {
+    const program = await openResourceProgram();
+    try {
+      const reason = new RangeError('no');
+      const settle = async promises => (await Promise.allSettled(promises)).map(({ status, value, reason: why }) =>
+        status === 'fulfilled' ? ['value', value] : why === reason ? ['same reason'] : ['error', why.message]);
+      const leanSeen = [];
+      const lean = program.call('Vir.Resources.Test.promiseCallbacks', 'Ab', reason, leanSeen);
+      const native = lean.every(promise => promise instanceof Promise) && leanSeen.length === 0;
+      const actual = await settle(lean);
+      const seen = [];
+      const promise = Promise.resolve('Ab'), rejected = Promise.reject(reason);
+      const expected = await settle([
+        promise.then(s => s.toUpperCase()),
+        promise.then(() => Promise.resolve('Ab')),
+        promise.then(() => Promise.resolve('Ab').then(s => s.concat(s))),
+        promise.then(() => promise),
+        promise.then(() => null),
+        promise.then(() => { seen.push('nothing'); }),
+        rejected.then(() => { seen.push('not reached'); }),
+        rejected.catch(e => { seen.push(e.message); throw e; }),
+        rejected.catch(() => 'Ab'),
+        rejected.catch(() => Promise.resolve('Ab')),
+        promise.catch(() => { seen.push('not reached'); return 'Ab'; }),
+        promise.then(() => { throw new Error('from then'); }),
+        promise.then(() => { throw new Error('caught'); }).catch(e => e.message),
+      ]);
+      const undefinedIsKept = actual[5].length === 2 && actual[5][1] === undefined;
+      // After disposal a handler that would enter Lean rejects, and a skipped one still passes the result on.
+      const retired = await openResourceProgram();
+      const lateSeen = [];
+      const pending = retired.call('Vir.Resources.Test.promiseCallbacks', 'Ab', reason, lateSeen);
+      retired.dispose();
+      const late = await settle(pending);
+      return { native, undefinedIsKept, actual, expected, leanSeen, seen, late, lateSeen };
+    } finally { program.dispose(); }
+  })()`);
+  assert.equal(promiseCallbacks.native, true);
+  assert.equal(promiseCallbacks.undefinedIsKept, true);
+  assert.equal(promiseCallbacks.expected.length, 13);
+  assert.deepEqual(promiseCallbacks.lateSeen, []);
+  assert.deepEqual([promiseCallbacks.late[6], promiseCallbacks.late[10]], [["same reason"], ["value", "Ab"]]);
+  for (const index of [0, 1, 2, 3, 4, 5, 7, 8, 9, 11, 12]) {
+    assert.equal(promiseCallbacks.late[index][0], "error", `callback ${index} ran after disposal`);
+    assert.match(promiseCallbacks.late[index][1], /disposed/u);
+  }
+  assert.deepEqual(promiseCallbacks.actual, promiseCallbacks.expected);
+  assert.deepEqual(promiseCallbacks.seen, ["nothing", "no"]);
+  assert.deepEqual(promiseCallbacks.leanSeen, promiseCallbacks.seen);
+  outcomes.push("Promise then and catch match JavaScript for values, promises, nothing and errors PASS");
+
   const drawingInputs = await evaluate(cdp, `(async () => {
     const program = await openResourceProgram();
     const call = (name, ...args) => program.call('Vir.Resources.Test.' + name, ...args);
