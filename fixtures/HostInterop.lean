@@ -100,8 +100,7 @@ def querySelectorAllArrayCount (selector : String) : DomM Nat := do
 /-- Check selection offsets on text and the failure and readback on a checkbox. -/
 def inputSelection (type : String) : DomM Bool := do
   let document ← Lean.Vir.Browser.Document.current
-  let some input ← (← document.createElement (← "input".toJs)).as? Lean.Vir.Browser.HTMLInputElement
-    | return false
+  let input ← document.createElement "input"
   input.setAttribute (← "type".toJs) (← type.toJs)
   input.setValue (← "a😀bc".toJs)
   let selection : DomM (Option Float × Option Float) := do

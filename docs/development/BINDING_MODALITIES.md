@@ -253,6 +253,15 @@ only reads a list takes `Js.Array α` with an evidence class in its
 class on `Js.Extends`, which is generated from the TypeScript `extends` clauses.
 A `Coe` instance is not enough, because it can return another value.
 
+## Tag names
+
+`generation.views.tagNames` generates one Lean class per TypeScript tag name map,
+such as `"HTMLTag": "HTMLElementTagNameMap"`, with one instance per tag. A tag
+whose interface has no entry in `views.brands` uses its closest base class that
+has one, because `createElement`, `querySelector` and `closest` check every
+element they type. To give a tag its own view, add its interface to
+`views.objects` and `views.brands`.
+
 ## Method Selection
 
 Uniquely signed methods need no `generation.methodPolicies` entry. A policy

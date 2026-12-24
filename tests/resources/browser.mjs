@@ -449,6 +449,18 @@ try {
         contents.join('|') === 'ab|<i>x|' && byType.childNodes.length === 0 &&
         nodes.length === 2 && nodes.every((node) => node instanceof HTMLElement) && texts.join() === '<i>,x';
 
+      const typedRoot = document.createElement('section');
+      typedRoot.innerHTML = '<svg><a></a></svg><canvas></canvas>';
+      const xml = new DOMParser().parseFromString('<x/>', 'application/xml');
+      const [canvas, custom, found, svg, missing, closestSection, link, foreign, untyped] =
+        call('typedElements', typedRoot, xml);
+      const typedElements = canvas instanceof HTMLCanvasElement && canvas.width === 7 &&
+        custom.localName === 'vir-custom' && found === typedRoot.lastChild &&
+        svg === typedRoot.firstChild && missing === null && closestSection === typedRoot &&
+        link instanceof TypeError && link.message === 'the "a" element is not an HTMLAnchorElement' &&
+        foreign instanceof TypeError && foreign.message === 'the "canvas" element is not an HTMLCanvasElement' &&
+        untyped.constructor === Element;
+
       call('addPriorityListeners', listener);
       window.dispatchEvent(new Event('vir-priority'));
       document.dispatchEvent(new Event('vir-priority'));
@@ -533,7 +545,7 @@ try {
       catch (error) { signalRetained = error.name === 'AbortError'; }
       return {
         layout: layout.every((value, i) => value === nativeLayout[i]) && layout.length === nativeLayout.length,
-        dom, nativeAttributes, narrowInput, replacement, listenerIdentity, nominalChild, nominalEvents, nominalGeometry,
+        dom, nativeAttributes, narrowInput, replacement, typedElements, listenerIdentity, nominalChild, nominalEvents, nominalGeometry,
         capture: captureTrace.join() === '1,2,2',
         resize: observed === parent && observedWidth === entry.contentRect.width &&
           observer instanceof ResizeObserver && notifications === delivered,
@@ -556,7 +568,7 @@ try {
   })()`);
   assert.deepEqual(browserBindings, {
     layout: true, dom: true, nativeAttributes: true, narrowInput: true,
-    replacement: true, listenerIdentity: true,
+    replacement: true, typedElements: true, listenerIdentity: true,
     nominalChild: true, nominalEvents: true, nominalGeometry: true, capture: true,
     resize: true, url: true, fetch: true, nativeBodies: true, signalRetained: true,
   });

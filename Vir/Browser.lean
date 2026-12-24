@@ -113,6 +113,74 @@ NotFoundError DOMException when the reference node is not a child. -/
 
 end DOMNode
 
+/-- Narrows an element to the view its tag name promises. TypeScript trusts the
+name, but an XML document or an SVG `<a>` can give an element of another type. -/
+def Internal.narrowTag [JsHandleView view] [Js.Cast DomM view] (tag : String)
+    (element : Element) : DomM view := do
+  if let some result ← element.as? view then return result
+  let expected := Js.Cast.expected (m := DomM) (target := view)
+  let error ← Internal.typeError (← s!"the {tag.quote} element is not an {expected}".toJs)
+  throw (.js (Js.erase error))
+
+/-- The view `createElement` returns for a tag name. A name in `HTMLTag` gives its
+own view, as `HTMLElementTagNameMap` does in TypeScript. Any other Lean or
+JavaScript string gives an `Element`. -/
+class TagName {σ : Type} (tag : σ) (view : outParam Type) where
+  name : RuntimeM Js.String
+  narrow : Element → DomM view
+
+instance (priority := low) (tag : String) : TagName tag Element := ⟨tag.toJs, pure⟩
+instance (tag : Js.String) : TagName tag Element := ⟨pure tag, pure⟩
+instance (tag : String) [HTMLTag tag view] [JsHandleView view] [Js.Cast DomM view] :
+    TagName tag view := ⟨tag.toJs, Internal.narrowTag tag⟩
+
+/-- The view `querySelector` and `closest` return for a selector. A bare tag name
+gives the view of its HTML element, or else of its SVG element. Any other
+Lean or JavaScript string gives an `Element`. -/
+class Selector {σ : Type} (selector : σ) (view : outParam Type) where
+  text : RuntimeM Js.String
+  narrow : Element → DomM view
+
+instance (priority := low) (selector : String) : Selector selector Element :=
+  ⟨selector.toJs, pure⟩
+instance (selector : Js.String) : Selector selector Element := ⟨pure selector, pure⟩
+instance (priority := high) (tag : String) [HTMLTag tag view] [JsHandleView view]
+    [Js.Cast DomM view] : Selector tag view := ⟨tag.toJs, Internal.narrowTag tag⟩
+instance (tag : String) [SVGTag tag view] [JsHandleView view] [Js.Cast DomM view] :
+    Selector tag view := ⟨tag.toJs, Internal.narrowTag tag⟩
+
+@[inline] private def narrowMatch [JsHandleView view] (narrow : Element → DomM view)
+    (found : Js.Nullable Element) : DomM (Js.Nullable view) := do
+  match found.toOption with
+  | some element => return .ofJs (← narrow element)
+  | none => Js.Nullable.null
+
+/-- Creates an element, typed by its tag name: `doc.createElement "canvas"` gives
+an `HTMLCanvasElement`. Throws an InvalidCharacterError DOMException for an
+invalid tag name, or a TypeError if the element has another type, as in a
+document that is not HTML. -/
+def Document.createElement {σ : Type} (document : Document) (tag : σ) {view : Type}
+    [tagName : TagName tag view] : DomM view := do
+  tagName.narrow (← Internal.createElement document (← tagName.name))
+
+/-- Returns the first match or null, typed by a tag name: `doc.querySelector "canvas"`
+gives a `Js.Nullable HTMLCanvasElement`. Throws a SyntaxError DOMException for an
+invalid selector, or a TypeError if the match has another type, as an SVG `<a>` does. -/
+def Document.querySelector {σ : Type} (document : Document) (selector : σ) {view : Type}
+    [target : Selector selector view] [JsHandleView view] : DomM (Js.Nullable view) := do
+  narrowMatch target.narrow (← Internal.querySelectorInDocument document (← target.text))
+
+/-- Returns the first descendant that matches or null, typed as in `Document.querySelector`. -/
+def Element.querySelector {σ : Type} (element : Element) (selector : σ) {view : Type}
+    [target : Selector selector view] [JsHandleView view] : DomM (Js.Nullable view) := do
+  narrowMatch target.narrow (← Internal.querySelectorInElement element (← target.text))
+
+/-- Returns the closest match among the element and its ancestors or null, typed
+as in `Document.querySelector`. -/
+def Element.closest {σ : Type} (element : Element) (selector : σ) {view : Type}
+    [target : Selector selector view] [JsHandleView view] : DomM (Js.Nullable view) := do
+  narrowMatch target.narrow (← Internal.closest element (← target.text))
+
 namespace EventTarget
 
 open scoped Lean.Vir.Js
