@@ -860,6 +860,15 @@ example (p : Js.Promise Js.String) (reason : Js.Any) : DomM (Js.Promise Js.Strin
   p.then fun _ => Js.Promise.reject reason
 example (p : Js.Promise Js.String) : DomM (Js.Promise Js.String) :=
   p.catch fun e => do Js.Promise.reject (← e.toJs)
+-- And one that returns only `null` or `undefined`.
+example (p : Js.Promise (Js.Nullable Js.String)) : DomM (Js.Promise (Js.Nullable Js.String)) :=
+  p.catch fun _ => Js.Nullable.null
+example (p : Js.Promise (Js.UndefinedOr Js.String)) : RuntimeM (Js.Promise (Js.UndefinedOr Js.String)) :=
+  p.catch fun _ => Js.UndefinedOr.undefined
+example (p : Js.Promise Js.String) : DomM (Js.Promise (Js.Nullable Js.String)) := p.then fun _ => Js.Nullable.null
+example (p : Js.Promise Js.String) : DomM (Js.Promise (Js.Nullable Js.String)) := p.then fun _ => Js.Nullable.ofOption none
+example (p : Js.Promise Js.String) : RuntimeM (Js.Promise (Js.UndefinedOr Js.String)) :=
+  p.then fun _ => Js.UndefinedOr.undefined
 
 example (_p : Js.Promise Js.String) (_el : Element) : True := by
   -- A Lean value needs a conversion.
