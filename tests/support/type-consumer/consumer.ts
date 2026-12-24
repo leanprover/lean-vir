@@ -79,6 +79,10 @@ export function byName(vir: VirRuntime<Labels>, any: keyof Labels, label: "Greet
   vir.call(any, "Ada");
   // @ts-expect-error one of these exports takes no arguments
   vir.callTimed(any, "Ada");
+  // @ts-expect-error the others need an argument
+  vir.call(any);
+  // @ts-expect-error the others need an argument
+  vir.callTimed(any);
 }
 // @ts-expect-error exports must be functions
 export type NotCallable = VirRuntime<{ value: string }>;

@@ -41,7 +41,10 @@ export type LeanExportsOf<Exports> = {
 /** Arguments of one export, or those that suit every export a union can name. */
 export type LeanArguments<Function> =
   // The tuple stops TypeScript from accepting the arguments of any one member.
-  [Function] extends [(...args: infer Args) => unknown] ? Args : never;
+  [Function] extends [(...args: infer Args) => unknown]
+    // TypeScript 5.0 would let a call omit rest arguments of type never.
+    ? [Args] extends [never] ? [never] : Args
+    : never;
 
 /** Encoding of call arguments or results. */
 export type ValueRepresentation = "native" | "json-safe-v1";
