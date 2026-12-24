@@ -215,6 +215,37 @@ instances must call `_initialize()` once before any other export.
 
 ## Errors and recovery
 
+Three exported error classes mark the failures that callers handle differently:
+
+| Class | Thrown when | Fields |
+| --- | --- | --- |
+| `LeanError` | Lean code raises an error and does not catch it. The runtime stays usable. | `message` |
+| `LeanArgumentError` (a `TypeError`) | An argument does not fit its Lean type. Lean did not run. | `argument`: Lean parameter name (`arg1` and so on when it has none), `null` for a callback argument; `index`: position from 0 |
+| `ProgramCreationError` | `prepareRuntime`, `prepareProgramAssets` or `createProgram` fails after accepting its options. | `phase`, `context`, `cause`, optional `cleanupError` ([error contract](RESOURCE_BUNDLES.md#browser-lifecycle)) |
+
+```js
+import { LeanArgumentError, LeanError } from "./js/vir-runtime.js";
+
+try {
+  show(vir.call("Greeter.greet", input));
+} catch (error) {
+  if (error instanceof LeanError) showMessage(error.message);
+  else if (error instanceof LeanArgumentError) markInvalid(error.argument);
+  else throw error;
+}
+```
+
+A resource bundle's `runtime.js` exports the same classes. Every SDK copy and
+bundle has its own, so `instanceof` fails for an error from another copy.
+Compare `error.name` there: `"LeanError"`, `"LeanArgumentError"` or
+`"ProgramCreationError"`. Cancelled creation is named `"AbortError"`, and an
+expired deadline `"TimeoutError"`.
+
+Other failures have no class of their own. For a retired runtime, check
+`runtime.failure` or `program.status`: the first fatal error can be any value
+that host code threw. A host binding whose result does not convert raises a
+plain `TypeError`, because the caller's arguments were fine.
+
 - **Catchable errors:** Every synchronous throw from a `RuntimeM`/`DomM`/`ReactM`
   host binding (built-in, custom, wrapped, or overridden) and host lookup,
   arity, conversion, or unexpected-Promise failures reach Lean's `catch` as
@@ -222,8 +253,8 @@ instances must call `_initialize()` once before any other export.
   ([JS_EXCEPTIONS.md](../guides/JS_EXCEPTIONS.md)). Uncaught `.js` values leave
   exports, callbacks, and startup hooks as the exact thrown JavaScript value
   (including primitives, `null`, `undefined`, cross-realm `Error`s, and Proxies
-  without invoking traps); uncaught `.lean message` errors throw
-  `new Error(message)`. Both leave the runtime healthy.
+  without invoking traps); uncaught `.lean message` errors throw a
+  `LeanError` with that message. Both leave the runtime healthy.
 - **Lean panics:** `panic!` and failed `xs[i]!` accesses report their message
   through `console.error` and continue with the type's default value, as in
   native Lean. Internal runtime panics (such as reading an empty `ST.Ref`) are

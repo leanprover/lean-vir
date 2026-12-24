@@ -8,6 +8,7 @@ import { ConstructorScratch } from "./constructor-scratch.js";
 import {
   normalizeBoundedUnsignedDecimal,
   normalizeDecimal,
+  ValueConversionError,
 } from "./primitive-value-normalizers.js";
 import { requireString } from "./object-core.js";
 
@@ -52,7 +53,7 @@ export const exprValueMethods = {
         const pending = exprChildren(node, label).filter((child) => !built.has(child));
         if (pending.length !== 0) {
           if (visiting.has(node)) {
-            throw new Error(`${label} contains a cyclic Lean.Expr value`);
+            throw new ValueConversionError(`${label} contains a cyclic Lean.Expr value`);
           }
           visiting.add(node);
           for (let index = pending.length - 1; index >= 0; index--) stack.push(pending[index]);
@@ -176,7 +177,7 @@ export const exprValueMethods = {
               this.exports.vir_obj_expr_proj(typeNamePtr, typeNameLen, indexPtr, indexLen, structure))));
       }
       default:
-        throw new Error(`${label} has unsupported Lean.Expr kind ${expr?.kind}`);
+        throw new ValueConversionError(`${label} has unsupported Lean.Expr kind ${expr?.kind}`);
     }
   },
 
@@ -225,18 +226,18 @@ export const exprValueMethods = {
           label,
         );
       default:
-        throw new Error(
+        throw new ValueConversionError(
           `${label} has unsupported Lean.Level kind ${level?.kind}`,
         );
     }
   },
 
   makeObjectLevelList(levels, label) {
-    if (!Array.isArray(levels)) throw new Error(`${label} must be an array`);
+    if (!Array.isArray(levels)) throw new ValueConversionError(`${label} must be an array`);
     const levelObjs = [];
     try {
       for (let index = 0; index < levels.length; index++) {
-        if (!Object.hasOwn(levels, index)) throw new Error(`${label}[${index}] is missing`);
+        if (!Object.hasOwn(levels, index)) throw new ValueConversionError(`${label}[${index}] is missing`);
         levelObjs.push(this.makeObjectLevel(levels[index], `${label}[${index}]`));
       }
       return this.makeObjectListFromOwnedElements(levelObjs, label);
@@ -264,7 +265,7 @@ export const exprValueMethods = {
           label,
         );
       default:
-        throw new Error(
+        throw new ValueConversionError(
           `${label} has unsupported Lean.Literal kind ${literal?.kind}`,
         );
     }
@@ -503,7 +504,7 @@ function isRecordLike(value) {
 }
 
 function exprChildren(expr, label) {
-  if (!isRecordLike(expr)) throw new Error(`${label} must be a Lean.Expr object`);
+  if (!isRecordLike(expr)) throw new ValueConversionError(`${label} must be a Lean.Expr object`);
   let children;
   switch (expr.kind) {
     case "app": children = [expr.fn, expr.arg]; break;
@@ -513,10 +514,10 @@ function exprChildren(expr, label) {
     case "mdata": children = [expr.expr]; break;
     case "proj": children = [expr.struct]; break;
     case "bvar": case "fvar": case "mvar": case "sort": case "const": case "lit": return [];
-    default: throw new Error(`${label} has unsupported Lean.Expr kind ${expr.kind}`);
+    default: throw new ValueConversionError(`${label} has unsupported Lean.Expr kind ${expr.kind}`);
   }
   for (const child of children) {
-    if (!isRecordLike(child)) throw new Error(`${label} ${expr.kind} child must be a Lean.Expr object`);
+    if (!isRecordLike(child)) throw new ValueConversionError(`${label} ${expr.kind} child must be a Lean.Expr object`);
   }
   return children;
 }
@@ -530,19 +531,19 @@ const nameKeyDecoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }
 function encodeObjectName(value, label) {
   if (typeof value === "string") {
     if (value.includes("/")) {
-      throw new Error(`${label} cannot contain '/' in dotted text; use an array of components`);
+      throw new ValueConversionError(`${label} cannot contain '/' in dotted text; use an array of components`);
     }
     return requireObjectName(value, label);
   }
   if (!Array.isArray(value)) {
-    throw new Error(`${label} must be a dotted name string or an array of name components`);
+    throw new ValueConversionError(`${label} must be a dotted name string or an array of name components`);
   }
   let key = "";
   for (let index = 0; index < value.length; index++) {
     const component = Object.hasOwn(value, index) ? value[index] : undefined;
     if (typeof component === "string") {
       if (/[\uD800-\uDFFF]/u.test(component)) {
-        throw new Error(`${label}[${index}] must contain well-formed Unicode`);
+        throw new ValueConversionError(`${label}[${index}] must contain well-formed Unicode`);
       }
       key += "s";
       for (const byte of nameKeyEncoder.encode(component)) key += byte.toString(16).padStart(2, "0");
@@ -550,7 +551,7 @@ function encodeObjectName(value, label) {
         (Number.isSafeInteger(component) && component >= 0)) {
       key += `n${component}`;
     } else {
-      throw new Error(`${label}[${index}] must be a string or a non-negative integer`);
+      throw new ValueConversionError(`${label}[${index}] must be a string or a non-negative integer`);
     }
     key += "/";
   }
@@ -572,7 +573,7 @@ function normalizeBinderInfo(value, label) {
   if (Number.isInteger(value) && value >= 0 && value < binderInfos.length) return value;
   const index = binderInfos.indexOf(value);
   if (index !== -1) return index;
-  throw new Error(`${label} must be default, implicit, strictImplicit, or instImplicit`);
+  throw new ValueConversionError(`${label} must be default, implicit, strictImplicit, or instImplicit`);
 }
 
 function decodeBinderInfo(value) {
@@ -583,7 +584,7 @@ function requireObjectName(value, label) {
   const text = requireString(value, label);
   // TextEncoder replaces lone surrogates; reject them before crossing the ABI.
   if (/[\uD800-\uDFFF]/u.test(text)) {
-    throw new Error(`${label} must contain well-formed Unicode`);
+    throw new ValueConversionError(`${label} must contain well-formed Unicode`);
   }
   // The empty spelling is retained for compatibility with the existing
   // anonymous Name construction; Name.toString emits the explicit spelling.
@@ -593,7 +594,7 @@ function requireObjectName(value, label) {
   const components = text.split(".");
   for (const component of components) {
     if (component.length === 0) {
-      throw new Error(
+      throw new ValueConversionError(
         `${label} must use non-empty dotted identifier components; use an array of components for other names`,
       );
     }

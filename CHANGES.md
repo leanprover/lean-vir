@@ -1,6 +1,10 @@
 # unreleased
 ------------------------------
 
+ - [runtime] Export the error classes `LeanError`, for errors that Lean code
+   does not catch, `LeanArgumentError`, for arguments that do not fit their
+   Lean type, and `ProgramCreationError`. Use them, or `error.name`, instead of
+   matching messages. These errors were named `Error` or `TypeError` before.
  - [sdk] Ship TypeScript declarations for the SDK entry modules and the
    resource bundle's `createProgram`. Describe your exports with an interface
    to have `call` checked. No TypeScript tools are needed to use VIR. (#389)

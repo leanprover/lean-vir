@@ -385,7 +385,7 @@ function compileValueCodec(runtime, native, view, bindings, jsonSafe, captureArr
       if (view.tag === "json") return compileJsonCodec(runtime, native.metadata.jsonOperations);
       if (view.tag === "function") {
         const callType = Object.freeze({ native, value: view });
-        codec.lower = (_value, label) => { throw new Error(`${label} cannot be a JavaScript function at this boundary`); };
+        codec.lower = (_value, label) => { throw new ValueConversionError(`${label} cannot be a JavaScript function at this boundary`); };
         codec.lift = (obj, label) => runtime.liftObjectFunction(callType, obj, label);
         break;
       }
