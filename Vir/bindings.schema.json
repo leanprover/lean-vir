@@ -82,6 +82,11 @@
                 }
               }
             },
+            "tagNames": {
+              "description": "TypeScript tag name maps, such as `HTMLElementTagNameMap`, keyed by the Lean class that relates each tag name to its view. A tag whose interface has no brand uses its closest base class that has one.",
+              "type": "object",
+              "additionalProperties": { "$ref": "#/$defs/jsIdentifier" }
+            },
             "brands": {
               "description": "Checked downcasts, keyed by view. The brand is a native getter that throws for any object without the view's internal slots, so it also accepts values from other realms. A mixin view names the classes whose getter it accepts. Each entry generates one `Js.Cast` instance.",
               "type": "object",

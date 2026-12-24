@@ -115,6 +115,29 @@ public def replaceContentByType (element : @& Element) (nodes : @& Js.Array HTML
   element.replaceChildren (← js#[])
   js#[Js.erase first, Js.erase second, Js.erase (← element.getTextContent)]
 
+/-- Reads typed elements by tag, and reports the error for each wrong element. -/
+@[vir_export]
+public def typedElements (root : @& Element) (xml : @& Document) : DomM (Js.Array Js.Any) := do
+  let doc ← Document.current
+  let canvas ← doc.createElement "canvas"
+  canvas.setWidth 7
+  let custom ← doc.createElement "vir-custom"
+  let found : Js.Nullable HTMLCanvasElement ← root.querySelector "canvas"
+  let svg : Js.Nullable SVGSVGElement ← root.querySelector "svg"
+  let missing : Js.Nullable HTMLVideoElement ← root.querySelector "video"
+  let some inner := found.toOption | throw (.new "no canvas")
+  let closest : Js.Nullable HTMLElement ← inner.closest "section"
+  let failure (action : DomM Unit) : DomM Js.Any := do
+    try action; return Js.erase (← "no error".toJs)
+    catch e =>
+      let .js value := e | throw e
+      return value
+  let link ← failure (discard <| root.querySelector "a")
+  let foreign ← failure (discard <| xml.createElement "canvas")
+  let untyped ← xml.createElement (← "canvas".toJs)
+  js#[Js.erase canvas, Js.erase custom, Js.erase found, Js.erase svg, Js.erase missing,
+    Js.erase closest, link, foreign, Js.erase untyped]
+
 @[vir_export]
 public def addPriorityListeners (listener : @& EventListener) : DomM Unit := do
   let event ← JsValue.ofString "vir-priority"

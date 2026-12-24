@@ -885,6 +885,35 @@ example (Card : Type) [JsHandleView Card] (element : Element) (cards : Js.Array 
   have : Js.Extends Card HTMLElement := .unsafeIntro
   element.replaceChildren cards
 
+/-! A tag name literal gives the element's own view, as TypeScript's tag name maps
+do. Any other string gives an `Element`. -/
+
+example (doc : Document) (root : Element) (tag : String) (name : Js.String) : DomM Unit := do
+  let _ := (← (← doc.createElement "canvas").getContext2D).toOption
+  let _ : HTMLInputElement ← doc.createElement "input"
+  let _ : HTMLElement ← doc.createElement "button"
+  let _ : Element ← doc.createElement "my-widget"
+  let _ : Element ← doc.createElement "svg"
+  let _ : Element ← doc.createElement tag
+  let _ : Element ← doc.createElement name
+  let _ : Element ← doc.createElement (← js#"canvas")
+  let _ : Js.Nullable HTMLCanvasElement ← doc.querySelector "canvas"
+  let _ : Js.Nullable SVGSVGElement ← root.querySelector "svg"
+  let _ : Js.Nullable HTMLAnchorElement ← root.closest "a"
+  let _ : Js.Nullable Element ← doc.querySelector "#plot"
+  let _ ← (← doc.querySelector "#plot").as? HTMLCanvasElement
+
+example (_doc : Document) : True := by
+  fail_if_success have _ : DomM HTMLInputElement := _doc.createElement "canvas"
+  fail_if_success have _ : DomM HTMLElement := _doc.createElement "my-widget"
+  fail_if_success have _ := _doc.createElement 3
+  trivial
+
+-- A library can give its own tag a view with a native check.
+example (Widget : Type) [JsHandleView Widget] [Js.Cast DomM Widget] (doc : Document) : DomM Widget :=
+  have : HTMLTag "my-widget" Widget := ⟨⟩
+  doc.createElement "my-widget"
+
 /-! `Lean.Vir.Error` is the only error type of `RuntimeM`, `DomM` and `ReactM`.
 Untyped `catch`, `<|>`, `throw e` and `observing` cover JavaScript throws. -/
 

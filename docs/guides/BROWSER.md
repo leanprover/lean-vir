@@ -24,7 +24,7 @@ open scoped Lean.Vir.Js
 @[vir_startup]
 def mountCanvas : DomM Unit := do
   let doc ← Document.current
-  let some canvas ← (← doc.querySelector (← js#"#plot")).as? HTMLCanvasElement | return
+  let some canvas ← (← doc.querySelector "#plot").as? HTMLCanvasElement | return
   let some ctx := Js.Nullable.toOption (← canvas.getContext2D) | return
   ctx.fillRect 0.0 0.0 120.0 60.0
   let onClick ← EventListener.ofLean fun event => do
@@ -55,6 +55,16 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   `currentTargetOption` gives `none`.
   Casts check the view's native brand (including cross-frame objects) and
   preserve exact JS identity.
+- **Elements by tag name:** `doc.createElement "canvas"` gives an
+  `HTMLCanvasElement`, as TypeScript's `HTMLElementTagNameMap` does. A tag
+  without its own view gives `HTMLElement`, and an unknown tag gives `Element`.
+  `querySelector` and `closest` type a bare tag name in the same way, including
+  SVG tags. Any other selector gives an `Element` to narrow with `as?`.
+  All of them take a Lean `String`, or a `Js.String` that you want to reuse.
+  A `Js.String` always gives an `Element`.
+  VIR checks the element, where TypeScript trusts the name. An element of another
+  type throws a `TypeError`, for example when `querySelector "a"` finds an SVG
+  link. Use `(← root.querySelector (← js#"a")).as? HTMLAnchorElement` to handle both.
 - **Union types:** A parameter typed `A | B` in TypeScript takes an `A` or a
   `B` directly, as in `ctx.setFillStyle gradient`. Narrow a union you read back
   with `as?`, as in `(← ctx.getFillStyle).as? Js.String`. The target needs a
