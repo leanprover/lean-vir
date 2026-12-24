@@ -1,0 +1,214 @@
+#!/usr/bin/env node
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdir, readFile, realpath, writeFile } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
+import { performance } from "node:perf_hooks";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+import {
+  CANONICAL_VECTORS,
+  normalizeVirTrace,
+  sha256Bytes,
+  sha256Text,
+  toVirStdFormat,
+} from "./vectors.mjs";
+
+const sliceDir = dirname(fileURLToPath(import.meta.url));
+
+function parseArgs(argv) {
+  const options = {
+    virRoot: null,
+    wasmPath: null,
+    vectorsPath: null,
+    outDir: null,
+  };
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === "--vir-root") options.virRoot = argv[++i];
+    else if (arg === "--wasm") options.wasmPath = argv[++i];
+    else if (arg === "--vectors") options.vectorsPath = argv[++i];
+    else if (arg === "--out") options.outDir = argv[++i];
+    else throw new Error(`unknown argument: ${arg}`);
+  }
+  if (!options.virRoot || !options.outDir) {
+    throw new Error(
+      "usage: node run-vir-parity.mjs --vir-root PATH --out DIR [--wasm PATH] [--vectors FIR_PARITY_VECTORS.json]",
+    );
+  }
+  return options;
+}
+
+function run(cmd, args, opts = {}) {
+  return execFileSync(cmd, args, {
+    encoding: "utf8",
+    stdio: opts.capture ? ["ignore", "pipe", "pipe"] : "inherit",
+    ...opts,
+  });
+}
+
+function median(values) {
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
+async function main() {
+  const options = parseArgs(process.argv.slice(2));
+  const slice = JSON.parse(await readFile(join(sliceDir, "slice.json"), "utf8"));
+  const virRoot = await realpath(options.virRoot);
+  const virCommit = run("git", ["-C", virRoot, "rev-parse", "HEAD"], { capture: true }).trim();
+  const virToolchain = (await readFile(join(virRoot, "lean-toolchain"), "utf8")).trim();
+  const wasmPath = resolve(options.wasmPath ?? join(virRoot, "web/public/vir-upstream.wasm"));
+  const virIrpkgBin = join(virRoot, ".lake/build/bin/vir_irpkg");
+  const outDir = resolve(options.outDir);
+  const projectDir = join(outDir, "project");
+  await mkdir(projectDir, { recursive: true });
+
+  await writeFile(join(projectDir, "lean-toolchain"), `${virToolchain}\n`);
+  await writeFile(
+    join(projectDir, "lakefile.toml"),
+    [
+      'name = "vir_slice_pretty_m"',
+      "[[lean_lib]]",
+      'name = "VirSlicePrettyM"',
+      `srcDir = ${JSON.stringify(join(sliceDir, "lean"))}`,
+      "",
+    ].join("\n"),
+  );
+
+  const tBuildStart = performance.now();
+  run("lake", ["build", "+VirSlicePrettyM.Exports"], { cwd: projectDir });
+  const irpkgPath = join(outDir, "prettyM-vir.irpkg");
+  const reportPath = join(outDir, "prettyM-vir.report.md");
+  run(
+    "lake",
+    [
+      "env",
+      virIrpkgBin,
+      irpkgPath,
+      reportPath,
+      "--target-module",
+      "VirSlicePrettyM.Exports",
+      slice.entry.virExport,
+    ],
+    { cwd: projectDir },
+  );
+  const buildMs = performance.now() - tBuildStart;
+
+  let vectorsSha256 = null;
+  let vectors;
+  if (options.vectorsPath) {
+    const bytes = await readFile(resolve(options.vectorsPath));
+    vectorsSha256 = sha256Bytes(bytes);
+    const doc = JSON.parse(bytes.toString("utf8"));
+    assert.equal(doc.schemaVersion, "fir-vir.prettyM-node-parity-vectors/v1");
+    vectors = doc.vectors;
+  } else {
+    vectors = CANONICAL_VECTORS;
+  }
+
+  const { createVirRuntime } = await import(
+    pathToFileURL(join(virRoot, "web/src/vir-runtime-node.js")).href
+  );
+  const [wasmBytes, irpkgBytes] = await Promise.all([
+    readFile(wasmPath),
+    readFile(irpkgPath),
+  ]);
+  const tPrepare = performance.now();
+  const runtime = await createVirRuntime({ wasmBytes, irPackageSet: [irpkgBytes] });
+  const prepareMs = performance.now() - tPrepare;
+
+  const parityResults = [];
+  const preparedRequests = [];
+  let firstCallMs = null;
+  try {
+    assert.notEqual(runtime.findManifestEntry(slice.entry.virExport), null);
+    for (const vector of vectors) {
+      const virFormat = toVirStdFormat(vector.request.format);
+      const width = BigInt(vector.request.width);
+      const indent = BigInt(vector.request.indent);
+      const column = BigInt(vector.request.column);
+      preparedRequests.push({ virFormat, width, indent, column });
+
+      const t0 = performance.now();
+      const raw = runtime.call(slice.entry.virExport, virFormat, width, indent, column);
+      const callMs = performance.now() - t0;
+      if (firstCallMs === null) firstCallMs = callMs;
+
+      const actual = normalizeVirTrace(raw);
+      const actualTextSha256 = sha256Text(actual.text);
+      assert.equal(actualTextSha256, vector.expectedTextSha256, `[${vector.name}] text sha256 mismatch`);
+      if (vector.expectedTrace) {
+        assert.equal(actual.text, vector.expectedTrace.text, `[${vector.name}] text mismatch`);
+        assert.deepEqual(actual.events, vector.expectedTrace.events, `[${vector.name}] events mismatch`);
+      } else {
+        assert.equal(actual.events.length, vector.expectedEventCount, `[${vector.name}] event count mismatch`);
+      }
+      parityResults.push({
+        name: vector.name,
+        passed: true,
+        textSha256: actualTextSha256,
+        eventCount: actual.events.length,
+        firstCallMs: Number(callMs.toFixed(4)),
+      });
+    }
+
+    const warmupRounds = 20;
+    const measuredRounds = 50;
+    for (let w = 0; w < warmupRounds; w += 1) {
+      for (const req of preparedRequests) {
+        runtime.call(slice.entry.virExport, req.virFormat, req.width, req.indent, req.column);
+      }
+    }
+    const roundTotalsMs = [];
+    for (let r = 0; r < measuredRounds; r += 1) {
+      const t0 = performance.now();
+      for (const req of preparedRequests) {
+        runtime.call(slice.entry.virExport, req.virFormat, req.width, req.indent, req.column);
+      }
+      roundTotalsMs.push(performance.now() - t0);
+    }
+
+    const result = {
+      schemaVersion: "fir-vir.prettyM-node-parity-result/v1",
+      candidateName: `prettyM-${slice.variant}`,
+      notFrozenCatalogSet: true,
+      passed: true,
+      vectorsChecked: parityResults.length,
+      vectorsFile: options.vectorsPath ? resolve(options.vectorsPath) : null,
+      vectorsSha256,
+      virProducer: {
+        commit: virCommit,
+        effectiveLeanToolchain: virToolchain,
+        entry: slice.entry.virExport,
+        wasmSha256: sha256Bytes(wasmBytes),
+        wasmBytes: wasmBytes.length,
+        irpkgSha256: sha256Bytes(irpkgBytes),
+        irpkgBytes: irpkgBytes.length,
+        nodeVersion: process.version,
+        platform: `${process.platform}-${process.arch}`,
+      },
+      parity: parityResults,
+      diagnosticTimingNote:
+        "Post-parity diagnostic Node timing on shared developer machine; not cross-machine performance evidence.",
+      diagnosticTimings: {
+        buildMs: Number(buildMs.toFixed(1)),
+        prepareMs: Number(prepareMs.toFixed(3)),
+        firstCallMs: Number(firstCallMs.toFixed(4)),
+        steadyWarmupRounds: warmupRounds,
+        steadyMeasuredRounds: measuredRounds,
+        steadyRoundMedianMs: Number(median(roundTotalsMs).toFixed(4)),
+      },
+    };
+    await writeFile(join(outDir, "result.json"), `${JSON.stringify(result, null, 2)}\n`);
+    console.log(JSON.stringify(result, null, 2));
+  } finally {
+    runtime.dispose();
+  }
+}
+
+main().catch((error) => {
+  console.error(error instanceof Error ? error.stack : error);
+  process.exitCode = 1;
+});
