@@ -85,9 +85,9 @@
    `(← ctx.getFillStyle).as? Js.String`. The `CanvasStyle.of…`,
    `CanvasImageSource.of…`, `NodeOrText.of…` and `HiddenState.of…` helpers are
    removed. Write `ctx.setFillStyle (← "#fff".toJs)` for `CanvasStyle.ofString`
-   and `el.setHidden (← JsValue.ofBool b)` for `HiddenState.ofBool`.
+   and `el.setHidden (← JsValue.ofBool b)` for `HiddenState.ofBool` (#385).
  - [lean] `js#[…]` converts its elements to the expected element type, so
-   `let children : Js.Array NodeOrText ← js#[text, link]` type-checks.
+   `let children : Js.Array NodeOrText ← js#[text, link]` type-checks (#385).
  - [packages] Resource compatibility advances from 24 to 26 for the browser
    bindings and the new error layout. Wasm reads the message directly from
    `Lean.Vir.Error.lean`. Rebuild programs and deploy JavaScript and Wasm
