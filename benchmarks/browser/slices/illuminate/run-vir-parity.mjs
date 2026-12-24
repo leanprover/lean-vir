@@ -7,6 +7,8 @@ import { dirname, join, resolve } from "node:path";
 import { performance } from "node:perf_hooks";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import { assertPathsDisjointFromSources } from "../path-guard.mjs";
+
 const sliceDir = dirname(fileURLToPath(import.meta.url));
 
 function requireValue(argv, index, flag) {
@@ -95,6 +97,13 @@ async function main() {
   const outDir = resolve(options.outDir);
   const projectDir = join(outDir, "project");
   const svgsDir = join(outDir, "svgs");
+  await assertPathsDisjointFromSources(
+    [
+      { label: "--out", path: outDir },
+      { label: "projectDir", path: projectDir },
+    ],
+    [{ label: "illuminate", path: illuminate.root }],
+  );
   await mkdir(projectDir, { recursive: true });
   await mkdir(svgsDir, { recursive: true });
 

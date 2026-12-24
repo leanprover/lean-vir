@@ -9,6 +9,42 @@ export function sha256Text(text) {
   return sha256Bytes(Buffer.from(text, "utf8"));
 }
 
+export function normalizeGroupBehavior(behavior) {
+  if (behavior === undefined || behavior === null || behavior === 0 || behavior === "allOrNone") {
+    return "allOrNone";
+  }
+  if (behavior === 1 || behavior === "fill") {
+    return "fill";
+  }
+  throw new Error(`unsupported Std.Format group behavior: ${JSON.stringify(behavior)}`);
+}
+
+function normalizeNonNegativeInt(value, fieldName, { defaultValue = undefined } = {}) {
+  if (value === undefined || value === null) {
+    if (defaultValue !== undefined) return defaultValue;
+    throw new Error(`missing required Std.Format request field: ${fieldName}`);
+  }
+  if (typeof value === "bigint") {
+    if (value < 0n) throw new Error(`${fieldName} must be non-negative, got ${value}`);
+    return value;
+  }
+  if (typeof value === "number" && Number.isInteger(value) && value >= 0) {
+    return BigInt(value);
+  }
+  throw new Error(`invalid Std.Format request ${fieldName}: ${JSON.stringify(value)}`);
+}
+
+export function normalizePrettyRequest(request) {
+  assert.ok(request && typeof request === "object", "prettyM request must be an object");
+  assert.ok(request.format && typeof request.format === "object", "prettyM request.format must be an object");
+  return {
+    virFormat: toVirStdFormat(request.format),
+    width: normalizeNonNegativeInt(request.width, "width"),
+    indent: normalizeNonNegativeInt(request.indent, "indent", { defaultValue: 0n }),
+    column: normalizeNonNegativeInt(request.column, "column", { defaultValue: 0n }),
+  };
+}
+
 /**
  * Convert a compact `Std.Format` JSON AST (matching FIR's
  * `fir-vir.prettyM-node-parity-vectors/v1`) into VIR's JS value encoding.
@@ -33,7 +69,10 @@ export function toVirStdFormat(node) {
     case "group":
       return {
         kind: "group",
-        fields: { arg1: toVirStdFormat(node.body), behavior: node.behavior },
+        fields: {
+          arg1: toVirStdFormat(node.body),
+          behavior: normalizeGroupBehavior(node.behavior),
+        },
       };
     case "tag":
       return {

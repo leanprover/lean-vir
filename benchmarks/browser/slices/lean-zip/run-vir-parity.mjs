@@ -6,6 +6,7 @@ import { dirname, join, resolve } from "node:path";
 import { performance } from "node:perf_hooks";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import { assertPathsDisjointFromSources } from "../path-guard.mjs";
 import {
   makeBenchmarkInput,
   sha256Bytes,
@@ -105,6 +106,16 @@ async function main() {
   const outDir = resolve(options.outDir);
   const projectDir = resolve(options.projectDir ?? join(outDir, "project"));
   const binsDir = join(outDir, "bins");
+  await assertPathsDisjointFromSources(
+    [
+      { label: "--out", path: outDir },
+      { label: "--project-dir", path: projectDir },
+    ],
+    [
+      { label: "lean-zip", path: leanZip.root },
+      { label: "zip-common", path: zipCommon.root },
+    ],
+  );
   await mkdir(projectDir, { recursive: true });
   await mkdir(binsDir, { recursive: true });
 

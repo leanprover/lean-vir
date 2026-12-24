@@ -8,10 +8,10 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import {
   CANONICAL_VECTORS,
+  normalizePrettyRequest,
   normalizeVirTrace,
   sha256Bytes,
   sha256Text,
-  toVirStdFormat,
 } from "./vectors.mjs";
 
 const sliceDir = dirname(fileURLToPath(import.meta.url));
@@ -135,10 +135,7 @@ async function main() {
   try {
     assert.notEqual(runtime.findManifestEntry(slice.entry.virExport), null);
     for (const vector of vectors) {
-      const virFormat = toVirStdFormat(vector.request.format);
-      const width = BigInt(vector.request.width);
-      const indent = BigInt(vector.request.indent);
-      const column = BigInt(vector.request.column);
+      const { virFormat, width, indent, column } = normalizePrettyRequest(vector.request);
       preparedRequests.push({ virFormat, width, indent, column });
 
       const t0 = performance.now();

@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { deflateRawSync } from "node:zlib";
 
 import { appRoot } from "../scripts/package-root.mjs";
+import { assertPathsDisjointFromSources } from "../slices/path-guard.mjs";
 import {
   makeBenchmarkInput,
   sha256Bytes,
@@ -12,6 +14,8 @@ import {
 } from "../slices/lean-zip/vectors.mjs";
 import {
   CANONICAL_VECTORS as PRETTY_M_CANONICAL_VECTORS,
+  normalizeGroupBehavior,
+  normalizePrettyRequest,
   normalizeVirTrace,
   sha256Text,
   toVirStdFormat,
@@ -114,6 +118,35 @@ test("prettyM stdlib slice descriptor and format/trace helpers are valid", async
   assert.equal(converted.fields.arg2.kind, "nest");
   assert.equal(converted.fields.arg2.fields.indent, 2n);
 
+  // Compact/v1 normalizations matching FIR's prettyM adapters
+  assert.equal(normalizeGroupBehavior(undefined), "allOrNone");
+  assert.equal(normalizeGroupBehavior(null), "allOrNone");
+  assert.equal(normalizeGroupBehavior(0), "allOrNone");
+  assert.equal(normalizeGroupBehavior("allOrNone"), "allOrNone");
+  assert.equal(normalizeGroupBehavior(1), "fill");
+  assert.equal(normalizeGroupBehavior("fill"), "fill");
+  assert.throws(() => normalizeGroupBehavior(2));
+  assert.throws(() => normalizeGroupBehavior(-1));
+  assert.throws(() => normalizeGroupBehavior("bogus"));
+  assert.throws(() => normalizeGroupBehavior(true));
+
+  const groupOmitted = toVirStdFormat({ kind: "group", body: { kind: "text", text: "x" } });
+  assert.equal(groupOmitted.fields.behavior, "allOrNone");
+  const groupZero = toVirStdFormat({ kind: "group", body: { kind: "text", text: "x" }, behavior: 0 });
+  assert.equal(groupZero.fields.behavior, "allOrNone");
+  const groupOne = toVirStdFormat({ kind: "group", body: { kind: "text", text: "x" }, behavior: 1 });
+  assert.equal(groupOne.fields.behavior, "fill");
+
+  const defaultedReq = normalizePrettyRequest({
+    format: { kind: "text", text: "hi" },
+    width: 80,
+  });
+  assert.equal(defaultedReq.width, 80n);
+  assert.equal(defaultedReq.indent, 0n);
+  assert.equal(defaultedReq.column, 0n);
+  assert.throws(() => normalizePrettyRequest({ format: { kind: "nil" }, width: -1 }));
+  assert.throws(() => normalizePrettyRequest({ format: { kind: "nil" }, width: 80, indent: -2 }));
+
   const normalized = normalizeVirTrace({
     text: "ok",
     eventsRev: [
@@ -147,4 +180,71 @@ test("illuminate upstream-direct slice descriptor pins exact unmodified upstream
   assert.equal(slice.entry.virExport, "VirSliceIlluminate.renderSceneSvgExport");
   assert.ok(slice.studies.quick.some((v) => v.id === "badge-1"));
   assert.ok(slice.studies.suite.some((v) => v.id === "ring-64"));
+});
+
+test("slice path guard rejects equal, nested ignored, and symlinked source paths", async () => {
+  const root = await mkdtemp(join(tmpdir(), "slice-path-guard-"));
+  try {
+    const sourceDir = join(root, "upstream-src");
+    const ignoredLake = join(sourceDir, ".lake");
+    const siblingOut = join(root, "out-dir");
+    const aliasLink = join(root, "src-alias");
+    await mkdir(ignoredLake, { recursive: true });
+    await writeFile(join(sourceDir, "lakefile.lean"), "-- original\n");
+    await symlink(sourceDir, aliasLink);
+
+    const sources = [{ label: "upstream", path: sourceDir }];
+
+    // Disjoint sibling output & project directories are allowed
+    await assertPathsDisjointFromSources(
+      [
+        { label: "--out", path: siblingOut },
+        { label: "--project-dir", path: join(siblingOut, "project") },
+      ],
+      sources,
+    );
+
+    // Equal root rejected
+    await assert.rejects(
+      () =>
+        assertPathsDisjointFromSources(
+          [{ label: "--project-dir", path: sourceDir }],
+          sources,
+        ),
+      /must not equal or reside inside read-only source/,
+    );
+
+    // Nested ignored descendant (.lake/review-project) rejected
+    await assert.rejects(
+      () =>
+        assertPathsDisjointFromSources(
+          [{ label: "--project-dir", path: join(sourceDir, ".lake", "review-project") }],
+          sources,
+        ),
+      /must not equal or reside inside read-only source/,
+    );
+
+    // Symlink alias equal or nested rejected
+    await assert.rejects(
+      () =>
+        assertPathsDisjointFromSources(
+          [{ label: "--out", path: aliasLink }],
+          sources,
+        ),
+      /must not equal or reside inside read-only source/,
+    );
+    await assert.rejects(
+      () =>
+        assertPathsDisjointFromSources(
+          [{ label: "--out", path: join(aliasLink, ".lake", "out") }],
+          sources,
+        ),
+      /must not equal or reside inside read-only source/,
+    );
+
+    // Original tracked file untouched
+    assert.equal(await readFile(join(sourceDir, "lakefile.lean"), "utf8"), "-- original\n");
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });
