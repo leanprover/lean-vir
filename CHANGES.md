@@ -1,6 +1,9 @@
 # unreleased
 ------------------------------
 
+ - [runtime] Convert values faster between JavaScript and Lean. String
+   arguments are no longer checked for valid UTF-8 a second time, and array
+   and `Lean.Json` results are built with plain assignment.
  - [examples] Retire the demo pet controls with their browser provider.
    After a trapped callback, reinitialization attaches one fresh listener
    per control. `Tamagotchi.uiMountFromDom` now returns an optional native
