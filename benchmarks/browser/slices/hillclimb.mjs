@@ -1,0 +1,685 @@
+#!/usr/bin/env node
+/**
+ * Compiler hill-climbing CLI over bench-slice/v1 workloads.
+ *
+ * Subcommands:
+ *   parity   Verify exact byte-for-byte parity across selected backends
+ *   sweep    Parametric scalability sweep (sizes/levels) + scaling exponent alpha
+ *   compare  Order-balanced AB/BA comparison + lean-profile-skill runs.jsonl / ledger
+ *   profile  Isolated steady-state diagnostic CPU profiling (V8 inspector or perf/samply)
+ */
+import assert from "node:assert/strict";
+import { cpus, hostname, platform, arch } from "node:os";
+import { readFile, writeFile } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import {
+  appendExperimentLedger,
+  ensureFreshOutDir,
+  writeCompareBundle,
+  writeSweepBundle,
+} from "./lib/lean-profile-interop.mjs";
+import { captureV8CpuProfile } from "./lib/profile-cpu.mjs";
+import { captureNativeProfile } from "./lib/profile-native.mjs";
+import {
+  fitScalingExponent,
+  round,
+  summarizePairedComparison,
+  summarizeSamplesMs,
+  throughputMiBps,
+} from "./lib/stats.mjs";
+import { openLeanZipBackend } from "./lean-zip/backends/index.mjs";
+import {
+  makeBenchmarkInput,
+  sha256Bytes,
+  verifyIndependentInflate,
+} from "./lean-zip/vectors.mjs";
+
+const slicesRoot = dirname(fileURLToPath(import.meta.url));
+
+function requireValue(argv, index, flag) {
+  if (index >= argv.length) throw new Error(`missing value for ${flag}`);
+  return argv[index];
+}
+
+function parseIntList(raw, flag) {
+  const vals = raw.split(",").map((s) => Number(s.trim()));
+  if (vals.length === 0 || vals.some((v) => !Number.isInteger(v) || v <= 0)) {
+    throw new Error(`${flag} expects comma-separated positive integers, got: ${raw}`);
+  }
+  return vals;
+}
+
+function parseCaseSpec(spec) {
+  // Format: "<kind>-<bytes>@L<level>", e.g. "structured-16k@L6" or "structured-16384@L6"
+  const match = spec.match(/^(repeated|random|structured)-(\d+)([kKmM]?)@L(\d+)$/);
+  if (!match) {
+    throw new Error(
+      `invalid --case "${spec}"; expected "<repeated|random|structured>-<N[k|m]>@L<1..10>" (e.g. structured-16k@L6)`,
+    );
+  }
+  const kind = match[1];
+  const base = Number(match[2]);
+  const unit = match[3].toLowerCase();
+  const mult = unit === "k" ? 1024 : unit === "m" ? 1024 * 1024 : 1;
+  const bytes = base * mult;
+  const level = Number(match[4]);
+  if (level < 1 || level > 10) throw new Error(`invalid level ${level} in "${spec}"`);
+  return { id: spec, kind, bytes, level };
+}
+
+function parseCli(argv) {
+  const [subcommand, ...rest] = argv;
+  if (!subcommand || ["-h", "--help"].includes(subcommand)) {
+    return { help: true };
+  }
+  if (!["parity", "sweep", "compare", "profile"].includes(subcommand)) {
+    throw new Error(`unknown subcommand "${subcommand}"; expected parity|sweep|compare|profile`);
+  }
+  const opts = {
+    subcommand,
+    slice: "lean-zip",
+    outDir: null,
+    study: "suite",
+    backends: [],
+    baseline: null,
+    candidate: null,
+    backend: null,
+    caseSpec: "structured-16k@L6",
+    kind: "structured",
+    sizes: [1024, 4096, 16384, 65536],
+    levels: [6],
+    warmup: 2,
+    repeats: 5,
+    passes: 6,
+    profileRounds: 20,
+    profiler: "auto",
+    samplingIntervalUs: 100,
+    // Backend artifact paths
+    virRoot: resolve(slicesRoot, "../../.."),
+    projectDir: null,
+    nativeBin: null,
+    virWasm: null,
+    virDevWasm: null,
+    virFallbackIrpkg: null,
+    virClientNativeWasm: null,
+    virClientNativeDevWasm: null,
+    virClientNativeIrpkg: null,
+    firPackage: null,
+    emscriptenPackage: null,
+    emscriptenProfilePackage: null,
+    // Optional experiment ledger metadata
+    ledgerPath: null,
+    expId: null,
+    hypothesis: null,
+    attribution: null,
+  };
+
+  for (let i = 0; i < rest.length; i += 1) {
+    const arg = rest[i];
+    if (arg === "--slice") opts.slice = requireValue(rest, ++i, arg);
+    else if (arg === "--out") opts.outDir = requireValue(rest, ++i, arg);
+    else if (arg === "--study") opts.study = requireValue(rest, ++i, arg);
+    else if (arg === "--backends") {
+      opts.backends = requireValue(rest, ++i, arg)
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+    } else if (arg === "--baseline") opts.baseline = requireValue(rest, ++i, arg);
+    else if (arg === "--candidate") opts.candidate = requireValue(rest, ++i, arg);
+    else if (arg === "--backend") opts.backend = requireValue(rest, ++i, arg);
+    else if (arg === "--case") opts.caseSpec = requireValue(rest, ++i, arg);
+    else if (arg === "--kind") opts.kind = requireValue(rest, ++i, arg);
+    else if (arg === "--sizes") opts.sizes = parseIntList(requireValue(rest, ++i, arg), arg);
+    else if (arg === "--levels" || arg === "--level") {
+      opts.levels = parseIntList(requireValue(rest, ++i, arg), arg);
+    } else if (arg === "--warmup") opts.warmup = Number(requireValue(rest, ++i, arg));
+    else if (arg === "--repeats") opts.repeats = Number(requireValue(rest, ++i, arg));
+    else if (arg === "--passes") opts.passes = Number(requireValue(rest, ++i, arg));
+    else if (arg === "--profile-rounds") opts.profileRounds = Number(requireValue(rest, ++i, arg));
+    else if (arg === "--profiler") opts.profiler = requireValue(rest, ++i, arg);
+    else if (arg === "--sampling-us") opts.samplingIntervalUs = Number(requireValue(rest, ++i, arg));
+    else if (arg === "--vir-root") opts.virRoot = resolve(requireValue(rest, ++i, arg));
+    else if (arg === "--project-dir") opts.projectDir = resolve(requireValue(rest, ++i, arg));
+    else if (arg === "--native-bin") opts.nativeBin = resolve(requireValue(rest, ++i, arg));
+    else if (arg === "--vir-wasm") opts.virWasm = resolve(requireValue(rest, ++i, arg));
+    else if (arg === "--vir-dev-wasm") opts.virDevWasm = resolve(requireValue(rest, ++i, arg));
+    else if (arg === "--vir-fallback-irpkg") opts.virFallbackIrpkg = resolve(requireValue(rest, ++i, arg));
+    else if (arg === "--vir-client-native-wasm") opts.virClientNativeWasm = resolve(requireValue(rest, ++i, arg));
+    else if (arg === "--vir-client-native-dev-wasm") opts.virClientNativeDevWasm = resolve(requireValue(rest, ++i, arg));
+    else if (arg === "--vir-client-native-irpkg") opts.virClientNativeIrpkg = resolve(requireValue(rest, ++i, arg));
+    else if (arg === "--fir-package") opts.firPackage = resolve(requireValue(rest, ++i, arg));
+    else if (arg === "--emscripten-package") opts.emscriptenPackage = resolve(requireValue(rest, ++i, arg));
+    else if (arg === "--emscripten-profile-package") opts.emscriptenProfilePackage = resolve(requireValue(rest, ++i, arg));
+    else if (arg === "--ledger") opts.ledgerPath = resolve(requireValue(rest, ++i, arg));
+    else if (arg === "--id") opts.expId = requireValue(rest, ++i, arg);
+    else if (arg === "--hypothesis") opts.hypothesis = requireValue(rest, ++i, arg);
+    else if (arg === "--attribution") opts.attribution = requireValue(rest, ++i, arg);
+    else throw new Error(`unknown argument: ${arg}`);
+  }
+  if (opts.slice !== "lean-zip") {
+    throw new Error(`hillclimb v1 currently supports --slice lean-zip (got "${opts.slice}")`);
+  }
+  return opts;
+}
+
+function hostInfo() {
+  const cpuList = cpus();
+  return {
+    hostname: hostname(),
+    platform: `${platform()}-${arch()}`,
+    cpuModel: cpuList[0]?.model ?? "unknown",
+    cpuCount: cpuList.length,
+    nodeVersion: process.version,
+    v8Version: process.versions.v8,
+  };
+}
+
+function printHelp() {
+  console.log(`Usage: node benchmarks/browser/slices/hillclimb.mjs <subcommand> [options]
+
+Subcommands:
+  parity   --backends native,vir-fallback,... [--study quick|suite|scale] --out DIR
+  sweep    --backends native,vir-fallback,... [--kind structured] [--sizes 1024,4096,16384,65536] [--levels 6] --out DIR
+  compare  --baseline SPEC --candidate SPEC [--case structured-16k@L6] [--passes 6] [--repeats 5] --out DIR
+  profile  --backend SPEC [--case structured-16k@L6] [--profile-rounds 20] [--profiler auto|v8|perf|samply] --out DIR
+
+Backend specs:
+  native | vir-fallback | vir-client-native | fir-native | emscripten
+  Optionally override artifact path with <backend>:/path/to/artifact-or-pkg.
+
+Artifact flags:
+  --vir-root PATH
+  --native-bin PATH
+  --vir-wasm PATH / --vir-dev-wasm PATH / --vir-fallback-irpkg PATH
+  --vir-client-native-wasm PATH / --vir-client-native-dev-wasm PATH / --vir-client-native-irpkg PATH
+  --fir-package DIR
+  --emscripten-package DIR / --emscripten-profile-package DIR
+
+Optional ledger flags (for compare):
+  --ledger PATH --id EXP_ID --hypothesis TEXT [--attribution TEXT]`);
+}
+
+async function runParity(opts) {
+  assert.ok(opts.outDir, "parity requires --out DIR");
+  assert.ok(opts.backends.length > 0, "parity requires --backends LIST");
+  const outDir = await ensureFreshOutDir(opts.outDir);
+  const slice = JSON.parse(await readFile(join(slicesRoot, "lean-zip/slice.json"), "utf8"));
+  const study = slice.studies[opts.study];
+  assert.ok(Array.isArray(study) && study.length > 0, `unknown study: ${opts.study}`);
+
+  const handles = [];
+  for (const spec of opts.backends) {
+    handles.push(await openLeanZipBackend(spec, opts));
+  }
+  try {
+    const cases = [];
+    for (const s of study) {
+      const inputBytes = makeBenchmarkInput(s.kind, s.bytes);
+      const inputSha256 = sha256Bytes(inputBytes);
+      for (const level of s.levels) {
+        cases.push({
+          id: `${s.id}@L${level}`,
+          kind: s.kind,
+          bytes: s.bytes,
+          level,
+          inputBytes,
+          inputSha256,
+        });
+      }
+    }
+
+    const referenceByCase = new Map();
+    const results = [];
+    for (const c of cases) {
+      const perBackend = {};
+      for (const h of handles) {
+        const res = await h.runOnce(c.inputBytes, c.level);
+        verifyIndependentInflate(res.bytes, c.inputBytes, `${h.label} ${c.id}`);
+        const outSha = sha256Bytes(res.bytes);
+        if (!referenceByCase.has(c.id)) {
+          referenceByCase.set(c.id, { bytes: res.bytes, sha256: outSha, producer: h.label });
+        } else {
+          const ref = referenceByCase.get(c.id);
+          assert.deepEqual(
+            res.bytes,
+            ref.bytes,
+            `parity mismatch on ${c.id}: ${h.label} (${outSha}) != ${ref.producer} (${ref.sha256})`,
+          );
+        }
+        perBackend[h.label] = {
+          passed: true,
+          outputBytes: res.bytes.byteLength,
+          outputSha256: outSha,
+          firstCallMs: round(res.elapsedNs / 1e6, 3),
+        };
+      }
+      results.push({
+        caseId: c.id,
+        inputBytes: c.bytes,
+        inputSha256: c.inputSha256,
+        level: c.level,
+        expectedSha256: referenceByCase.get(c.id).sha256,
+        backends: perBackend,
+      });
+    }
+
+    const doc = {
+      schemaVersion: "lean-vir.hillclimb-parity/v1",
+      createdAt: new Date().toISOString(),
+      slice: opts.slice,
+      study: opts.study,
+      passed: true,
+      casesChecked: results.length,
+      host: hostInfo(),
+      backends: handles.map((h) => h.identity),
+      results,
+    };
+    await writeFile(join(outDir, "parity-result.json"), `${JSON.stringify(doc, null, 2)}\n`);
+    console.log(JSON.stringify(doc, null, 2));
+  } finally {
+    for (const h of handles) await h.dispose();
+  }
+}
+
+async function runSweep(opts) {
+  assert.ok(opts.outDir, "sweep requires --out DIR");
+  assert.ok(opts.backends.length > 0, "sweep requires --backends LIST");
+
+  const handles = [];
+  for (const spec of opts.backends) {
+    handles.push(await openLeanZipBackend(spec, opts));
+  }
+  try {
+    const cases = [];
+    for (const bytes of opts.sizes) {
+      const inputBytes = makeBenchmarkInput(opts.kind, bytes);
+      const inputSha256 = sha256Bytes(inputBytes);
+      const labelBytes = bytes >= 1024 && bytes % 1024 === 0 ? `${bytes / 1024}k` : `${bytes}B`;
+      for (const level of opts.levels) {
+        cases.push({
+          id: `${opts.kind}-${labelBytes}@L${level}`,
+          kind: opts.kind,
+          bytes,
+          level,
+          inputBytes,
+          inputSha256,
+        });
+      }
+    }
+
+    const measurements = [];
+    const referenceByCase = new Map();
+
+    for (const c of cases) {
+      for (const h of handles) {
+        const steady = await h.runSteady(c.inputBytes, c.level, {
+          warmup: opts.warmup,
+          repeats: opts.repeats,
+        });
+        verifyIndependentInflate(steady.bytes, c.inputBytes, `${h.label} ${c.id}`);
+        const outSha = sha256Bytes(steady.bytes);
+        if (!referenceByCase.has(c.id)) {
+          referenceByCase.set(c.id, { bytes: steady.bytes, sha256: outSha, producer: h.label });
+        } else {
+          const ref = referenceByCase.get(c.id);
+          assert.deepEqual(
+            steady.bytes,
+            ref.bytes,
+            `sweep parity mismatch on ${c.id}: ${h.label} != ${ref.producer}`,
+          );
+        }
+        const samplesMs = steady.samplesNs.map((ns) => ns / 1e6);
+        const stats = summarizeSamplesMs(samplesMs);
+        measurements.push({
+          backend: h.label,
+          backendKind: h.id,
+          caseId: c.id,
+          kind: c.kind,
+          inputBytes: c.bytes,
+          inputSha256: c.inputSha256,
+          level: c.level,
+          outputBytes: steady.bytes.byteLength,
+          outputSha256: outSha,
+          parityPassed: true,
+          samplesNs: steady.samplesNs,
+          stats,
+          throughputMiBps: throughputMiBps(c.bytes, stats.medianMs),
+        });
+      }
+    }
+
+    // Compute ratios vs native (if present) and per-backend scaling exponents per level
+    const nativeMedianByCase = new Map();
+    for (const m of measurements) {
+      if (m.backendKind === "native") nativeMedianByCase.set(m.caseId, m.stats.medianMs);
+    }
+    for (const m of measurements) {
+      const nat = nativeMedianByCase.get(m.caseId);
+      m.ratioVsNative = nat && nat > 0 ? round(m.stats.medianMs / nat, 2) : null;
+    }
+
+    const scaling = [];
+    for (const h of handles) {
+      for (const level of opts.levels) {
+        const pts = measurements
+          .filter((m) => m.backend === h.label && m.level === level)
+          .map((m) => ({ bytes: m.inputBytes, medianMs: m.stats.medianMs }));
+        scaling.push({
+          backend: h.label,
+          level,
+          ...fitScalingExponent(pts),
+        });
+      }
+    }
+
+    const bundle = {
+      schemaVersion: "lean-vir.hillclimb-sweep/v1",
+      createdAt: new Date().toISOString(),
+      slice: opts.slice,
+      kind: opts.kind,
+      sizes: opts.sizes,
+      levels: opts.levels,
+      warmup: opts.warmup,
+      repeats: opts.repeats,
+      host: hostInfo(),
+      backends: handles.map((h) => h.identity),
+      measurements,
+      scaling,
+      note: "All timings gated on exact byte-for-byte parity + independent zlib inflate. Single-machine observation; use `compare` (AB/BA) for before/after landing decisions.",
+    };
+
+    const mdLines = [
+      `# lean-zip Parametric Scalability Sweep (${opts.kind})`,
+      "",
+      "| Case | Backend | Median (ms) | IQR (ms) | MiB/s | vs Native | Parity |",
+      "| --- | --- | ---: | ---: | ---: | ---: | --- |",
+      ...measurements.map(
+        (m) =>
+          `| \`${m.caseId}\` | \`${m.backend}\` | ${m.stats.medianMs} | ${m.stats.iqrMs} | ${m.throughputMiBps ?? "-"} | ${m.ratioVsNative ? `${m.ratioVsNative}×` : "-"} | PASS |`,
+      ),
+      "",
+      "## Empirical Scaling Exponents (`time ~ bytes^alpha`)",
+      "",
+      "| Backend | Level | Points | Exponent alpha | R^2 | Warning |",
+      "| --- | ---: | ---: | ---: | ---: | --- |",
+      ...scaling.map(
+        (s) =>
+          `| \`${s.backend}\` | L${s.level} | ${s.points} | ${s.exponent ?? "-"} | ${s.rSquared ?? "-"} | ${s.superlinearWarning ? "SUPERLINEAR (>1.30)" : "ok"} |`,
+      ),
+      "",
+    ];
+    const markdown = mdLines.join("\n");
+    await writeSweepBundle(opts.outDir, bundle, markdown);
+    console.log(markdown);
+    console.log(`Saved sweep bundle to ${resolve(opts.outDir)}`);
+  } finally {
+    for (const h of handles) await h.dispose();
+  }
+}
+
+async function runCompare(opts) {
+  assert.ok(opts.outDir, "compare requires --out DIR");
+  assert.ok(opts.baseline, "compare requires --baseline SPEC");
+  assert.ok(opts.candidate, "compare requires --candidate SPEC");
+  assert.ok(
+    Number.isInteger(opts.passes) && opts.passes >= 2 && opts.passes % 2 === 0,
+    "--passes must be an even integer >= 2 for balanced AB/BA order",
+  );
+
+  const c = parseCaseSpec(opts.caseSpec);
+  const inputBytes = makeBenchmarkInput(c.kind, c.bytes);
+  const inputSha256 = sha256Bytes(inputBytes);
+
+  const baseline = await openLeanZipBackend(opts.baseline, opts);
+  const candidate = await openLeanZipBackend(opts.candidate, opts);
+  try {
+    // Warmup & initial semantic gate
+    const baseWarm = await baseline.runSteady(inputBytes, c.level, {
+      warmup: opts.warmup,
+      repeats: 1,
+    });
+    const candWarm = await candidate.runSteady(inputBytes, c.level, {
+      warmup: opts.warmup,
+      repeats: 1,
+    });
+    verifyIndependentInflate(baseWarm.bytes, inputBytes, `baseline ${c.id}`);
+    verifyIndependentInflate(candWarm.bytes, inputBytes, `candidate ${c.id}`);
+    assert.deepEqual(
+      candWarm.bytes,
+      baseWarm.bytes,
+      `semantic mismatch during warmup on ${c.id}: candidate differs from baseline`,
+    );
+    const expectedSha256 = sha256Bytes(baseWarm.bytes);
+
+    const runs = [];
+    const baselinePassNs = [];
+    const candidatePassNs = [];
+    let sequence = 0;
+
+    for (let pass = 1; pass <= opts.passes; pass += 1) {
+      const order = pass % 2 === 1 ? ["baseline", "candidate"] : ["candidate", "baseline"];
+      const passResults = {};
+      for (let slotIdx = 0; slotIdx < order.length; slotIdx += 1) {
+        const role = order[slotIdx];
+        const handle = role === "baseline" ? baseline : candidate;
+        sequence += 1;
+        const steady = await handle.runSteady(inputBytes, c.level, {
+          warmup: 0,
+          repeats: opts.repeats,
+        });
+        const outSha = sha256Bytes(steady.bytes);
+        assert.equal(outSha, expectedSha256, `parity drift on pass ${pass} (${role})`);
+        const medNs = Math.round(
+          steady.samplesNs.slice().sort((a, b) => a - b)[Math.floor(steady.samplesNs.length / 2)],
+        );
+        passResults[role] = medNs;
+        runs.push({
+          sequence,
+          phase: "measured",
+          pass,
+          slot: slotIdx === 0 ? "first" : "second",
+          order: pass % 2 === 1 ? "AB" : "BA",
+          label: role,
+          backend: handle.label,
+          elapsed_ns: medNs,
+          repeats: opts.repeats,
+          raw_samples_ns: steady.samplesNs,
+          status: "ok",
+          validated: true,
+          output_sha256: outSha,
+        });
+      }
+      baselinePassNs.push(passResults.baseline);
+      candidatePassNs.push(passResults.candidate);
+    }
+
+    const summary = summarizePairedComparison(baselinePassNs, candidatePassNs);
+    const bundle = {
+      schemaVersion: "lean-vir.hillclimb-compare/v1",
+      createdAt: new Date().toISOString(),
+      slice: opts.slice,
+      caseInfo: {
+        id: c.id,
+        kind: c.kind,
+        bytes: c.bytes,
+        level: c.level,
+        inputSha256,
+        expectedOutputSha256: expectedSha256,
+      },
+      schedule: {
+        order: "AB/BA",
+        passes: opts.passes,
+        warmup: opts.warmup,
+        repeatsPerPass: opts.repeats,
+      },
+      host: hostInfo(),
+      baseline: baseline.identity,
+      candidate: candidate.identity,
+      summary,
+      runs,
+    };
+
+    const outDir = await writeCompareBundle(opts.outDir, bundle);
+
+    if (opts.ledgerPath) {
+      const ledgerRecord = {
+        id: opts.expId ?? `compare-${Date.now()}`,
+        status:
+          summary.verdict === "faster"
+            ? "accepted"
+            : summary.verdict === "slower"
+              ? "rejected"
+              : "inconclusive",
+        hypothesis: opts.hypothesis ?? `Compare ${candidate.label} against ${baseline.label} on ${c.id}`,
+        representative_workload: { slice: opts.slice, case: c.id, repeatsPerPass: opts.repeats },
+        focused_workload: null,
+        baseline: baseline.identity,
+        candidate: candidate.identity,
+        inputs: [{ id: c.id, bytes: c.bytes, sha256: inputSha256 }],
+        measurement: {
+          host: hostInfo().hostname,
+          node: process.version,
+          warmups: opts.warmup,
+          repetitions: opts.passes,
+          order: "AB/BA",
+        },
+        endpoint: { expected: `sha256:${expectedSha256}`, observed: `sha256:${expectedSha256}` },
+        attribution: opts.attribution ?? "see companion profile command",
+        results: {
+          raw: outDir,
+          runs_jsonl: join(outDir, "runs.jsonl"),
+          paired_savings_ns: summary.paired_savings_ns,
+          summary: {
+            median_reduction_pct: summary.median_reduction_pct,
+            speedup_ratio: summary.speedupRatio,
+          },
+        },
+        correctness: [
+          {
+            command: `hillclimb compare --case ${c.id} (byte-exact + zlib.inflateRawSync)`,
+            outcome: "passed",
+          },
+        ],
+        decision: `${summary.verdict}: ${summary.reason}`,
+      };
+      await appendExperimentLedger(opts.ledgerPath, ledgerRecord);
+    }
+
+    console.log(JSON.stringify({ outDir, case: c.id, summary }, null, 2));
+  } finally {
+    await baseline.dispose();
+    await candidate.dispose();
+  }
+}
+
+async function runProfile(opts) {
+  assert.ok(opts.outDir, "profile requires --out DIR");
+  assert.ok(opts.backend, "profile requires --backend SPEC");
+  const outDir = await ensureFreshOutDir(opts.outDir);
+  const c = parseCaseSpec(opts.caseSpec);
+  const inputBytes = makeBenchmarkInput(c.kind, c.bytes);
+  const inputSha256 = sha256Bytes(inputBytes);
+
+  const handle = await openLeanZipBackend(opts.backend, opts, { forProfile: true });
+  try {
+    // 1. Pre-profile parity gate & warmup
+    const pre = await handle.runOnce(inputBytes, c.level);
+    verifyIndependentInflate(pre.bytes, inputBytes, `pre-profile ${handle.label} ${c.id}`);
+    const expectedSha256 = sha256Bytes(pre.bytes);
+
+    let capture;
+    if (handle.profileMode === "native") {
+      const profiler = opts.profiler === "auto" ? "perf" : opts.profiler;
+      const outBytesPath = join(outDir, "verified-output.raw");
+      const cmd = await handle.prepareNativeProfileCommand(inputBytes, c.level, {
+        warmup: opts.warmup,
+        repeats: opts.profileRounds,
+        outBytesPath,
+      });
+      capture = await captureNativeProfile({
+        outDir,
+        command: cmd.command,
+        args: cmd.args,
+        cwd: cmd.cwd,
+        profiler,
+      });
+      const postBytes = new Uint8Array(await readFile(outBytesPath));
+      assert.equal(sha256Bytes(postBytes), expectedSha256, "post-profile native output sha256 mismatch");
+    } else {
+      // Warmup outside profiler
+      await handle.runSteady(inputBytes, c.level, { warmup: opts.warmup, repeats: 1 });
+      capture = await captureV8CpuProfile({
+        outDir,
+        samplingIntervalUs: opts.samplingIntervalUs,
+        sidecarPath: handle.sidecarPath,
+        runSteadyLoop: async () => {
+          let lastSha = null;
+          for (let r = 0; r < opts.profileRounds; r += 1) {
+            const res = await handle.runOnce(inputBytes, c.level);
+            lastSha = sha256Bytes(res.bytes);
+          }
+          assert.equal(lastSha, expectedSha256, "post-profile output sha256 mismatch");
+          return { rounds: opts.profileRounds, verifiedSha256: lastSha };
+        },
+      });
+    }
+
+    const report = {
+      schemaVersion: "lean-vir.hillclimb-profile/v1",
+      createdAt: new Date().toISOString(),
+      diagnosticOnly: true,
+      note: "Diagnostic attribution capture only; do not use profiled elapsed times as headline performance evidence.",
+      slice: opts.slice,
+      caseInfo: {
+        id: c.id,
+        kind: c.kind,
+        bytes: c.bytes,
+        level: c.level,
+        inputSha256,
+        verifiedOutputSha256: expectedSha256,
+      },
+      rounds: opts.profileRounds,
+      host: hostInfo(),
+      backend: handle.identity,
+      capture,
+    };
+    await writeFile(join(outDir, "profile-summary.json"), `${JSON.stringify(report, null, 2)}\n`);
+    console.log(
+      JSON.stringify(
+        {
+          outDir,
+          backend: handle.label,
+          case: c.id,
+          profiler: capture.profiler,
+          quality: capture.summary?.quality ?? "native",
+          wasmSelfSamples: capture.summary?.wasmSelfSamples ?? null,
+          buckets: capture.summary?.buckets ?? null,
+          topSelf: (capture.summary?.topSelf ?? []).slice(0, 10),
+        },
+        null,
+        2,
+      ),
+    );
+  } finally {
+    await handle.dispose();
+  }
+}
+
+async function main() {
+  const opts = parseCli(process.argv.slice(2));
+  if (opts.help) {
+    printHelp();
+    return;
+  }
+  if (opts.subcommand === "parity") await runParity(opts);
+  else if (opts.subcommand === "sweep") await runSweep(opts);
+  else if (opts.subcommand === "compare") await runCompare(opts);
+  else if (opts.subcommand === "profile") await runProfile(opts);
+}
+
+main().catch((error) => {
+  console.error(error instanceof Error ? error.stack : error);
+  process.exitCode = 1;
+});

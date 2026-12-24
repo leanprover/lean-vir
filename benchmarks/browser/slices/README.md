@@ -94,3 +94,62 @@ from their standalone native-Lean oracle plus `result.json` (with `provenance`
 recording repo commit/dirty state and slice content digest) into `--out`, and
 label developer-machine timings explicitly as post-parity diagnostic
 observations only.
+
+## Compiler hill-climbing CLI (`hillclimb.mjs`)
+
+For iterative runtime optimization across **`native`**, **`emscripten`**,
+**`vir-fallback`**, **`vir-client-native`**, and **`fir-native`**, use
+`slices/hillclimb.mjs` (or `npm --prefix benchmarks/browser run hillclimb --`):
+
+- **`parity`**: gates exact byte-for-byte agreement across all selected backends
+  plus independent `zlib.inflateRawSync` verification.
+- **`sweep`**: parametric scalability sweep (`--sizes 1024,4096,16384,65536`,
+  `--kind structured|repeated|random`, `--levels 1,6`) reporting medians, IQR,
+  throughput (MiB/s), ratio vs `native`, and empirical log-log scaling exponent
+  `alpha` (flagging `SUPERLINEAR (>1.30)` automatically). Emits `sweep.json`,
+  `sweep.md`, and `observations.jsonl`.
+- **`compare`**: order-balanced AB/BA comparison (`--passes` even `>= 2`),
+  refusing to overwrite `--out`, verifying exact output parity on every pass,
+  and emitting `lean-profile-skill`-compatible `manifest.json`, `runs.jsonl`,
+  `identity-check.json`, `observations.jsonl`, and `compare.json` (positive
+  `paired_savings_ns` = faster candidate). Pass `--ledger PATH --id ID
+  --hypothesis TEXT` to append an `experiment-record` JSONL entry.
+- **`profile`**: strictly isolated steady-state diagnostic attribution (never
+  mixed into headline timings):
+  - Wasm backends (`vir-*`, `fir-native`, `emscripten`): V8 `node:inspector`
+    CPU profile weighted by `timeDeltas` (excluding `node:inspector` handshake
+    overhead), automatically resolving unstripped VIR `.dev.wasm` symbols and
+    FIR `*.wasm.functions.json` sidecars, with quality floor (`>= 100` Wasm
+    self samples).
+  - `native`: `perf record` (with automatic `cycles:u` -> `cpu-clock:u`
+    fallback on `perf_event_paranoid >= 2` hosts) or `samply record --save-only`,
+    invoking `lean-profile-skill`'s `summarize_profile.py` when present.
+
+Backend specs accept `<backend>` or `<backend>:/path/to/artifact-or-package`
+so agents can A/B compare two builds of the same backend directly:
+
+```sh
+# Parametric 4-way scalability sweep
+node benchmarks/browser/slices/hillclimb.mjs sweep \
+  --backends native,fir-native,vir-client-native,vir-fallback \
+  --kind structured --sizes 1024,4096,16384,65536 --level 6 \
+  --native-bin PATH --fir-package DIR \
+  --vir-wasm PATH --vir-fallback-irpkg PATH \
+  --vir-client-native-wasm PATH --vir-client-native-irpkg PATH \
+  --out benchmarks/browser/_artifacts/hillclimb/sweep-01
+
+# Order-balanced AB/BA comparison + experiment ledger
+node benchmarks/browser/slices/hillclimb.mjs compare \
+  --baseline vir-fallback --candidate vir-client-native \
+  --case structured-16k@L6 --passes 6 --repeats 3 \
+  --vir-wasm PATH --vir-fallback-irpkg PATH \
+  --vir-client-native-wasm PATH --vir-client-native-irpkg PATH \
+  --out benchmarks/browser/_artifacts/hillclimb/compare-01 \
+  --ledger benchmarks/browser/_artifacts/hillclimb/ledger.jsonl \
+  --id exp-01 --hypothesis "Compile bytearray_wide_ffi.c into VIR Wasm"
+
+# Isolated attribution profiles (V8 inspector or perf)
+node benchmarks/browser/slices/hillclimb.mjs profile \
+  --backend fir-native --case structured-16k@L6 --profile-rounds 40 \
+  --fir-package DIR --out benchmarks/browser/_artifacts/hillclimb/prof-fir-01
+```
