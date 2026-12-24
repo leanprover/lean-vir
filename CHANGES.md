@@ -5,7 +5,7 @@
    Options are named and checked. The body can be text, bytes, `FormData`,
    `URLSearchParams` or a `Blob`, and headers are pairs or `Headers`, which all
    have Lean bindings now. The previous `Fetch.fetch url init` is
-   `Fetch.fetchWithInit url init`. `querySelector "form"` gives an `HTMLFormElement`.
+   `Fetch.fetchWithInit url init`. `querySelector "form"` gives an `HTMLFormElement` (#399).
  - [browser] Chain promises with `promise.then fun value => ...` and
    `promise.catch fun e => ...`, as in JavaScript. The callback is an ordinary
    Lean function that returns a JavaScript value, a promise or nothing. They
