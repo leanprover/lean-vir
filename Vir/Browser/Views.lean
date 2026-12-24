@@ -1939,7 +1939,7 @@ inductive «RequestCache» where
   | «onlyIfCached»
   /-- `"reload"` -/
   | «reload»
-deriving BEq, DecidableEq, Repr, Inhabited
+deriving _root_.BEq, _root_.DecidableEq, _root_.Repr, _root_.Inhabited
 
 /-- The string JavaScript uses for this value. -/
 def «RequestCache».toString : «RequestCache» → _root_.String
@@ -1960,7 +1960,7 @@ inductive «RequestCredentials» where
   | «omit»
   /-- `"same-origin"` -/
   | «sameOrigin»
-deriving BEq, DecidableEq, Repr, Inhabited
+deriving _root_.BEq, _root_.DecidableEq, _root_.Repr, _root_.Inhabited
 
 /-- The string JavaScript uses for this value. -/
 def «RequestCredentials».toString : «RequestCredentials» → _root_.String
@@ -1980,7 +1980,7 @@ inductive «RequestMode» where
   | «noCors»
   /-- `"same-origin"` -/
   | «sameOrigin»
-deriving BEq, DecidableEq, Repr, Inhabited
+deriving _root_.BEq, _root_.DecidableEq, _root_.Repr, _root_.Inhabited
 
 /-- The string JavaScript uses for this value. -/
 def «RequestMode».toString : «RequestMode» → _root_.String
@@ -1999,7 +1999,7 @@ inductive «RequestPriority» where
   | «high»
   /-- `"low"` -/
   | «low»
-deriving BEq, DecidableEq, Repr, Inhabited
+deriving _root_.BEq, _root_.DecidableEq, _root_.Repr, _root_.Inhabited
 
 /-- The string JavaScript uses for this value. -/
 def «RequestPriority».toString : «RequestPriority» → _root_.String
@@ -2017,7 +2017,7 @@ inductive «RequestRedirect» where
   | «follow»
   /-- `"manual"` -/
   | «manual»
-deriving BEq, DecidableEq, Repr, Inhabited
+deriving _root_.BEq, _root_.DecidableEq, _root_.Repr, _root_.Inhabited
 
 /-- The string JavaScript uses for this value. -/
 def «RequestRedirect».toString : «RequestRedirect» → _root_.String
@@ -2029,7 +2029,7 @@ instance : _root_.ToString «RequestRedirect» := ⟨«RequestRedirect».toStrin
 
 /-- The view of each tag name in TypeScript's `HTMLElementTagNameMap`. A tag whose interface
 has no checked view of its own uses the closest base class with a native check. -/
-class HTMLTag (tag : String) (view : outParam Type)
+class HTMLTag (tag : _root_.String) (view : outParam Type)
 
 instance : HTMLTag "a" HTMLAnchorElement := ⟨⟩
 instance : HTMLTag "abbr" HTMLElement := ⟨⟩
@@ -2146,7 +2146,7 @@ instance : HTMLTag "wbr" HTMLElement := ⟨⟩
 
 /-- The view of each tag name in TypeScript's `SVGElementTagNameMap`. A tag whose interface
 has no checked view of its own uses the closest base class with a native check. -/
-class SVGTag (tag : String) (view : outParam Type)
+class SVGTag (tag : _root_.String) (view : outParam Type)
 
 instance : SVGTag "a" SVGGraphicsElement := ⟨⟩
 instance : SVGTag "animate" SVGElement := ⟨⟩
@@ -2215,7 +2215,7 @@ instance : SVGTag "view" SVGElement := ⟨⟩
 /-- The view of each event name in TypeScript's event maps. An event that has no
 checked view of its own uses the closest base class with a native check. A name
 that is not listed here gives an `Event`. -/
-class EventMap (name : String) (event : outParam Type)
+class EventMap (name : _root_.String) (event : outParam Type)
 
 instance : EventMap "auxclick" MouseEvent := ⟨⟩
 instance : EventMap "blur" FocusEvent := ⟨⟩

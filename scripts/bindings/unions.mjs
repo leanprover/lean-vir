@@ -138,6 +138,7 @@ export function planStringEnums(generation, sources, views) {
   const { parameters } = declaredNames(sources);
   return names.map((name) => {
     validateLeanIdentifier(name, `string enum ${name}`);
+    if (name === "_root_") throw new Error("string enum _root_ is reserved in Lean");
     if (taken.has(name)) throw new Error(`string enum ${name} has the name of another view`);
     taken.add(name);
     const types = declaredTypes(name, sources);
@@ -162,7 +163,7 @@ export function renderStringEnums(enums) {
 inductive «${name}» where
 ${literals.map(({ value, lean }) => `  /-- \`${JSON.stringify(value)}\` -/
   | «${lean}»`).join("\n")}
-deriving BEq, DecidableEq, Repr, Inhabited`,
+deriving _root_.BEq, _root_.DecidableEq, _root_.Repr, _root_.Inhabited`,
     `/-- The string JavaScript uses for this value. -/
 def «${name}».toString : «${name}» → _root_.String
 ${literals.map(({ value, lean }) => `  | .«${lean}» => ${JSON.stringify(value)}`).join("\n")}

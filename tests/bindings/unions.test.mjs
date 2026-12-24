@@ -227,6 +227,11 @@ type Type = "then" | "initialize";
 type String = "on" | "a b";
 type Elim = "ctor-elim" | "other";
 type Own = "Own" | "other";
+type _root_ = "a" | "b";
+type Repr = "json" | "text";
+type BEq = "json" | "text";
+type DecidableEq = "json" | "text";
+type Inhabited = "json" | "text";
 type Escape = "a\\fb" | "other";
 type Quote = "a\\"b" | "other";
 type Close = "a-/b" | "other";
@@ -241,7 +246,7 @@ type Open = "a/-b" | "other";
       generation: { namespace: generation.namespace, resources: {}, abiProfile: generation.abiProfile, views: { objects: ["Leaf"], stringEnums } },
     });
     const printed = renderNominalViews(await plan(["Mode", "Wide"]));
-    assert.match(printed, /inductive «Mode» where\n[^]*?\| «sameOrigin»\n[^]*?\| «omit»\n[^]*?\| «default»\nderiving BEq/u);
+    assert.match(printed, /inductive «Mode» where\n[^]*?\| «sameOrigin»\n[^]*?\| «omit»\n[^]*?\| «default»\nderiving _root_\.BEq/u);
     assert.match(printed, /\| \.«sameOrigin» => "same-origin"\n {2}\| \.«omit» => "omit"/u);
     assert.match(printed, /inductive «Wide» where[^]*?\| «extra»\n/u);
     await assert.rejects(plan(["Mixed"]), /string enum Mixed must be a union of string literals: 'a', Leaf/u);
@@ -251,7 +256,7 @@ type Open = "a/-b" | "other";
     await assert.rejects(plan(["Missing"]), /string enum Missing needs one TypeScript type alias, found 0/u);
     await assert.rejects(plan(["Clash"]), /literal "aB" needs the name aB, used by "a-b"/u);
     // Lean accepts the output, even for names that are Lean keywords or types.
-    const { stringEnums } = await plan(["Mode", "Wide", "match", "Type", "String"]);
+    const { stringEnums } = await plan(["Repr", "BEq", "DecidableEq", "Inhabited", "Mode", "Wide", "match", "Type", "String"]);
     const source = `namespace Test\n${renderStringEnums(stringEnums).join("\n\n")}
 example : toString Mode.sameOrigin = "same-origin" := rfl
 example : toString «Type».«then» = "then" := rfl
@@ -261,6 +266,7 @@ end Test\n`;
     const lean = spawnSync("lean", ["--stdin"], { cwd: repositoryRoot, input: source, encoding: "utf8" });
     assert.equal(lean.status, 0, lean.stdout + lean.stderr);
     await assert.rejects(plan(["Elim"]), /literal "ctor-elim" needs the name ctorElim/u);
+    await assert.rejects(plan(["_root_"]), /_root_ is reserved in Lean/u);
     await assert.rejects(plan(["Own"]), /literal "Own" needs the name Own, used by the view itself/u);
     for (const name of ["Escape", "Quote", "Close", "Open"]) {
       await assert.rejects(plan([name]), /has characters that Lean source needs escaped/u, name);
