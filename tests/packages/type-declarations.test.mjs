@@ -52,6 +52,12 @@ for (const [name, options] of Object.entries(resolutions)) {
   });
 }
 
+test("the SDK's JavaScript checks inside a strict allowJs project", async () => {
+  const files = sdkPayloads(root, { LEAN4_SRC: root }).map(([dest]) => dest)
+    .filter((dest) => dest.startsWith("js/")).map((dest) => join(directory, "sdk", dest));
+  assert.equal(check(files, { ...resolutions.bundler, lib: ["lib.es2024.d.ts", "lib.dom.d.ts"], allowJs: true }), "");
+});
+
 test("package specifiers resolve to the declarations", async () => {
   const app = join(directory, "app");
   const installed = join(app, "node_modules/lean-vir");

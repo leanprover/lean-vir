@@ -4,6 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
+// @ts-check
+
+/**
+ * @param {unknown[]} errors
+ * @param {() => void} cleanup
+ */
 export function collectCleanupError(errors, cleanup) {
   try {
     cleanup();
@@ -12,22 +18,33 @@ export function collectCleanupError(errors, cleanup) {
   }
 }
 
+/**
+ * @param {readonly unknown[]} errors
+ * @param {string} message
+ */
 export function throwCollectedErrors(errors, message) {
   if (errors.length === 0) return;
   if (errors.length === 1) throw errors[0];
   throw new AggregateError(errors, message);
 }
 
+/**
+ * @param {unknown} error
+ * @param {() => void} cleanup
+ * @param {string} message
+ * @returns {never}
+ */
 export function throwWithCleanup(error, cleanup, message) {
   // Cleanup preserves raw failures. Only an owning boundary may inspect them,
   // after committing its quarantine or retirement state.
   const errors = [error];
   collectCleanupError(errors, cleanup);
-  throwCollectedErrors(errors, message);
+  return /** @type {never} */ (throwCollectedErrors(errors, message));
 }
 
 // No coercion of caller-owned objects. Even instanceof may invoke a proxy's
 // getPrototypeOf trap, so failure owners must latch their state before calling.
+/** @param {unknown} error */
 export function asError(error, message = "JavaScript exception") {
   try {
     if (error instanceof Error) return error;

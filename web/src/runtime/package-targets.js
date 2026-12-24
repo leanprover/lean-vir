@@ -4,6 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
+// @ts-check
+
+/** @import { PackageTarget } from "../vir-runtime.js" */
 import { requireModuleIdentity } from "./module-name.js";
 
 export const PACKAGE_TARGET_MODE = Object.freeze({
@@ -22,13 +25,21 @@ const PACKAGE_TARGET_MODE_LABEL = Object.freeze({
   [PACKAGE_TARGET_MODE.MARKED_MODULE]: "marked module",
 });
 
+/**
+ * @param {unknown} mode
+ * @returns {string | null}
+ */
 export function packageTargetModeLabel(mode) {
   return typeof mode === "string" &&
     Object.hasOwn(PACKAGE_TARGET_MODE_LABEL, mode)
-    ? PACKAGE_TARGET_MODE_LABEL[mode]
+    ? PACKAGE_TARGET_MODE_LABEL[/** @type {PackageTarget["mode"]} */ (mode)]
     : null;
 }
 
+/**
+ * @param {unknown} targets
+ * @param {string} label
+ */
 export function validatePackageTargets(targets, label) {
   if (targets === undefined) return;
   if (!Array.isArray(targets)) {
@@ -82,6 +93,10 @@ export function validatePackageTargets(targets, label) {
   });
 }
 
+/**
+ * @param {PackageTarget | null | undefined} target
+ * @param {{ readonly compact?: boolean | undefined }} [options]
+ */
 export function formatPackageTarget(target, { compact = false } = {}) {
   const source =
     typeof target?.module === "string"
@@ -99,12 +114,22 @@ export function formatPackageTarget(target, { compact = false } = {}) {
   return `${source} [${mode}] roots: ${roots.length === 0 ? "(none)" : roots.join(", ")}`;
 }
 
+/**
+ * @param {unknown} value
+ * @param {string} label
+ * @returns {asserts value is string}
+ */
 function requireNonEmptyString(value, label) {
   if (typeof value !== "string" || value.length === 0) {
     throw new Error(`${label} must be a non-empty string`);
   }
 }
 
+/**
+ * @param {unknown} value
+ * @param {string} label
+ * @returns {asserts value is string}
+ */
 function requireNormalizedString(value, label) {
   requireNonEmptyString(value, label);
   if (value !== value.trim() || /[\u0000-\u001f\u007f]/u.test(value)) {
@@ -112,6 +137,11 @@ function requireNormalizedString(value, label) {
   }
 }
 
+/**
+ * @param {unknown} value
+ * @param {string} label
+ * @returns {string[]}
+ */
 function requireNameArray(value, label) {
   if (!Array.isArray(value)) {
     throw new Error(`${label} must be an array`);

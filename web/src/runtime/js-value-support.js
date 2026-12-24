@@ -4,18 +4,24 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
+// @ts-check
+
+/** @import { BoundaryInterface, NativeDescriptor, NativeSignature } from "./internal-types.js" */
 import { isImmediateHostScalar } from "./value-interfaces.js";
 
+/** @param {BoundaryInterface} pair */
 export function directJsArgumentSupported(pair) {
   if (directJsValueSupported(pair)) return true;
   if (pair.value.tag !== "function") return false;
-  const { args, result } = pair.native.metadata.signature;
-  return pair.value.args.every((value, i) => directJsValueSupported({ native: args[i], value })) &&
+  const { args, result } = /** @type {{ metadata: { signature: NativeSignature } }} */ (pair.native).metadata.signature;
+  return pair.value.args.every((value, i) => directJsValueSupported({ native: /** @type {NativeDescriptor} */ (args[i]), value })) &&
     directJsValueSupported({ native: result, value: pair.value.result });
 }
 
+/** @param {BoundaryInterface} pair */
 export function directJsResultSupported(pair) { return directJsValueSupported(pair); }
 
+/** @param {BoundaryInterface} pair */
 function directJsValueSupported(pair) {
   return pair.value.tag === "unit" || pair.value.tag === "jsReference" || isImmediateHostScalar(pair);
 }

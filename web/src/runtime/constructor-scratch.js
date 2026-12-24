@@ -4,6 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
+// @ts-check
+
+/** @import { ConstructorLayout, ObjectPointer, RuntimeInstance } from "./internal-types.js" */
+
+/** @typedef {{ ptr: number, capacity: number, view?: any }} Region */
+
 const textEncoder = new TextEncoder();
 const utf8Region = 3;
 const maxUtf8ScratchBytes = 64 * 1024;
@@ -11,11 +17,17 @@ const maxUtf8ScratchBytes = 64 * 1024;
 // Temporary buffers for one lowering operation. Constructors consume their
 // object fields. These buffers never own those fields or outlive the call.
 export class ConstructorScratch {
+  /** @param {RuntimeInstance} runtime */
   constructor(runtime) {
     this.runtime = runtime;
+    /** @type {Region[]} */
     this.regions = [];
   }
 
+  /**
+   * @param {number} index
+   * @param {number} size
+   */
   reserve(index, size) {
     if (size === 0) return 0;
     const region = (this.regions[index] ??= { ptr: 0, capacity: 0 });
@@ -31,9 +43,13 @@ export class ConstructorScratch {
     return region.ptr;
   }
 
+  /**
+   * @param {number} ptr
+   * @param {readonly ObjectPointer[]} fields
+   */
   writeObjects(ptr, fields) {
     if (fields.length === 0) return;
-    const region = this.regions[0];
+    const region = /** @type {Region} */ (this.regions[0]);
     const buffer = this.runtime.exports.memory.buffer;
     // Allocation or memory.grow invalidates a previous view. It is retained
     // only inside this lowering operation, alongside its owned scratch region.
@@ -43,6 +59,12 @@ export class ConstructorScratch {
       region.view.setUint32(i * 4, fields[i], true);
   }
 
+  /**
+   * @template T
+   * @param {string} text
+   * @param {(ptr: number, byteLength: number) => T} use
+   * @returns {T}
+   */
   withUtf8(text, use) {
     // UTF-8 needs at most three bytes per UTF-16 code unit. Encode larger
     // strings into an exact-size temporary that is freed after the constructor.
@@ -50,7 +72,7 @@ export class ConstructorScratch {
       return this.runtime.withWasmUtf8(text, use);
 
     const ptr = this.reserve(utf8Region, Math.max(1, text.length));
-    const region = this.regions[utf8Region];
+    const region = /** @type {Region} */ (this.regions[utf8Region]);
     const buffer = this.runtime.exports.memory.buffer;
     if (region.view === undefined || region.view.buffer !== buffer)
       region.view = new Uint8Array(buffer, ptr, region.capacity);
@@ -64,6 +86,11 @@ export class ConstructorScratch {
     return use(largerPtr, bytes.byteLength);
   }
 
+  /**
+   * @param {number} tag
+   * @param {ObjectPointer[]} fields consumed
+   * @param {string} label
+   */
   createObjects(tag, fields, label) {
     const ptr = this.reserve(0, fields.length * 4);
     this.writeObjects(ptr, fields);
@@ -76,6 +103,11 @@ export class ConstructorScratch {
     return result;
   }
 
+  /**
+   * @param {number} tag
+   * @param {ConstructorLayout} layout
+   * @param {string} label
+   */
   create(tag, layout, label) {
     const runtime = this.runtime;
     const fields = layout.objectFields;
@@ -96,7 +128,7 @@ export class ConstructorScratch {
     for (let i = 0; i < layout.usizeFields.length; i++) {
       if (pointerBytes === 4)
         usize.setUint32(i * 4, Number(layout.usizeFields[i]), true);
-      else usize.setBigUint64(i * 8, layout.usizeFields[i], true);
+      else usize.setBigUint64(i * 8, /** @type {bigint} */ (layout.usizeFields[i]), true);
     }
     new Uint8Array(buffer, scalarPtr, layout.scalarBytes.byteLength).set(
       layout.scalarBytes,

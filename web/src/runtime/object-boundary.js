@@ -4,10 +4,19 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
+// @ts-check
+
+/** @import { BoundaryInterface, NativeDescriptor, RecursiveDescriptorRef } from "./internal-types.js" */
+
+/** @param {BoundaryInterface} pair */
 export function objectTypeNeedsBoxedBoundary(pair) {
   return nativeNeedsBoxedBoundary(pair.native);
 }
 
+/**
+ * @param {NativeDescriptor | RecursiveDescriptorRef & { type?: undefined, metadata?: undefined }} native
+ * @returns {boolean}
+ */
 function nativeNeedsBoxedBoundary(native) {
   const type = native.type;
   if (type?.tag === "float" || (type?.tag === "unsigned" && type.width === 64)) return true;

@@ -4,9 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
+// @ts-check
+
 import { VIR_COMPATIBILITY_VERSION } from "../runtime/versions.js";
 
 // Compiler identity is checked separately against the actual program/build.
+/** @param {{ leanRevision?: unknown, virVersion?: unknown } | null | undefined} profile */
 export function assertResourceCompatibility(profile) {
   if (
     !profile ||

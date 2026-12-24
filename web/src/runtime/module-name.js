@@ -4,7 +4,14 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
-/** Validate the opaque module identity emitted by Lean's `Name.toString`. */
+// @ts-check
+
+/**
+ * Validate the opaque module identity emitted by Lean's `Name.toString`.
+ * @param {unknown} moduleName
+ * @param {string} label
+ * @returns {asserts moduleName is string}
+ */
 export function requireModuleIdentity(moduleName, label) {
   if (
     typeof moduleName !== "string" ||

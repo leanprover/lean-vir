@@ -4,15 +4,22 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
+// @ts-check
+
+/** @import { ManifestExport } from "../vir-runtime.js" */
 import { admittedSignatureKey, interfaceSignatureKey } from "../runtime/interface-manifest.js";
 
+/**
+ * @param {unknown} value
+ * @returns {Map<string, string>}
+ */
 export function snapshotExpectedExports(value) {
   if (value === undefined) return new Map();
   if (value === null || typeof value !== "object" || Array.isArray(value))
     throw new TypeError("expectedExports must be a declaration map");
   const expected = new Map();
   for (const declaration of Object.getOwnPropertyNames(value)) {
-    const signature = structuredClone(value[declaration]);
+    const signature = structuredClone(/** @type {Record<string, any>} */ (value)[declaration]);
     if (
       !declaration ||
       !signature ||
@@ -30,7 +37,12 @@ export function snapshotExpectedExports(value) {
 
 // Only the root member supplies callable entries, keyed by full Lean name.
 // nameKey preserves native identity.
+/**
+ * @param {readonly ManifestExport[]} rootExports
+ * @param {ReadonlyMap<string, string>} [expected]
+ */
 export function resolveProgramExports(rootExports, expected = new Map()) {
+  /** @type {Map<string, ManifestExport>} */
   const declarations = new Map();
   for (const entry of rootExports) {
     if (declarations.has(entry.entry))

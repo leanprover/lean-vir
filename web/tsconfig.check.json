@@ -1,0 +1,20 @@
+{
+  // Type-checks the JavaScript files that start with "// @ts-check". Emits nothing.
+  // Not named tsconfig.json: esbuild would read that and could change bundles.
+  "compilerOptions": {
+    "strict": true,
+    // SDK users may set these too, and then check our files with them.
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noEmit": true,
+    "allowJs": true,
+    "checkJs": false,
+    "target": "ES2022",
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "types": [],
+    "skipLibCheck": false
+  },
+  "include": ["src/**/*.js", "src/**/*.d.ts"]
+}

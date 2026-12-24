@@ -4,6 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
+// @ts-check
+
+/**
+ * @param {unknown} bytes
+ * @param {string} label
+ */
 export function asBytes(bytes, label) {
   if (bytes instanceof Uint8Array) {
     return bytes;
@@ -24,6 +30,7 @@ export class BinaryWriter {
   view = new DataView(this.bytes.buffer);
   length = 0;
 
+  /** @param {number} count */
   reserve(count) {
     const required = this.length + count;
     if (required <= this.bytes.length) return;
@@ -33,17 +40,20 @@ export class BinaryWriter {
     this.view = new DataView(grown.buffer);
   }
 
+  /** @param {number} value */
   u8(value) {
     this.reserve(1);
     this.bytes[this.length++] = value;
   }
 
+  /** @param {number} value */
   u32(value) {
     this.reserve(4);
     this.view.setUint32(this.length, normalizeUint32(value, "u32"), true);
     this.length += 4;
   }
 
+  /** @param {string} value */
   string(value) {
     if (typeof value !== "string") throw new TypeError("BinaryWriter.string expects a string");
     // At most three UTF-8 bytes per UTF-16 code unit. Leave space for
@@ -59,6 +69,10 @@ export class BinaryWriter {
   }
 }
 
+/**
+ * @param {number} value
+ * @param {string} label
+ */
 export function normalizeUint32(value, label) {
   if (!Number.isInteger(value) || value < 0 || value > 0xffffffff) {
     throw new Error(`${label} must be an integer in 0..4294967295`);
@@ -76,6 +90,7 @@ export function requireSha256() {
   return subtle;
 }
 
+/** @param {Uint8Array<ArrayBuffer>} bytes */
 export async function sha256Hex(bytes) {
   if (!(bytes instanceof Uint8Array)) {
     throw new TypeError("SHA256 input must be a Uint8Array");
