@@ -97,6 +97,15 @@
    `setSelectionEnd` and `setSelectionRange`. The getters return
    `Js.Nullable (Js Float)`. Read one with `.toFloat?`, which gives an
    `Option Float` (#380).
+ - [browser] Pass any arm of a TypeScript union directly, as in
+   `ctx.setFillStyle gradient`, `ctx.drawImage canvas 0 0` and
+   `el.replaceChildren (← js#[link])`. Read one back with `as?`, as in
+   `(← ctx.getFillStyle).as? Js.String`, if the target has a native check. The `CanvasStyle.of…`,
+   `CanvasImageSource.of…`, `NodeOrText.of…` and `HiddenState.of…` helpers are
+   removed. Write `ctx.setFillStyle (← "#fff".toJs)` for `CanvasStyle.ofString`
+   and `el.setHidden (← JsValue.ofBool b)` for `HiddenState.ofBool` (#385).
+ - [lean] `js#[…]` converts its elements to the expected element type, so
+   `let children : Js.Array NodeOrText ← js#[text, link]` type-checks (#385).
  - [packages] Resource compatibility advances from 24 to 26 for the browser
    bindings and the new error layout. Wasm reads the message directly from
    `Lean.Vir.Error.lean`. Rebuild programs and deploy JavaScript and Wasm
