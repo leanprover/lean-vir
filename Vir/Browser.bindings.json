@@ -21,13 +21,25 @@
         "NodeOrText": {"declaration": "ParentNode.replaceChildren.nodes", "arms": ["Node", "string"]}
       },
       "tagNames": {"HTMLTag": "HTMLElementTagNameMap", "SVGTag": "SVGElementTagNameMap"},
+      "eventNames": {
+        "name": "EventMap",
+        "maps": ["WindowEventMap", "DocumentEventMap", "HTMLVideoElementEventMap", "SVGSVGElementEventMap", "OffscreenCanvasEventMap", "AbortSignalEventMap"],
+        "overrides": {
+          "click": {"type": "MouseEvent", "reason": "Earlier specifications and browsers deliver a MouseEvent."},
+          "auxclick": {"type": "MouseEvent", "reason": "Earlier specifications and browsers deliver a MouseEvent."},
+          "contextmenu": {"type": "MouseEvent", "reason": "Earlier specifications and browsers deliver a MouseEvent."},
+          "input": {"type": "Event", "reason": "A checkbox delivers an Event."},
+          "error": {"type": "Event", "reason": "An element that fails to load delivers an Event."},
+          "abort": {"type": "Event", "reason": "An AbortSignal delivers an Event."}
+        }
+      },
       "handwrittenMethods": {
         "DOMNode": ["appendChild", "removeChild", "insertBefore", "contains"],
         "DOMStringMap": ["toObject"],
         "Document": ["createElement", "querySelector"],
         "Element": ["querySelector", "closest"],
         "Event": ["targetOption", "currentTargetOption", "inputElement?"],
-        "EventTarget": ["addEventListener", "removeEventListener"]
+        "EventTarget": ["addEventListener", "addEventListenerHandle", "removeEventListener"]
       },
       "parents": { "SVGRect": [], "DOMException": [] },
       "brands": {

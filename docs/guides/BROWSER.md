@@ -27,10 +27,9 @@ def mountCanvas : DomM Unit := do
   let some canvas ← (← doc.querySelector "#plot").as? HTMLCanvasElement | return
   let some ctx := Js.Nullable.toOption (← canvas.getContext2D) | return
   ctx.fillRect 0.0 0.0 120.0 60.0
-  let onClick ← EventListener.ofLean fun event => do
+  canvas.addEventListener "click" fun event => do
     if let some _ ← Event.targetOption event then
       ctx.clearRect 0.0 0.0 120.0 60.0
-  canvas.addEventListener (← js#"click") onClick
 ```
 
 See [examples/SlidesCanvas.lean](../../examples/SlidesCanvas.lean) for a full
@@ -86,12 +85,25 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   For a caret at the beginning, `getSelectionStart` and `getSelectionEnd`
   both give `some 0` after conversion. A checkbox gives `none` for both
   and throws an `InvalidStateError` DOMException on selection writes.
-- **Event listeners** can use a native signal. Wrap a Lean handler with
-  `EventListener.ofLean` and pass the result to
-  `target.addEventListener event listener (signal := signal)`. The browser
-  removes the exact listener on abort. Native duplicate registration rules
-  still apply. Without a signal, call `target.removeEventListener` with the
-  same target, event name, listener and capture flag (default `false`).
+- **Event listeners** take a Lean function whose argument is typed by the event
+  name, as TypeScript's event maps do:
+  ```lean
+  input.addEventListener "keydown" (signal := signal) fun ev => do
+    if (← JsValue.toString (← ev.getKey)) == "Enter" then ev.preventDefault
+  ```
+  The browser removes the listener when the signal aborts. A name that is not in
+  the maps, or whose type has no Lean view yet, gives an `Event`. The function
+  may ask for a base type instead, as in `fun (ev : Event) => ...`.
+  `click`, `auxclick` and `contextmenu` give a `MouseEvent`, since browsers do not
+  all deliver a `PointerEvent`. `input` and `error` give an `Event`, since a
+  checkbox or a failed image does not deliver TypeScript's type.
+  VIR checks the event before it calls your function. An event of another type, such as
+  `new Event("click")` from a script, does not run the function, and the browser
+  reports a `TypeError`. A function that takes an `Event` skips this check.
+- **Listener objects:** To remove a listener without a signal, create it with
+  `EventListener.ofLean`. Then pass it to `addEventListenerHandle` and
+  `removeEventListener` with the same target, event name and capture flag
+  (default `false`). Native duplicate registration rules apply.
 - **Timers** take a callback and a delay in milliseconds. Keep the handle
   from `Timer.setTimeout action delay` or `Timer.setInterval action delay`
   and release it with `Timer.clearTimeout` or `Timer.clearInterval`. In a

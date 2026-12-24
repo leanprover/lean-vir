@@ -12,12 +12,15 @@ Author: Emilio J. Gallego Arias
 import ts from "typescript";
 import { validateLeanIdentifier } from "./lean-syntax.mjs";
 
-function checkedView(name, { interfaces, constructors }, views, brands) {
-  for (let current = name; current !== undefined;) {
-    if (Object.hasOwn(brands, current)) return views.get(current).name;
-    current = [...(interfaces.get(current) ?? [])].find((base) => constructors.has(base));
-  }
-  return undefined;
+// The class and its base classes, closest first.
+export function baseClasses(name, { interfaces, constructors }) {
+  const base = [...(interfaces.get(name) ?? [])].find((item) => constructors.has(item));
+  return base === undefined ? [name] : [name, ...baseClasses(base, { interfaces, constructors })];
+}
+
+export function checkedView(name, hierarchy, views, brands) {
+  const checked = baseClasses(name, hierarchy).find((item) => Object.hasOwn(brands, item));
+  return checked === undefined ? undefined : views.get(checked).name;
 }
 
 export function planTagNames(generation, hierarchy, views) {
