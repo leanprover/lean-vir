@@ -251,9 +251,17 @@ async function createFirNativeBackend(spec, cfg) {
   const wasmPath = join(pkgDir, "lean-zip-raw.wasm");
   const descPath = join(pkgDir, "lean-zip-raw.wasm.json");
   const sidecarPath = join(pkgDir, "lean-zip-raw.wasm.functions.json");
-  const adapterPath = join(pkgDir, "lean-zip-raw-browser-adapter.mjs");
-  for (const p of [wasmPath, descPath, adapterPath]) {
+  const rawAdapterPath = join(pkgDir, "lean-zip-raw-browser-adapter.mjs");
+  const byteArrayAdapterPath = join(pkgDir, "lean-zip-byte-array-browser-adapter.mjs");
+  for (const p of [wasmPath, descPath]) {
     if (!existsSync(p)) throw new Error(`fir-native: missing required file ${p}`);
+  }
+  const useRawAdapter = existsSync(rawAdapterPath);
+  const adapterPath = useRawAdapter ? rawAdapterPath : byteArrayAdapterPath;
+  if (!existsSync(adapterPath)) {
+    throw new Error(
+      `fir-native: missing adapter (expected ${rawAdapterPath} or ${byteArrayAdapterPath})`,
+    );
   }
 
   const [wasmBytes, descRaw, adapterMod] = await Promise.all([
@@ -263,7 +271,22 @@ async function createFirNativeBackend(spec, cfg) {
   ]);
   const descriptor = JSON.parse(descRaw);
   const t0 = performance.now();
-  const adapter = await adapterMod.createLeanZipRawAdapter({ bytes: wasmBytes, descriptor });
+  let adapter;
+  let invoke;
+  if (useRawAdapter) {
+    adapter = await adapterMod.createLeanZipRawAdapter({ bytes: wasmBytes, descriptor });
+    invoke = (inputBytes, level) => adapter.compressRaw(inputBytes, level);
+  } else {
+    adapter = await adapterMod.createLeanZipByteArrayAdapter({
+      entry: descriptor.entry,
+      bytes: wasmBytes,
+      descriptor,
+      parameterKinds: descriptor.params,
+      allowPersistentCheckpointGrowth: true,
+      reservedMemoryBytes: descriptor.externalRuntime?.reservedMemoryBytes ?? null,
+    });
+    invoke = (inputBytes, level) => adapter.compress(inputBytes, [level]);
+  }
   const prepareMs = performance.now() - t0;
 
   const hasSidecar = existsSync(sidecarPath);
@@ -271,6 +294,7 @@ async function createFirNativeBackend(spec, cfg) {
     backend: "fir-native",
     label: spec.label,
     kind: "fir-resident-wasm",
+    entry: descriptor.entry,
     packageDir: pkgDir,
     wasmPath,
     wasmSha256: sha256(wasmBytes),
@@ -290,7 +314,7 @@ async function createFirNativeBackend(spec, cfg) {
     identity,
     async runOnce(inputBytes, level) {
       const start = process.hrtime.bigint();
-      const res = adapter.compressRaw(inputBytes, level);
+      const res = invoke(inputBytes, level);
       const elapsedNs = Number(process.hrtime.bigint() - start);
       assert.ok(res.bytes instanceof Uint8Array, "fir-native: expected Uint8Array");
       return { bytes: res.bytes, elapsedNs, memory: res.memory };
@@ -298,15 +322,15 @@ async function createFirNativeBackend(spec, cfg) {
     async runSteady(inputBytes, level, { warmup = 2, repeats = 5 } = {}) {
       let lastRes = null;
       for (let w = 0; w < warmup; w += 1) {
-        lastRes = adapter.compressRaw(inputBytes, level);
+        lastRes = invoke(inputBytes, level);
       }
       const samplesNs = [];
       for (let r = 0; r < repeats; r += 1) {
         const start = process.hrtime.bigint();
-        lastRes = adapter.compressRaw(inputBytes, level);
+        lastRes = invoke(inputBytes, level);
         samplesNs.push(Number(process.hrtime.bigint() - start));
       }
-      if (!lastRes) lastRes = adapter.compressRaw(inputBytes, level);
+      if (!lastRes) lastRes = invoke(inputBytes, level);
       return { bytes: lastRes.bytes, samplesNs, memory: lastRes.memory };
     },
     async dispose() {
