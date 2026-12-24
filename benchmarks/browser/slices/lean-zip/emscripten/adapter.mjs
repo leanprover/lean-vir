@@ -20,8 +20,8 @@ export async function loadEmscriptenLeanZipPackage(packageDir) {
   const dir = resolve(packageDir);
   const manifestPath = join(dir, "lean-zip-emscripten.manifest.json");
   const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
-  const wasmFile = manifest.artifact?.wasm ?? "lean-zip-emscripten.wasm";
-  const jsFile = manifest.artifact?.js ?? "lean-zip-emscripten.mjs";
+  const wasmFile = manifest.artifacts?.wasm?.file ?? "lean-zip-emscripten.wasm";
+  const jsFile = manifest.artifacts?.module?.file ?? "lean-zip-emscripten.mjs";
   const wasmPath = join(dir, wasmFile);
   const jsPath = join(dir, jsFile);
 
@@ -38,6 +38,16 @@ export async function loadEmscriptenLeanZipPackage(packageDir) {
     wasmBinary: wasmBytes,
     locateFile: (file) => join(dirname(wasmPath), file),
   });
+
+  const initSymbol = manifest.abi?.initialize ?? "fir_lcnf_c_initialize";
+  const initFn = instance[`_${initSymbol}`] ?? instance.asm?.[initSymbol];
+  if (typeof initFn !== "function") {
+    throw new Error(`Emscripten lean-zip package missing initializer ${initSymbol}`);
+  }
+  const initCode = initFn();
+  if (initCode !== 0) {
+    throw new Error(`Emscripten module initializer ${initSymbol} failed with status ${initCode}`);
+  }
   const prepareMs = performance.now() - t0;
 
   const getExport = (name) => instance[`_${name}`] ?? instance.asm?.[name];

@@ -3,9 +3,10 @@
  * Compiler hill-climbing CLI over bench-slice/v1 workloads.
  *
  * Subcommands:
+ *   run      Single-backend driver for lean-profile-skill compare_commands.py / check_outputs.py
  *   parity   Verify exact byte-for-byte parity across selected backends
  *   sweep    Parametric scalability sweep (sizes/levels) + scaling exponent alpha
- *   compare  Order-balanced AB/BA comparison + lean-profile-skill runs.jsonl / ledger
+ *   compare  Order-balanced AB/BA comparison + lean-profile-review-alpha bundle / ledger
  *   profile  Isolated steady-state diagnostic CPU profiling (V8 inspector or perf/samply)
  */
 import assert from "node:assert/strict";
@@ -74,13 +75,15 @@ function parseCli(argv) {
   if (!subcommand || ["-h", "--help"].includes(subcommand)) {
     return { help: true };
   }
-  if (!["parity", "sweep", "compare", "profile"].includes(subcommand)) {
-    throw new Error(`unknown subcommand "${subcommand}"; expected parity|sweep|compare|profile`);
+  if (!["run", "parity", "sweep", "compare", "profile"].includes(subcommand)) {
+    throw new Error(`unknown subcommand "${subcommand}"; expected run|parity|sweep|compare|profile`);
   }
   const opts = {
     subcommand,
     slice: "lean-zip",
     outDir: null,
+    outBytesPath: null,
+    expectedSha256: null,
     study: "suite",
     backends: [],
     baseline: null,
@@ -120,6 +123,8 @@ function parseCli(argv) {
     const arg = rest[i];
     if (arg === "--slice") opts.slice = requireValue(rest, ++i, arg);
     else if (arg === "--out") opts.outDir = requireValue(rest, ++i, arg);
+    else if (arg === "--out-bytes") opts.outBytesPath = resolve(requireValue(rest, ++i, arg));
+    else if (arg === "--expected-sha256") opts.expectedSha256 = requireValue(rest, ++i, arg);
     else if (arg === "--study") opts.study = requireValue(rest, ++i, arg);
     else if (arg === "--backends") {
       opts.backends = requireValue(rest, ++i, arg)
@@ -180,6 +185,7 @@ function printHelp() {
   console.log(`Usage: node benchmarks/browser/slices/hillclimb.mjs <subcommand> [options]
 
 Subcommands:
+  run      --backend SPEC [--case structured-16k@L6] [--warmup 1] [--repeats 1] [--out-bytes FILE] [--expected-sha256 HEX]
   parity   --backends native,vir-fallback,... [--study quick|suite|scale] --out DIR
   sweep    --backends native,vir-fallback,... [--kind structured] [--sizes 1024,4096,16384,65536] [--levels 6] --out DIR
   compare  --baseline SPEC --candidate SPEC [--case structured-16k@L6] [--passes 6] [--repeats 5] --out DIR
@@ -199,6 +205,45 @@ Artifact flags:
 
 Optional ledger flags (for compare):
   --ledger PATH --id EXP_ID --hypothesis TEXT [--attribution TEXT]`);
+}
+
+async function runSingle(opts) {
+  assert.ok(opts.backend, "run requires --backend SPEC");
+  const c = parseCaseSpec(opts.caseSpec);
+  const inputBytes = makeBenchmarkInput(c.kind, c.bytes);
+  const handle = await openLeanZipBackend(opts.backend, opts);
+  try {
+    const steady = await handle.runSteady(inputBytes, c.level, {
+      warmup: opts.warmup,
+      repeats: opts.repeats,
+    });
+    verifyIndependentInflate(steady.bytes, inputBytes, `${handle.label} ${c.id}`);
+    const outputSha256 = sha256Bytes(steady.bytes);
+    if (opts.expectedSha256) {
+      assert.equal(
+        outputSha256,
+        opts.expectedSha256,
+        `${handle.label} ${c.id}: output sha256 ${outputSha256} != expected ${opts.expectedSha256}`,
+      );
+    }
+    if (opts.outBytesPath) {
+      await writeFile(opts.outBytesPath, steady.bytes);
+    }
+    const samplesMs = steady.samplesNs.map((ns) => ns / 1e6);
+    console.log(
+      JSON.stringify({
+        backend: handle.label,
+        case: c.id,
+        inputBytes: c.bytes,
+        outputBytes: steady.bytes.byteLength,
+        outputSha256,
+        samplesNs: steady.samplesNs,
+        stats: summarizeSamplesMs(samplesMs),
+      }),
+    );
+  } finally {
+    await handle.dispose();
+  }
 }
 
 async function runParity(opts) {
@@ -549,7 +594,8 @@ async function runCompare(opts) {
         attribution: opts.attribution ?? "see companion profile command",
         results: {
           raw: outDir,
-          runs_jsonl: join(outDir, "runs.jsonl"),
+          review_manifest: join(outDir, "review-input.json"),
+          observations_jsonl: join(outDir, "observations.jsonl"),
           paired_savings_ns: summary.paired_savings_ns,
           summary: {
             median_reduction_pct: summary.median_reduction_pct,
@@ -673,7 +719,8 @@ async function main() {
     printHelp();
     return;
   }
-  if (opts.subcommand === "parity") await runParity(opts);
+  if (opts.subcommand === "run") await runSingle(opts);
+  else if (opts.subcommand === "parity") await runParity(opts);
   else if (opts.subcommand === "sweep") await runSweep(opts);
   else if (opts.subcommand === "compare") await runCompare(opts);
   else if (opts.subcommand === "profile") await runProfile(opts);

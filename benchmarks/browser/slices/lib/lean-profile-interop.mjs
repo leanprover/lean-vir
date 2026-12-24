@@ -17,33 +17,202 @@ export async function ensureFreshOutDir(outDir, { allowExisting = false } = {}) 
   return resolved;
 }
 
+function toReviewDecisionStatus(verdict) {
+  if (verdict === "faster") return "accepted";
+  if (verdict === "slower") return "rejected";
+  return "inconclusive";
+}
+
+function safeDatasetId(raw) {
+  const cleaned = String(raw)
+    .replace(/[^A-Za-z0-9_-]+/g, "-")
+    .replace(/^[^A-Za-z]+/, "d-");
+  return cleaned || "dataset";
+}
+
 /**
- * Write a lean-profile-skill compatible AB/BA comparison bundle:
- * - manifest.json
- * - runs.jsonl
+ * Build a `lean-profile-review-alpha` manifest + exact observation JSONL
+ * directly consumable by `lean-profile-skill/scripts/build_review.py`.
+ */
+export function buildCompareReviewManifest(bundle, { samplesFile = "observations.jsonl" } = {}) {
+  const datasetId = safeDatasetId(`cmp-${bundle.slice}-${bundle.caseInfo.id}`);
+  const baselineName = bundle.baseline.label ?? bundle.baseline.backend;
+  const candidateName = bundle.candidate.label ?? bundle.candidate.backend;
+  const configNames =
+    baselineName === candidateName
+      ? ["control", "candidate"]
+      : [baselineName, candidateName];
+  const [controlConfig, candidateConfig] = configNames;
+
+  const observations = bundle.runs.map((r) => ({
+    id: `${r.label}-pass-${r.pass}-seq-${r.sequence}`,
+    configuration: r.label === "baseline" ? controlConfig : candidateConfig,
+    block: String(r.pass),
+    slot: r.slot === "first" ? 1 : 2,
+    elapsed_ns: Math.round(r.elapsed_ns),
+    exit_status: r.status === "ok" ? 0 : 1,
+    phase: r.phase === "warmup" ? "warmup" : "measured",
+    outcome: r.status === "ok" ? "completed" : "error",
+    validated: r.validated === true,
+    included: r.validated === true && r.status === "ok",
+    exclude_reason: r.validated === true && r.status === "ok" ? "" : "validation_or_execution_error",
+    backend: r.backend,
+    output_sha256: r.output_sha256,
+  }));
+
+  const manifest = {
+    schema: "lean-profile-review-alpha",
+    title: `${bundle.slice} AB/BA comparison (${bundle.caseInfo.id}): ${controlConfig} vs ${candidateConfig}`,
+    summary: `Order-balanced ${bundle.schedule.passes}-pass AB/BA comparison on ${bundle.caseInfo.id} (median reduction ${bundle.summary.median_reduction_pct}%, speedup ${bundle.summary.speedupRatio}x, verdict: ${bundle.summary.verdict}).`,
+    datasets: [
+      {
+        id: datasetId,
+        title: `${bundle.slice} ${bundle.caseInfo.id} (${bundle.schedule.order}, ${bundle.schedule.passes} passes × ${bundle.schedule.repeatsPerPass} repeats/pass)`,
+        configurations: configNames,
+        samples: samplesFile,
+        format: "jsonl",
+        boundary:
+          "in-process steady-state call duration (median of per-pass repeats) after warmup and exact byte parity check",
+        cohort: `slice=${bundle.slice}; case=${bundle.caseInfo.id}; input_bytes=${bundle.caseInfo.bytes}; level=${bundle.caseInfo.level}; warmups=${bundle.schedule.warmup}`,
+        identity: `host=${bundle.host.hostname} (${bundle.host.platform}, node ${bundle.host.nodeVersion}); baseline=${bundle.baseline.identitySha256.slice(0, 12)}; candidate=${bundle.candidate.identitySha256.slice(0, 12)}; input=${bundle.caseInfo.inputSha256.slice(0, 12)}`,
+        command: `hillclimb compare --slice ${bundle.slice} --baseline ${bundle.baseline.label} --candidate ${bundle.candidate.label} --case ${bundle.caseInfo.id} --passes ${bundle.schedule.passes} --repeats ${bundle.schedule.repeatsPerPass}`,
+        expected_exit_status: 0,
+      },
+    ],
+    baselines: [
+      {
+        id: "baseline-control",
+        title: controlConfig,
+        note: `Control configuration (${bundle.baseline.kind}, identity ${bundle.baseline.identitySha256.slice(0, 12)}).`,
+        dataset: datasetId,
+        configuration: controlConfig,
+      },
+    ],
+    comparisons: [
+      {
+        id: "cmp-primary",
+        title: `${bundle.caseInfo.id}: ${controlConfig} -> ${candidateConfig}`,
+        note: `All passes verified byte-for-byte identical (sha256:${bundle.caseInfo.expectedOutputSha256.slice(0, 12)}) and checked with zlib.inflateRawSync.`,
+        dataset: datasetId,
+        control: controlConfig,
+        candidate: candidateConfig,
+        decision: `${bundle.summary.verdict}: ${bundle.summary.reason}`,
+        decision_status: toReviewDecisionStatus(bundle.summary.verdict),
+      },
+    ],
+    links: [
+      { title: "Full structured compare report (compare.json)", path: "compare.json" },
+      { title: "Identity and validation check (identity-check.json)", path: "identity-check.json" },
+    ],
+  };
+
+  return { manifest, observations };
+}
+
+/**
+ * Build a `lean-profile-review-alpha` manifest + per-case observation JSONL
+ * for a parametric scalability sweep (one dataset per case size/level so
+ * `build_review.py` keeps distinct workloads separate).
+ */
+export function buildSweepReviewManifest(bundle) {
+  const caseIds = [...new Set(bundle.measurements.map((m) => m.caseId))];
+  const datasets = [];
+  const baselines = [];
+  const comparisons = [];
+  const files = new Map();
+
+  for (let idx = 0; idx < caseIds.length; idx += 1) {
+    const caseId = caseIds[idx];
+    const rows = bundle.measurements.filter((m) => m.caseId === caseId);
+    const configs = rows.map((r) => r.backend);
+    const datasetId = safeDatasetId(`sweep-${idx}-${caseId}`);
+    const samplesFile = `observations-${datasetId}.jsonl`;
+
+    const obs = [];
+    for (const row of rows) {
+      for (let s = 0; s < row.samplesNs.length; s += 1) {
+        obs.push({
+          id: `${row.backend}-${caseId}-s${s + 1}`,
+          configuration: row.backend,
+          block: String(s + 1),
+          elapsed_ns: Math.round(row.samplesNs[s]),
+          exit_status: 0,
+          phase: "measured",
+          outcome: "completed",
+          validated: row.parityPassed === true,
+          included: row.parityPassed === true,
+          exclude_reason: row.parityPassed === true ? "" : "parity_failed",
+          input_bytes: row.inputBytes,
+          level: row.level,
+          output_sha256: row.outputSha256,
+        });
+      }
+    }
+    files.set(samplesFile, `${obs.map((o) => JSON.stringify(o)).join("\n")}\n`);
+
+    const firstRow = rows[0];
+    datasets.push({
+      id: datasetId,
+      title: `${bundle.slice} ${caseId} (${firstRow.inputBytes} B, L${firstRow.level})`,
+      configurations: configs,
+      samples: samplesFile,
+      format: "jsonl",
+      boundary: "in-process steady-state call duration after warmup and exact byte parity check",
+      cohort: `slice=${bundle.slice}; kind=${bundle.kind}; bytes=${firstRow.inputBytes}; level=${firstRow.level}; warmup=${bundle.warmup}; repeats=${bundle.repeats}`,
+      identity: `host=${bundle.host.hostname} (${bundle.host.platform}, node ${bundle.host.nodeVersion}); input=${firstRow.inputSha256.slice(0, 12)}`,
+      command: `hillclimb sweep --slice ${bundle.slice} --backends ${configs.join(",")} --kind ${bundle.kind} --sizes ${bundle.sizes.join(",")} --levels ${bundle.levels.join(",")}`,
+      expected_exit_status: 0,
+    });
+
+    const anchorConfig = configs.includes("native") ? "native" : configs[0];
+    baselines.push({
+      id: `base-${idx}`,
+      title: `${caseId} (${anchorConfig})`,
+      note: `Reference backend for ${caseId}.`,
+      dataset: datasetId,
+      configuration: anchorConfig,
+    });
+
+    for (let cIdx = 0; cIdx < configs.length; cIdx += 1) {
+      const cfg = configs[cIdx];
+      if (cfg === anchorConfig) continue;
+      comparisons.push({
+        id: `cmp-${idx}-${cIdx}`,
+        title: `${caseId}: ${anchorConfig} vs ${cfg}`,
+        note: "Parametric scalability observation (single-machine sweep; use AB/BA compare for before/after landing decisions).",
+        dataset: datasetId,
+        control: anchorConfig,
+        candidate: cfg,
+        decision: "Observational cross-backend comparison from parametric sweep.",
+      });
+    }
+  }
+
+  const manifest = {
+    schema: "lean-profile-review-alpha",
+    title: `${bundle.slice} parametric scalability sweep (${bundle.kind})`,
+    summary: `Parity-gated sweep across sizes [${bundle.sizes.join(", ")}] bytes and backends [${bundle.backends.map((b) => b.label).join(", ")}].`,
+    datasets,
+    baselines,
+    comparisons,
+    links: [
+      { title: "Full sweep JSON with scaling exponents (sweep.json)", path: "sweep.json" },
+      { title: "Markdown summary table (sweep.md)", path: "sweep.md" },
+    ],
+  };
+
+  return { manifest, files };
+}
+
+/**
+ * Write a comparison bundle directly consumable by `lean-profile-skill`:
+ * - compare.json (full structured comparison & raw samples)
  * - identity-check.json
- * - observations.jsonl
- * - compare.json
+ * - observations.jsonl (exact lean-profile-review-alpha observation contract)
+ * - review-input.json (exact lean-profile-review-alpha manifest for build_review.py)
  */
 export async function writeCompareBundle(outDir, bundle) {
   const dir = await ensureFreshOutDir(outDir);
-  const manifest = {
-    schema_version: "lean-vir.hillclimb-compare/v1",
-    created_at: bundle.createdAt,
-    slice: bundle.slice,
-    case: bundle.caseInfo,
-    schedule: bundle.schedule,
-    host: bundle.host,
-    configurations: {
-      baseline: bundle.baseline,
-      candidate: bundle.candidate,
-    },
-  };
-  await writeFile(join(dir, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
-
-  const runLines = bundle.runs.map((row) => JSON.stringify(row)).join("\n");
-  await writeFile(join(dir, "runs.jsonl"), runLines ? `${runLines}\n` : "");
-
   const identityCheck = {
     schema_version: "lean-vir.hillclimb-identity-check/v1",
     drift_detected: false,
@@ -57,68 +226,41 @@ export async function writeCompareBundle(outDir, bundle) {
     join(dir, "identity-check.json"),
     `${JSON.stringify(identityCheck, null, 2)}\n`,
   );
+  await writeFile(join(dir, "compare.json"), `${JSON.stringify(bundle, null, 2)}\n`);
 
-  const observations = bundle.runs
-    .filter((r) => r.phase === "measured")
-    .map((r) => ({
-      schema_version: "lean-profile-observation/v1",
-      configuration: r.label,
-      backend: r.backend,
-      case_id: bundle.caseInfo.id,
-      phase: r.phase,
-      pass: r.pass,
-      slot: r.slot,
-      sequence: r.sequence,
-      elapsed_ns: r.elapsed_ns,
-      elapsed_ms: Number((r.elapsed_ns / 1e6).toFixed(4)),
-      validated: r.validated,
-      included: r.validated === true && r.status === "ok",
-      output_sha256: r.output_sha256,
-      capture_directory: dir,
-    }));
+  const { manifest, observations } = buildCompareReviewManifest(bundle);
   await writeFile(
     join(dir, "observations.jsonl"),
     `${observations.map((o) => JSON.stringify(o)).join("\n")}\n`,
   );
-
-  await writeFile(join(dir, "compare.json"), `${JSON.stringify(bundle, null, 2)}\n`);
+  await writeFile(
+    join(dir, "review-input.json"),
+    `${JSON.stringify(manifest, null, 2)}\n`,
+  );
   return dir;
 }
 
 /**
- * Write parametric scalability sweep evidence:
+ * Write parametric scalability sweep evidence directly consumable by
+ * `lean-profile-skill/scripts/build_review.py`:
  * - sweep.json
  * - sweep.md
- * - observations.jsonl
+ * - observations-<datasetId>.jsonl (one per case size/level)
+ * - review-input.json (exact lean-profile-review-alpha manifest)
  */
 export async function writeSweepBundle(outDir, bundle, markdownTable) {
   const dir = await ensureFreshOutDir(outDir);
   await writeFile(join(dir, "sweep.json"), `${JSON.stringify(bundle, null, 2)}\n`);
   await writeFile(join(dir, "sweep.md"), markdownTable);
 
-  const obs = [];
-  for (const row of bundle.measurements) {
-    for (let i = 0; i < row.samplesNs.length; i += 1) {
-      obs.push(
-        JSON.stringify({
-          schema_version: "lean-profile-observation/v1",
-          configuration: row.backend,
-          backend: row.backend,
-          case_id: row.caseId,
-          input_bytes: row.inputBytes,
-          level: row.level,
-          sample_index: i,
-          elapsed_ns: row.samplesNs[i],
-          elapsed_ms: Number((row.samplesNs[i] / 1e6).toFixed(4)),
-          validated: row.parityPassed,
-          included: row.parityPassed === true,
-          output_sha256: row.outputSha256,
-          capture_directory: dir,
-        }),
-      );
-    }
+  const { manifest, files } = buildSweepReviewManifest(bundle);
+  for (const [filename, content] of files.entries()) {
+    await writeFile(join(dir, filename), content);
   }
-  await writeFile(join(dir, "observations.jsonl"), obs.length ? `${obs.join("\n")}\n` : "");
+  await writeFile(
+    join(dir, "review-input.json"),
+    `${JSON.stringify(manifest, null, 2)}\n`,
+  );
   return dir;
 }
 

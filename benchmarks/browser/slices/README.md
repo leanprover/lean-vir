@@ -101,19 +101,23 @@ For iterative runtime optimization across **`native`**, **`emscripten`**,
 **`vir-fallback`**, **`vir-client-native`**, and **`fir-native`**, use
 `slices/hillclimb.mjs` (or `npm --prefix benchmarks/browser run hillclimb --`):
 
+- **`run`**: single-backend driver (`--backend SPEC --case ... --out-bytes FILE`)
+  so `lean-profile-skill`'s `compare_commands.py` + `check_outputs.py` +
+  `import_comparison.py` can compare any two backend invocations directly.
 - **`parity`**: gates exact byte-for-byte agreement across all selected backends
   plus independent `zlib.inflateRawSync` verification.
 - **`sweep`**: parametric scalability sweep (`--sizes 1024,4096,16384,65536`,
   `--kind structured|repeated|random`, `--levels 1,6`) reporting medians, IQR,
   throughput (MiB/s), ratio vs `native`, and empirical log-log scaling exponent
   `alpha` (flagging `SUPERLINEAR (>1.30)` automatically). Emits `sweep.json`,
-  `sweep.md`, and `observations.jsonl`.
+  `sweep.md`, per-case `observations-*.jsonl`, and a `lean-profile-review-alpha`
+  `review-input.json` directly consumable by `lean-profile-skill/scripts/build_review.py`.
 - **`compare`**: order-balanced AB/BA comparison (`--passes` even `>= 2`),
   refusing to overwrite `--out`, verifying exact output parity on every pass,
-  and emitting `lean-profile-skill`-compatible `manifest.json`, `runs.jsonl`,
-  `identity-check.json`, `observations.jsonl`, and `compare.json` (positive
-  `paired_savings_ns` = faster candidate). Pass `--ledger PATH --id ID
-  --hypothesis TEXT` to append an `experiment-record` JSONL entry.
+  and emitting `compare.json`, `identity-check.json`, `observations.jsonl`, and
+  `review-input.json` (`lean-profile-review-alpha`, positive `paired_savings_ns`
+  = faster candidate) directly consumable by `build_review.py`. Pass `--ledger
+  PATH --id ID --hypothesis TEXT` to append an `experiment-record` JSONL entry.
 - **`profile`**: strictly isolated steady-state diagnostic attribution (never
   mixed into headline timings):
   - Wasm backends (`vir-*`, `fir-native`, `emscripten`): V8 `node:inspector`

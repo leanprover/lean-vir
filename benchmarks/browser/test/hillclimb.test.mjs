@@ -122,18 +122,40 @@ test("profile-native: parses perf report --stdio --no-children lines", () => {
   assert.equal(frames[0].pct, 38.42);
 });
 
-test("lean-profile-interop: refuses overwrite and writes compare bundle + experiment ledger", async () => {
+test("lean-profile-interop: refuses overwrite and writes lean-profile-review-alpha bundle + ledger", async () => {
   const dir = await mkdtemp(join(tmpdir(), "hillclimb-interop-"));
   try {
     const outDir = join(dir, "cmp-01");
     await writeCompareBundle(outDir, {
       createdAt: "2026-12-24T00:00:00.000Z",
       slice: "lean-zip",
-      caseInfo: { id: "structured-16k@L6", inputSha256: "aaa" },
-      schedule: { order: "AB/BA", passes: 2 },
-      host: { hostname: "test" },
-      baseline: { backend: "vir-fallback", identitySha256: "b1" },
-      candidate: { backend: "vir-client-native", identitySha256: "c1" },
+      caseInfo: {
+        id: "structured-16k@L6",
+        bytes: 16384,
+        level: 6,
+        inputSha256: "aaaaaaaaaaaaaaaa",
+        expectedOutputSha256: "bbbbbbbbbbbbbbbb",
+      },
+      schedule: { order: "AB/BA", passes: 2, warmup: 1, repeatsPerPass: 3 },
+      host: { hostname: "test", platform: "linux-x64", nodeVersion: "v24.0.0" },
+      baseline: {
+        backend: "vir-fallback",
+        label: "vir-fallback",
+        kind: "vir-wasm32-wasip1",
+        identitySha256: "b111111111111111",
+      },
+      candidate: {
+        backend: "vir-client-native",
+        label: "vir-client-native",
+        kind: "vir-wasm32-wasip1",
+        identitySha256: "c111111111111111",
+      },
+      summary: {
+        median_reduction_pct: 50,
+        speedupRatio: 2,
+        verdict: "faster",
+        reason: "candidate beat baseline in all 2/2 balanced passes",
+      },
       runs: [
         {
           sequence: 1,
@@ -142,16 +164,47 @@ test("lean-profile-interop: refuses overwrite and writes compare bundle + experi
           slot: "first",
           label: "baseline",
           backend: "vir-fallback",
+          elapsed_ns: 2000,
+          status: "ok",
+          validated: true,
+          output_sha256: "bbbbbbbbbbbbbbbb",
+        },
+        {
+          sequence: 2,
+          phase: "measured",
+          pass: 1,
+          slot: "second",
+          label: "candidate",
+          backend: "vir-client-native",
           elapsed_ns: 1000,
           status: "ok",
           validated: true,
-          output_sha256: "xyz",
+          output_sha256: "bbbbbbbbbbbbbbbb",
         },
       ],
     });
     await assert.rejects(() => ensureFreshOutDir(outDir));
     const idCheck = JSON.parse(await readFile(join(outDir, "identity-check.json"), "utf8"));
     assert.equal(idCheck.all_outputs_validated, true);
+
+    const reviewManifest = JSON.parse(await readFile(join(outDir, "review-input.json"), "utf8"));
+    assert.equal(reviewManifest.schema, "lean-profile-review-alpha");
+    assert.equal(reviewManifest.datasets.length, 1);
+    assert.deepEqual(reviewManifest.datasets[0].configurations, ["vir-fallback", "vir-client-native"]);
+
+    const obsRows = (await readFile(join(outDir, "observations.jsonl"), "utf8"))
+      .trim()
+      .split("\n")
+      .map((l) => JSON.parse(l));
+    assert.equal(obsRows.length, 2);
+    for (const row of obsRows) {
+      assert.equal(typeof row.elapsed_ns, "number");
+      assert.equal(row.wall_s, undefined);
+      assert.equal(row.outcome, "completed");
+      assert.equal(row.exit_status, 0);
+      assert.equal(row.included, true);
+      assert.equal(row.exclude_reason, "");
+    }
 
     const ledger = join(dir, "ledger.jsonl");
     await appendExperimentLedger(ledger, {
