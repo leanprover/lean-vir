@@ -13,16 +13,18 @@ const temp = await mkdtemp(join(tmpdir(), "vir-error-classes-"));
 try {
   const file = join(temp, "errors.irpkg");
   await generateIrPackage("ErrorClasses", new URL("ErrorClasses.lean", import.meta.url), file, "marked");
-  let readHost, runHost;
-  const runtime = await createVirRuntime({
+  let readHost, runHost, checkHost;
+  const createRuntime = async () => createVirRuntime({
     wasmBytes: await readFile(new URL("../../web/public/vir-upstream.wasm", import.meta.url)),
     irPackageSet: [await readFile(file)],
     hostBindings: {
       "test.read": () => readHost(),
       "test.run": callback => runHost(callback),
       "test.throw": value => { throw value; },
+      "test.check": value => checkHost(value),
     },
   });
+  const runtime = await createRuntime();
   const call = (name, ...args) => runtime.call(`ErrorClasses.${name}`, ...args);
   const caught = run => {
     try { run(); } catch (error) { return error; }
@@ -70,6 +72,38 @@ try {
     isArgumentError(detachedError, "data", 0, /attached buffer/);
     assert.ok(detachedError.cause instanceof TypeError);
     isArgumentError(caught(() => call("exprHash", { kind: "other" })), "expr", 0, /unsupported Lean.Expr kind/);
+
+    // Expression names that need components, whichever side rejects them.
+    const leaf = { kind: "bvar", index: 0 };
+    const sort = level => ({ kind: "sort", level });
+    const named = {
+      fvar: name => ({ kind: "fvar", name }),
+      mvar: name => ({ kind: "mvar", name }),
+      const: name => ({ kind: "const", name, levels: [{ kind: "zero" }] }),
+      lam: name => ({ kind: "lam", name, type: leaf, body: leaf }),
+      forall: name => ({ kind: "forall", name, type: leaf, body: leaf }),
+      let: name => ({ kind: "let", name, type: leaf, value: leaf, body: leaf }),
+      proj: name => ({ kind: "proj", typeName: name, index: 0, struct: leaf }),
+      "level param": name => sort({ kind: "param", name }),
+      "level mvar": name => sort({ kind: "mvar", name }),
+    };
+    for (const [form, build] of Object.entries(named)) {
+      for (const name of ["A.1", "A.«hi»", "bad-name"])
+        isArgumentError(caught(() => call("exprHash", build(name))), "expr", 0, /[nN]ame.*array/);
+      assert.equal(typeof call("exprHash", build(["bad-name"])), "boolean", form);
+      assert.equal(typeof call("exprHash", build("A.b")), "boolean", form);
+    }
+    // Tags that are not strings are rejected without converting them to text.
+    const hostile = { toString() { throw new Error("coerced"); } };
+    for (const kind of [Symbol("sort"), hostile, undefined, 3]) {
+      for (const value of [{ kind }, sort({ kind }), { kind: "lit", literal: { kind } }])
+        isArgumentError(caught(() => call("exprHash", value)), "expr", 0, /must specify/);
+    }
+    // Getters that give another child on each read.
+    let reads = 0;
+    const unstable = { kind: "app", get fn() { return reads++ < 2 ? leaf : { ...leaf }; }, arg: leaf };
+    isArgumentError(caught(() => call("exprHash", unstable)), "expr", 0, /changed/);
+    assert.equal(runtime.failure, null);
     isArgumentError(caught(() => runtime.callWith(
       { argumentRepresentation: "json-safe-v1" }, "ErrorClasses.add", "01", "2")), "left", 0, /canonical/);
     const unnamed = caught(() => call("unnamed", -1));
@@ -108,6 +142,26 @@ try {
     runtime.dispose();
   }
   assert.ok(!(caught(() => call("add", 1, 2)) instanceof LeanError), "a disposed runtime is not a Lean error");
+
+  // The class does not promise a healthy runtime: an inner call's error that
+  // escapes a pure host import keeps its identity and retires the runtime.
+  for (const [inner, errorClass] of [[["fail", "inner"], LeanError], [["add", 1, -1], LeanArgumentError]]) {
+    const retired = await createRuntime();
+    try {
+      let innerError;
+      checkHost = () => {
+        innerError = caught(() => retired.call(`ErrorClasses.${inner[0]}`, ...inner.slice(1)));
+        throw innerError;
+      };
+      const error = caught(() => retired.call("ErrorClasses.usePure", 1));
+      assert.ok(error instanceof errorClass);
+      assert.equal(error, innerError);
+      assert.equal(retired.failure, error);
+      assert.equal(caught(() => retired.call("ErrorClasses.add", 1, 2)).cause, error);
+    } finally {
+      retired.dispose();
+    }
+  }
 } finally {
   await rm(temp, { recursive: true, force: true });
 }

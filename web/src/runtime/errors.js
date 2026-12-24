@@ -17,7 +17,7 @@ function setErrorName(errorClass, name) {
 export class LeanError extends Error {}
 setErrorName(LeanError, "LeanError");
 
-/** An argument of a call does not fit its Lean type. Lean did not run. */
+/** An argument of a call does not fit its Lean type, so that function did not run. */
 export class LeanArgumentError extends TypeError {
   constructor(message, argument, index, options) {
     super(message, options);

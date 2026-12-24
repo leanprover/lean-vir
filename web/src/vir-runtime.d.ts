@@ -326,19 +326,23 @@ export type ProgramCreationPhase =
   | "runtime-creation";
 
 /**
- * An uncaught error that Lean code raised, as in `throw (.new "message")`. The
- * runtime stays usable. JavaScript values that Lean rethrows arrive unchanged.
+ * An uncaught error that Lean code raised, as in `throw (.new "message")`.
+ * JavaScript values that Lean rethrows arrive unchanged.
+ *
+ * The error can come from an inner call that host code made. Check
+ * `runtime.failure` or `program.status` before you use the runtime again.
  *
  * Each SDK copy and resource bundle has its own error classes. Compare
- * `error.name` with `"LeanError"` when an error can come from another copy.
+ * `error?.name` with `"LeanError"` when an error can come from another copy.
  */
 export declare class LeanError extends Error {
   constructor(message?: string);
 }
 
 /**
- * An argument of a call or callback does not fit its Lean type. Lean did not
- * run. `name` is `"LeanArgumentError"`.
+ * An argument of a call or callback does not fit its Lean type. The function
+ * that it was passed to did not run. Like a `LeanError`, it can come from an
+ * inner call. `name` is `"LeanArgumentError"`.
  */
 export declare class LeanArgumentError extends TypeError {
   private constructor();

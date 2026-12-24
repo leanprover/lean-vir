@@ -16,6 +16,19 @@ import { requireString } from "./object-core.js";
 const MAX_EXPR_BVAR_INDEX = 1048574n;
 
 export const exprValueMethods = {
+  // `construct` gives 0 only for a name that the pinned Lean grammar rejects.
+  withObjectName(name, label, construct) {
+    return this.withWasmString(encodeObjectName(name, label), label, (namePtr, nameLen) => {
+      const obj = construct(namePtr, nameLen);
+      if (obj === 0) {
+        throw new ValueConversionError(
+          `${label} is not a dotted Lean name; use an array of components for other names`,
+        );
+      }
+      return obj;
+    });
+  },
+
   makeObjectStringConstructor(
     constructorName,
     value,
@@ -63,6 +76,9 @@ export const exprValueMethods = {
         visiting.delete(node);
         built.set(node, this.makeObjectExprNode(node, label, (child) => {
           const obj = built.get(child);
+          if (obj === undefined) {
+            throw new ValueConversionError(`${label} changed while it was read`);
+          }
           this.exports.vir_obj_inc(obj);
           return obj;
         }));
@@ -79,21 +95,18 @@ export const exprValueMethods = {
   // reference taken here is either consumed by a constructor or released.
   makeObjectExprNode(expr, label, take) {
     const construct = (children, call) => {
-      const objects = children.map(take);
+      const objects = [];
       try {
+        for (const child of children) objects.push(take(child));
         const obj = call(objects);
-        if (obj === 0) {
-          throw new Error(`${label} could not be lowered to a Lean.Expr ${expr.kind} object`);
-        }
-        objects.length = 0;
+        if (obj !== 0) objects.length = 0;
         return obj;
       } finally {
         this.releaseOwnedObjects(objects);
       }
     };
-    const withName = (name, nameLabel, callback) => this.withWasmString(
-      encodeObjectName(name, nameLabel), nameLabel, callback);
-    switch (expr.kind) {
+    const kind = requireKind(expr, label, "Lean.Expr");
+    switch (kind) {
       case "bvar":
         return this.makeObjectDecimal(
           "vir_obj_expr_bvar",
@@ -107,12 +120,8 @@ export const exprValueMethods = {
         );
       case "fvar":
       case "mvar":
-        return this.makeObjectStringConstructor(
-          expr.kind === "fvar" ? "vir_obj_expr_fvar" : "vir_obj_expr_mvar",
-          encodeObjectName(expr.name, `${label}.name`),
-          `${label}.name`,
-          label,
-        );
+        return this.withObjectName(expr.name, `${label}.name`,
+          this.exports[kind === "fvar" ? "vir_obj_expr_fvar" : "vir_obj_expr_mvar"]);
       case "sort": {
         let level = this.makeObjectLevel(expr.level, `${label}.level`);
         try {
@@ -128,30 +137,30 @@ export const exprValueMethods = {
       case "const": {
         let levels = this.makeObjectLevelList(expr.levels, `${label}.levels`);
         try {
-          return withName(expr.name, `${label}.name`, (namePtr, nameLen) => {
-            const obj = this.exports.vir_obj_expr_const(namePtr, nameLen, levels);
-            if (obj === 0)
-              throw new Error(`${label} could not be lowered to a Lean.Expr const object`);
-            levels = 0;
-            return obj;
-          });
+          const obj = this.withObjectName(expr.name, `${label}.name`, (namePtr, nameLen) =>
+            this.exports.vir_obj_expr_const(namePtr, nameLen, levels));
+          levels = 0;
+          return obj;
         } finally {
           this.releaseOwnedObjects([levels]);
         }
       }
-      case "app":
-        return construct([expr.fn, expr.arg],
+      case "app": {
+        const obj = construct([expr.fn, expr.arg],
           ([fn, arg]) => this.exports.vir_obj_expr_app(fn, arg));
+        if (obj === 0) throw new Error(`${label} could not be lowered to a Lean.Expr app object`);
+        return obj;
+      }
       case "lam":
       case "forall": {
         const binderInfo = normalizeBinderInfo(expr.binderInfo ?? "default", `${label}.binderInfo`);
-        const constructorName = expr.kind === "lam" ? "vir_obj_expr_lambda" : "vir_obj_expr_forall";
-        return withName(expr.name, `${label}.name`, (namePtr, nameLen) =>
+        const constructorName = kind === "lam" ? "vir_obj_expr_lambda" : "vir_obj_expr_forall";
+        return this.withObjectName(expr.name, `${label}.name`, (namePtr, nameLen) =>
           construct([expr.type, expr.body], ([type, body]) =>
             this.exports[constructorName](namePtr, nameLen, type, body, binderInfo)));
       }
       case "let":
-        return withName(expr.name, `${label}.name`, (namePtr, nameLen) =>
+        return this.withObjectName(expr.name, `${label}.name`, (namePtr, nameLen) =>
           construct([expr.type, expr.value, expr.body], ([type, value, body]) =>
             this.exports.vir_obj_expr_let(namePtr, nameLen, type, value, body, expr.nondep ? 1 : 0)));
       case "lit": {
@@ -171,19 +180,19 @@ export const exprValueMethods = {
         return take(expr.expr);
       case "proj": {
         const index = normalizeDecimal(expr.index, `${label}.index`, { signed: false });
-        return withName(expr.typeName, `${label}.typeName`, (typeNamePtr, typeNameLen) =>
+        return this.withObjectName(expr.typeName, `${label}.typeName`, (typeNamePtr, typeNameLen) =>
           this.withWasmString(index, `${label}.index`, (indexPtr, indexLen) =>
             construct([expr.struct], ([structure]) =>
               this.exports.vir_obj_expr_proj(typeNamePtr, typeNameLen, indexPtr, indexLen, structure))));
       }
       default:
-        throw new ValueConversionError(`${label} has unsupported Lean.Expr kind ${expr?.kind}`);
+        throw new ValueConversionError(`${label} has unsupported Lean.Expr kind ${kind}`);
     }
   },
 
   makeObjectLevel(value, label) {
     const level = value;
-    const kind = level?.kind;
+    const kind = requireKind(level, label, "Lean.Level");
     switch (kind) {
       case "zero": {
         const obj = this.exports.vir_obj_level_zero();
@@ -219,15 +228,11 @@ export const exprValueMethods = {
         );
       case "param":
       case "mvar":
-        return this.makeObjectStringConstructor(
-          kind === "param" ? "vir_obj_level_param" : "vir_obj_level_mvar",
-          encodeObjectName(level.name, `${label}.name`),
-          `${label}.name`,
-          label,
-        );
+        return this.withObjectName(level.name, `${label}.name`,
+          this.exports[kind === "param" ? "vir_obj_level_param" : "vir_obj_level_mvar"]);
       default:
         throw new ValueConversionError(
-          `${label} has unsupported Lean.Level kind ${level?.kind}`,
+          `${label} has unsupported Lean.Level kind ${kind}`,
         );
     }
   },
@@ -248,7 +253,8 @@ export const exprValueMethods = {
 
   makeObjectLiteral(value, label) {
     const literal = value;
-    switch (literal?.kind) {
+    const kind = requireKind(literal, label, "Lean.Literal");
+    switch (kind) {
       case "nat":
         return this.makeObjectDecimal(
           "vir_obj_literal_nat",
@@ -266,7 +272,7 @@ export const exprValueMethods = {
         );
       default:
         throw new ValueConversionError(
-          `${label} has unsupported Lean.Literal kind ${literal?.kind}`,
+          `${label} has unsupported Lean.Literal kind ${kind}`,
         );
     }
   },
@@ -328,6 +334,7 @@ export const exprValueMethods = {
       return requireObjectName(
         this.readWasmString(data, this.exports.vir_obj_name_string_size()),
         "Lean.Name result",
+        Error,
       );
     }
     const key = this.exports.vir_obj_name_key?.(obj) ?? 0;
@@ -503,10 +510,18 @@ function isRecordLike(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
+// A tag that is not a string must not be converted to text for the message.
+function requireKind(value, label, typeName) {
+  const kind = value?.kind;
+  if (typeof kind !== "string") throw new ValueConversionError(`${label} must specify a ${typeName} kind`);
+  return kind;
+}
+
 function exprChildren(expr, label) {
   if (!isRecordLike(expr)) throw new ValueConversionError(`${label} must be a Lean.Expr object`);
+  const kind = requireKind(expr, label, "Lean.Expr");
   let children;
-  switch (expr.kind) {
+  switch (kind) {
     case "app": children = [expr.fn, expr.arg]; break;
     case "lam":
     case "forall": children = [expr.type, expr.body]; break;
@@ -514,10 +529,10 @@ function exprChildren(expr, label) {
     case "mdata": children = [expr.expr]; break;
     case "proj": children = [expr.struct]; break;
     case "bvar": case "fvar": case "mvar": case "sort": case "const": case "lit": return [];
-    default: throw new ValueConversionError(`${label} has unsupported Lean.Expr kind ${expr.kind}`);
+    default: throw new ValueConversionError(`${label} has unsupported Lean.Expr kind ${kind}`);
   }
   for (const child of children) {
-    if (!isRecordLike(child)) throw new ValueConversionError(`${label} ${expr.kind} child must be a Lean.Expr object`);
+    if (!isRecordLike(child)) throw new ValueConversionError(`${label} ${kind} child must be a Lean.Expr object`);
   }
   return children;
 }
@@ -580,11 +595,12 @@ function decodeBinderInfo(value) {
   return binderInfos[value] ?? String(value);
 }
 
-function requireObjectName(value, label) {
-  const text = requireString(value, label);
+// Names in arguments and in results have the same spelling rules, but only a bad
+// argument is a conversion error.
+function requireObjectName(text, label, ErrorType = ValueConversionError) {
   // TextEncoder replaces lone surrogates; reject them before crossing the ABI.
   if (/[\uD800-\uDFFF]/u.test(text)) {
-    throw new ValueConversionError(`${label} must contain well-formed Unicode`);
+    throw new ErrorType(`${label} must contain well-formed Unicode`);
   }
   // The empty spelling is retained for compatibility with the existing
   // anonymous Name construction; Name.toString emits the explicit spelling.
@@ -594,15 +610,15 @@ function requireObjectName(value, label) {
   const components = text.split(".");
   for (const component of components) {
     if (component.length === 0) {
-      throw new ValueConversionError(
+      throw new ErrorType(
         `${label} must use non-empty dotted identifier components; use an array of components for other names`,
       );
     }
     if (/^[0-9]+$/.test(component)) {
-      throw new Error(`${label} cannot contain numeric components in dotted text; use an array such as ["_uniq", 12n]`);
+      throw new ErrorType(`${label} cannot contain numeric components in dotted text; use an array such as ["_uniq", 12n]`);
     }
     if (component.includes("«") || component.includes("»")) {
-      throw new Error(`${label} cannot contain escaped components in dotted text; use an array of components`);
+      throw new ErrorType(`${label} cannot contain escaped components in dotted text; use an array of components`);
     }
   }
   // The Wasm constructor/getter uses the pinned Lean identifier predicates.

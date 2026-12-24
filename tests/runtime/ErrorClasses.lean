@@ -25,6 +25,9 @@ structure Point where
 @[vir_js "test.run"] opaque run (callback : Float → RuntimeM Float) : RuntimeM Float
 @[vir_js "test.throw"] opaque throwValue (value : Js.Any) : RuntimeM Unit
 
+/-- A pure host import: an error that escapes it retires the runtime. -/
+@[vir_js "test.check"] opaque check (value : Float) : Bool
+
 @[vir_export] def fail (message : String) : RuntimeM Nat :=
   throw (.new message)
 
@@ -48,6 +51,9 @@ structure Point where
 
 @[vir_export] def readHost : RuntimeM Float :=
   read
+
+@[vir_export] def usePure (value : Float) : RuntimeM Bool :=
+  return check value
 
 @[vir_export] def callback (limit : Float) : RuntimeM Float :=
   run fun n => if n > limit then throw (.new "over the limit") else pure n
