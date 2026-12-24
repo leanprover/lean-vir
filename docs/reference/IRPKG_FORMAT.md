@@ -130,7 +130,7 @@ or an effectful result to avoid zero-arity pure externs):
 
 ## Interface descriptors
 
-Compact TypeScript grammar: [native-value-interfaces.ts](native-value-interfaces.ts);
+Compact TypeScript grammar: [native-value-interfaces.d.ts](../../web/src/native-value-interfaces.d.ts);
 design rationale: [NATIVE_VALUE_INTERFACES.md](NATIVE_VALUE_INTERFACES.md).
 
 `interfaces` stores complete closed `{ native, value }` pairs once; callable
