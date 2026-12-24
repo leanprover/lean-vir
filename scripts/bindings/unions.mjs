@@ -148,9 +148,10 @@ export function planUnions(generation, sources, views) {
     const parameter = [name, ...arms].find((item) => names.parameters.has(item));
     if (parameter !== undefined) throw new Error(`union ${name}: ${parameter} is also a TypeScript type parameter`);
     // Another resource using this view would skip the comparison of its arms.
-    const leanNames = [name, `${generation.views.namespace ?? generation.namespace}.${name}`];
+    // Lean also resolves the name with any enclosing namespaces left out.
+    const fullName = `.${generation.views.namespace ?? generation.namespace}.${name}`;
     const other = Object.entries(generation.resources ?? {})
-      .find(([id, { lean }]) => id !== name && leanNames.includes(lean));
+      .find(([id, { lean }]) => id !== name && fullName.endsWith(`.${lean?.replace(/^_root_\./u, "")}`));
     if (other !== undefined) throw new Error(`resource ${other[0]} cannot use the view of union ${name}`);
     const resource = generation.resources?.[name];
     if (resource !== undefined && (resource.lean !== name || resource.representation !== "view")) {

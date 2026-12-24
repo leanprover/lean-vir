@@ -169,11 +169,14 @@ test("a union name and its arms each mean one TypeScript type", async () => {
   }
   await withDeclarations(base, (plan) => plan({ Choice: { declaration: "Choice", arms: ["Leaf", "string"] } }));
   // If `Other` later changes, nothing would compare it with the view it uses.
-  for (const lean of ["Item", `${generation.namespace}.Item`]) {
+  const namespace = generation.namespace;
+  for (const lean of ["Item", "Browser.Item", "Vir.Browser.Item", `${namespace}.Item`, `_root_.${namespace}.Item`]) {
     await withDeclarations(`${base}type Other = Choice;`, (plan) =>
       assert.rejects(plan(item), /resource Other cannot use the view of union Item/u),
     generation.abiProfile, { Other: { lean, representation: "view", semantics: "preserving", reason: "test" } });
   }
+  await withDeclarations(`${base}type Other = Choice;`, (plan) => plan(item),
+    generation.abiProfile, { Other: { lean: "Other.Item", representation: "view", semantics: "preserving", reason: "test" } });
   // A base interface never resolves to a standalone view of the same name.
   await withDeclarations(`${base}interface Token { id: string }
     declare var Token: { prototype: Token; new(): Token };
