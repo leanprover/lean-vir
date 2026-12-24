@@ -38,6 +38,11 @@ export type LeanExportsOf<Exports> = {
   readonly [Name in keyof Exports]: (...args: any[]) => unknown;
 };
 
+/** Arguments of one export, or those that suit every export a union can name. */
+export type LeanArguments<Function> =
+  // The tuple stops TypeScript from accepting the arguments of any one member.
+  [Function] extends [(...args: infer Args) => unknown] ? Args : never;
+
 /** Encoding of call arguments or results. */
 export type ValueRepresentation = "native" | "json-safe-v1";
 
@@ -59,7 +64,7 @@ export interface LeanCaller<Exports extends LeanExportsOf<Exports> = LeanExports
   /** Call an export by its full Lean declaration name. */
   call<Name extends keyof Exports & string>(
     entry: Name,
-    ...args: Parameters<Exports[Name]>
+    ...args: LeanArguments<Exports[Name]>
   ): ReturnType<Exports[Name]>;
   /** Call an export with the selected argument and result encodings. */
   callWith(options: CallOptions, entry: keyof Exports & string, ...args: unknown[]): unknown;
@@ -71,7 +76,7 @@ export interface VirRuntime<Exports extends LeanExportsOf<Exports> = LeanExports
   /** Like `call`, and also reports where the time went. */
   callTimed<Name extends keyof Exports & string>(
     entry: Name,
-    ...args: Parameters<Exports[Name]>
+    ...args: LeanArguments<Exports[Name]>
   ): { value: ReturnType<Exports[Name]>; timings: CallTimings };
   /** Run the `@[vir_startup]` hooks once, in manifest order. */
   runStartupEntries(): void;
@@ -197,7 +202,10 @@ export type IrPackageSetInput = string | URL | IrPackageSet | readonly Bytes[];
 /** Key of an optional cleanup function in a host binding map. */
 export declare const VIR_HOST_DISPOSE: unique symbol;
 
-/** Implementation of one `@[vir_js]` target. It must return synchronously. */
+/**
+ * Implementation of one `@[vir_js]` target. It must return synchronously. A
+ * promise is a valid result only for targets that return `Js.Promise` or `Js.Any`.
+ */
 export type HostBinding = (...args: any[]) => unknown;
 
 /** Implementations keyed by `@[vir_js]` target name. */
@@ -206,14 +214,19 @@ export interface HostBindings {
   readonly [VIR_HOST_DISPOSE]?: () => void;
 }
 
+/** Bindings supplied by the application, as an object or a `Map`. */
+export type HostBindingsInput =
+  | HostBindings
+  | (Map<string, HostBinding> & { readonly [VIR_HOST_DISPOSE]?: () => void });
+
 export interface HostOptions {
   /** Application bindings. They take precedence over the defaults. */
-  readonly hostBindings?: HostBindings | null | undefined;
+  readonly hostBindings?: HostBindingsInput | null | undefined;
   /**
    * Omit for the platform defaults, or pass `null` for none. VIR owns and
    * disposes the bindings that a function returns.
    */
-  readonly defaultHostBindings?: HostBindings | (() => HostBindings) | null | undefined;
+  readonly defaultHostBindings?: HostBindingsInput | (() => HostBindingsInput) | null | undefined;
   readonly imports?:
     | WebAssembly.Imports
     | ((module: WebAssembly.Module, hostState: VirHostState) => WebAssembly.Imports)

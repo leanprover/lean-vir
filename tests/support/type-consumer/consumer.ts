@@ -9,7 +9,7 @@ Author: Emilio J. Gallego Arias
 
 import {
   createVirImports, createVirRuntime, createVirRuntimeFactory, prepareRuntime, VirRuntimeFactory,
-  PACKAGE_TARGET_MODE, VIR_HOST_DISPOSE, type HostBindings, type ProgramCreationError, type VirRuntime,
+  PACKAGE_TARGET_MODE, VIR_HOST_DISPOSE, type HostBinding, type HostBindings, type ProgramCreationError, type VirRuntime,
 } from "SDK/vir-runtime.js";
 import { createVirRuntime as createNodeRuntime } from "SDK/vir-runtime-node.js";
 import { createBrowserHostBindings, createHostLifecycle } from "SDK/vir-host-bindings.js";
@@ -67,6 +67,19 @@ export async function typed() {
   const loose: VirRuntime = await createNodeRuntime();
   loose.loadIrPackageSetBytes([new ArrayBuffer(8)]);
 }
+
+interface Labels extends Greeter {
+  "Labels.first": (name: string) => string;
+}
+export function byName(vir: VirRuntime<Labels>, any: keyof Labels, label: "Greeter.greet" | "Labels.first") {
+  const text = vir.call(label, "Ada");
+  same<typeof text, string>(true);
+  vir.callTimed(label, "Ada");
+  // @ts-expect-error one of these exports takes no arguments
+  vir.call(any, "Ada");
+  // @ts-expect-error one of these exports takes no arguments
+  vir.callTimed(any, "Ada");
+}
 // @ts-expect-error exports must be functions
 export type NotCallable = VirRuntime<{ value: string }>;
 
@@ -89,6 +102,11 @@ export async function factories(wasmModule: WebAssembly.Module) {
   createBrowserHostBindings({ reactHostBindings: createBrowserReactHostBindings(createHostLifecycle()) });
   // @ts-expect-error bindings are functions
   const bad: HostBindings = { "app.log": "text" };
+  const map = new Map<string, HostBinding>([["app.flip", (value: boolean) => !value]]);
+  createVirRuntimeFactory({ hostBindings: map, defaultHostBindings: map });
+  createVirRuntimeFactory({ defaultHostBindings: () => Object.assign(map, { [VIR_HOST_DISPOSE]: () => {} }) });
+  // @ts-expect-error map values are functions
+  createVirRuntimeFactory({ hostBindings: new Map([["app.flip", true]]) });
   const owned: HostBindings = { ...createBrowserHostBindings(), [VIR_HOST_DISPOSE]: () => {} };
   same<typeof PACKAGE_TARGET_MODE.ALL, "all">(true);
   return [bad, owned];
@@ -129,6 +147,8 @@ export async function application(url: string, urls: { runtimeManifestUrl: URL; 
   const prepared = await prepareProgramAssets(urls);
   await createProgram({ prepared });
   await createProgram({ prepared: prepared.share() });
+  // @ts-expect-error a wrapper is not the original handle
+  await createProgram({ prepared: { share: () => prepared.share() } });
   // @ts-expect-error URLs and prepared assets exclude each other
   await createProgram({ ...urls, prepared });
   // @ts-expect-error URL objects, not strings
