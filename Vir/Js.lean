@@ -419,16 +419,10 @@ namespace Promise
     (run : Any → RuntimeM result) : RuntimeM (Promise value) := do
   return settle (← (JsHandleView.unsafeCast promise : Promise result).catchValue (← Function.ofLean run))
 
--- The last default types an absent result, such as `Js.Nullable.null`.
-@[default_instance low, no_expose] instance (priority := low) [JsHandleView α] : CallbackResult α α where
+@[no_expose] instance (priority := low) [JsHandleView α] : CallbackResult α α where
   chain := chainView
   recover := recoverView
 @[no_expose] instance [CallbackResult α β] : CallbackResult (Promise α) β where
-  chain := chainView
-  recover := recoverView
--- Types a callback that only throws or rejects, such as a `catch` that logs and
--- rethrows. A known result type uses the instances above first.
-@[default_instance, no_expose] instance (priority := low) [JsHandleView α] : CallbackResult (Promise α) α where
   chain := chainView
   recover := recoverView
 @[no_expose] instance [CallbackResult α β] : CallbackResult (Nullable α) (Nullable β) where
@@ -441,6 +435,31 @@ namespace Promise
   chain promise run := do promise.thenVoid (← Function.ofLeanVoid run)
   recover promise run := do
     promise.catchValue (JsHandleView.unsafeCast (← Function.ofLeanVoid run) : Function1 Any Undefined)
+
+/-- What JavaScript resolves a `result` to. This is `CallbackResult` without its defaults. -/
+class Follows (result : Type) (value : outParam Type) : Prop where
+  private mk ::
+instance [CallbackResult α β] : Follows α β := ⟨⟩
+
+/-- Compares two types after Lean has found both. -/
+class SameType (α β : Type) : Prop where
+  private mk ::
+instance : SameType α α := ⟨⟩
+
+-- Defaults for a callback whose result type is not known from its body. They are
+-- not ordinary instances. Each one checks that following `α` gives `α`, so it
+-- cannot leave a promise in the type of a value. That takes two steps, because
+-- a search for `Follows α α` could skip an instance that gives another type.
+/-- Types a callback that only throws or rejects, such as a `catch` that logs and rethrows. -/
+@[default_instance, reducible] def CallbackResult.ofRejection [JsHandleView α] [Follows α β]
+    [SameType α β] : CallbackResult (Promise α) α where
+  chain := chainView
+  recover := recoverView
+/-- Types a callback that only returns an absent value, such as `Js.Nullable.null`. -/
+@[default_instance low, reducible] def CallbackResult.ofAbsence [JsHandleView α] [Follows α β]
+    [SameType α β] : CallbackResult α α where
+  chain := chainView
+  recover := recoverView
 
 /--
 Runs `onFulfilled` with the promise's value, as `promise.then(...)` does in

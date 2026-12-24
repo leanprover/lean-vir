@@ -876,6 +876,13 @@ example (_p : Js.Promise Js.String) (_el : Element) : True := by
   -- The type names what the promise resolves to.
   fail_if_success have _ : DomM (Js.Promise (Js Float)) := _p.then fun s => s.trim
   fail_if_success have _ : DomM (Js.Promise (Js.Promise Js.String)) := _p.then fun _ => return _p
+  -- An inferred result cannot hide a nested promise either.
+  fail_if_success
+    have _ : DomM (Js.Promise (Js.Promise Js.String)) := _p.then fun _ => Js.Promise.reject _p
+  fail_if_success
+    have _ : DomM (Js.Promise (Js.Nullable (Js.Promise (Js.UndefinedOr Js.String)))) := _p.then fun _ => do
+      let job ← _p.then fun _ => Js.UndefinedOr.undefined
+      return Js.Nullable.ofJs job
   -- `catch` must give a replacement of the promise's type.
   fail_if_success have _ : DomM (Js.Promise Js.String) := _p.catch fun _ => pure ()
   -- A `RuntimeM` callback cannot use the DOM, and none can use `IO`.
