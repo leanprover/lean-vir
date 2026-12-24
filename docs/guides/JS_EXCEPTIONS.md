@@ -51,9 +51,13 @@ def parse? (text : Js.String) : RuntimeM (Option Js.Any) := do
   a new `Error` with a Lean error's message.
 
 For a JavaScript value, `e.name?` and `e.message` need the `js.error.nameOf`
-and `js.error.messageOf` bindings respectively. The default provider guards
-against throwing getters and failed string conversions. Missing bindings or
-custom overrides can throw. Rethrowing with `throw e` needs neither binding.
+and `js.error.messageOf` bindings respectively; missing bindings or custom
+overrides can throw. Under VIR's
+[cooperative-JS assumptions](../development/REVIEW_ASSUMPTIONS.md#cooperative-javascript),
+the default provider handles ordinary JS values (including `Error`,
+`DOMException`, primitives, `null`, `undefined`, and objects without a string
+`name`/`message`) and falls back to `none` or a string description when those
+fields are absent. Rethrowing with `throw e` needs neither binding.
 
 | TypeScript | Lean |
 | --- | --- |
@@ -155,9 +159,9 @@ or application mutations, so recovery alone never guarantees a safe retry.
   `finally` blocks can perform JS cleanup safely. Matching SDK copies in one
   realm share the rollback transaction stack.
 - Uncaught `.js` values leave exports, callbacks, and startup hooks as the
-  **exact thrown JavaScript value** (`Object.is` identity, including primitives,
-  `null`, `undefined`, cross-realm `Error`s, and Proxies without invoking any
-  trap), even when default host bindings are disabled.
+  **exact thrown JavaScript value** (`Object.is` identity—including `Error`,
+  cross-realm `Error`, `DOMException`, primitives, `null`, `undefined`, and
+  React `<Suspense>` `Promise`s), even when default host bindings are disabled.
 - Uncaught `.lean message` errors leave exports, callbacks, and startup hooks
   as a [`LeanError`](../reference/JS_RUNTIME_API.md#errors-and-recovery) with
   that message.

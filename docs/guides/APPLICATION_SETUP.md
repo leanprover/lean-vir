@@ -1,8 +1,10 @@
 # Use VIR in an application
 
-This guide covers the supported Lake workflow for calling Lean declarations from
-JavaScript in a browser application. The [Quickstart](../../examples/tutorials/quickstart/README.md)
-is the complete runnable project referenced below.
+This guide covers the supported Lake workflow for packaging and running Lean
+code in a browser application—whether you author the UI in Lean with minimal
+JavaScript bootstrap glue or call exported Lean functions from JavaScript. The
+[Quickstart](../../examples/tutorials/quickstart/README.md) is the complete
+runnable project referenced below.
 
 ## 1. Pin VIR and Lean
 
@@ -167,13 +169,17 @@ try {
   the original error object in the console.
 - Published output directories are relocatable (including under nested URLs) on
   any server serving JavaScript, JSON, and Wasm content types.
+- For Lean-authored browser UIs, keep JavaScript to this bootstrap call (or a
+  `@[vir_startup]` mount entry) and author DOM, React, or Infoview code in Lean
+  using the experimental [Browser](BROWSER.md), [React](REACT.md), and
+  [Infoview](INFOVIEW.md) guides.
 - For custom `@[vir_js]` imports, declare them in Lean
   ([packages and host imports](LEAN_VIR_LIBRARY.md#packages-and-host-imports))
   and pass `hostBindings` (plus optional `defaultHostBindings` and `imports`)
   to `createProgram` ([runtime host configuration](../reference/JS_RUNTIME_API.md#host-bindings)).
-- `createProgram` is the browser asset loader. For Node.js or custom JS hosts,
-  use the lower-level SDK entry points in
-  [JS_RUNTIME_API.md](../reference/JS_RUNTIME_API.md).
+- `createProgram` is the browser asset loader for the primary Lake workflow.
+  For Node.js or custom JS/TS hosts that drive VIR directly, use the lower-level
+  SDK entry points in [JS_RUNTIME_API.md](../reference/JS_RUNTIME_API.md).
 
 For advanced lifecycle control (cancellation, `expectedExports`, overlapping
 loads), see [resource lifecycle](../reference/RESOURCE_LIFETIME.md). For opaque Lean state,

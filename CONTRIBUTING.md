@@ -6,9 +6,11 @@ PR descriptions, and the [smallest useful local check](docs/HARNESS.md#smallest-
 before asking CI to do the rest.
 
 Review against [supported-input assumptions](docs/development/REVIEW_ASSUMPTIONS.md):
-cooperative users following documented workflows, trusted generated artifacts,
-and explicit producer/consumer contracts. Do not infer an adversarial admission
-or Lean kernel-soundness guarantee from artifact validation.
+cooperative users and JavaScript host code following documented workflows,
+trusted generated artifacts, and explicit producer/consumer contracts. Prefer
+simplicity and Lean-side ergonomics over expanding JS/TS-SDK surface, and do not
+infer adversarial JS/artifact admission or Lean kernel-soundness guarantees from
+runtime or artifact checks.
 
 ## API changes
 
