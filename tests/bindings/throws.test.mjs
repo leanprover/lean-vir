@@ -37,11 +37,14 @@ test("each documented failure names an effectful binding and exact error names",
   const pure = { ...fresh("browser.element.matches"), effect: { id: "pure" } };
   assert.throws(() => attachThrows([pure], { throws: { "browser.element.matches": entry } }),
     /has effect pure, whose throw Lean cannot catch/u);
+  const unknown = { ...pure, effect: { id: "unknown" } };
+  assert.throws(() => attachThrows([unknown], { throws: { "browser.element.matches": entry } }),
+    /effect must be one of/u);
   assert.throws(() => attachThrows([], { throws: null }), /throws must be an object/u);
 });
 
-test("the Lean documentation repeats every documented failure", async () => {
-  const families = new Map(await Promise.all(["Canvas", "Dom", "Events", "Window", "WebGL"].map(async (family) =>
+test("each generated Lean declaration documents its own failures", async () => {
+  const families = new Map(await Promise.all(Object.keys(config.generation.families).map(async (family) =>
     [family, await readFile(new URL(`../../Vir/Browser/Generated/${family}.lean`, import.meta.url), "utf8")])));
   const lean = [...families.values()].join("\n");
   assert.match(lean, /Throws a SyntaxError DOMException for an invalid selector\./u);
@@ -57,7 +60,9 @@ test("the Lean documentation repeats every documented failure", async () => {
     assert.equal(source.indexOf(marker, position + marker.length), -1, `${target} appears once in its generated family`);
     const commentStart = source.lastIndexOf("/--", position);
     const commentEnd = source.indexOf("-/", commentStart);
-    assert.ok(commentStart >= 0 && commentEnd < position, `${target} has a documentation comment`);
+    assert.ok(commentStart >= 0 && commentEnd > commentStart && commentEnd < position,
+      `${target} has a documentation comment`);
+    assert.equal(source.slice(commentEnd + 2, position).trim(), "", `${target} follows its comment`);
     const comment = source.slice(commentStart, commentEnd).replace(/\s+/gu, " ");
     assert.ok(comment.includes(`Throws ${failure}.`), `${target} has its own generated failure note`);
   }

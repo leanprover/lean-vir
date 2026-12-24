@@ -41,18 +41,17 @@ def parse? (text : Js.String) : RuntimeM (Option Js.Any) := do
   `"TypeError"`, and `"Error"` for a Lean error.
 - `e.message` is the string `message`, or `String(value)` for a thrown value
   without one.
-- `e.as? View` narrows a thrown value, as `instanceof` does: `e.as? Js.Error`
-  for any `Error` from any realm, or a browser view. A Lean error gives `none`.
+- `e.as? View` narrows a JavaScript value and gives `none` for a Lean error.
+  Native browser checks work across frames, where `instanceof` can fail.
+  `e.as? Js.Error` uses `Error.isError` when available. On older engines,
+  a custom `Symbol.toStringTag` can fool the fallback check.
 - `e.toJs` converts the error to a JavaScript value: the thrown value itself, or
   a new `Error` with a Lean error's message.
 
-The built-in `js.error.nameOf` and `js.error.messageOf` bindings guard property
-access and string conversion, so the standard `e.name?` and `e.message` helpers
-do not let a thrown getter replace the original value. A custom override of
-either host binding must provide the behavior your caller needs. The Lean
-helpers also need their respective `js.error.nameOf` and `js.error.messageOf`
-host bindings, which the default provider supplies; `throw e` itself does not
-depend on them.
+For a JavaScript value, `e.name?` and `e.message` need the `js.error.nameOf`
+and `js.error.messageOf` bindings respectively. The default provider guards
+against throwing getters and failed string conversions. Missing bindings or
+custom overrides can throw. Rethrowing with `throw e` needs neither binding.
 
 | TypeScript | Lean |
 | --- | --- |
@@ -83,14 +82,14 @@ def queryAll? (root : Element) (selector : Js.String) :
   try
     return some (← root.querySelectorAll selector)
   catch e =>
-    let some _ ← e.as? DOMException | throw e
-    if (← e.name?) == some "SyntaxError" then return none
+    if (← e.as? DOMException).isSome && (← e.name?) == some "SyntaxError" then
+      return none
     throw e
 ```
 
-This checks the error's type and name. A custom binding that throws a
-`SyntaxError` `DOMException` also matches. Binding documentation lists reviewed
-common failures. Providers and callers can still throw other values.
+An ordinary object with `name: "SyntaxError"` passes the name check alone.
+The example requires a genuine `DOMException`, including one thrown by a
+custom provider. The type and name alone cannot prove what caused it.
 
 Catching a throw does not undo what the browser already did. For example,
 `replaceChildren` with several children can move them before it throws.

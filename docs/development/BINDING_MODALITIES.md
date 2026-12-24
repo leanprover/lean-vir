@@ -344,7 +344,7 @@ prototype-only fakes and accepting cross-realm instances, neither of which
 - Each brand generates a VIR-owned protocol `browser.<view>.cast`, a private
   `castRaw` import, and a `Js.Cast` instance under the view's owning group.
 
-## Exceptions
+## Binding overrides
 
 `generation.exceptions` is keyed by operation ID (host target for direct
 operations), requires a non-empty `reason`, and may override only receiver
@@ -352,16 +352,16 @@ operations), requires a non-empty `reason`, and may override only receiver
 result ownership, or effect. Unknown IDs/arguments, unsupported fields, unsafe
 borrowed lifetimes, and exceptions on immediates fail generation.
 
-Use exceptions for bridge policy TypeScript cannot express (such as `consumed`
-terminal handles), not to restate profile defaults. Omitting the optional
+Use overrides for bridge policy TypeScript cannot express (such as `consumed`
+terminal handles). Omitting the optional
 `semantics` field leaves the operation visibly `unreviewed`.
 
 ## Documented Throws
 
 Lean can catch the throw of any effectful binding
 ([JS_EXCEPTIONS.md](../guides/JS_EXCEPTIONS.md)). `generation.throws`
-(unrelated to `generation.exceptions` above) documents the known failures,
-keyed by host target:
+documents known failures by host target. These entries leave the binding
+and its behavior unchanged.
 
 - `failure` completes the sentence "Throws …" in the Lean documentation. It
   includes any change the member makes before it throws.
