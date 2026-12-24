@@ -353,8 +353,8 @@ result ownership, or effect. Unknown IDs/arguments, unsupported fields, unsafe
 borrowed lifetimes, and exceptions on immediates fail generation.
 
 Use overrides for bridge policy TypeScript cannot express (such as `consumed`
-terminal handles). Omitting the optional
-`semantics` field leaves the operation visibly `unreviewed`.
+terminal handles). Omitting the optional `semantics` field leaves the operation
+visibly `unreviewed`.
 
 ## Documented Throws
 

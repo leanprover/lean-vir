@@ -82,14 +82,15 @@ def queryAll? (root : Element) (selector : Js.String) :
   try
     return some (← root.querySelectorAll selector)
   catch e =>
-    if (← e.as? DOMException).isSome && (← e.name?) == some "SyntaxError" then
-      return none
+    let some _ ← e.as? DOMException | throw e
+    if (← e.name?) == some "SyntaxError" then return none
     throw e
 ```
 
-An ordinary object with `name: "SyntaxError"` passes the name check alone.
-The example requires a genuine `DOMException`, including one thrown by a
-custom provider. The type and name alone cannot prove what caused it.
+Keep the two checks separate. In a Lean `do` block, `(← e.name?)` on the
+right of `&&` can run even when the left side is false. The early rethrow
+avoids reading `name` on unrelated values. A custom provider that throws a
+genuine `SyntaxError` `DOMException` also matches.
 
 Catching a throw does not undo what the browser already did. For example,
 `replaceChildren` with several children can move them before it throws.
