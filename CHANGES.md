@@ -16,6 +16,9 @@
    Use `open Lean.Vir.React` and qualified hook names in place of selective
    imports of the two overloaded effects. The browser demo now mounts
    `ReactTamagotchi.View` and unmounts its root before disposing VIR.
+ - [react] `Hooks.useFloating` cancels pending pointer leave and disconnects
+   observers when Suspense hides the owner. It reconnects on reveal even
+   when React reuses a memoized popup.
  - [browser] Use `signal.subscribe source fun value => ...` for native sources
    that return a synchronous unsubscribe function. Cleanup also runs if the
    first notification closes the owner during setup. Schedule a cancellable
