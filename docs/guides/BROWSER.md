@@ -180,9 +180,8 @@ runtime retires. See [host ownership](../reference/HOST_BINDINGS.md#active-resou
 
 - `Window.getHistory` exposes `History.pushState`, `replaceState` (exact JS
   state, unused title `Js.String`, and `Js.Nullable Js.String` URL—pass native
-  null to keep the current URL), `back`, `forward`, and `go`. Listen for
-  `"popstate"` on `Window`, narrow via `event.as? PopStateEvent`, and read
-  `getState`.
+  null to keep the current URL), `back`, `forward`, and `go`. A `"popstate"`
+  listener on `Window` receives a `PopStateEvent`, whose `getState` reads the state.
 - `Location` exposes live URL parts as `Js.String` (`setHash`, `setHref`,
   `assign`, `replace`). `DOMNode.getBaseURI` reads any node's base URI. Narrow
   anchors with `element.as? HTMLAnchorElement` to read/update `href` and `hash`.

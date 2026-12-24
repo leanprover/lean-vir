@@ -1849,7 +1849,7 @@ def HiddenState.untilFound : Lean.Vir.RuntimeM HiddenState := do
   Lean.Vir.Js.cast? (Lean.Vir.Js.erase self)
 
 /-- The view of each tag name in TypeScript's `HTMLElementTagNameMap`. A tag whose interface
-has no view of its own uses the closest base class. -/
+has no checked view of its own uses the closest base class with a native check. -/
 class HTMLTag (tag : String) (view : outParam Type)
 
 instance : HTMLTag "a" HTMLAnchorElement := ⟨⟩
@@ -1966,7 +1966,7 @@ instance : HTMLTag "video" HTMLVideoElement := ⟨⟩
 instance : HTMLTag "wbr" HTMLElement := ⟨⟩
 
 /-- The view of each tag name in TypeScript's `SVGElementTagNameMap`. A tag whose interface
-has no view of its own uses the closest base class. -/
+has no checked view of its own uses the closest base class with a native check. -/
 class SVGTag (tag : String) (view : outParam Type)
 
 instance : SVGTag "a" SVGGraphicsElement := ⟨⟩
