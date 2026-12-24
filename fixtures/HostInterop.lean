@@ -97,19 +97,26 @@ def querySelectorAllArrayCount (selector : String) : DomM Nat := do
   let elements ← Lean.Vir.Js.Array.toLeanArray jsElements
   pure elements.size
 
-/-- Selects text in a new input of the given type and reads the selection
-back. An input without text selection, such as a checkbox, gives `none`. -/
-def inputSelection (type : String) : DomM String := do
+/-- Check selection offsets on text and the failure and readback on a checkbox. -/
+def inputSelection (type : String) : DomM Bool := do
   let document ← Lean.Vir.Browser.Document.current
-  let missing ← (← document.querySelector (← "#missing-input".toJs)).as? Lean.Vir.Browser.HTMLInputElement
   let some input ← (← document.createElement (← "input".toJs)).as? Lean.Vir.Browser.HTMLInputElement
-    | return "not an input"
+    | return false
   input.setAttribute (← "type".toJs) (← type.toJs)
-  input.setValue (← "hello".toJs)
-  try input.setSelectionRange 1 3 catch _ => pure ()
-  let start ← (← input.getSelectionStart).toFloat?
-  let stop ← (← input.getSelectionEnd).toFloat?
-  return s!"{missing.isSome} {start} {stop}"
+  input.setValue (← "a😀bc".toJs)
+  let selection : DomM (Option Float × Option Float) := do
+    return (← (← input.getSelectionStart).toFloat?, ← (← input.getSelectionEnd).toFloat?)
+  try
+    input.setSelectionRange 1 3
+  catch e =>
+    let some error ← e.as? Lean.Vir.Browser.DOMException | throw e
+    if (← Lean.Vir.JsValue.toString (← error.getName)) != "InvalidStateError" then throw e
+    return type == "checkbox" && (← selection) == (none, none)
+  if type == "checkbox" || (← selection) != (some 1, some 3) then return false
+  input.setSelectionStart 0
+  if (← selection) != (some 0, some 3) then return false
+  input.setSelectionEnd 0
+  return (← selection) == (some 0, some 0)
 
 def querySelectorAllFirstText (selector : String) : DomM String := do
   let element? ← do

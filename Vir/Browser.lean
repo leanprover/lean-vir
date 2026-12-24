@@ -192,9 +192,7 @@ current target is not an element.
 def inputElement? (event : @& Event) : DomM (Option HTMLInputElement) := do
   match ← currentTargetOption event with
   | some element => element.as? HTMLInputElement
-  | none =>
-      let some element ← targetOption event | return none
-      element.as? HTMLInputElement
+  | none => (← event.getTarget).as? HTMLInputElement
 
 end Event
 

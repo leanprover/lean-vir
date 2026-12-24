@@ -397,8 +397,8 @@ function nullableResource(shape, generation, profile, context, symbols) {
   const element = translateType(shape.element, generation, profile, context, symbols);
   // An immediate number or boolean has no room for null, so the binding keeps
   // the JavaScript value: `number | null` is `Js.Nullable (Js Float)`.
-  const boxed = element.representation === "immediate";
-  if (boxed && !["Bool", "Float"].includes(element.lean)) {
+  const boxed = element.representation === "immediate" && ["Bool", "Float"].includes(element.lean);
+  if (element.representation !== "js-resource" && !boxed) {
     throw new Error(`${context} nullable values require a JavaScript resource, number or boolean element`);
   }
   const lean = boxed ? `${profile.resource.constructor} ${element.lean}` : element.lean;

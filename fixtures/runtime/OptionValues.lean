@@ -80,6 +80,19 @@ def nullableString (value : Js.Nullable Js.Any) : RuntimeM (Option Js.String) :=
 def undefinedOrString (value : Js.UndefinedOr Js.Any) : RuntimeM (Option Js.String) :=
   value.as? Js.String
 
+-- This cast accepts every JS value. Only the wrapper can detect absence.
+local instance : Js.Cast RuntimeM Js.Any where
+  expected := "any"
+  check value := pure (some value)
+
+@[vir_export]
+def nullableAny (value : Js.Nullable Js.Any) : RuntimeM (Option Js.Any) :=
+  value.as? Js.Any
+
+@[vir_export]
+def undefinedOrAny (value : Js.UndefinedOr Js.Any) : RuntimeM (Option Js.Any) :=
+  value.as? Js.Any
+
 structure Bundle where
   nested : Option (Option Nat)
   marker : Option Unit
