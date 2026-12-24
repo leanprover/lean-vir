@@ -89,6 +89,14 @@
    `getName` and `getMessage`. The documentation of 28 browser bindings names
    the errors they can throw, such as a SyntaxError for an invalid
    selector (#368).
+ - [browser] Narrow a nullable value in one step, as in
+   `(← event.getTarget).as? HTMLInputElement`. `as?` also works on
+   `Js.UndefinedOr`, and null or undefined gives `none` (#380).
+ - [browser] Read and set the text selection of an input with
+   `getSelectionStart`, `getSelectionEnd`, `setSelectionStart`,
+   `setSelectionEnd` and `setSelectionRange`. The getters return
+   `Js.Nullable (Js Float)`. Read one with `.toFloat?`, which gives an
+   `Option Float` (#380).
  - [packages] Resource compatibility advances from 24 to 26 for the browser
    bindings and the new error layout. Wasm reads the message directly from
    `Lean.Vir.Error.lean`. Rebuild programs and deploy JavaScript and Wasm

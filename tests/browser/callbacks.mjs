@@ -240,6 +240,9 @@ const throwCases = `{
   "browser.htmlCanvasElement.toDataURL": ({ taintedCanvas }) => [taintedCanvas],
   "browser.canvas2d.getImageData": ({ context }) => [context, 0, 0, 0, 0],
   "browser.canvas2d.createImageData": ({ context }) => [context, 0, 0],
+  "browser.htmlInputElement.setSelectionStart": () => [checkbox(), 1],
+  "browser.htmlInputElement.setSelectionEnd": () => [checkbox(), 1],
+  "browser.htmlInputElement.setSelectionRange": () => [checkbox(), 1, 3],
   "browser.cssStyleDeclaration.setProperty": ({ div }) => {
     document.body.append(div);
     return [getComputedStyle(div), "color", "red"];
@@ -267,6 +270,7 @@ export async function smokeBrowserDocumentedThrows(cdp) {
     (async () => {
       const documented = ${JSON.stringify(generation.throws)};
       const forwards = virGeneratedForwards.BROWSER_FORWARDS;
+      const checkbox = () => Object.assign(document.createElement("input"), { type: "checkbox" });
       const cases = ${throwCases};
       const untested = Object.keys(documented).filter((target) => !(target in cases));
       if (untested.length !== 0) throw new Error("untested documented failures: " + untested.join(", "));
@@ -331,6 +335,27 @@ export async function smokeBrowserDocumentedThrows(cdp) {
   }
 }
 
+// The selection setters take plain numbers because null means 0.
+export async function smokeBrowserNullSelection(cdp) {
+  const result = await evaluate(cdp, `(() => {
+    const read = (change) => {
+      const input = document.createElement("input");
+      input.value = "hello";
+      input.setSelectionRange(1, 3);
+      change(input);
+      return [input.selectionStart, input.selectionEnd];
+    };
+    return [null, 0].map((value) => [
+      read((input) => { input.selectionStart = value; }),
+      read((input) => { input.selectionEnd = value; }),
+      read((input) => input.setSelectionRange(value, 2)),
+      read((input) => input.setSelectionRange(1, value)),
+    ]);
+  })()`);
+  assert.deepEqual(result[0], result[1]);
+  assert.deepEqual(result[0], [[0, 3], [0, 0], [0, 2], [0, 0]]);
+}
+
 export async function smokeBrowserCallbacks(cdp, origin) {
   await smokeBrowserAbortController(cdp);
   await smokeBrowserElementCasts(cdp);
@@ -340,6 +365,10 @@ export async function smokeBrowserCallbacks(cdp, origin) {
     runInputs: ["[["],
     expectedResult: "SyntaxError 1",
   });
+  await smokeBrowserNullSelection(cdp);
+  for (const type of ["text", "checkbox"]) {
+    await runDemoHostEntry(cdp, origin, "HostInterop.inputSelection", { runInputs: [type] });
+  }
   await runDemoHostEntry(cdp, origin, "HostInterop.querySelectorAllFirstText", {
     runInputs: [".query-all-smoke"],
     expectedResult: "first browser match",

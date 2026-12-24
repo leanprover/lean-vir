@@ -697,6 +697,40 @@ opaque setChecked
     (checked : Bool) :
     DomM Unit
 
+/-- Native getter `HTMLInputElement.selectionEnd`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L18943). -/
+@[vir_js "browser.htmlInputElement.getSelectionEnd"]
+opaque getSelectionEnd
+    (htmlInputElement : @& HTMLInputElement) :
+    DomM (Lean.Vir.Js.Nullable (Lean.Vir.Js Float))
+
+/-- Specialization policy: Takes a plain number, because passing null is the same as passing 0. Throws an InvalidStateError DOMException for an input type without text selection, such as a checkbox. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L18943). -/
+@[vir_js "browser.htmlInputElement.setSelectionEnd"]
+opaque setSelectionEnd
+    (htmlInputElement : @& HTMLInputElement)
+    (selectionEnd : Float) :
+    DomM Unit
+
+/-- Native getter `HTMLInputElement.selectionStart`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L18949). -/
+@[vir_js "browser.htmlInputElement.getSelectionStart"]
+opaque getSelectionStart
+    (htmlInputElement : @& HTMLInputElement) :
+    DomM (Lean.Vir.Js.Nullable (Lean.Vir.Js Float))
+
+/-- Specialization policy: Takes a plain number, because passing null is the same as passing 0. Throws an InvalidStateError DOMException for an input type without text selection, such as a checkbox. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L18949). -/
+@[vir_js "browser.htmlInputElement.setSelectionStart"]
+opaque setSelectionStart
+    (htmlInputElement : @& HTMLInputElement)
+    (selectionStart : Float) :
+    DomM Unit
+
+/-- Specialization policy: Takes a plain number, because passing null is the same as passing 0. Leaves out the optional `direction?: SelectionDirection`, so JavaScript applies its default. Throws an InvalidStateError DOMException for an input type without text selection, such as a checkbox. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L19066). -/
+@[vir_js "browser.htmlInputElement.setSelectionRange"]
+opaque setSelectionRange
+    (htmlInputElement : @& HTMLInputElement)
+    (start : Float)
+    («end» : Float) :
+    DomM Unit
+
 /-- Native getter `HTMLInputElement.value`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L18993). -/
 @[vir_js "browser.htmlInputElement.getValue"]
 opaque getValue

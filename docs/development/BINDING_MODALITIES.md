@@ -206,8 +206,9 @@ Unsupported TypeScript shapes fail generation rather than becoming opaque Lean
 types. Descriptors distinguish `null`, `undefined`, and nullish absence:
 `Lean.Vir.Js.Nullable` represents `T | null`; `Lean.Vir.Js.UndefinedOr`
 represents `T | undefined` when the profile opts in via
-`resource.undefinedOrConstructor`. Nullish unions (`T | null | undefined`) and
-optional properties remain rejected.
+`resource.undefinedOrConstructor`. An absent number or boolean keeps the
+JavaScript value, so `number | null` is `Lean.Vir.Js.Nullable (Lean.Vir.Js Float)`.
+Nullish unions (`T | null | undefined`) and optional properties remain rejected.
 
 ## Property Selection
 
