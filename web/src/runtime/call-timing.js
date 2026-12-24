@@ -4,10 +4,16 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
+// Types are checked by `npm run check:js-types`.
+
 function defaultNow() {
   return globalThis.performance?.now?.() ?? Date.now();
 }
 
+/**
+ * @param {() => number} now
+ * @param {number} started
+ */
 function elapsed(now, started) {
   return Math.max(0, now() - started);
 }
@@ -31,14 +37,17 @@ export class RuntimeCallTiming {
     return this.now();
   }
 
+  /** @param {number} started */
   endMarshal(started) {
     this.endPhase("marshalMs", started);
   }
 
+  /** @param {number} started */
   endExecute(started) {
     this.endPhase("executeMs", started);
   }
 
+  /** @param {number} started */
   endDecode(started) {
     this.endPhase("decodeMs", started);
   }
@@ -49,12 +58,17 @@ export class RuntimeCallTiming {
     return started;
   }
 
+  /** @param {number | null} started */
   endHost(started) {
     if (this.hostDepth === 0) throw new Error("runtime host call timing is inconsistent");
     this.hostDepth--;
     if (started !== null) this.hostMs += elapsed(this.now, started);
   }
 
+  /**
+   * @param {"marshalMs" | "executeMs" | "decodeMs"} name
+   * @param {number} started
+   */
   endPhase(name, started) {
     this[name] += elapsed(this.now, started);
   }

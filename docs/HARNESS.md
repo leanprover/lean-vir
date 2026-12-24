@@ -151,6 +151,25 @@ Tests: `npm run test:quiet`.
 | Surface analysis & API coverage | `npm run test:surface`, `npm run test:surface:browser`, `npm run check:api-coverage` | [SURFACE_ANALYSIS.md](development/SURFACE_ANALYSIS.md). |
 | Benchmarks, Wasm size & engine features | `npm run test:bench`, `npm run test:env-lookup:wasm-pair`, `npm run size:wasm`, `npm run test:wasm-extensions` | [PERFORMANCE.md](development/PERFORMANCE.md). |
 
+### Type-checked JavaScript
+
+`npm run check:js-types` runs TypeScript's strict checker over the marked files
+in `web/src`. It emits nothing. To add a file, put this line under its license
+header and annotate parameters with JSDoc:
+
+```js
+// Types are checked by `npm run check:js-types`.
+```
+
+The marker is not `// @ts-check`, because that would also turn on checking in
+projects that contain the SDK's JavaScript. Shared types go in
+`web/src/runtime/internal-types.d.ts`, which the SDK does not ship.
+
+In marked files the checker catches misspelled members and Wasm exports, wrong
+arguments, and missing `null` checks. Values from unmarked files are often
+`any` and go unchecked. It does not track Lean reference counts, so ownership
+still needs runtime tests.
+
 ## Filters, Concurrency and No-Build Checks
 
 - **Fixtures:** `VIR_FIXTURE_FILTER=fib12 npm run test:fixtures:no-build` matches

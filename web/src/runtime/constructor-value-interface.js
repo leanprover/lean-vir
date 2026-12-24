@@ -4,15 +4,24 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
+// Types are checked by `npm run check:js-types`.
+
+/** @import { ValueInterface, VariantCase } from "./internal-types.js" */
 import { ValueConversionError } from "./primitive-value-normalizers.js";
 
 // Bind an admitted variant's JavaScript shape. Native layouts and field paths
 // stay with the construction kernel; only caller values are checked here.
+/** @param {Extract<ValueInterface, { tag: "variant" }>} view */
 export function compileConstructorValueInterface(view) {
   const byName = new Map();
   const cases = view.cases.map((entry, index) => {
     const kind = entry.kind, expected = JSON.stringify(kind);
-    let keys, read, wrap;
+    /** @type {ReadonlySet<string>} */
+    let keys;
+    /** @type {VariantCase["read"]} */
+    let read;
+    /** @type {VariantCase["wrap"]} */
+    let wrap;
     if (entry.payload === "none") {
       keys = new Set(["kind"]);
       read = () => undefined;
@@ -44,6 +53,7 @@ export function compileConstructorValueInterface(view) {
     }
     byName.set(kind, index);
     return Object.freeze({
+      /** @type {VariantCase["read"]} */
       read(value, label, scope) {
         requireKeys(value, keys, label, expected, scope);
         return read(value, label, scope);
@@ -53,6 +63,11 @@ export function compileConstructorValueInterface(view) {
     });
   });
   return Object.freeze({
+    /**
+     * @param {unknown} value
+     * @param {string} [label]
+     * @param {object} [scope]
+     */
     select(value, label = "argument", scope) {
       requireObject(value, label, scope);
       const kind = value.kind;
@@ -65,12 +80,25 @@ export function compileConstructorValueInterface(view) {
   });
 }
 
+/**
+ * @param {unknown} value
+ * @param {string} label
+ * @param {object} [scope]
+ * @returns {asserts value is Record<string, unknown>}
+ */
 function requireObject(value, label, scope) {
   if (value === null || typeof value !== "object" || Array.isArray(value)) {
     throw new ValueConversionError(`${label} must be an object`, scope);
   }
 }
 
+/**
+ * @param {object} value
+ * @param {ReadonlySet<string>} allowed
+ * @param {string} label
+ * @param {string} expected
+ * @param {object} [scope]
+ */
 function requireKeys(value, allowed, label, expected, scope) {
   for (const key of Object.keys(value)) {
     if (!allowed.has(key))

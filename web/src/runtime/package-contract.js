@@ -4,6 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
+// Types are checked by `npm run check:js-types`.
+
+/** @import { ManifestExport, ManifestHostImport } from "../vir-runtime.js" */
 import { interfaceEffectRuntimeTag } from "./interface-effects.js";
 import { BinaryWriter } from "./vir-codec.js";
 import { objectTypeNeedsBoxedBoundary } from "./object-boundary.js";
@@ -12,6 +15,11 @@ import { objectTypeNeedsBoxedBoundary } from "./object-boundary.js";
  * Project a validated manifest onto the fields independently stored in the
  * provider's binary call tables. This is a transient validation message, not
  * another package format. Keep its order aligned with validate_package_contract.
+ * @param {{
+ *   exports: readonly ManifestExport[],
+ *   codecOperations?: readonly ManifestExport[],
+ *   hostImports?: readonly ManifestHostImport[],
+ * }} manifest
  */
 export function encodePackageContract(manifest) {
   const writer = new BinaryWriter();

@@ -4,6 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
+// Types are checked by `npm run check:js-types`.
+
+/**
+ * @import { BoundaryInterface, LeanObjectCell, ObjectCoreMethods, ObjectPointer, RuntimeInstance }
+ *   from "./internal-types.js"
+ */
 import { VIR_CALLBACK_RETIRED } from "../host-boundary.js";
 import { ValueConversionError } from "./primitive-value-normalizers.js";
 
@@ -22,10 +28,11 @@ const textEncoder = new TextEncoder();
 // JSL objects and converted callbacks retain one Lean value through the same
 // out-of-band cell. JavaScript reachability controls its lifetime; calling
 // metadata does not introduce a separate owner.
+/** @type {WeakMap<object, LeanObjectCell>} */
 const leanObjectHandleStates = new WeakMap();
 const leanObjectHandleFinalizer =
   typeof FinalizationRegistry === "function"
-    ? new FinalizationRegistry((weakCell) => {
+    ? new FinalizationRegistry((/** @type {WeakRef<LeanObjectCell>} */ weakCell) => {
         const cell = weakCell.deref();
         if (cell === undefined) return;
         const hostState = cell.runtime?.hostState;
@@ -41,6 +48,11 @@ const leanObjectHandleFinalizer =
       })
     : null;
 
+/**
+ * @param {number} value
+ * @param {string} label
+ * @returns {ObjectPointer}
+ */
 function normalizeObjectPointer(value, label) {
   // Wasm i32 exports return signed numbers; pointer-array reads are unsigned.
   if (!Number.isInteger(value) || value < -0x80000000 || value > 0xffffffff) {
@@ -53,6 +65,7 @@ function normalizeObjectPointer(value, label) {
   return object;
 }
 
+/** @param {LeanObjectCell} cell */
 function releaseLeanObjectHandleCell(cell, fromFinalizer = false) {
   const onRelease = cell?.onRelease;
   if (cell !== null && cell !== undefined) {
@@ -62,7 +75,7 @@ function releaseLeanObjectHandleCell(cell, fromFinalizer = false) {
     if (typeof onRelease === "function") onRelease();
     return false;
   }
-  const runtime = cell.runtime;
+  const runtime = /** @type {RuntimeInstance} */ (cell.runtime);
   const object = cell.object;
   cell.live = false;
   cell.runtime = null;
@@ -71,6 +84,7 @@ function releaseLeanObjectHandleCell(cell, fromFinalizer = false) {
   if (!fromFinalizer) {
     leanObjectHandleFinalizer?.unregister(cell);
   }
+  /** @type {unknown[]} */
   const errors = [];
   collectCleanupError(errors, () => runtime.exports.vir_obj_dec(object));
   if (typeof onRelease === "function") collectCleanupError(errors, onRelease);
@@ -81,14 +95,21 @@ function releaseLeanObjectHandleCell(cell, fromFinalizer = false) {
 // A single shared getter avoids a second closure or owner per callback.
 // Failure is synchronous even when host cleanup is queued for a later microtask.
 const callbackRetirement = {
+  /** @this {object} */
   get() {
     const cell = leanObjectHandleStates.get(this);
     if (!cell) return false;
-    return !cell.live || cell.runtime.disposing || cell.runtime.disposed ||
-      cell.runtime.failure != null;
+    const runtime = cell.runtime;
+    return !cell.live || runtime === null || runtime.disposing || runtime.disposed ||
+      runtime.failure != null;
   },
 };
 
+/**
+ * @template {object} T
+ * @param {LeanObjectCell} cell
+ * @param {T} target
+ */
 function attachLeanObjectHandle(cell, target) {
   if (cell?.live !== true) {
     throw new Error("cannot create a released Lean object handle");
@@ -103,6 +124,11 @@ function attachLeanObjectHandle(cell, target) {
   return target;
 }
 
+/**
+ * @param {LeanObjectCell | undefined} cell
+ * @param {RuntimeInstance} runtime
+ * @param {string} label
+ */
 function requireLiveLeanObjectCell(cell, runtime, label) {
   if (cell?.runtime !== runtime || cell.live !== true) {
     throw new Error(`${label} must be a live Lean object handle resource`);
@@ -111,6 +137,11 @@ function requireLiveLeanObjectCell(cell, runtime, label) {
   return cell;
 }
 
+/**
+ * @param {any} resource
+ * @param {RuntimeInstance} runtime
+ * @param {string} label
+ */
 function requireLeanObjectHandle(resource, runtime, label) {
   const cell = leanObjectHandleStates.get(resource);
   if (cell?.callType !== null) {
@@ -119,6 +150,11 @@ function requireLeanObjectHandle(resource, runtime, label) {
   return requireLiveLeanObjectCell(cell, runtime, label);
 }
 
+/**
+ * @param {unknown} value
+ * @param {string} label
+ * @param {object} [scope]
+ */
 export function requireString(value, label, scope) {
   if (typeof value !== "string") {
     throw new ValueConversionError(`${label} must be a string`, scope);
@@ -126,9 +162,10 @@ export function requireString(value, label, scope) {
   return value;
 }
 
+/** @type {ObjectCoreMethods & ThisType<RuntimeInstance>} */
 export const objectCoreMethods = {
   hasObjectValueExports() {
-    return ["vir_call_resolved_objects", ...OBJECT_VALUE_EXPORTS].every(
+    return /** @type {const} */ (["vir_call_resolved_objects", ...OBJECT_VALUE_EXPORTS]).every(
       (name) => typeof this.exports[name] === "function",
     );
   },

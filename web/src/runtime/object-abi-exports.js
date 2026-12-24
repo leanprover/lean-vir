@@ -4,7 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
-export const OBJECT_ABI_CALL_EXPORTS = [
+// Types are checked by `npm run check:js-types`.
+
+export const OBJECT_ABI_CALL_EXPORTS = /** @type {const} */ ([
   "vir_resolve_call_export",
   "vir_call_resolved_objects",
   "vir_call_error",
@@ -12,9 +14,9 @@ export const OBJECT_ABI_CALL_EXPORTS = [
   "vir_closure_apply_objects",
   "vir_closure_call_error",
   "vir_closure_call_error_size",
-];
+]);
 
-export const OBJECT_VALUE_EXPORTS = [
+export const OBJECT_VALUE_EXPORTS = /** @type {const} */ ([
   "vir_obj_array",
   "vir_obj_array_get",
   "vir_obj_array_size",
@@ -79,25 +81,25 @@ export const OBJECT_VALUE_EXPORTS = [
   "vir_obj_uint64_value",
   "vir_obj_usize_scalar",
   "vir_obj_usize_value",
-];
+]);
 
 // These operations do not enter the Lean heap and remain callable on retirement.
-export const RESOURCE_ROOT_EXPORTS = [
+export const RESOURCE_ROOT_EXPORTS = /** @type {const} */ ([
   "vir_resource_roots_clear",
   "vir_resource_roots_active",
   "vir_resource_roots_capacity",
   "vir_resource_roots_reusable",
-];
+]);
 
 // These read only fixed trap-diagnostic storage and remain callable on retirement.
-export const TRAP_DIAGNOSTIC_EXPORTS = [
+export const TRAP_DIAGNOSTIC_EXPORTS = /** @type {const} */ ([
   "vir_last_trap_message",
   "vir_last_trap_message_size",
-];
+]);
 
-export const OBJECT_ABI_EXPORTS = [
+export const OBJECT_ABI_EXPORTS = /** @type {const} */ ([
   ...OBJECT_ABI_CALL_EXPORTS,
   ...OBJECT_VALUE_EXPORTS,
   ...RESOURCE_ROOT_EXPORTS,
   ...TRAP_DIAGNOSTIC_EXPORTS,
-];
+]);

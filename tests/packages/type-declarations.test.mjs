@@ -52,6 +52,19 @@ for (const [name, options] of Object.entries(resolutions)) {
   });
 }
 
+// Projects often include every file below them, and so the whole SDK folder.
+for (const allowJs of [false, true]) {
+  test(`a project that contains the SDK compiles with allowJs ${allowJs}`, () => {
+    const { fileNames, options, errors } = ts.parseJsonConfigFileContent({
+      compilerOptions: { module: "nodenext", strict: true, target: "es2022", lib: ["es2022", "dom"], noEmit: true, types: [], allowJs },
+      include: ["sdk"],
+    }, ts.sys, directory);
+    assert.deepEqual(errors, []);
+    assert.equal(fileNames.some((file) => file.endsWith("/runtime/core.js")), allowJs);
+    assert.equal(check(fileNames, options), "");
+  });
+}
+
 test("package specifiers resolve to the declarations", async () => {
   const app = join(directory, "app");
   const installed = join(app, "node_modules/lean-vir");
