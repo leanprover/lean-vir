@@ -166,7 +166,9 @@ Host imports are synchronous; native Promises cross unawaited as `Js.Promise α`
   As in TypeScript, the result type follows the type you return. If you return a
   promise as a less precise type, such as `Js.ObjectRef` or a type variable, JavaScript still
   follows it, so the new promise holds its value and not an object. Return
-  `Js.erase promise` and narrow the result with `Js.cast?` when the type is unclear.
+  `Js.erase promise` from `then` and narrow the result with `Js.cast?` when the type is
+  unclear. To do so in `catch`, first widen its promise with
+  `promise.then fun value => return Js.erase value`.
 - For callbacks that are already native functions, `thenValue`, `thenPromise`,
   `thenVoid`, `catchValue`, `catchPromise`, `thenValueWithRejection`, and
   `thenVoidWithRejection` attach exact `Js.Function1` values. Fulfillment views are static contracts (VIR does

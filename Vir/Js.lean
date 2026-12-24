@@ -419,7 +419,8 @@ namespace Promise
     (run : Any → RuntimeM result) : RuntimeM (Promise value) := do
   return settle (← (JsHandleView.unsafeCast promise : Promise result).catchValue (← Function.ofLean run))
 
-@[no_expose] instance (priority := low) [JsHandleView α] : CallbackResult α α where
+-- The last default types an absent result, such as `Js.Nullable.null`.
+@[default_instance low, no_expose] instance (priority := low) [JsHandleView α] : CallbackResult α α where
   chain := chainView
   recover := recoverView
 @[no_expose] instance [CallbackResult α β] : CallbackResult (Promise α) β where
