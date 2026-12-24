@@ -383,6 +383,72 @@ namespace Function3
 @[inherit_doc Function.call3Void] abbrev callVoid := @Function.call3Void
 end Function3
 
+/-- An effect whose actions can be the body of a native callback. -/
+class CallbackM (m : Type → Type) extends Monad m, MonadLiftT RuntimeM m where
+  toRuntime : m α → RuntimeM α
+
+instance : CallbackM RuntimeM where
+  toRuntime action := action
+
+/--
+What a promise resolves to when a `then` or `catch` callback returns `result`.
+As in JavaScript, a returned promise is followed to its value, and a callback
+that returns nothing (`Unit`) resolves to `undefined`.
+
+If Lean finds no instance, the callback returns a Lean value, which needs a
+conversion such as `toJs`, or a `catch` callback does not match its promise.
+-/
+class Promise.CallbackResult (result : Type) (value : outParam Type) where
+  /-- Creates the native callback. -/
+  callback [JsHandleView α] : (α → RuntimeM result) → RuntimeM (Function1 α value)
+
+namespace Promise
+
+/-- Creates a native callback, reading its result as what JavaScript resolves it to. -/
+@[inline] def Internal.callback [JsHandleView α] [JsHandleView result]
+    (run : α → RuntimeM result) : RuntimeM (Function1 α value) := do
+  return JsHandleView.unsafeCast (← Function.ofLean run)
+
+-- The default covers a callback that always throws, such as a `catch` that logs and rethrows.
+@[default_instance, inline] instance (priority := low) [JsHandleView α] : CallbackResult α α where
+  callback := Internal.callback
+@[inline] instance [CallbackResult α β] : CallbackResult (Promise α) β where
+  callback := Internal.callback
+@[inline] instance [CallbackResult α β] : CallbackResult (Nullable α) (Nullable β) where
+  callback := Internal.callback
+@[inline] instance [CallbackResult α β] : CallbackResult (UndefinedOr α) (UndefinedOr β) where
+  callback := Internal.callback
+@[inline] instance : CallbackResult Unit Undefined where
+  callback run := do return JsHandleView.unsafeCast (← Function.ofLeanVoid run)
+
+/--
+Runs `onFulfilled` with the promise's value, as `promise.then(...)` does in
+JavaScript, and returns the new promise. The callback can return a JavaScript
+value, another promise, which is followed, or nothing. An error it throws
+rejects the new promise.
+
+```
+let data ← response.then fun r => r.json
+```
+-/
+@[inline] def «then» [CallbackM m] [JsHandleView α] [CallbackResult result β]
+    (promise : Promise α) (onFulfilled : α → m result) : m (Promise β) := do
+  promise.thenValue (← CallbackResult.callback fun value => CallbackM.toRuntime (onFulfilled value))
+
+/--
+Runs `onRejected` with the reason if the promise is rejected, as
+`promise.catch(...)` does in JavaScript, and returns the new promise. The
+callback gives a replacement of the promise's own type: a value, a promise of
+one, or nothing for a `Promise Undefined`. As in `try … catch e`, use
+`e.message`, `e.as?` or `throw e`. An error it throws rejects the new promise.
+Put `catch` after `then` to handle errors from both.
+-/
+@[inline] def «catch» [CallbackM m] [CallbackResult result α]
+    (promise : Promise α) (onRejected : Lean.Vir.Error → m result) : m (Promise α) := do
+  promise.catchValue (← CallbackResult.callback fun reason => CallbackM.toRuntime (onRejected (.js reason)))
+
+end Promise
+
 end Js
 
 namespace Error

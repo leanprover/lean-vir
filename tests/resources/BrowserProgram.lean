@@ -256,14 +256,44 @@ public def logBrowserError (console : Console) (message : Js.String) : RuntimeM 
 public def domPromisePipeline (element : Element) (value : Js.String) (reason : Js.Any) :
     DomM (Js.Promise Js.Undefined) := do
   let rejected : Js.Promise Js.String ← Js.Promise.reject reason
-  let recovered ← DomM.catchPromise rejected fun actual => do
-    if ← Js.strictEqual actual reason then Js.Promise.resolve value else Js.Promise.reject actual
-  let tag ← DomM.thenValue recovered fun text => do
-    element.setAttribute (← JsValue.ofString "data-value") text
+  let recovered ← rejected.catch fun error => do
+    if ← Js.strictEqual (← error.toJs) reason then return value
+    throw error
+  let tag ← recovered.then fun text => do
+    element.setAttribute (← js#"data-value") text
     element.getTagName
-  let tag ← DomM.thenPromise tag fun name => Js.Promise.resolve name
-  DomM.thenVoid tag fun name => do
-    element.setAttribute (← JsValue.ofString "data-tag") name
+  let tag ← tag.then fun name => Js.Promise.resolve name
+  tag.then fun name => do element.setAttribute (← js#"data-tag") name
+
+/-- Each kind of `then` and `catch` callback, for comparison with JavaScript. -/
+@[vir_export]
+public def promiseCallbacks (text : Js.String) (reason : Js.Any)
+    (seen : Js.Array Js.String) : DomM (Js.Array Js.Any) := do
+  let promise ← Js.Promise.resolve text
+  let rejected : Js.Promise Js.String ← Js.Promise.reject reason
+  let absent : Js.Nullable (Js.Promise Js.String) := Js.Nullable.ofJs promise
+  let record (label : String) : DomM Unit := do discard <| seen.push (← label.toJs)
+  let entry {α} (promise : Js.Promise α) : Js.Any := Js.erase promise
+  Js.Array.ofArray #[
+    -- A value, a promise, a promise of a promise, an optional promise and nothing.
+    entry (← promise.then fun s => s.toUpperCase),
+    entry (← promise.then fun _ => Js.Promise.resolve text),
+    entry (← promise.then fun _ => do
+      let inner ← Js.Promise.resolve text
+      inner.then fun s => s.concat s),
+    entry (← promise.then fun _ => return absent),
+    entry (← promise.then fun _ => record "nothing"),
+    -- A rejection skips `then`. `catch` sees the same value and can rethrow it.
+    entry (← rejected.then fun _ => record "not reached"),
+    entry (← rejected.catch fun e => do record (← e.message); throw e),
+    entry (← rejected.catch fun _ => return text),
+    entry (← rejected.catch fun _ => Js.Promise.resolve text),
+    -- A fulfilled promise skips `catch`. A thrown error rejects.
+    entry (← promise.catch fun _ => do record "not reached"; return text),
+    entry (← promise.then fun _ => do throw (.new "from then"); return text),
+    entry (← (← promise.then fun _ => do throw (.new "caught"); return text).catch fun e => do
+      (← e.message).toJs)
+  ]
 
 @[vir_export]
 public def inspectURL (relative base : @& Js.String) : DomM (Js.Array Js.String) := do

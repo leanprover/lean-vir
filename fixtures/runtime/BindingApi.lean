@@ -828,6 +828,47 @@ example (documentSignal layoutSignal : AbortSignal) (pending : Js.Promise Js.Str
     (← Js.Function.unlessAborted signal onError)
   AbortSignal.aborted signal
 
+/-! `then` and `catch` take Lean callbacks in any VIR effect and follow returned promises. -/
+
+example (response : Js.Promise Response) (render : Js.Any → DomM Unit) : DomM Unit := do
+  let data ← response.then fun r => do
+    if !(← r.getOk) then throw (.new "Request failed")
+    r.json
+  discard <| (← data.then render).catch fun e => do render (← e.toJs)
+example (p : Js.Promise Js.String) : DomM (Js.Promise Js.String) := p.then fun s => s.trim
+example (p : Js.Promise Js.String) : RuntimeM (Js.Promise Js.String) := p.then (·.trim)
+example (p : Js.Promise Js.String) : React.ReactM (Js.Promise Js.String) := p.then (·.trim)
+example (p : Js.Promise Js.String) (el : Element) : DomM (Js.Promise Element) := do
+  let q ← p.then fun _ => return el
+  return q
+example (p : Js.Promise Js.String) (q : Js.Promise (Js.Promise Js.String)) :
+    DomM (Js.Promise Js.String) := p.then fun _ => return q
+example (p : Js.Promise Js.String) (q : Js.UndefinedOr (Js.Promise Js.String)) :
+    DomM (Js.Promise (Js.UndefinedOr Js.String)) := p.then fun _ => return q
+example (p : Js.Promise Js.String) (set : Js.Function1 Js.String Unit) :
+    RuntimeM (Js.Promise Js.Undefined) := p.then set.callVoid
+example [JsHandleView α] (p : Js.Promise α) (value : α) : RuntimeM (Js.Promise α) :=
+  p.catch fun _ => return value
+-- A callback that always throws keeps the promise's type.
+example (p : Js.Promise Js.String) (log : String → DomM Unit) : DomM (Js.Promise Js.String) := do
+  let q ← p.catch fun e => do
+    log (← e.message)
+    throw e
+  q.then fun s => s.trim
+
+example (_p : Js.Promise Js.String) (_el : Element) : True := by
+  -- A Lean value needs a conversion.
+  fail_if_success have _ : DomM (Js.Promise Js.String) := _p.then fun _ => return "text"
+  -- The type names what the promise resolves to.
+  fail_if_success have _ : DomM (Js.Promise (Js Float)) := _p.then fun s => s.trim
+  fail_if_success have _ : DomM (Js.Promise (Js.Promise Js.String)) := _p.then fun _ => return _p
+  -- `catch` must give a replacement of the promise's type.
+  fail_if_success have _ : DomM (Js.Promise Js.String) := _p.catch fun _ => pure ()
+  -- A `RuntimeM` callback cannot use the DOM, and none can use `IO`.
+  fail_if_success have _ : RuntimeM (Js.Promise Js.String) := _p.then fun _ => _el.getTagName
+  fail_if_success have _ : DomM (Js.Promise Js.Undefined) := _p.then fun _ => IO.println "text"
+  trivial
+
 /-! A TypeScript union accepts each of its arms directly, subclasses included,
 and passes the same JavaScript value. `as?` narrows it back. -/
 
