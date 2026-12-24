@@ -452,10 +452,10 @@ try {
       const typedRoot = document.createElement('section');
       typedRoot.innerHTML = '<svg><a></a></svg><canvas></canvas>';
       const xml = new DOMParser().parseFromString('<x/>', 'application/xml');
-      const [canvas, custom, found, svg, missing, closestSection, link, foreign, untyped] =
+      const [canvas, custom, foundCanvas, svg, missing, closestSection, link, foreign, untyped] =
         call('typedElements', typedRoot, xml);
       const typedElements = canvas instanceof HTMLCanvasElement && canvas.width === 7 &&
-        custom.localName === 'vir-custom' && found === typedRoot.lastChild &&
+        custom.localName === 'vir-custom' && foundCanvas === typedRoot.lastChild &&
         svg === typedRoot.firstChild && missing === null && closestSection === typedRoot &&
         link instanceof TypeError && link.message === 'the "a" element is not an HTMLAnchorElement' &&
         foreign instanceof TypeError && foreign.message === 'the "canvas" element is not an HTMLCanvasElement' &&

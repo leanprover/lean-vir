@@ -15,6 +15,7 @@ export const demoHostImportTargets = [
   "browser.document.querySelector",
   "browser.document.querySelectorAll",
   "browser.document.setTitle",
+  "browser.document.typeError",
   "browser.domException.getName",
   "browser.domException.hasBrand",
   "browser.element.getAttribute",

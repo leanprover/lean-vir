@@ -153,7 +153,7 @@ instance (tag : String) [SVGTag tag view] [JsHandleView view] [Js.Cast DomM view
     (found : Js.Nullable Element) : DomM (Js.Nullable view) := do
   match found.toOption with
   | some element => return .ofJs (← narrow element)
-  | none => Js.Nullable.null
+  | none => return JsHandleView.unsafeCast found
 
 /-- Creates an element, typed by its tag name: `doc.createElement "canvas"` gives
 an `HTMLCanvasElement`. Throws an InvalidCharacterError DOMException for an

@@ -259,8 +259,13 @@ A `Coe` instance is not enough, because it can return another value.
 such as `"HTMLTag": "HTMLElementTagNameMap"`, with one instance per tag. A tag
 whose interface has no entry in `views.brands` uses its closest base class that
 has one, because `createElement`, `querySelector` and `closest` check every
-element they type. To give a tag its own view, add its interface to
-`views.objects` and `views.brands`.
+element they type. To give a tag its own view, follow `HTMLDivElement`:
+
+- In `Vir/Browser.bindings.json`, add the interface to `views.objects` and
+  `views.brands`. In one API group, add it to `upstream.roots` and add its target
+  pattern, such as `browser.htmlDivElement.*`.
+- In `web/src/host/vir-dom-host-bindings.js`, add the target prefix to the
+  element providers.
 
 ## Method Selection
 
