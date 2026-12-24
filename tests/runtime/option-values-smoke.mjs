@@ -78,7 +78,7 @@ try {
         assert.equal(call("treeScore", tree), 29n);
 
         const shared = { kind: "none", value: "this is payload data" };
-        for (const value of [null, undefined, false, 0, -0, NaN, huge, "α雪", shared, [1, 2], Symbol("payload"), () => 7]) {
+        for (const value of [null, undefined, false, 0, -0, NaN, huge, "", "α雪", shared, [1, 2], Symbol("payload"), () => 7]) {
           assert.equal(call("wrapJsPresent", value), true);
           const produced = call("wrapJs", value);
           assert.equal(produced.kind, "some");
@@ -86,6 +86,9 @@ try {
           assert.ok(Object.is(produced.value, value));
           assert.equal(call("jsPresent", produced), true);
           assert.ok(Object.is(call("jsIdentity", produced).value, value));
+          // Even an identity cast must skip exactly the wrapper's missing value.
+          assert.deepEqual(call("nullableAny", value), value === null ? none : produced);
+          assert.deepEqual(call("undefinedOrAny", value), value === undefined ? none : produced);
           assert.equal(runtime.exports.vir_resource_roots_active(), 0);
         }
         assert.equal(call("jsPresent", none), false);

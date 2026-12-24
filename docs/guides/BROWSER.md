@@ -48,10 +48,11 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   `x.as? View` (e.g. `target.as? Element`, `event.as? KeyboardEvent`,
   `event.as? PointerEvent`, `event.as? WheelEvent`,
   `element.as? ElementCSSInlineStyle`, `element.as? HTMLAnchorElement`), or
-  narrow `Js.Any` with `Js.cast?`. A nullable value works too, and null gives
-  `none`: `(← event.getTarget).as? HTMLInputElement` is
-  `event.target instanceof HTMLInputElement`. `Event.targetOption`,
-  `Event.currentTargetOption` and `Event.inputElement?` cover common targets.
+  narrow `Js.Any` with `Js.cast?`. For a nullable target,
+  `(← event.getTarget).as? HTMLInputElement` gives `none` for null or a
+  different kind of target. `Event.targetOption` and `Event.currentTargetOption`
+  narrow to `Element`. `Event.inputElement?` tries the event target only when
+  `currentTargetOption` gives `none`.
   Casts check the view's native brand (including cross-frame objects) and
   preserve exact JS identity.
 - **Union types:** A parameter typed `A | B` in TypeScript takes an `A` or a
@@ -68,6 +69,11 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
 - **Nullable numbers:** A `number | null` getter returns
   `Js.Nullable (Js Float)`. Read it with
   `← (← input.getSelectionStart).toFloat?`, which gives an `Option Float`.
+- **Input selection** uses [UTF-16 code unit offsets](https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#textFieldSelection).
+  In `a😀bc`, `input.setSelectionRange 1 3` selects the emoji.
+  For a caret at the beginning, `getSelectionStart` and `getSelectionEnd`
+  both give `some 0` after conversion. A checkbox gives `none` for both
+  and throws an `InvalidStateError` DOMException on selection writes.
 - **Event listeners** can use a native signal. Wrap a Lean handler with
   `EventListener.ofLean` and pass the result to
   `target.addEventListener event listener (signal := signal)`. The browser

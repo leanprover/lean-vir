@@ -368,7 +368,9 @@ test("nullable numbers and booleans keep the JavaScript value", () => {
   assert.equal(number.representation, "js-resource");
   assert.equal(leanType(option("null", "boolean"), profile).lean, "Lean.Vir.Js.Nullable (Lean.Vir.Js Bool)");
   assert.equal(leanType(option("undefined", "number"), profile).lean, "Lean.Vir.Js.UndefinedOr (Lean.Vir.Js Float)");
+  assert.equal(leanType(option("undefined", "boolean"), profile).lean, "Lean.Vir.Js.UndefinedOr (Lean.Vir.Js Bool)");
   assert.equal(leanType({ kind: "primitive", name: "number" }, profile).lean, "Float");
+  assert.equal(leanType({ kind: "primitive", name: "boolean" }, profile).lean, "Bool");
   assert.throws(() => leanType(option("null", "void"), profile),
     /nullable values require a JavaScript resource, number or boolean/u);
 });

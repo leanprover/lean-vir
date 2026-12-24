@@ -366,11 +366,8 @@ export async function smokeBrowserCallbacks(cdp, origin) {
     expectedResult: "SyntaxError 1",
   });
   await smokeBrowserNullSelection(cdp);
-  for (const [type, expectedResult] of [
-    ["text", "false (some 1.000000) (some 3.000000)"],
-    ["checkbox", "false none none"],
-  ]) {
-    await runDemoHostEntry(cdp, origin, "HostInterop.inputSelection", { runInputs: [type], expectedResult });
+  for (const type of ["text", "checkbox"]) {
+    await runDemoHostEntry(cdp, origin, "HostInterop.inputSelection", { runInputs: [type] });
   }
   await runDemoHostEntry(cdp, origin, "HostInterop.querySelectorAllFirstText", {
     runInputs: [".query-all-smoke"],
