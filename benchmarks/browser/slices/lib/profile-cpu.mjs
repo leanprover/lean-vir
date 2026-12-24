@@ -17,10 +17,25 @@ function sha256(bytes) {
  * Load an optional FIR `*.wasm.functions.json` sidecar mapping wasm function
  * indices to symbol names / categories.
  */
-export async function loadWasmFunctionSidecar(sidecarPath) {
+export async function loadWasmFunctionSidecar(
+  sidecarPath,
+  { expectedWasmSha256 = null, expectedWasmBytes = null } = {},
+) {
   if (!sidecarPath) return null;
   const raw = await readFile(sidecarPath, "utf8");
   const doc = JSON.parse(raw);
+  const declaredSha = doc.artifact?.sha256 ?? doc.wasmSha256 ?? null;
+  const declaredBytes = doc.artifact?.byteLength ?? doc.wasmBytes ?? null;
+  if (expectedWasmSha256 && declaredSha && declaredSha !== expectedWasmSha256) {
+    throw new Error(
+      `stale Wasm function sidecar ${sidecarPath}: sidecar targets sha256:${declaredSha}, but loaded Wasm is sha256:${expectedWasmSha256}`,
+    );
+  }
+  if (expectedWasmBytes !== null && declaredBytes !== null && declaredBytes !== expectedWasmBytes) {
+    throw new Error(
+      `stale Wasm function sidecar ${sidecarPath}: sidecar targets ${declaredBytes} bytes, but loaded Wasm is ${expectedWasmBytes} bytes`,
+    );
+  }
   const byIndex = new Map();
   const entries = Array.isArray(doc.functions)
     ? doc.functions
@@ -248,9 +263,14 @@ export async function captureV8CpuProfile({
   outDir,
   samplingIntervalUs = 100,
   sidecarPath = null,
+  expectedWasmSha256 = null,
+  expectedWasmBytes = null,
   runSteadyLoop,
 }) {
-  const sidecar = await loadWasmFunctionSidecar(sidecarPath);
+  const sidecar = await loadWasmFunctionSidecar(sidecarPath, {
+    expectedWasmSha256,
+    expectedWasmBytes,
+  });
   const session = new Session();
   session.connect();
   try {

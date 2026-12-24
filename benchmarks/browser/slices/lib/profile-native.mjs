@@ -117,13 +117,12 @@ export async function captureNativeProfile({
   await writeFile(reportPath, reportText, "utf8");
   const topSelf = parsePerfReportStdio(reportText, 25);
 
-  // If lean-profile-skill's summarize_profile.py is present, run it non-fatally too.
+  // If LEAN_PROFILE_SKILL_DIR is set and provides summarize_profile.py, run it non-fatally.
   let skillSummaryPath = null;
-  const candidateSkillScript =
-    process.env.LEAN_PROFILE_SKILL_DIR
-      ? join(process.env.LEAN_PROFILE_SKILL_DIR, "scripts/summarize_profile.py")
-      : "/home/egallego/.claude/skills/lean-profile-skill/scripts/summarize_profile.py";
-  if (existsSync(candidateSkillScript)) {
+  const candidateSkillScript = process.env.LEAN_PROFILE_SKILL_DIR
+    ? join(process.env.LEAN_PROFILE_SKILL_DIR, "scripts/summarize_profile.py")
+    : null;
+  if (candidateSkillScript && existsSync(candidateSkillScript)) {
     try {
       const skillOut = execFileSync(
         "python3",

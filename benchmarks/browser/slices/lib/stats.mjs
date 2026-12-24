@@ -61,8 +61,60 @@ export function summarizeSamplesMs(samplesMs) {
 }
 
 /**
+ * Exact two-sided binomial sign-test p-value for `positive` vs `negative`
+ * paired differences (ignoring ties).
+ */
+export function twoSidedSignTestP(positive, negative) {
+  const n = positive + negative;
+  if (n === 0) return 1;
+  const k = Math.min(positive, negative);
+  // Compute sum_{i=0..k} C(n, i) / 2^n stably.
+  let binom = 1;
+  let sum = 1;
+  for (let i = 1; i <= k; i += 1) {
+    binom = (binom * (n - i + 1)) / i;
+    sum += binom;
+  }
+  return Math.min(1, (2 * sum) / 2 ** n);
+}
+
+/**
+ * Deterministic percentile bootstrap 95% CI for the median of `values`.
+ */
+export function bootstrapMedianCI95(values, { iterations = 2000, seed = 0x51a75 } = {}) {
+  if (!Array.isArray(values) || values.length === 0) {
+    return { low: null, high: null };
+  }
+  if (values.length === 1) {
+    return { low: values[0], high: values[0] };
+  }
+  let state = seed >>> 0;
+  const nextU32 = () => {
+    state = (Math.imul(1664525, state) + 1013904223) >>> 0;
+    return state;
+  };
+  const n = values.length;
+  const bootMedians = new Array(iterations);
+  const sample = new Array(n);
+  for (let b = 0; b < iterations; b += 1) {
+    for (let i = 0; i < n; i += 1) {
+      sample[i] = values[nextU32() % n];
+    }
+    bootMedians[b] = median(sample);
+  }
+  return {
+    low: quantile(bootMedians, 0.025),
+    high: quantile(bootMedians, 0.975),
+  };
+}
+
+/**
  * Summarize an order-balanced AB/BA comparison using lean-profile-skill's
  * convention: positive paired savings means candidate is faster than baseline.
+ *
+ * Requires at least 6 balanced AB/BA passes, two-sided sign test p <= 0.05,
+ * and a 95% bootstrap CI on paired % reduction strictly outside [-1%, +1%]
+ * with |median| > IQR before emitting a directional verdict.
  */
 export function summarizePairedComparison(baselineNs, candidateNs) {
   if (!Array.isArray(baselineNs) || !Array.isArray(candidateNs)) {
@@ -84,35 +136,33 @@ export function summarizePairedComparison(baselineNs, candidateNs) {
   const positivePasses = pairedSavingsNs.filter((v) => v > 0).length;
   const negativePasses = pairedSavingsNs.filter((v) => v < 0).length;
   const zeroPasses = passes - positivePasses - negativePasses;
+  const signTestP = twoSidedSignTestP(positivePasses, negativePasses);
+  const ci95 = bootstrapMedianCI95(pairedReductionPct);
 
   let verdict = "inconclusive";
   let reason = "";
-  if (passes < 2 || passes % 2 !== 0) {
+  if (passes < 6 || passes % 2 !== 0) {
     verdict = "inconclusive";
-    reason = "requires an even number of balanced AB/BA passes (>= 2)";
-  } else if (positivePasses === passes && medianReductionPct >= 1.0) {
-    verdict = "faster";
-    reason = `candidate beat baseline in all ${passes}/${passes} balanced passes`;
-  } else if (negativePasses === passes && medianReductionPct <= -1.0) {
-    verdict = "slower";
-    reason = `candidate regressed in all ${passes}/${passes} balanced passes`;
+    reason = `requires an even number of balanced AB/BA passes >= 6 for a directional verdict (got ${passes})`;
   } else if (
-    positivePasses / passes >= 0.75 &&
-    medianReductionPct >= 2.0 &&
+    signTestP <= 0.05 &&
+    positivePasses > negativePasses &&
+    ci95.low >= 1.0 &&
     medianReductionPct > iqrReductionPct
   ) {
     verdict = "faster";
-    reason = `candidate beat baseline in ${positivePasses}/${passes} passes with median > IQR`;
+    reason = `candidate beat baseline in ${positivePasses}/${passes} balanced passes (sign-test p=${round(signTestP, 4)}, 95% CI [${round(ci95.low, 2)}%, ${round(ci95.high, 2)}%])`;
   } else if (
-    negativePasses / passes >= 0.75 &&
-    medianReductionPct <= -2.0 &&
+    signTestP <= 0.05 &&
+    negativePasses > positivePasses &&
+    ci95.high <= -1.0 &&
     Math.abs(medianReductionPct) > iqrReductionPct
   ) {
     verdict = "slower";
-    reason = `candidate regressed in ${negativePasses}/${passes} passes with |median| > IQR`;
+    reason = `candidate regressed in ${negativePasses}/${passes} balanced passes (sign-test p=${round(signTestP, 4)}, 95% CI [${round(ci95.low, 2)}%, ${round(ci95.high, 2)}%])`;
   } else {
     verdict = "inconclusive";
-    reason = `effect (${round(medianReductionPct, 2)}%) not separable from dispersion/order noise (IQR ${round(iqrReductionPct, 2)}%, +${positivePasses}/-${negativePasses})`;
+    reason = `effect (${round(medianReductionPct, 2)}%, 95% CI [${round(ci95.low, 2)}%, ${round(ci95.high, 2)}%], sign-test p=${round(signTestP, 4)}) not separable from dispersion/order noise (IQR ${round(iqrReductionPct, 2)}%, +${positivePasses}/-${negativePasses})`;
   }
 
   return {
@@ -124,6 +174,8 @@ export function summarizePairedComparison(baselineNs, candidateNs) {
     median_savings_ns: medianSavingsNs,
     median_reduction_pct: round(medianReductionPct, 3),
     iqr_reduction_pct: round(iqrReductionPct, 3),
+    ci95_reduction_pct: [round(ci95.low, 3), round(ci95.high, 3)],
+    sign_test_p: round(signTestP, 5),
     positivePasses,
     negativePasses,
     zeroPasses,
@@ -134,9 +186,13 @@ export function summarizePairedComparison(baselineNs, candidateNs) {
 
 /**
  * Fit log-log empirical scaling exponent alpha in time ~ bytes^alpha.
- * Flags superlinearWarning when alpha > superlinearThreshold (default 1.30).
+ * Withholds `exponent` when R^2 < minRSquared (default 0.85) so noisy or
+ * warmup-skewed curves do not mask superlinear regressions.
  */
-export function fitScalingExponent(points, superlinearThreshold = 1.3) {
+export function fitScalingExponent(
+  points,
+  { superlinearThreshold = 1.3, minRSquared = 0.85 } = {},
+) {
   const valid = points.filter(
     (p) => Number.isFinite(p.bytes) && p.bytes > 0 && Number.isFinite(p.medianMs) && p.medianMs > 0,
   );
@@ -144,8 +200,11 @@ export function fitScalingExponent(points, superlinearThreshold = 1.3) {
     return {
       points: valid.length,
       exponent: null,
+      rawExponent: null,
       rSquared: null,
+      unreliableFit: true,
       superlinearWarning: false,
+      note: "fewer than 2 valid size points",
     };
   }
   const xs = valid.map((p) => Math.log(p.bytes));
@@ -166,17 +225,26 @@ export function fitScalingExponent(points, superlinearThreshold = 1.3) {
     return {
       points: valid.length,
       exponent: null,
+      rawExponent: null,
       rSquared: null,
+      unreliableFit: true,
       superlinearWarning: false,
+      note: "identical input sizes; cannot fit scaling exponent",
     };
   }
   const slope = sxy / sxx;
   const rSquared = syy > 0 ? (sxy * sxy) / (sxx * syy) : 1;
+  const unreliableFit = rSquared < minRSquared;
   return {
     points: valid.length,
-    exponent: round(slope, 3),
+    exponent: unreliableFit ? null : round(slope, 3),
+    rawExponent: round(slope, 3),
     rSquared: round(rSquared, 4),
-    superlinearWarning: slope > superlinearThreshold,
+    unreliableFit,
+    superlinearWarning: !unreliableFit && slope > superlinearThreshold,
+    note: unreliableFit
+      ? `R^2=${round(rSquared, 3)} < ${minRSquared}; scaling exponent withheld (warmup or fixed-overhead dominated)`
+      : null,
   };
 }
 

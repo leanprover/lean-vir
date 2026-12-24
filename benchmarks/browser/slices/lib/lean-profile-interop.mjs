@@ -17,12 +17,6 @@ export async function ensureFreshOutDir(outDir, { allowExisting = false } = {}) 
   return resolved;
 }
 
-function toReviewDecisionStatus(verdict) {
-  if (verdict === "faster") return "accepted";
-  if (verdict === "slower") return "rejected";
-  return "inconclusive";
-}
-
 function safeDatasetId(raw) {
   const cleaned = String(raw)
     .replace(/[^A-Za-z0-9_-]+/g, "-")
@@ -96,8 +90,7 @@ export function buildCompareReviewManifest(bundle, { samplesFile = "observations
         dataset: datasetId,
         control: controlConfig,
         candidate: candidateConfig,
-        decision: `${bundle.summary.verdict}: ${bundle.summary.reason}`,
-        decision_status: toReviewDecisionStatus(bundle.summary.verdict),
+        decision: `Measured verdict (${bundle.summary.verdict}): ${bundle.summary.reason}. Leave final acceptance/rejection to investigator review.`,
       },
     ],
     links: [
@@ -211,16 +204,17 @@ export function buildSweepReviewManifest(bundle) {
  * - observations.jsonl (exact lean-profile-review-alpha observation contract)
  * - review-input.json (exact lean-profile-review-alpha manifest for build_review.py)
  */
-export async function writeCompareBundle(outDir, bundle) {
-  const dir = await ensureFreshOutDir(outDir);
-  const identityCheck = {
+export async function writeCompareBundle(outDir, bundle, { allowExisting = false } = {}) {
+  const dir = await ensureFreshOutDir(outDir, { allowExisting });
+  const identityCheck = bundle.identityCheck ?? {
     schema_version: "lean-vir.hillclimb-identity-check/v1",
-    drift_detected: false,
+    checked_post_run: false,
+    drift_detected: null,
     baseline_identity_sha256: bundle.baseline.identitySha256,
     candidate_identity_sha256: bundle.candidate.identitySha256,
     input_sha256: bundle.caseInfo.inputSha256,
     all_outputs_validated: bundle.runs.every((r) => r.validated === true),
-    harness_error: null,
+    harness_error: "post-run identity verification was not provided",
   };
   await writeFile(
     join(dir, "identity-check.json"),
@@ -248,8 +242,13 @@ export async function writeCompareBundle(outDir, bundle) {
  * - observations-<datasetId>.jsonl (one per case size/level)
  * - review-input.json (exact lean-profile-review-alpha manifest)
  */
-export async function writeSweepBundle(outDir, bundle, markdownTable) {
-  const dir = await ensureFreshOutDir(outDir);
+export async function writeSweepBundle(
+  outDir,
+  bundle,
+  markdownTable,
+  { allowExisting = false } = {},
+) {
+  const dir = await ensureFreshOutDir(outDir, { allowExisting });
   await writeFile(join(dir, "sweep.json"), `${JSON.stringify(bundle, null, 2)}\n`);
   await writeFile(join(dir, "sweep.md"), markdownTable);
 

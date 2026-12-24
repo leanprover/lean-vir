@@ -28,8 +28,57 @@ function sha256Json(obj) {
   return sha256(Buffer.from(JSON.stringify(obj), "utf8"));
 }
 
+async function hashTrackedFiles(tracked) {
+  const result = {};
+  for (const [role, filePath] of Object.entries(tracked)) {
+    if (!filePath) continue;
+    const bytes = await readFile(filePath);
+    result[role] = {
+      path: filePath,
+      bytes: bytes.byteLength,
+      sha256: sha256(bytes),
+    };
+  }
+  return result;
+}
+
+function makeIdentityVerifier(trackedFiles, initialHashes) {
+  return async function verifyIdentity() {
+    const changes = [];
+    for (const [role, filePath] of Object.entries(trackedFiles)) {
+      if (!filePath) continue;
+      if (!existsSync(filePath)) {
+        changes.push({ role, path: filePath, reason: "missing_after_run" });
+        continue;
+      }
+      const bytes = await readFile(filePath);
+      const actualSha = sha256(bytes);
+      const expectedSha = initialHashes[role]?.sha256;
+      if (actualSha !== expectedSha) {
+        changes.push({
+          role,
+          path: filePath,
+          reason: "sha256_changed",
+          before: expectedSha,
+          after: actualSha,
+        });
+      }
+    }
+    return {
+      checkedAt: new Date().toISOString(),
+      checkedRoles: Object.keys(trackedFiles).filter((k) => Boolean(trackedFiles[k])),
+      drifted: changes.length > 0,
+      changes,
+    };
+  };
+}
+
 /**
- * Parse a backend spec of the form `<backend>` or `<backend>:<overridePath>`.
+ * Parse a backend spec of the form:
+ *   <backend>
+ *   <backend>:<overridePath>
+ *   vir-fallback:<wasmPath>,<irpkgPath>
+ *   vir-client-native:<wasmPath>,<irpkgPath>
  */
 export function parseBackendSpec(spec) {
   const idx = spec.indexOf(":");
@@ -37,40 +86,69 @@ export function parseBackendSpec(spec) {
     if (!KNOWN_BACKENDS.includes(spec)) {
       throw new Error(`unknown backend "${spec}"; expected one of ${KNOWN_BACKENDS.join(", ")}`);
     }
-    return { kind: spec, overridePath: null, label: spec };
+    return { kind: spec, overridePath: null, overrideIrpkgPath: null, label: spec };
   }
   const kind = spec.slice(0, idx);
-  const overridePath = spec.slice(idx + 1);
+  const rawOverride = spec.slice(idx + 1);
   if (!KNOWN_BACKENDS.includes(kind)) {
     throw new Error(`unknown backend "${kind}" in "${spec}"`);
   }
-  if (!overridePath) {
+  if (!rawOverride) {
     throw new Error(`empty override path in backend spec "${spec}"`);
   }
-  return { kind, overridePath: resolve(overridePath), label: spec };
+  if ((kind === "vir-fallback" || kind === "vir-client-native") && rawOverride.includes(",")) {
+    const parts = rawOverride.split(",");
+    if (parts.length !== 2 || !parts[0] || !parts[1]) {
+      throw new Error(
+        `invalid VIR pair override "${spec}"; expected ${kind}:<wasmPath>,<irpkgPath>`,
+      );
+    }
+    return {
+      kind,
+      overridePath: resolve(parts[0]),
+      overrideIrpkgPath: resolve(parts[1]),
+      label: spec,
+    };
+  }
+  return {
+    kind,
+    overridePath: resolve(rawOverride),
+    overrideIrpkgPath: null,
+    label: spec,
+  };
+}
+
+function requireNonEmptyPath(value, message) {
+  if (typeof value !== "string" || value.trim() === "") {
+    throw new Error(message);
+  }
+  return resolve(value);
 }
 
 async function createNativeBackend(spec, cfg) {
-  const binPath = resolve(
+  const rawBin =
     spec.overridePath ??
-      cfg.nativeBin ??
-      join(cfg.projectDir ?? "", ".lake/build/bin/leanZipSliceBench"),
+    cfg.nativeBin ??
+    (cfg.projectDir ? join(cfg.projectDir, ".lake/build/bin/leanZipSliceBench") : null);
+  const binPath = requireNonEmptyPath(
+    rawBin,
+    "native: missing binary path (pass --native-bin PATH or --project-dir PATH)",
   );
   if (!existsSync(binPath)) {
     throw new Error(
       `native bench binary not found at ${binPath} (build leanZipSliceBench or pass --native-bin PATH)`,
     );
   }
-  const binBytes = await readFile(binPath);
-  const binSha256 = sha256(binBytes);
+  const tracked = { binary: binPath };
+  const hashes = await hashTrackedFiles(tracked);
   const scratchDir = await mkdtemp(join(tmpdir(), "hillclimb-native-"));
   const identity = {
     backend: "native",
     label: spec.label,
     kind: "native-lean-c",
     binaryPath: binPath,
-    binarySha256: binSha256,
-    binaryBytes: binBytes.length,
+    binarySha256: hashes.binary.sha256,
+    binaryBytes: hashes.binary.bytes,
   };
   identity.identitySha256 = sha256Json(identity);
 
@@ -80,6 +158,7 @@ async function createNativeBackend(spec, cfg) {
     label: spec.label,
     kind: "native",
     identity,
+    verifyIdentity: makeIdentityVerifier(tracked, hashes),
     profileMode: "native",
     async runOnce(inputBytes, level) {
       callSeq += 1;
@@ -154,7 +233,7 @@ async function createNativeBackend(spec, cfg) {
 
 async function createVirBackend(spec, cfg, { forProfile = false } = {}) {
   const isClientNative = spec.kind === "vir-client-native";
-  const virRoot = resolve(cfg.virRoot);
+  const virRoot = requireNonEmptyPath(cfg.virRoot, `${spec.kind}: --vir-root PATH is required`);
   const defaultWasm = isClientNative
     ? forProfile && cfg.virClientNativeDevWasm
       ? cfg.virClientNativeDevWasm
@@ -163,15 +242,23 @@ async function createVirBackend(spec, cfg, { forProfile = false } = {}) {
       ? cfg.virDevWasm ?? join(virRoot, "web/public/vir-upstream.dev.wasm")
       : cfg.virWasm ?? join(virRoot, "web/public/vir-upstream.wasm");
 
-  const wasmPath = resolve(spec.overridePath ?? defaultWasm ?? "");
-  const irpkgPath = resolve(
-    isClientNative ? cfg.virClientNativeIrpkg ?? "" : cfg.virFallbackIrpkg ?? "",
+  const wasmPath = requireNonEmptyPath(
+    spec.overridePath ?? defaultWasm,
+    `${spec.kind}: Wasm path is required (pass ${isClientNative ? "--vir-client-native-wasm" : "--vir-wasm"} PATH)`,
   );
-  if (!wasmPath || !existsSync(wasmPath)) {
-    throw new Error(`${spec.kind}: Wasm binary not found at ${wasmPath}`);
-  }
-  if (!irpkgPath || !existsSync(irpkgPath)) {
-    throw new Error(`${spec.kind}: .irpkg not found at ${irpkgPath}`);
+  const irpkgPath = requireNonEmptyPath(
+    spec.overrideIrpkgPath ?? (isClientNative ? cfg.virClientNativeIrpkg : cfg.virFallbackIrpkg),
+    `${spec.kind}: .irpkg path is required (pass ${isClientNative ? "--vir-client-native-irpkg" : "--vir-fallback-irpkg"} PATH)`,
+  );
+  const runtimeJsPath = join(virRoot, "web/src/vir-runtime-node.js");
+  for (const [label, p] of [
+    ["Wasm binary", wasmPath],
+    [".irpkg", irpkgPath],
+    ["VIR Node runtime JS", runtimeJsPath],
+  ]) {
+    if (!existsSync(p)) {
+      throw new Error(`${spec.kind}: ${label} not found at ${p}`);
+    }
   }
 
   const slice = JSON.parse(await readFile(join(sliceDir, "slice.json"), "utf8"));
@@ -179,9 +266,14 @@ async function createVirBackend(spec, cfg, { forProfile = false } = {}) {
     ? slice.entry.virClientNativeExport
     : slice.entry.virExport;
 
-  const { createVirRuntime } = await import(
-    pathToFileURL(join(virRoot, "web/src/vir-runtime-node.js")).href
-  );
+  const tracked = {
+    wasm: wasmPath,
+    irpkg: irpkgPath,
+    runtimeJs: runtimeJsPath,
+  };
+  const hashes = await hashTrackedFiles(tracked);
+
+  const { createVirRuntime } = await import(pathToFileURL(runtimeJsPath).href);
   const [wasmBytes, irpkgBytes] = await Promise.all([
     readFile(wasmPath),
     readFile(irpkgPath),
@@ -197,11 +289,13 @@ async function createVirBackend(spec, cfg, { forProfile = false } = {}) {
     kind: "vir-wasm32-wasip1",
     exportName,
     wasmPath,
-    wasmSha256: sha256(wasmBytes),
-    wasmBytes: wasmBytes.length,
+    wasmSha256: hashes.wasm.sha256,
+    wasmBytes: hashes.wasm.bytes,
     irpkgPath,
-    irpkgSha256: sha256(irpkgBytes),
-    irpkgBytes: irpkgBytes.length,
+    irpkgSha256: hashes.irpkg.sha256,
+    irpkgBytes: hashes.irpkg.bytes,
+    runtimeJsPath,
+    runtimeJsSha256: hashes.runtimeJs.sha256,
     forProfile,
   };
   identity.identitySha256 = sha256Json(identity);
@@ -214,6 +308,7 @@ async function createVirBackend(spec, cfg, { forProfile = false } = {}) {
     sidecarPath: null,
     prepareMs,
     identity,
+    verifyIdentity: makeIdentityVerifier(tracked, hashes),
     async runOnce(inputBytes, level) {
       const start = process.hrtime.bigint();
       const out = runtime.call(exportName, inputBytes, level);
@@ -242,8 +337,11 @@ async function createVirBackend(spec, cfg, { forProfile = false } = {}) {
 }
 
 async function createFirNativeBackend(spec, cfg) {
-  const pkgDir = resolve(spec.overridePath ?? cfg.firPackage ?? "");
-  if (!pkgDir || !existsSync(pkgDir)) {
+  const pkgDir = requireNonEmptyPath(
+    spec.overridePath ?? cfg.firPackage,
+    "fir-native: package directory is required (pass --fir-package DIR)",
+  );
+  if (!existsSync(pkgDir)) {
     throw new Error(
       `fir-native: package directory not found at "${pkgDir}" (pass --fir-package DIR)`,
     );
@@ -262,6 +360,33 @@ async function createFirNativeBackend(spec, cfg) {
     throw new Error(
       `fir-native: missing adapter (expected ${rawAdapterPath} or ${byteArrayAdapterPath})`,
     );
+  }
+
+  const hasSidecar = existsSync(sidecarPath);
+  const tracked = {
+    wasm: wasmPath,
+    descriptor: descPath,
+    adapterJs: adapterPath,
+    byteArrayAdapterJs: useRawAdapter && existsSync(byteArrayAdapterPath) ? byteArrayAdapterPath : null,
+    sidecar: hasSidecar ? sidecarPath : null,
+  };
+  const hashes = await hashTrackedFiles(tracked);
+
+  // Verify FIR function sidecar matches the loaded Wasm binary (fail closed on stale sidecar).
+  if (hasSidecar) {
+    const sidecarDoc = JSON.parse(await readFile(sidecarPath, "utf8"));
+    const sidecarWasmSha = sidecarDoc.artifact?.sha256 ?? sidecarDoc.wasmSha256 ?? null;
+    const sidecarWasmBytes = sidecarDoc.artifact?.byteLength ?? sidecarDoc.wasmBytes ?? null;
+    if (sidecarWasmSha && sidecarWasmSha !== hashes.wasm.sha256) {
+      throw new Error(
+        `fir-native: stale sidecar ${sidecarPath} targets sha256:${sidecarWasmSha}, but ${wasmPath} is sha256:${hashes.wasm.sha256}`,
+      );
+    }
+    if (sidecarWasmBytes !== null && sidecarWasmBytes !== hashes.wasm.bytes) {
+      throw new Error(
+        `fir-native: stale sidecar ${sidecarPath} targets ${sidecarWasmBytes} bytes, but ${wasmPath} is ${hashes.wasm.bytes} bytes`,
+      );
+    }
   }
 
   const [wasmBytes, descRaw, adapterMod] = await Promise.all([
@@ -289,7 +414,6 @@ async function createFirNativeBackend(spec, cfg) {
   }
   const prepareMs = performance.now() - t0;
 
-  const hasSidecar = existsSync(sidecarPath);
   const identity = {
     backend: "fir-native",
     label: spec.label,
@@ -297,10 +421,14 @@ async function createFirNativeBackend(spec, cfg) {
     entry: descriptor.entry,
     packageDir: pkgDir,
     wasmPath,
-    wasmSha256: sha256(wasmBytes),
-    wasmBytes: wasmBytes.length,
-    descriptorSha256: sha256(Buffer.from(descRaw, "utf8")),
+    wasmSha256: hashes.wasm.sha256,
+    wasmBytes: hashes.wasm.bytes,
+    descriptorSha256: hashes.descriptor.sha256,
+    adapterJsPath: adapterPath,
+    adapterJsSha256: hashes.adapterJs.sha256,
+    byteArrayAdapterJsSha256: hashes.byteArrayAdapterJs?.sha256 ?? null,
     sidecarPath: hasSidecar ? sidecarPath : null,
+    sidecarSha256: hasSidecar ? hashes.sidecar.sha256 : null,
   };
   identity.identitySha256 = sha256Json(identity);
 
@@ -312,6 +440,7 @@ async function createFirNativeBackend(spec, cfg) {
     sidecarPath: hasSidecar ? sidecarPath : null,
     prepareMs,
     identity,
+    verifyIdentity: makeIdentityVerifier(tracked, hashes),
     async runOnce(inputBytes, level) {
       const start = process.hrtime.bigint();
       const res = invoke(inputBytes, level);
@@ -340,26 +469,39 @@ async function createFirNativeBackend(spec, cfg) {
 }
 
 async function createEmscriptenBackend(spec, cfg, { forProfile = false } = {}) {
-  const pkgDir = resolve(
+  const pkgDir = requireNonEmptyPath(
     spec.overridePath ??
       (forProfile && cfg.emscriptenProfilePackage
         ? cfg.emscriptenProfilePackage
-        : cfg.emscriptenPackage ?? ""),
+        : cfg.emscriptenPackage),
+    "emscripten: package directory is required (pass --emscripten-package DIR)",
   );
-  if (!pkgDir || !existsSync(pkgDir)) {
+  if (!existsSync(pkgDir)) {
     throw new Error(
       `emscripten: package directory not found at "${pkgDir}" (pass --emscripten-package DIR)`,
     );
   }
   const loaded = await loadEmscriptenLeanZipPackage(pkgDir);
+  const manifestPath = join(pkgDir, "lean-zip-emscripten.manifest.json");
+  const moduleJsPath = join(pkgDir, loaded.manifest.artifacts?.module?.file ?? "lean-zip-emscripten.mjs");
+  const tracked = {
+    wasm: loaded.wasmPath,
+    moduleJs: moduleJsPath,
+    manifest: manifestPath,
+  };
+  const hashes = await hashTrackedFiles(tracked);
+
   const identity = {
     backend: "emscripten",
     label: spec.label,
     kind: "lean-c-llvm-emscripten",
     packageDir: pkgDir,
     wasmPath: loaded.wasmPath,
-    wasmSha256: sha256(loaded.wasmBytes),
-    wasmBytes: loaded.wasmBytes.length,
+    wasmSha256: hashes.wasm.sha256,
+    wasmBytes: hashes.wasm.bytes,
+    moduleJsPath,
+    moduleJsSha256: hashes.moduleJs.sha256,
+    manifestSha256: hashes.manifest.sha256,
     forProfile,
   };
   identity.identitySha256 = sha256Json(identity);
@@ -372,6 +514,7 @@ async function createEmscriptenBackend(spec, cfg, { forProfile = false } = {}) {
     sidecarPath: null,
     prepareMs: loaded.prepareMs,
     identity,
+    verifyIdentity: makeIdentityVerifier(tracked, hashes),
     async runOnce(inputBytes, level) {
       const start = process.hrtime.bigint();
       const out = loaded.compressRaw(inputBytes, level);
