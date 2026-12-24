@@ -6,7 +6,7 @@
    `(once := true)` and `(passive := true)`, and `(← Performance.current).now`
    reads the clock. Replace the removed `event.targetOption` with
    `(← event.getTarget).as? Element`, and `event.currentTargetOption` with
-   `(← event.getCurrentTarget).as? Element` (#401).
+   `(← event.getCurrentTarget).as? Element` (#402).
  - [browser] Read a response's headers, URL and bytes with `getHeaders`,
    `getUrl`, `arrayBuffer`, `bytes` and `blob`, and copy it with `clone`.
    `fetch` takes `referrer` and `referrerPolicy`. `FormData.append` and `set`
