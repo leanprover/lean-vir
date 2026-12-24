@@ -138,17 +138,6 @@ opaque current : Lean.Vir.RuntimeM (Console)
 
 end Console
 
-namespace Fetch
-
-/-- Native protocol operation `browser.fetch`. -/
-@[vir_js "browser.fetch"]
-opaque fetchWithInit
-    (url : @& Lean.Vir.Js.String)
-    (init : @& Lean.Vir.Js.UndefinedOr Lean.Vir.Js.Object) :
-    DomM (Lean.Vir.Js.Promise (Response))
-
-end Fetch
-
 namespace FormData
 
 /-- Call policy: Selects the string overload. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L15042). -/
@@ -307,6 +296,13 @@ opaque createBlob
     (parts : @& Lean.Vir.Js.Array Lean.Vir.Js.Any)
     (options : @& Lean.Vir.Js.Object) :
     DomM (Blob)
+
+/-- Native protocol operation `browser.fetch`. -/
+@[vir_js "browser.fetch"]
+opaque fetch
+    (url : @& Lean.Vir.Js.Any)
+    (init : @& Lean.Vir.Js.Object) :
+    DomM (Lean.Vir.Js.Promise (Response))
 
 /-- Native protocol operation `browser.abortSignal.attach`. -/
 @[vir_js "browser.abortSignal.attach"]

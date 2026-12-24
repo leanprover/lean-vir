@@ -10,7 +10,7 @@ Author: Emilio J. Gallego Arias
 // `number`, an interface name, or a quoted literal such as `'until-found'`.
 
 import ts from "typescript";
-import { leanBinderIdentifier, validateLeanIdentifier } from "./lean-syntax.mjs";
+import { leanBinderIdentifier, leanKeywords, validateLeanIdentifier } from "./lean-syntax.mjs";
 
 const primitives = new Map([
   [ts.SyntaxKind.StringKeyword, "string"],
@@ -138,6 +138,7 @@ export function planStringEnums(generation, sources, views) {
   const { parameters } = declaredNames(sources);
   return names.map((name) => {
     validateLeanIdentifier(name, `string enum ${name}`);
+    if (leanKeywords.has(name)) throw new Error(`string enum ${name} is a Lean keyword`);
     if (taken.has(name)) throw new Error(`string enum ${name} has the name of another view`);
     taken.add(name);
     const types = declaredTypes(name, sources);
@@ -145,6 +146,11 @@ export function planStringEnums(generation, sources, views) {
     const arms = [...new Set(armsOf(types[0], sources, parameters))];
     if (arms.length < 2 || arms.some((arm) => literalValue(arm) === undefined)) {
       throw new Error(`string enum ${name} must be a union of string literals: ${arms.join(", ")}`);
+    }
+    // The literals appear in Lean strings and comments without escapes.
+    const awkward = arms.map(literalValue).find((value) => !/^[\x20-\x7e]*$/u.test(value) || /["\\`]|\/-|-\//u.test(value));
+    if (awkward !== undefined) {
+      throw new Error(`string enum ${name} literal ${JSON.stringify(awkward)} has characters that Lean source needs escaped`);
     }
     return { name, literals: planLiterals(name, arms) };
   });

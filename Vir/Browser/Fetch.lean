@@ -18,11 +18,11 @@ when the request is made. -/
 
 /-- The URL of a request: a `String`, a `Js.String` or a `URL`. -/
 structure RequestTarget where
-  toJs : DomM Js.String
+  toJs : RuntimeM Js.Any
 
-@[inline] instance : Coe String RequestTarget := ⟨fun url => ⟨JsValue.ofString url⟩⟩
-@[inline] instance : Coe Js.String RequestTarget := ⟨fun url => ⟨pure url⟩⟩
-@[inline] instance : Coe URL RequestTarget := ⟨fun url => ⟨url.getHref⟩⟩
+@[inline] instance : Coe String RequestTarget := ⟨fun url => ⟨return Js.erase (← JsValue.ofString url)⟩⟩
+@[inline] instance : Coe Js.String RequestTarget := ⟨fun url => ⟨pure (Js.erase url)⟩⟩
+@[inline] instance : Coe URL RequestTarget := ⟨fun url => ⟨pure (Js.erase url)⟩⟩
 
 /-- Name and value pairs as native arrays, for `Headers` and `URLSearchParams`. -/
 def Internal.pairs (entries : Array (String × String)) : RuntimeM (Js.Array (Js.Array Js.String)) := do
@@ -84,6 +84,18 @@ structure BodyInit where
 @[inline] instance : Coe Js.ArrayBufferView BodyInit := ⟨fun body => ⟨pure (Js.erase body)⟩⟩
 
 /--
+Calls `fetch(url, init)` with a JavaScript options object, which is not checked:
+
+```
+let init ← js%{"referrerPolicy" := js#"no-referrer"}
+let response ← Fetch.fetchWithInit "/api/items" init
+```
+-/
+@[inline] def Fetch.fetchWithInit (url : RequestTarget) (init : Js.Object) :
+    DomM (Js.Promise Response) := do
+  Internal.fetch (← url.toJs) init
+
+/--
 Requests a resource, as `fetch(url, { ... })` does in JavaScript:
 
 ```
@@ -91,8 +103,8 @@ let response ← fetch "/api/items" (method := "POST") (body := text) (signal :=
 ```
 
 The promise resolves for any HTTP status, so check `response.getOk`. It rejects
-with a `TypeError` for a network error or an invalid request, and with an
-`AbortError` `DOMException` if the signal aborts. VIR passes only the options
+with a `TypeError` for a network error or an invalid request. If the signal
+aborts, it rejects with the signal's reason, by default an `AbortError` `DOMException`. VIR passes only the options
 that differ from the defaults, which are the browser's own. For an option that
 is missing here, use `Fetch.fetchWithInit`.
 -/
@@ -118,6 +130,6 @@ def fetch (url : RequestTarget) (method : String := "GET") (headers : Option Hea
   setString "priority" priority.toString "auto"
   if keepalive then set "keepalive" (← JsValue.ofBool true)
   setString "integrity" integrity ""
-  Fetch.fetchWithInit (← url.toJs) (.ofJs init)
+  Internal.fetch (← url.toJs) init
 
 end Lean.Vir.Browser

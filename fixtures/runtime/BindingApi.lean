@@ -883,6 +883,9 @@ example (text token : String) (signal : AbortSignal) : DomM (Js.Promise Js.Any) 
   response.then fun r => r.json
 example (url : URL) (body : Js.Uint8Array) (headers : Headers) : DomM (Js.Promise Response) :=
   fetch url (body := body) (headers := headers)
+example : DomM (Js.Promise Response) := do
+  let init ← js%{"referrerPolicy" := js#"no-referrer"}
+  Fetch.fetchWithInit "/api/items" init
 example (send : Bool) (text : String) (signal : Option AbortSignal) : DomM (Js.Promise Response) :=
   fetch "/x" (body := if send then some text else none) (signal := signal)
 example (root : Element) : DomM Unit := do

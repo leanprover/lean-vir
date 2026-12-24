@@ -364,7 +364,7 @@ public def requestObjects (blob : Blob) : DomM (Js.Array Js.Any) := do
     Js.erase (← JsValue.ofFloat (← blob.getSize)), Js.erase (← blob.text), Js.erase (← JsValue.ofBool failed)]
 
 @[vir_export]
-public def fetchPriority (url : @& Js.String) (init : @& Js.UndefinedOr Js.Object) :
+public def fetchPriority (url : @& Js.String) (init : Js.Object) :
     DomM (Js.Promise (Response)) :=
   Fetch.fetchWithInit url init
 

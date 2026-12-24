@@ -221,6 +221,11 @@ type Mixed = "a" | Leaf;
 type Single = "a";
 type Clash = "a-b" | "aB";
 type Empty = "" | "a";
+type match = "on" | "off";
+type Escape = "a\\fb" | "other";
+type Quote = "a\\"b" | "other";
+type Close = "a-/b" | "other";
+type Open = "a/-b" | "other";
 `;
   const directory = await mkdtemp(join(tmpdir(), "vir-string-enums-"));
   try {
@@ -240,6 +245,10 @@ type Empty = "" | "a";
     await assert.rejects(plan(["Mode", "Mode"]), /string enum Mode has the name of another view/u);
     await assert.rejects(plan(["Missing"]), /string enum Missing needs one TypeScript type alias, found 0/u);
     await assert.rejects(plan(["Clash"]), /literal "aB" needs the name aB, used by "a-b"/u);
+    await assert.rejects(plan(["match"]), /string enum match is a Lean keyword/u);
+    for (const name of ["Escape", "Quote", "Close", "Open"]) {
+      await assert.rejects(plan([name]), /has characters that Lean source needs escaped/u, name);
+    }
     await assert.rejects(plan(["Empty"]), /literal "" is not a supported Lean identifier/u);
   } finally {
     await rm(directory, { recursive: true, force: true });

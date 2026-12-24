@@ -858,15 +858,15 @@
         "id": "browser.fetch",
         "group": "fetch",
         "target": "browser.fetch",
-        "lean": "Lean.Vir.Browser.Fetch.fetchWithInit",
+        "lean": "Lean.Vir.Browser.Internal.fetch",
         "marker": "vir_js",
-        "reason": "Calls native fetch with a string URL and the exact options object or undefined, and returns its native promise.",
+        "reason": "Calls native fetch with the exact target and options object, and returns its native promise.",
         "upstreamRelation": {"kind": "upstream-adapter", "member": "fetch", "semantics": "preserving"},
         "access": {"kind": "call-global", "name": "fetch"},
         "effect": {"id": "dom", "lean": "DomM"},
         "arguments": [
-          {"name": "url", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}},
-          {"name": "init", "type": {"lean": "Lean.Vir.Js.UndefinedOr Lean.Vir.Js.Object", "representation": "js-resource"}}
+          {"name": "url", "type": {"lean": "Lean.Vir.Js.Any", "representation": "js-resource"}},
+          {"name": "init", "type": {"lean": "Lean.Vir.Js.Object", "representation": "js-resource"}}
         ],
         "result": {"type": {"lean": "Lean.Vir.Js.Promise (Response)", "representation": "js-resource"}}
       },

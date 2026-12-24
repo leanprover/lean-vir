@@ -247,7 +247,7 @@ const server = createServer((req, res) => {
       const { "content-type": type, "x-a": a, cookie, "cache-control": cache, "sec-fetch-mode": mode, priority } = req.headers;
       const stable = text => text?.replace(/-{4,}\w+/g, "BOUNDARY");
       res.writeHead(200, { "content-type": "application/json" });
-      res.end(JSON.stringify({ method: req.method, type: stable(type), a, cookie, cache, mode, priority,
+      res.end(JSON.stringify({ url: req.url, method: req.method, type: stable(type), a, cookie, cache, mode, priority,
         body: stable(Buffer.concat(chunks).toString("latin1")) }));
     });
     return;
@@ -418,7 +418,10 @@ try {
     try {
       document.cookie = 'who=lean; path=/';
       const address = new URL('/echo', location.href).href;
-      const url = new URL('/echo?from=url', location.href);
+      // JavaScript converts a URL with its own toString.
+      const url = new class extends URL {
+        toString() { return super.toString() + '&page=2'; }
+      }('/echo?from=url', location.href);
       const form = document.createElement('form');
       form.innerHTML = '<input name="title" value="é"><input name="off" type="checkbox"><textarea name="t">x</textarea>';
       const file = document.createElement('input');
@@ -624,7 +627,7 @@ try {
       const relative = './priority.json?wire=exact#hash';
       const url = new URL(relative, originalUrl);
       const urlFields = call('inspectURL', relative, originalUrl);
-      const fetchPromise = call('fetchPriority', url.href, undefined);
+      const fetchPromise = call('fetchPriority', url.href, {});
       const response = await fetchPromise;
       const [ok, status] = call('inspectResponse', response);
       const jsonPromise = call('jsonResponse', response);

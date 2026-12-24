@@ -148,8 +148,12 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   buffer. Headers are name and value pairs or `Headers`. Fixed choices such as
   `.include` are checked by Lean. VIR passes only the options that differ from
   the browser's defaults. As in JavaScript, the promise resolves for any HTTP
-  status, so check `getOk`. Use `Fetch.fetchWithInit url init` with a JavaScript
-  object for an option that `fetch` does not have.
+  status, so check `getOk`. For an option that `fetch` does not have, pass a
+  JavaScript object, which Lean does not check:
+  ```lean
+  let init ← js%{"referrerPolicy" := js#"no-referrer"}
+  let response ← Fetch.fetchWithInit "/api/items" init
+  ```
   To send a form, find it with `root.querySelector "form"` and pass
   `(body := ← FormData.ofForm form)`, which includes its files. Create the others with
   `Headers.create #[(name, value)]`, `URLSearchParams.create #[(name, value)]`
