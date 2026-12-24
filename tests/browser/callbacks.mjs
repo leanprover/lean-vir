@@ -6,6 +6,7 @@ Author: Emilio J. Gallego Arias
 
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 
@@ -209,10 +210,8 @@ export async function smokeBrowserElementCasts(cdp) {
   assert.deepEqual(result, { casts: 17, checked: 2 * (22 + 19), propertyReads: 0 });
 }
 
-// Each failure documented in generation.throws, with a call that must throw
-// one of the entry's exact error names. A tainted canvas needs a cross-origin
-// image, so toDataURL is not exercised. replaceChildren also checks the partial
-// change its entry documents.
+// Each documented target gets one real failure. The separate image origin
+// makes toDataURL exercise the security failure described by its entry.
 const throwCases = `{
   "browser.document.querySelector": () => [document, "[["],
   "browser.document.querySelectorAll": () => [document, "[["],
@@ -238,6 +237,7 @@ const throwCases = `{
   "browser.node.insertBefore": ({ div, child }) => [div, child, document.createElement("p")],
   "browser.node.removeChild": ({ div, child }) => [div, child],
   "browser.element.replaceChildren": ({ div, child }) => [div, [child, div]],
+  "browser.htmlCanvasElement.toDataURL": ({ taintedCanvas }) => [taintedCanvas],
   "browser.canvas2d.getImageData": ({ context }) => [context, 0, 0, 0, 0],
   "browser.canvas2d.createImageData": ({ context }) => [context, 0, 0],
   "browser.cssStyleDeclaration.setProperty": ({ div }) => {
@@ -248,15 +248,33 @@ const throwCases = `{
 
 export async function smokeBrowserDocumentedThrows(cdp) {
   const { generation } = JSON.parse(await readFile(new URL("../../Vir/Browser.bindings.json", import.meta.url), "utf8"));
-  const result = await evaluate(cdp, `${await generatedForwardsBundle()}
-    (() => {
+  const requests = new Set();
+  const fixtureServer = createServer((request, response) => {
+    requests.add(request.url);
+    if (request.url === "/pixel.svg") {
+      response.writeHead(200, { "content-type": "image/svg+xml" });
+      response.end('<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><rect width="1" height="1"/></svg>');
+      return;
+    }
+    response.writeHead(200, { "content-type": "text/html" });
+    response.end("<!doctype html><title>navigation target</title>");
+  });
+  await new Promise((resolve, reject) =>
+    fixtureServer.once("error", reject).listen(0, "127.0.0.1", resolve));
+  const otherOrigin = `http://127.0.0.1:${fixtureServer.address().port}`;
+  try {
+    const result = await evaluate(cdp, `${await generatedForwardsBundle()}
+    (async () => {
       const documented = ${JSON.stringify(generation.throws)};
       const forwards = virGeneratedForwards.BROWSER_FORWARDS;
       const cases = ${throwCases};
       const untested = Object.keys(documented).filter((target) => !(target in cases));
-      if (JSON.stringify(untested) !== JSON.stringify(["browser.htmlCanvasElement.toDataURL"])) {
-        throw new Error("untested documented failures: " + untested.join(", "));
-      }
+      if (untested.length !== 0) throw new Error("untested documented failures: " + untested.join(", "));
+      const image = new Image();
+      image.src = ${JSON.stringify(otherOrigin)} + "/pixel.svg";
+      await image.decode();
+      const taintedCanvas = document.createElement("canvas");
+      taintedCanvas.getContext("2d").drawImage(image, 0, 0);
       let checked = 0;
       for (const [target, make] of Object.entries(cases)) {
         if (!(target in documented)) throw new Error(target + " has a case but no documented failure");
@@ -268,12 +286,11 @@ export async function smokeBrowserDocumentedThrows(cdp) {
         home.append(child);
         try {
           const args = make({ div, child, frame: iframe.contentWindow,
-            context: document.createElement("canvas").getContext("2d") });
-          let error = null;
-          try { forwards[target](...args); } catch (caught) { error = caught; }
-          if (error === null) throw new Error(target + " did not throw");
-          if (!documented[target].names.includes(error.name)) {
-            throw new Error(target + " threw " + error.name + ", not one of " + documented[target].names.join(", "));
+            context: document.createElement("canvas").getContext("2d"), taintedCanvas });
+          let name;
+          try { forwards[target](...args); } catch (error) { name = error?.name; }
+          if (!documented[target].names.includes(name)) {
+            throw new Error(target + " expected " + documented[target].names.join(", ") + ", got " + name);
           }
           if (target === "browser.element.replaceChildren" && child.parentNode === home) {
             throw new Error("replaceChildren no longer moves its children before validating; update its entry");
@@ -284,9 +301,34 @@ export async function smokeBrowserDocumentedThrows(cdp) {
           iframe.remove();
         }
       }
-      return checked;
+      // The parent can replace its cross-origin child's location. Assigning
+      // it with the same receiver and destination must fail.
+      const frame = document.createElement("iframe");
+      const load = navigate => new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => reject(new Error("iframe navigation timed out")), 10000);
+        frame.onload = () => { clearTimeout(timeout); resolve(); };
+        navigate();
+      });
+      try {
+        frame.src = ${JSON.stringify(otherOrigin)} + "/child";
+        await load(() => document.body.append(frame));
+        const location = frame.contentWindow.location;
+        const url = ${JSON.stringify(otherOrigin)} + "/replaced";
+        let assignName;
+        try { forwards["browser.location.assign"](location, url); }
+        catch (error) { assignName = error?.name; }
+        if (assignName !== "SecurityError") throw new Error("unexpected Location.assign outcome " + assignName);
+        await load(() => forwards["browser.location.replace"](location, url));
+        return checked;
+      } finally {
+        frame.remove();
+      }
     })()`);
-  assert.equal(result, 27);
+    assert.equal(result, Object.keys(generation.throws).length);
+    assert.ok(requests.has("/replaced"), "cross-origin replace should navigate the child");
+  } finally {
+    await new Promise((resolve, reject) => fixtureServer.close((error) => error ? reject(error) : resolve()));
+  }
 }
 
 export async function smokeBrowserCallbacks(cdp, origin) {

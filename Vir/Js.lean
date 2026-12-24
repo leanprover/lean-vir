@@ -360,9 +360,9 @@ end Js
 namespace Error
 
 /--
-Checks whether a caught JavaScript value is a `target` view, as
-`e instanceof DOMException` or `e instanceof Error` does in TypeScript. A Lean
-error gives `none`.
+Checks a caught JavaScript value with the target's `Js.Cast` instance.
+The native checks for `DOMException` and `Js.Error` work across frames where
+`instanceof` can fail. A Lean error gives `none`.
 -/
 def as? [Pure m] (self : Error) (target : Type) [JsHandleView target] [Js.Cast m target] :
     m (Option target) :=

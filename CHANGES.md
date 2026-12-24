@@ -82,6 +82,9 @@
    rollback (`AggregateError`), resource-root exhaustion, pure-import throws,
    and Wasm traps permanently retire the runtime across synchronous re-entry
    (#375).
+ - [browser] Correct the documented failures of `Location.replace`. A parent
+   can replace its cross-origin child's location. The selector recovery
+   example now checks both the DOM exception type and its name (#384).
  - [browser] Narrow a caught DOM failure with `e.as? DOMException` and read its
    `getName` and `getMessage`. The documentation of 28 browser bindings names
    the errors they can throw, such as a SyntaxError for an invalid
