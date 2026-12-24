@@ -890,6 +890,32 @@ example (_p : Js.Promise Js.String) (_el : Element) : True := by
   fail_if_success have _ : DomM (Js.Promise Js.Undefined) := _p.then fun _ => IO.println "text"
   trivial
 
+/-! `fetch` takes named options. Each argument accepts the types TypeScript lists. -/
+
+example (text token : String) (signal : AbortSignal) : DomM (Js.Promise Js.Any) := do
+  let response ← fetch "/api/items" (method := "POST") (body := text) (signal := signal)
+    (headers := #[("Content-Type", "application/json"), ("Authorization", s!"Bearer {token}")])
+    (credentials := .include) (cache := .noStore)
+  response.then fun r => r.json
+example (url : URL) (body : Js.Uint8Array) (headers : Headers) : DomM (Js.Promise Response) :=
+  fetch url (body := body) (headers := headers)
+example : DomM (Js.Promise Response) := do
+  let init ← js%{"referrerPolicy" := js#"no-referrer"}
+  Fetch.fetchWithInit "/api/items" init
+example (send : Bool) (text : String) (signal : Option AbortSignal) : DomM (Js.Promise Response) :=
+  fetch "/x" (body := if send then some text else none) (signal := signal)
+example (root : Element) : DomM Unit := do
+  let some form := Js.Nullable.toOption (← root.querySelector "form") | return
+  discard <| fetch "/upload" (method := "POST") (body := ← FormData.ofForm form)
+
+example (_el : Element) : True := by
+  fail_if_success have _ := fetch "/x" (metod := "POST")
+  fail_if_success have _ := fetch "/x" (body := _el)
+  fail_if_success have _ := fetch "/x" (headers := #[("Retry", 5)])
+  fail_if_success have _ := fetch "/x" (credentials := "include")
+  fail_if_success have _ := fetch "/x" (cache := .noSotre)
+  trivial
+
 /-! A TypeScript union accepts each of its arms directly, subclasses included,
 and passes the same JavaScript value. `as?` narrows it back. -/
 
