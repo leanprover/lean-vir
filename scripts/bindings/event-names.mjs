@@ -68,7 +68,8 @@ export function renderEventNames(plan) {
   if (plan === undefined) return [];
   return [
     `/-- The view of each event name in TypeScript's event maps. An event that has no
-view of its own uses the closest base class. A name that is not listed here gives an \`Event\`. -/
+checked view of its own uses the closest base class with a native check. A name
+that is not listed here gives an \`Event\`. -/
 class ${plan.name} (name : String) (event : outParam Type)`,
     plan.events.map(({ event, view }) => `instance : ${plan.name} ${JSON.stringify(event)} ${view} := ⟨⟩`).join("\n"),
   ];
