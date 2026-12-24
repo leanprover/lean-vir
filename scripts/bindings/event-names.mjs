@@ -21,7 +21,7 @@ function mapMembers(map, sources) {
   return [
     ...bases.flatMap((base) => mapMembers(base.expression.getText(), sources)),
     ...declarations[0].members.map((member) => {
-      if (!ts.isPropertySignature(member) || !ts.isStringLiteral(member.name) ||
+      if (!ts.isPropertySignature(member) || member.questionToken !== undefined || !ts.isStringLiteral(member.name) ||
           member.type === undefined || !ts.isTypeReferenceNode(member.type)) {
         throw new Error(`${map} has an unsupported member ${member.getText()}`);
       }

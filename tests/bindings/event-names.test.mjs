@@ -22,6 +22,7 @@ interface MainMap extends BaseMap { "press": Pointer }
 interface MouseMap { "press": Mouse }
 interface OtherMap { "other": Other }
 interface MethodMap { press(): Event }
+interface OptionalMap { "press"?: Mouse }
 ${["Event", "Mouse", "Pointer", "Drag", "Progress", "Other"].map((name) =>
   `declare var ${name}: { readonly prototype: ${name === "Progress" ? "Progress<Other>" : name} };`).join("\n")}
 `;
@@ -68,6 +69,7 @@ test("event maps must agree, and an override can only choose a base class", asyn
       [["MainMap"], { missing: { type: "Event" } }, /event missing cannot use Event in place of no declared type/u],
       [["OtherMap"], {}, /event other has type Other, not an Event/u],
       [["MethodMap"], {}, /MethodMap has an unsupported member/u],
+      [["OptionalMap"], {}, /OptionalMap has an unsupported member/u],
       [["Missing"], {}, /event map Missing needs one TypeScript interface/u],
       [["MainMap"], {}, /event names Mouse has the name of a view/u, "Mouse"],
     ]) {
