@@ -6,7 +6,7 @@
    Lean function that returns a JavaScript value, a promise or nothing. They
    replace `DomM.thenValue`, `DomM.thenPromise`, `DomM.thenVoid` and
    `DomM.catchPromise`. The rejection callbacks of `catch` and `DomM.onSettled`
-   receive the `Error` that `try … catch e` gives, in place of `Js.Any`.
+   receive the `Error` that `try … catch e` gives, in place of `Js.Any` (#398).
  - [runtime] Export the error classes `LeanError`, for errors that Lean code
    does not catch, `LeanArgumentError`, for arguments that do not fit their
    Lean type, and `ProgramCreationError`. Use them, or `error.name`, instead of
