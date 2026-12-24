@@ -40,6 +40,13 @@ structure Point where
 @[vir_export] def unnamed : Nat → Nat :=
   fun n => n
 
+@[vir_export] def uint8 (value : UInt8) : UInt8 := value
+@[vir_export] def uint16 (value : UInt16) : UInt16 := value
+@[vir_export] def uint32 (value : UInt32) : UInt32 := value
+@[vir_export] def uint64 (value : UInt64) : UInt64 := value
+@[vir_export] def usize (value : USize) : USize := value
+@[vir_export] def uint32s (values : Array UInt32) : Nat := values.size
+
 @[vir_export] def total (points : Array Point) : Nat :=
   points.foldl (fun sum point => sum + point.x) 0
 

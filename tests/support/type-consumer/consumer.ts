@@ -147,6 +147,7 @@ export function describe(error: unknown): string {
   if (error instanceof LeanError) return error.message;
   if (error instanceof LeanArgumentError) {
     same<typeof error.argument, string | null>(true);
+    same<typeof error.cause, unknown>(true);
     return `${error.argument ?? error.index}: ${error.message}`;
   }
   // @ts-expect-error not an Error yet

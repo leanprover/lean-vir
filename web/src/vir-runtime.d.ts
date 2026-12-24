@@ -350,6 +350,8 @@ export declare class LeanArgumentError extends TypeError {
   readonly argument: string | null;
   /** Position in the call, from 0. */
   readonly index: number;
+  /** The underlying failure, when there is one. */
+  readonly cause?: unknown;
 }
 
 /**

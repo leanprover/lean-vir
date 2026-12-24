@@ -62,6 +62,14 @@ try {
     isArgumentError(caught(() => call("add", 1, -1)), "right", 1, /argument right must be non-negative/);
     isArgumentError(caught(() => call("add", "x", -1)), "left", 0, /argument left must be a decimal string/);
     isArgumentError(caught(() => call("fail", 3)), "message", 0, /must be a string/);
+    for (const [name, max] of [["uint8", 0xff], ["uint16", 0xffff], ["uint32", 0xffffffff],
+      ["uint64", 0xffffffffffffffffn], ["usize", 0xffffffff]]) {
+      assert.equal(BigInt(call(name, max)), BigInt(max));
+      const above = typeof max === "bigint" ? max + 1n : max + 1;
+      for (const value of [-1, "x", 1.5, null, above])
+        isArgumentError(caught(() => call(name, value)), "value", 0, /must be|out of range/);
+    }
+    isArgumentError(caught(() => call("uint32s", [1, -1])), "values", 0, /must be an integer/);
     isArgumentError(caught(() => call("total", {})), "points", 0, /must be an array/);
     isArgumentError(caught(() => call("total", [{ x: 1n, weight: "1" }])), "points", 0,
       /points\[0\]\.weight must be a number/);
