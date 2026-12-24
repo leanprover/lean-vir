@@ -8,6 +8,7 @@ module
 
 public import Vir.Js
 public import Vir.Browser.Generated
+public import Vir.Browser.Fetch
 
 public section
 

@@ -10,7 +10,7 @@ Author: Emilio J. Gallego Arias
 // `number`, an interface name, or a quoted literal such as `'until-found'`.
 
 import ts from "typescript";
-import { validateLeanIdentifier } from "./lean-syntax.mjs";
+import { leanBinderIdentifier, validateLeanIdentifier } from "./lean-syntax.mjs";
 
 const primitives = new Map([
   [ts.SyntaxKind.StringKeyword, "string"],
@@ -112,7 +112,7 @@ function declaredNames(sources) {
 // The names Lean and the generator define for every view, which a literal
 // definition cannot reuse.
 const reservedNames = ["mk", "handle", "unsafeFromHandle", "rec", "recOn", "casesOn", "ctorIdx",
-  "noConfusion", "noConfusionType"];
+  "noConfusion", "noConfusionType", "toString"];
 
 function planLiterals(name, arms) {
   const taken = new Map(reservedNames.map((lean) => [lean, "the view itself"]));
@@ -127,6 +127,42 @@ function planLiterals(name, arms) {
     taken.set(lean, JSON.stringify(value));
     return { value, lean };
   });
+}
+
+// A union of string literals that a program only passes to JavaScript becomes a
+// Lean inductive type, so `.include` is checked and completed by editors.
+export function planStringEnums(generation, sources, views) {
+  const taken = new Set([...views.values()].map((view) => view.name));
+  const names = generation.views.stringEnums ?? [];
+  if (names.length === 0) return [];
+  const { parameters } = declaredNames(sources);
+  return names.map((name) => {
+    validateLeanIdentifier(name, `string enum ${name}`);
+    if (taken.has(name)) throw new Error(`string enum ${name} has the name of another view`);
+    taken.add(name);
+    const types = declaredTypes(name, sources);
+    if (types.length !== 1) throw new Error(`string enum ${name} needs one TypeScript type alias, found ${types.length}`);
+    const arms = [...new Set(armsOf(types[0], sources, parameters))];
+    if (arms.length < 2 || arms.some((arm) => literalValue(arm) === undefined)) {
+      throw new Error(`string enum ${name} must be a union of string literals: ${arms.join(", ")}`);
+    }
+    return { name, literals: planLiterals(name, arms) };
+  });
+}
+
+export function renderStringEnums(enums) {
+  return enums.flatMap(({ name, literals }) => [
+    `/-- TypeScript's \`${name}\`: \`${literals.map(({ value }) => JSON.stringify(value)).join(" | ")}\`. -/
+inductive ${name} where
+${literals.map(({ value, lean }) => `  /-- \`${JSON.stringify(value)}\` -/
+  | ${leanBinderIdentifier(lean, name)}`).join("\n")}
+deriving BEq, DecidableEq, Repr, Inhabited`,
+    `/-- The string JavaScript uses for this value. -/
+def ${name}.toString : ${name} → String
+${literals.map(({ value, lean }) => `  | .${leanBinderIdentifier(lean, name)} => ${JSON.stringify(value)}`).join("\n")}
+
+instance : ToString ${name} := ⟨${name}.toString⟩`,
+  ]);
 }
 
 // Each union must list exactly the arms TypeScript declares, so an upgrade of

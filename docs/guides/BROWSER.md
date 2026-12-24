@@ -135,6 +135,25 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   ties the signal to React cleanup and provider disposal. Standalone mounts can
   use `Browser.AbortSignal.setup`. Combine signals with `AbortSignal.any` and
   [guard queued callbacks](REACT.md#cancellation).
+- **Requests:** `fetch` takes its options by name:
+  ```lean
+  let response ← fetch "/api/items" (method := "POST") (body := text) (signal := signal)
+    (headers := #[("Content-Type", "application/json")]) (credentials := .include)
+  let data ← response.then fun r => do
+    if !(← r.getOk) then throw (.new "Request failed")
+    r.json
+  ```
+  The URL is a `String`, a `Js.String` or a `URL`. The body is a `String`, a
+  `ByteArray`, `FormData`, `URLSearchParams`, a `Blob`, or a JavaScript string or
+  buffer. Headers are name and value pairs or `Headers`. Fixed choices such as
+  `.include` are checked by Lean. VIR passes only the options that differ from
+  the browser's defaults. As in JavaScript, the promise resolves for any HTTP
+  status, so check `getOk`. Use `Fetch.fetchWithInit url init` with a JavaScript
+  object for an option that `fetch` does not have.
+  To send a form, find it with `root.querySelector "form"` and pass
+  `(body := ← FormData.ofForm form)`, which includes its files. Create the others with
+  `Headers.create #[(name, value)]`, `URLSearchParams.create #[(name, value)]`
+  and `Blob.ofString text (type := "text/csv")`.
 - **Promises:** use `promise.then fun value => ...` and
   `promise.catch fun e => ...` with [ordinary Lean callbacks](LEAN_VIR_LIBRARY.md#native-promises).
   `DomM.onSettled` is `promise.then(f, g)`, where `g` does not see errors from

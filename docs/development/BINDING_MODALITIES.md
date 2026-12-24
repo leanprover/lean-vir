@@ -260,6 +260,15 @@ only reads a list takes `Js.Array α` with an evidence class in its
 class on `Js.Extends`, which is generated from the TypeScript `extends` clauses.
 A `Coe` instance is not enough, because it can return another value.
 
+### String choices
+
+A union of string literals that a program only passes to JavaScript can become
+a Lean inductive type instead. List its TypeScript alias in
+`generation.views.stringEnums`. `RequestCredentials` gives the constructors
+`.include`, `.omit` and `.sameOrigin`, and a `toString` with the JavaScript
+strings. A hand-written wrapper such as `fetch` converts them. Generated members
+do not use these types.
+
 ## Tag names
 
 `generation.views.tagNames` generates one Lean class per TypeScript tag name map,
