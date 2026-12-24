@@ -24,8 +24,7 @@ open scoped Lean.Vir.Js
 @[vir_startup]
 def mountCanvas : DomM Unit := do
   let doc ← Document.current
-  let some el := Js.Nullable.toOption (← doc.querySelector (← js#"#plot")) | return
-  let some canvas ← el.as? HTMLCanvasElement | return
+  let some canvas ← (← doc.querySelector (← js#"#plot")).as? HTMLCanvasElement | return
   let some ctx := Js.Nullable.toOption (← canvas.getContext2D) | return
   ctx.fillRect 0.0 0.0 120.0 60.0
   let onClick ← EventListener.ofLean fun event => do
@@ -45,14 +44,38 @@ strings explicitly via `js#"..."` or `← text.toJs`). Primary inheritance chain
 support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
 `DOMNode`).
 
-- **Checked downcasts:** Narrow any unwrapped `Js.ObjectRef` view with
+- **Checked downcasts:** Narrow any `Js.ObjectRef` view with
   `x.as? View` (e.g. `target.as? Element`, `event.as? KeyboardEvent`,
   `event.as? PointerEvent`, `event.as? WheelEvent`,
   `element.as? ElementCSSInlineStyle`, `element.as? HTMLAnchorElement`), or
-  narrow `Js.Any` with `Js.cast?`. For nullable event targets, unwrap with
-  `Js.Nullable.toOption` first or use `Event.targetOption`,
-  `Event.currentTargetOption`, or `Event.inputElement?`. Casts check the view's
-  native brand (including cross-frame objects) and preserve exact JS identity.
+  narrow `Js.Any` with `Js.cast?`. For a nullable target,
+  `(← event.getTarget).as? HTMLInputElement` gives `none` for null or a
+  different kind of target. `Event.targetOption` and `Event.currentTargetOption`
+  narrow to `Element`. `Event.inputElement?` tries the event target only when
+  `currentTargetOption` gives `none`.
+  Casts check the view's native brand (including cross-frame objects) and
+  preserve exact JS identity.
+- **Union types:** A parameter typed `A | B` in TypeScript takes an `A` or a
+  `B` directly, as in `ctx.setFillStyle gradient`. Narrow a union you read back
+  with `as?`, as in `(← ctx.getFillStyle).as? Js.String`. The target needs a
+  native check, which `CanvasGradient`, `CanvasPattern` and `DOMNode` do not
+  have. `as? Element` works. `replaceChildren` takes
+  an array of nodes, of strings, or of both: `el.replaceChildren (← js#[link])`.
+  To mix them, give the array its type first:
+  ```lean
+  let children : Js.Array NodeOrText ← js#[text, link]
+  el.replaceChildren children
+  ```
+  Unlike in TypeScript, a `Js.Array HTMLElement` is not a `Js.Array NodeOrText`.
+  A string pushed through the second type would be read back as an element.
+- **Nullable numbers:** A `number | null` getter returns
+  `Js.Nullable (Js Float)`. Read it with
+  `← (← input.getSelectionStart).toFloat?`, which gives an `Option Float`.
+- **Input selection** uses [UTF-16 code unit offsets](https://html.spec.whatwg.org/multipage/form-control-infrastructure.html#textFieldSelection).
+  In `a😀bc`, `input.setSelectionRange 1 3` selects the emoji.
+  For a caret at the beginning, `getSelectionStart` and `getSelectionEnd`
+  both give `some 0` after conversion. A checkbox gives `none` for both
+  and throws an `InvalidStateError` DOMException on selection writes.
 - **Event listeners** can use a native signal. Wrap a Lean handler with
   `EventListener.ofLean` and pass the result to
   `target.addEventListener event listener (signal := signal)`. The browser
@@ -140,9 +163,10 @@ runtime retires. See [host ownership](../reference/HOST_BINDINGS.md#active-resou
   live) or bounding box (`SVGGraphicsElement.getBBox`) `SVGRect` coordinates
   via `SVGRect.getX`, `getY`, `getWidth`, and `getHeight`.
 - **Canvas 2D:** Acquire a nullable context with
-  `HTMLCanvasElement.getContext2D` (`Js.Nullable.toOption`). Convert styles and
-  image sources explicitly via `CanvasStyle.ofString`/`ofJsString`/
-  `ofGradient`/`ofPattern` and `CanvasImageSource.ofCanvas`/`ofImage`. Drawing
+  `HTMLCanvasElement.getContext2D` (`Js.Nullable.toOption`). Pass a string,
+  gradient or pattern as a style, as in `ctx.setFillStyle gradient` or
+  `ctx.setFillStyle (← js#"#2563eb")`, and any image, video or canvas as an
+  image source, as in `ctx.drawImage canvas 0 0`. Drawing
   operations take positional numbers and booleans; use `drawImage`,
   `drawImageScaled`, or `drawImageRegion` for the three image overloads, and
   `setLineDash` with `Js.Array (Js Float)`.
