@@ -13,7 +13,7 @@ import ts from "typescript";
 import { validateLeanIdentifier } from "./lean-syntax.mjs";
 
 // The class and its base classes, closest first.
-function baseClasses(name, { interfaces, constructors }) {
+export function baseClasses(name, { interfaces, constructors }) {
   const classes = [];
   for (let current = name; current !== undefined;) {
     if (classes.includes(current)) throw new Error(`cyclic TypeScript class ${current}`);
@@ -25,7 +25,7 @@ function baseClasses(name, { interfaces, constructors }) {
   return classes;
 }
 
-function checkedView(name, hierarchy, views, brands) {
+export function checkedView(name, hierarchy, views, brands) {
   const checked = baseClasses(name, hierarchy).find((item) => Object.hasOwn(brands, item));
   return checked === undefined ? undefined : views.get(checked).name;
 }
@@ -65,7 +65,7 @@ export function planTagNames(generation, hierarchy, views) {
 export function renderTagNames(tables) {
   return tables.flatMap(({ name, map, tags }) => [
     `/-- The view of each tag name in TypeScript's \`${map}\`. A tag whose interface
-has no view of its own uses the closest base class. -/
+has no checked view of its own uses the closest base class with a native check. -/
 class ${name} (tag : String) (view : outParam Type)`,
     tags.map(({ tag, view }) => `instance : ${name} ${JSON.stringify(tag)} ${view} := ⟨⟩`).join("\n"),
   ]);

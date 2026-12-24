@@ -1849,7 +1849,7 @@ def HiddenState.untilFound : Lean.Vir.RuntimeM HiddenState := do
   Lean.Vir.Js.cast? (Lean.Vir.Js.erase self)
 
 /-- The view of each tag name in TypeScript's `HTMLElementTagNameMap`. A tag whose interface
-has no view of its own uses the closest base class. -/
+has no checked view of its own uses the closest base class with a native check. -/
 class HTMLTag (tag : String) (view : outParam Type)
 
 instance : HTMLTag "a" HTMLAnchorElement := ⟨⟩
@@ -1966,7 +1966,7 @@ instance : HTMLTag "video" HTMLVideoElement := ⟨⟩
 instance : HTMLTag "wbr" HTMLElement := ⟨⟩
 
 /-- The view of each tag name in TypeScript's `SVGElementTagNameMap`. A tag whose interface
-has no view of its own uses the closest base class. -/
+has no checked view of its own uses the closest base class with a native check. -/
 class SVGTag (tag : String) (view : outParam Type)
 
 instance : SVGTag "a" SVGGraphicsElement := ⟨⟩
@@ -2032,5 +2032,48 @@ instance : SVGTag "title" SVGElement := ⟨⟩
 instance : SVGTag "tspan" SVGGraphicsElement := ⟨⟩
 instance : SVGTag "use" SVGGraphicsElement := ⟨⟩
 instance : SVGTag "view" SVGElement := ⟨⟩
+
+/-- The view of each event name in TypeScript's event maps. An event that has no
+checked view of its own uses the closest base class with a native check. A name
+that is not listed here gives an `Event`. -/
+class EventMap (name : String) (event : outParam Type)
+
+instance : EventMap "auxclick" MouseEvent := ⟨⟩
+instance : EventMap "blur" FocusEvent := ⟨⟩
+instance : EventMap "click" MouseEvent := ⟨⟩
+instance : EventMap "contextmenu" MouseEvent := ⟨⟩
+instance : EventMap "dblclick" MouseEvent := ⟨⟩
+instance : EventMap "drag" MouseEvent := ⟨⟩
+instance : EventMap "dragend" MouseEvent := ⟨⟩
+instance : EventMap "dragenter" MouseEvent := ⟨⟩
+instance : EventMap "dragleave" MouseEvent := ⟨⟩
+instance : EventMap "dragover" MouseEvent := ⟨⟩
+instance : EventMap "dragstart" MouseEvent := ⟨⟩
+instance : EventMap "drop" MouseEvent := ⟨⟩
+instance : EventMap "focus" FocusEvent := ⟨⟩
+instance : EventMap "focusin" FocusEvent := ⟨⟩
+instance : EventMap "focusout" FocusEvent := ⟨⟩
+instance : EventMap "gotpointercapture" PointerEvent := ⟨⟩
+instance : EventMap "keydown" KeyboardEvent := ⟨⟩
+instance : EventMap "keypress" KeyboardEvent := ⟨⟩
+instance : EventMap "keyup" KeyboardEvent := ⟨⟩
+instance : EventMap "lostpointercapture" PointerEvent := ⟨⟩
+instance : EventMap "mousedown" MouseEvent := ⟨⟩
+instance : EventMap "mouseenter" MouseEvent := ⟨⟩
+instance : EventMap "mouseleave" MouseEvent := ⟨⟩
+instance : EventMap "mousemove" MouseEvent := ⟨⟩
+instance : EventMap "mouseout" MouseEvent := ⟨⟩
+instance : EventMap "mouseover" MouseEvent := ⟨⟩
+instance : EventMap "mouseup" MouseEvent := ⟨⟩
+instance : EventMap "pointercancel" PointerEvent := ⟨⟩
+instance : EventMap "pointerdown" PointerEvent := ⟨⟩
+instance : EventMap "pointerenter" PointerEvent := ⟨⟩
+instance : EventMap "pointerleave" PointerEvent := ⟨⟩
+instance : EventMap "pointermove" PointerEvent := ⟨⟩
+instance : EventMap "pointerout" PointerEvent := ⟨⟩
+instance : EventMap "pointerover" PointerEvent := ⟨⟩
+instance : EventMap "pointerup" PointerEvent := ⟨⟩
+instance : EventMap "wheel" WheelEvent := ⟨⟩
+instance : EventMap "popstate" PopStateEvent := ⟨⟩
 
 end Lean.Vir.Browser

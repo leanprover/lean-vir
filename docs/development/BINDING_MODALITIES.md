@@ -267,6 +267,18 @@ element they type. To give a tag its own view, follow `HTMLDivElement`:
 - In `web/src/host/vir-dom-host-bindings.js`, add the target prefix to the
   element providers.
 
+## Event names
+
+`generation.views.eventNames` combines TypeScript's event maps into one Lean class
+with one instance per event name. As with tag names, an event uses its closest
+base class in `views.brands`. An event with no such class below `Event` gets no
+instance, so its listener receives an `Event`. Generation fails if two maps give a
+name different types. Add an override to choose a base class for such a name, or for
+an event that browsers also deliver with a less specific type, and give the reason.
+
+`UIEvent` has no brand on purpose: scripts often dispatch `new Event("resize")`,
+which a check would reject.
+
 ## Method Selection
 
 Uniquely signed methods need no `generation.methodPolicies` entry. A policy

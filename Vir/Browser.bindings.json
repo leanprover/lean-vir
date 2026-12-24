@@ -21,13 +21,25 @@
         "NodeOrText": {"declaration": "ParentNode.replaceChildren.nodes", "arms": ["Node", "string"]}
       },
       "tagNames": {"HTMLTag": "HTMLElementTagNameMap", "SVGTag": "SVGElementTagNameMap"},
+      "eventNames": {
+        "name": "EventMap",
+        "maps": ["WindowEventMap", "DocumentEventMap", "HTMLVideoElementEventMap", "SVGSVGElementEventMap", "OffscreenCanvasEventMap", "AbortSignalEventMap"],
+        "overrides": {
+          "click": {"type": "MouseEvent", "reason": "Earlier specifications and browsers deliver a MouseEvent."},
+          "auxclick": {"type": "MouseEvent", "reason": "Earlier specifications and browsers deliver a MouseEvent."},
+          "contextmenu": {"type": "MouseEvent", "reason": "Earlier specifications and browsers deliver a MouseEvent."},
+          "input": {"type": "Event", "reason": "A checkbox delivers an Event."},
+          "error": {"type": "Event", "reason": "An element that fails to load delivers an Event."},
+          "abort": {"type": "Event", "reason": "An AbortSignal delivers an Event."}
+        }
+      },
       "handwrittenMethods": {
         "DOMNode": ["appendChild", "removeChild", "insertBefore", "contains"],
         "DOMStringMap": ["toObject"],
         "Document": ["createElement", "querySelector"],
         "Element": ["querySelector", "closest"],
         "Event": ["targetOption", "currentTargetOption", "inputElement?"],
-        "EventTarget": ["addEventListener", "removeEventListener"]
+        "EventTarget": ["addEventListener", "addEventListenerHandle", "removeEventListener"]
       },
       "parents": { "SVGRect": [], "DOMException": [] },
       "brands": {
@@ -472,7 +484,7 @@
         ],
         "result": {"type": {"lean": "URL", "representation": "js-resource"}}
       },
-      {"id": "browser.document.typeError", "group": "document", "target": "browser.document.typeError", "lean": "Lean.Vir.Browser.Internal.typeError", "marker": "vir_js", "reason": "Creates the native TypeError for an element of another type than its tag name promises.", "upstreamRelation": {"kind": "vir-owned"}, "access": {"kind": "new", "constructor": "TypeError"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "message", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}], "result": {"type": {"lean": "Lean.Vir.Js.Error", "representation": "js-resource"}}},
+      {"id": "browser.document.typeError", "group": "document", "target": "browser.document.typeError", "lean": "Lean.Vir.Browser.Internal.typeError", "marker": "vir_js", "reason": "Creates the native TypeError for an element or event of another type than its name promises.", "upstreamRelation": {"kind": "vir-owned"}, "access": {"kind": "new", "constructor": "TypeError"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "message", "type": {"lean": "Lean.Vir.Js.String", "representation": "js-resource"}}], "result": {"type": {"lean": "Lean.Vir.Js.Error", "representation": "js-resource"}}},
       {"id": "browser.element.appendChild", "group": "element", "target": "browser.element.appendChild", "lean": "Lean.Vir.Browser.Internal.appendChild", "marker": "vir_js", "reason": "Appends the native node. The wrapper returns the original child view.", "upstreamRelation": {"kind": "upstream-adapter", "member": "Node.appendChild", "semantics": "preserving"}, "access": {"kind": "method", "member": "appendChild"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "parent", "type": {"lean": "DOMNode", "representation": "js-resource"}}, {"name": "child", "type": {"lean": "DOMNode", "representation": "js-resource"}}], "result": {"type": {"lean": "DOMNode", "representation": "js-resource"}}},
       {"id": "browser.node.removeChild", "group": "element", "target": "browser.node.removeChild", "lean": "Lean.Vir.Browser.Internal.removeChild", "marker": "vir_js", "reason": "Removes the native node. The wrapper returns the original child view.", "upstreamRelation": {"kind": "upstream-adapter", "member": "Node.removeChild", "semantics": "preserving"}, "access": {"kind": "method", "member": "removeChild"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "parent", "type": {"lean": "DOMNode", "representation": "js-resource"}}, {"name": "child", "type": {"lean": "DOMNode", "representation": "js-resource"}}], "result": {"type": {"lean": "DOMNode", "representation": "js-resource"}}},
       {"id": "browser.node.insertBefore", "group": "element", "target": "browser.node.insertBefore", "lean": "Lean.Vir.Browser.Internal.insertBefore", "marker": "vir_js", "reason": "Inserts the native node before the reference or at the end. The wrapper returns the original child view.", "upstreamRelation": {"kind": "upstream-adapter", "member": "Node.insertBefore", "semantics": "preserving"}, "access": {"kind": "method", "member": "insertBefore"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "parent", "type": {"lean": "DOMNode", "representation": "js-resource"}}, {"name": "child", "type": {"lean": "DOMNode", "representation": "js-resource"}}, {"name": "before", "type": {"lean": "Lean.Vir.Js.Nullable DOMNode", "representation": "js-resource"}}], "result": {"type": {"lean": "DOMNode", "representation": "js-resource"}}},

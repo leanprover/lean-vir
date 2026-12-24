@@ -6,6 +6,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import { resolve } from "node:path";
 import ts from "typescript";
 import { repositoryRoot } from "../repository-paths.mjs";
+import { planEventNames, renderEventNames } from "./event-names.mjs";
 import { validateLeanIdentifier } from "./lean-syntax.mjs";
 import { planTagNames, renderTagNames } from "./tag-names.mjs";
 import { planUnions, renderUnions } from "./unions.mjs";
@@ -161,7 +162,11 @@ export async function planNominalViews(config) {
   }
   checkBrands(brands, hierarchy);
   for (const union of planUnions(generation, hierarchy.sources, views)) views.get(union.name).union = union;
-  return { views: [...views.values()], tagNames: planTagNames(generation, hierarchy, views) };
+  return {
+    views: [...views.values()],
+    tagNames: planTagNames(generation, hierarchy, views),
+    eventNames: planEventNames(generation, hierarchy, views),
+  };
 }
 
 export function checkAncestorMethods(views, operations) {
@@ -186,7 +191,7 @@ export function checkAncestorMethods(views, operations) {
   }
 }
 
-export function renderNominalViews({ views, tagNames = [] }) {
+export function renderNominalViews({ views, tagNames = [], eventNames }) {
   const declarations = views.map(({ name, standalone, direct, coercionParent, union }) => {
     const bases = direct.length === 0 ? ["Lean.Vir.Js.ObjectRef"] : direct.map(view => view.name);
     const primary = bases[0];
@@ -218,7 +223,7 @@ structure ${name}${inheritance} where
   toHandle value := value.handle
   unsafeFromHandle := ${name}.unsafeFromHandle${coe}`;
   });
-  // Union arms and tag names refer to views, so they follow every declaration.
+  // Union arms, tag names and event names refer to views, so they follow every declaration.
   return [...declarations, ...renderUnions(views.flatMap(({ union }) => union ?? [])),
-    ...renderTagNames(tagNames)].join("\n\n");
+    ...renderTagNames(tagNames), ...renderEventNames(eventNames)].join("\n\n");
 }
