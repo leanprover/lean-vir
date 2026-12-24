@@ -195,7 +195,7 @@ end FormData
 
 namespace Headers
 
-/-- Native method `Headers.append`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L21830). -/
+/-- Native method `Headers.append`. Throws a TypeError for an invalid header name or value. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L21830). -/
 @[vir_js "browser.headers.append"]
 opaque append
     (headers : @& Headers)
@@ -203,28 +203,28 @@ opaque append
     (value : @& Lean.Vir.Js.String) :
     DomM Unit
 
-/-- Native method `Headers.delete`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L21836). -/
+/-- Native method `Headers.delete`. Throws a TypeError for an invalid header name. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L21836). -/
 @[vir_js "browser.headers.delete"]
 opaque delete
     (headers : @& Headers)
     (name : @& Lean.Vir.Js.String) :
     DomM Unit
 
-/-- Native method `Headers.get`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L21842). -/
+/-- Native method `Headers.get`. Throws a TypeError for an invalid header name. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L21842). -/
 @[vir_js "browser.headers.get"]
 opaque get
     (headers : @& Headers)
     (name : @& Lean.Vir.Js.String) :
     DomM (Lean.Vir.Js.Nullable Lean.Vir.Js.String)
 
-/-- Native method `Headers.has`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L21854). -/
+/-- Native method `Headers.has`. Throws a TypeError for an invalid header name. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L21854). -/
 @[vir_js "browser.headers.has"]
 opaque has
     (headers : @& Headers)
     (name : @& Lean.Vir.Js.String) :
     DomM (Bool)
 
-/-- Native method `Headers.set`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L21860). -/
+/-- Native method `Headers.set`. Throws a TypeError for an invalid header name or value. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L21860). -/
 @[vir_js "browser.headers.set"]
 opaque set
     (headers : @& Headers)
@@ -289,7 +289,7 @@ end History
 
 namespace Internal
 
-/-- Native protocol operation `browser.headers.create`. -/
+/-- Native protocol operation `browser.headers.create`. Throws a TypeError for an invalid header name or value. -/
 @[vir_js "browser.headers.create"]
 opaque createHeaders
     (init : @& Lean.Vir.Js.Array (Lean.Vir.Js.Array Lean.Vir.Js.String)) :
