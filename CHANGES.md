@@ -38,6 +38,9 @@
    and `EventTarget.asElement` helpers and their `Nullable` variants are
    removed. `HTMLCanvasElement` now accepts canvases from other frames, and
    `ElementCSSInlineStyle` accepts only HTML, SVG and MathML elements (#356).
+ - [browser] `x.as? View` and `e.as? DOMException` keep the original value
+   without reading its `then` property. Rebuild programs with the matching
+   runtime for the new private `browser.<view>.hasBrand` targets (#381).
  - [browser] Generated binding documentation names each optional JavaScript
    parameter a call leaves out, with its TypeScript type (#357).
  - [lean] `RuntimeM`, `DomM` and `ReactM` have one error type,

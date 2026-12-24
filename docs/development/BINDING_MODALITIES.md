@@ -311,7 +311,7 @@ Protocols whose provider is one exact JS access may declare `access` so
 - `static`: calls `owner.member`;
 - `global`: returns the named host global (throwing if missing);
 - `call-global`: invokes the named host global function;
-- `brand`: returns its sole argument if a native getter accepts it, else `null`
+- `brand`: returns a Boolean indicating whether a native getter accepts its argument
   (internal to generated [Checked Casts](#checked-casts); not directly
   configurable).
 
@@ -341,8 +341,10 @@ prototype-only fakes and accepting cross-realm instances, neither of which
   the including classes in the pinned declarations exactly.
 - Pick a cheap, widely shipped attribute; browser cast tests verify every brand
   at runtime because TypeScript cannot confirm browser internal slots.
-- Each brand generates a VIR-owned protocol `browser.<view>.cast`, a private
-  `castRaw` import, and a `Js.Cast` instance under the view's owning group.
+- Each brand generates a private Boolean import `browser.<view>.hasBrand`.
+  `Js.Cast.ofPredicate` reuses the original handle on success. Returning
+  the object from the predicate would let the host's Promise check read
+  its `then` property and potentially throw during narrowing.
 
 ## Exceptions
 
