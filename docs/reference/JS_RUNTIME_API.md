@@ -187,8 +187,8 @@ instances must call `_initialize()` once before any other export.
   `new Error(message)`. Both leave the runtime healthy.
 - **Lean panics:** `panic!` and failed `xs[i]!` accesses report their message
   through `console.error` and continue with the type's default value, as in
-  native Lean. Internal runtime panics (such as reading an empty `ST.Ref`) retire
-  the instance with `Lean runtime error: <message>`.
+  native Lean. Internal runtime panics (such as reading an empty `ST.Ref`) are
+  also reported there, and retire the instance with `Lean runtime error: <message>`.
 - **Fatal retirement:** A failed transactional rollback (`AggregateError`),
   resource-root table exhaustion, a pure host-import throw, an escaping Wasm
   trap, or any failure **after** package initializers start permanently retires
@@ -208,7 +208,9 @@ instances must call `_initialize()` once before any other export.
   listeners). `dispose()` remains idempotent after failure and clears Wasm
   resource roots via the post-trap-safe export without re-entering Lean heap
   cleanup ([OBJECT_ABI.md](OBJECT_ABI.md#post-trap-resource-root-invariants)).
-  Keep the runtime's `exports` facade intact.
+  If background cleanup fails, `dispose()` reports bounded diagnostics.
+  A value that cannot be formatted gets a fallback message. The first fatal
+  error stays in `runtime.failure`. Keep the runtime's `exports` facade intact.
 
 ## Limits and trust boundary
 

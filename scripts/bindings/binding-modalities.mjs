@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
+import { isEffectfulInterfaceEffect } from "../../web/src/runtime/interface-effects.js";
 import {
   leanBinderIdentifier,
   validateLeanIdentifier,
@@ -1444,10 +1445,6 @@ export function buildGeneratedOperations(config, generation, descriptorsByRoot) 
   return operations;
 }
 
-// Effects whose Lean monad can catch a JavaScript throw. A throw from a pure
-// import retires the runtime instead.
-const catchableEffects = new Set(["runtime", "dom", "react"]);
-
 // Attaches the known failures that `generation.throws` documents to their
 // operation records.
 export function attachThrows(operations, generation) {
@@ -1459,7 +1456,7 @@ export function attachThrows(operations, generation) {
     const operation = byTarget.get(target);
     if (operation === undefined) throw new Error(`${context} names no generated operation`);
     if (operation.access?.kind === "brand") throw new Error(`${context} documents a cast, which never throws`);
-    if (!catchableEffects.has(operation.effect?.id)) {
+    if (!isEffectfulInterfaceEffect(operation.effect?.id)) {
       throw new Error(`${context} has effect ${operation.effect?.id}, whose throw Lean cannot catch`);
     }
     if (!object(entry)) throw new Error(`${context} must be an object`);

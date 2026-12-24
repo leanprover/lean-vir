@@ -427,7 +427,7 @@
       "browser.history.pushState": {"failure": "a DataCloneError DOMException for state that cannot be cloned, a SecurityError DOMException for a URL of another origin or too many calls, or whatever a getter of the state throws while it is cloned", "names": ["DataCloneError", "SecurityError"]},
       "browser.history.replaceState": {"failure": "a DataCloneError DOMException for state that cannot be cloned, a SecurityError DOMException for a URL of another origin or too many calls, or whatever a getter of the state throws while it is cloned", "names": ["DataCloneError", "SecurityError"]},
       "browser.location.assign": {"failure": "a SyntaxError DOMException for a URL that does not parse, or a SecurityError DOMException when the location belongs to another origin", "names": ["SyntaxError", "SecurityError"]},
-      "browser.location.replace": {"failure": "a SyntaxError DOMException for a URL that does not parse, or a SecurityError DOMException when the location belongs to another origin", "names": ["SyntaxError", "SecurityError"]},
+      "browser.location.replace": {"failure": "a SyntaxError DOMException for a URL that does not parse", "names": ["SyntaxError"]},
       "browser.url.create": {"failure": "a TypeError for a URL or base that does not parse", "names": ["TypeError"]},
       "browser.url.createAbsolute": {"failure": "a TypeError for a URL that does not parse", "names": ["TypeError"]},
       "browser.element.appendChild": {"failure": "a HierarchyRequestError DOMException for an invalid tree change", "names": ["HierarchyRequestError"]},
