@@ -56,13 +56,15 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   preserve exact JS identity.
 - **Union types:** A parameter typed `A | B` in TypeScript takes an `A` or a
   `B` directly, as in `ctx.setFillStyle gradient`. Narrow a union you read back
-  with `as?`, as in `(← ctx.getFillStyle).as? Js.String`. A list of elements or
-  strings also works for `replaceChildren`: `el.replaceChildren (← js#[link])`.
+  with `as?`, as in `(← ctx.getFillStyle).as? Js.String`. `replaceChildren` takes
+  an array of nodes, of strings, or of both: `el.replaceChildren (← js#[link])`.
   To mix them, give the array its type first:
   ```lean
   let children : Js.Array NodeOrText ← js#[text, link]
   el.replaceChildren children
   ```
+  Unlike in TypeScript, a `Js.Array HTMLElement` is not a `Js.Array NodeOrText`.
+  A string pushed through the second type would be read back as an element.
 - **Nullable numbers:** A `number | null` getter returns
   `Js.Nullable (Js Float)`. Read it with
   `← (← input.getSelectionStart).toFloat?`, which gives an `Option Float`.

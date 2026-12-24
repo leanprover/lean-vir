@@ -466,12 +466,21 @@ opaque cloneNode
     (deep : Bool) :
     DomM (Element)
 
-/-- Native protocol operation `browser.element.replaceChildren`. Throws a HierarchyRequestError DOMException for an invalid tree change. With two or more children, it first moves them into a fragment, so they may already have left their old parents. -/
 @[vir_js "browser.element.replaceChildren"]
-opaque replaceChildren
+private opaque replaceChildrenRaw
     (element : @& Element)
-    (children : @& Lean.Vir.Js.Array (NodeOrText)) :
+    (children : @& Lean.Vir.Js.Array Lean.Vir.Js.Any) :
     DomM Unit
+
+/-- Native protocol operation `browser.element.replaceChildren`. Throws a HierarchyRequestError DOMException for an invalid tree change. With two or more children, it first moves them into a fragment, so they may already have left their old parents. -/
+@[inline]
+def replaceChildren
+    {α : Type}
+    [NodeOrText.Item α]
+    (element : @& Element)
+    (children : @& Lean.Vir.Js.Array α) :
+    DomM Unit :=
+  replaceChildrenRaw element (Lean.Vir.JsHandleView.unsafeCast children)
 
 /-- Native protocol operation `browser.element.hasBrand`. -/
 @[vir_js "browser.element.hasBrand"]

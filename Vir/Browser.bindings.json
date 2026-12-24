@@ -714,10 +714,12 @@
         "reason": "Spreads the exact native array of Node or string arguments into Element.replaceChildren.",
         "upstreamRelation": {"kind": "upstream-adapter", "member": "ParentNode.replaceChildren", "semantics": "preserving"},
         "access": {"kind": "method", "member": "replaceChildren", "spreadLast": true},
+        "typeParameters": ["α"], "viewParameters": ["α"],
+        "proofParameters": ["NodeOrText.Item α"],
         "effect": {"id": "dom", "lean": "DomM"},
         "arguments": [
           {"name": "element", "type": {"lean": "Element", "representation": "js-resource"}},
-          {"name": "children", "type": {"lean": "Lean.Vir.Js.Array (NodeOrText)", "representation": "js-resource"}}
+          {"name": "children", "type": {"lean": "Lean.Vir.Js.Array α", "representation": "js-resource"}}
         ],
         "result": {"type": {"lean": "Unit", "representation": "immediate"}}
       },

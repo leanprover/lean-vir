@@ -73,15 +73,18 @@ end DomM
 abbrev ResizeObserverCallback : Type :=
   Js.Function2 (Js.Array ResizeObserverEntry) ResizeObserver Unit
 
-/-- As in TypeScript, an array of nodes is also an array of `Node | string`.
-It is the same JavaScript array, not a copy. -/
-@[inline] instance [CoeOTC α DOMNode] : CoeOut (Js.Array α) (Js.Array NodeOrText) where
-  coe := JsHandleView.unsafeCast
+/-- Evidence that a value of type `α` is a `Node | string`, so a call that only
+reads a list of them can take a `Js.Array α`. TypeScript also lets such an array
+stand for a `(Node | string)[]`. VIR does not, because a string pushed through
+that second type would then be read back as a node. -/
+class NodeOrText.Item (α : Type) : Prop where
+  private mk ::
 
-/-- As in TypeScript, an array of strings is also an array of `Node | string`.
-It is the same JavaScript array, not a copy. -/
-@[inline] instance : CoeOut (Js.Array Js.String) (Js.Array NodeOrText) where
-  coe := JsHandleView.unsafeCast
+instance : NodeOrText.Item Js.String := ⟨⟩
+instance [CoeOTC α DOMNode] : NodeOrText.Item α := ⟨⟩
+
+/-- An empty array has no element to give its type, so it holds `NodeOrText`. -/
+@[default_instance 0] instance : NodeOrText.Item NodeOrText := ⟨⟩
 
 /-- Gives the dynamic object API access to a native dataset. -/
 @[inline] def DOMStringMap.toObject (map : DOMStringMap) : Js.Object := JsHandleView.unsafeCast map

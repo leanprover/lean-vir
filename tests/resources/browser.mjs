@@ -441,7 +441,13 @@ try {
         call('narrowInputElement', Object.create(HTMLInputElement.prototype)) === null &&
         call('narrowInputElement', parent) === null;
       call('replaceContent', parent, child);
-      const replacement = parent.textContent === 'VIR' && parent.lastChild === child;
+      const byType = document.createElement('div');
+      const nodes = ['a', 'b'].map((text) => Object.assign(document.createElement('b'), { textContent: text }));
+      const texts = ['<i>', 'x'];
+      const contents = call('replaceContentByType', byType, nodes, texts);
+      const replacement = parent.textContent === 'VIR' && parent.lastChild === child &&
+        contents.join('|') === 'ab|<i>x|' && byType.childNodes.length === 0 &&
+        nodes.length === 2 && nodes.every((node) => node instanceof HTMLElement) && texts.join() === '<i>,x';
 
       call('addPriorityListeners', listener);
       window.dispatchEvent(new Event('vir-priority'));

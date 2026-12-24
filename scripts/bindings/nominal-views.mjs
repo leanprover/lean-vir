@@ -146,6 +146,9 @@ export async function planNominalViews(config) {
     active.delete(id);
     return view;
   }
+  for (const id of Object.keys(unions)) {
+    if (objects.includes(id) || standalone.includes(id)) throw new Error(`union ${id} is also listed as another view`);
+  }
   for (const id of [...standalone, ...Object.keys(unions)].sort()) add(id, true);
   for (const id of objects) add(id);
   for (const owner of Object.keys(handwrittenMethods)) {

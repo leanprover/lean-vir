@@ -12,12 +12,13 @@ import test from "node:test";
 import { leanType } from "../../scripts/bindings/binding-modalities.mjs";
 import { planNominalViews, renderNominalViews } from "../../scripts/bindings/nominal-views.mjs";
 import { loadGeneratedOperations } from "../../scripts/bindings/typescript-to-lean.mjs";
+import { unionForShape } from "../../scripts/bindings/unions.mjs";
 import { repositoryRoot } from "../../scripts/repository-paths.mjs";
 
 const { config, generation, operations } =
   await loadGeneratedOperations(resolve(repositoryRoot, "Vir/Browser.bindings.json"));
 
-async function withDeclarations(text, run) {
+async function withDeclarations(text, run, abiProfile = generation.abiProfile) {
   const directory = await mkdtemp(join(tmpdir(), "vir-unions-"));
   try {
     const declarations = join(directory, "unions.d.ts");
@@ -26,7 +27,7 @@ async function withDeclarations(text, run) {
       roots: [{ upstream: { declarations: [declarations] } }],
       generation: {
         resources: { Leaf: { lean: "LeafView", representation: "view", semantics: "preserving", reason: "test" } },
-        abiProfile: generation.abiProfile,
+        abiProfile,
         views: { objects: ["Leaf"], unions },
       },
     }));
@@ -40,10 +41,13 @@ interface Leaf { readonly id: string }
 interface Unbound {}
 type Inner = Leaf | string;
 type Outer = Inner | number;
+type Loop = Leaf | Loop;
 interface Box {
   mode: boolean | "on-demand";
   other: Leaf | Unbound;
   list: Leaf[] | string;
+  empty: "" | boolean;
+  single: Leaf;
   add(...items: (Leaf | string)[]): void;
 }
 `;
@@ -80,6 +84,43 @@ test("a union rejects arms that differ from TypeScript, unbound arms and unsuppo
     await assert.rejects(plan({ Bad: { declaration: "Box.list", arms: ["Leaf", "string"] } }),
       /unsupported union arm Leaf\[\]/u);
   });
+});
+
+test("a union rejects repeated, shared, missing and unusable arms", async () => {
+  await withDeclarations(declarations, async (plan) => {
+    // With a plain length check, a repeated arm would hide the missing one.
+    await assert.rejects(plan({ Item: { declaration: "Inner", arms: ["Leaf", "Leaf"] } }),
+      /union Item lists an arm twice/u);
+    await assert.rejects(plan({
+      First: { declaration: "Inner", arms: ["Leaf", "string"] },
+      Second: { declaration: "Box.add.items", arms: ["string", "Leaf"] },
+    }), /unions First and Second have the same arms/u);
+    await assert.rejects(plan({ Bad: { declaration: "Loop", arms: ["Leaf", "Loop"] } }),
+      /recursive union alias Loop/u);
+    await assert.rejects(plan({ Bad: { declaration: "Box.single", arms: ["Leaf"] } }),
+      /union Bad: Box\.single is not a union/u);
+    await assert.rejects(plan({ Bad: { declaration: "Box.empty", arms: ["''", "boolean"] } }),
+      /union Bad literal /u);
+    await assert.rejects(plan({ Leaf: { declaration: "Inner", arms: ["Leaf", "string"] } }),
+      /union Leaf is also listed as another view/u);
+  });
+  const { number: _, ...types } = generation.abiProfile.types;
+  await withDeclarations(declarations, async (plan) => {
+    await assert.rejects(plan({ Any3: { declaration: "Outer", arms: ["Leaf", "string", "number"] } }),
+      /union Any3 arm number has no type in generation\.abiProfile/u);
+  }, { ...generation.abiProfile, types });
+});
+
+test("a member finds its union view by the set of its arms", () => {
+  const string = { kind: "primitive", name: "string" };
+  const leaf = { kind: "ref", id: "Leaf" };
+  const unions = { Item: { arms: ["Leaf", "string"] } };
+  assert.equal(unionForShape(unions, { options: [string, leaf] }), "Item");
+  assert.equal(unionForShape(unions, { options: [leaf, string, leaf] }), "Item");
+  assert.equal(unionForShape(unions, { options: [leaf, leaf] }), undefined);
+  assert.equal(unionForShape(unions, { options: [leaf] }), undefined);
+  assert.equal(unionForShape(unions, { options: [leaf, string, { kind: "array", element: leaf }] }), undefined);
+  assert.equal(unionForShape(unions, { options: [string, { kind: "ref", id: "Leaf", args: [string] }] }), undefined);
 });
 
 test("a member whose type is a configured union needs no override", () => {

@@ -836,8 +836,8 @@ example (element : HTMLElement) : DomM Unit := do element.setHidden (← HiddenS
 example (link : HTMLAnchorElement) : NodeOrText := link
 example (ctx : CanvasRenderingContext2D) : DomM (Option Js.String) := do (← ctx.getFillStyle).as? Js.String
 
--- An array of one arm is an array of the union, as in TypeScript. A mixed array
--- needs its type, because the first element decides it otherwise.
+-- `replaceChildren` takes an array of nodes, of strings, or of both. A mixed
+-- array needs its type, because the first element decides it otherwise.
 example (element : Element) (link : HTMLAnchorElement) : DomM Unit := do
   element.replaceChildren (← js#[link])
 example (element : Element) (text : Js.String) : DomM Unit := do
@@ -845,12 +845,27 @@ example (element : Element) (text : Js.String) : DomM Unit := do
 example (element : Element) (text : Js.String) (link : HTMLAnchorElement) : DomM Unit := do
   let children : Js.Array NodeOrText ← js#[text, link]
   element.replaceChildren children
+example (element : Element) : DomM Unit := do element.replaceChildren (← js#[])
+example (element : Element) : DomM Unit := do element.replaceChildren (← Js.Array.empty)
+example (element : Element) (nodes : Js.Array DOMNode) : DomM Unit := element.replaceChildren nodes
 
 example (_ctx : CanvasRenderingContext2D) (_canvas : HTMLCanvasElement) (_event : Event) : True := by
   fail_if_success have _ := _ctx.setFillStyle _canvas
   fail_if_success have _ := _ctx.drawImage _event 0 0
   fail_if_success have _ : NodeOrText := _event
   fail_if_success have _ : Js.Array Js.String → Js.Array CanvasStyle := fun _array => _array
+  trivial
+
+-- A mutable array never changes its element type. Otherwise a string pushed
+-- through the second view would be read back as a link through the first one.
+example (_element : Element) (_events : Js.Array Event) (_any : Js.Array Js.Any) : True := by
+  fail_if_success have _ : Js.Array HTMLAnchorElement → Js.Array NodeOrText := fun _links => _links
+  fail_if_success have _ : Js.Array Js.String → Js.Array NodeOrText := fun _texts => _texts
+  fail_if_success have _ : Js.Array HTMLAnchorElement → Js.Array Element := fun _links => _links
+  fail_if_success have _ : Js.Array NodeOrText → Js.Array DOMNode := fun _items => _items
+  fail_if_success have _ : DomM Unit := _element.replaceChildren _events
+  fail_if_success have _ : DomM Unit := _element.replaceChildren _any
+  fail_if_success have _ : NodeOrText.Item Event := inferInstance
   trivial
 
 /-! `Lean.Vir.Error` is the only error type of `RuntimeM`, `DomM` and `ReactM`.

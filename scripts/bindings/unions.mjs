@@ -19,12 +19,15 @@ const primitives = new Map([
 ]);
 const primitiveNames = new Set(primitives.values());
 
+// Arms are a set: order and repetition do not change a TypeScript union.
 function sameArms(left, right) {
-  return left.length === right.length && left.every((arm) => right.includes(arm));
+  const arms = new Set(left);
+  const others = new Set(right);
+  return arms.size === others.size && [...arms].every((arm) => others.has(arm));
 }
 
 function literalValue(arm) {
-  return /^'(.+)'$/u.exec(arm)?.[1];
+  return /^'(.*)'$/su.exec(arm)?.[1];
 }
 
 // The configured union with exactly the arms of a TypeScript union shape.
@@ -35,6 +38,7 @@ export function unionForShape(unions, shape) {
     if (option.kind === "literal" && typeof option.value === "string") return `'${option.value}'`;
     return undefined;
   });
+  if (arms.includes(undefined)) return undefined;
   return Object.keys(unions ?? {}).find((name) => sameArms(unions[name].arms, arms));
 }
 
@@ -65,14 +69,16 @@ function declaredTypes(path, sources) {
   return types;
 }
 
-function armsOf(type, sources) {
-  if (ts.isParenthesizedTypeNode(type)) return armsOf(type.type, sources);
-  if (ts.isUnionTypeNode(type)) return type.types.flatMap((arm) => armsOf(arm, sources));
+function armsOf(type, sources, aliases = []) {
+  if (ts.isParenthesizedTypeNode(type)) return armsOf(type.type, sources, aliases);
+  if (ts.isUnionTypeNode(type)) return type.types.flatMap((arm) => armsOf(arm, sources, aliases));
   if (primitives.has(type.kind)) return [primitives.get(type.kind)];
   if (ts.isLiteralTypeNode(type) && ts.isStringLiteral(type.literal)) return [`'${type.literal.text}'`];
   if (ts.isTypeReferenceNode(type) && ts.isIdentifier(type.typeName) && type.typeArguments === undefined) {
-    const [alias] = declaredTypes(type.typeName.text, sources);
-    return alias === undefined ? [type.typeName.text] : armsOf(alias, sources);
+    const name = type.typeName.text;
+    if (aliases.includes(name)) throw new Error(`recursive union alias ${name}`);
+    const [alias] = declaredTypes(name, sources);
+    return alias === undefined ? [name] : armsOf(alias, sources, [...aliases, name]);
   }
   throw new Error(`unsupported union arm ${type.getText()}`);
 }
@@ -81,13 +87,19 @@ function armsOf(type, sources) {
 // the declarations cannot silently widen or narrow it.
 export function planUnions(generation, sources, views) {
   const { constructor } = generation.abiProfile?.resource ?? {};
-  return Object.entries(generation.views.unions ?? {}).map(([name, { declaration, arms }]) => {
+  const unions = Object.entries(generation.views.unions ?? {});
+  return unions.map(([name, { declaration, arms }], index) => {
     validateLeanIdentifier(name, `union ${name}`);
+    if (new Set(arms).size !== arms.length) throw new Error(`union ${name} lists an arm twice`);
+    // A member finds its view by its arms, so two views cannot share them.
+    const twin = unions.slice(0, index).find(([, other]) => sameArms(other.arms, arms));
+    if (twin !== undefined) throw new Error(`unions ${twin[0]} and ${name} have the same arms`);
     const types = declaredTypes(declaration, sources);
     if (types.length !== 1) {
       throw new Error(`union ${name} needs one TypeScript declaration ${declaration}, found ${types.length}`);
     }
     const declared = [...new Set(armsOf(types[0], sources))];
+    if (declared.length < 2) throw new Error(`union ${name}: ${declaration} is not a union`);
     if (!sameArms(arms, declared)) {
       throw new Error(`union ${name} must list the arms of ${declaration}: ${declared.join(", ")}`);
     }
@@ -96,7 +108,8 @@ export function planUnions(generation, sources, views) {
       typescript: arms.map((arm) => arm.replaceAll("'", "\"")).join(" | "),
       coercions: arms.filter((arm) => literalValue(arm) === undefined).map((arm) => {
         if (primitiveNames.has(arm)) {
-          const type = generation.abiProfile.types[arm];
+          const type = generation.abiProfile?.types?.[arm];
+          if (type === undefined) throw new Error(`union ${name} arm ${arm} has no type in generation.abiProfile`);
           return type.representation === "view" ? type.lean : `(${constructor} ${type.lean})`;
         }
         const view = views.get(arm);

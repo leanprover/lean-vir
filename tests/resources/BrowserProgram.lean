@@ -104,6 +104,17 @@ public def replaceContent (element : @& Element) (child : @& Element) : DomM Uni
     let children : Js.Array NodeOrText ← js#[text, child]
     Element.replaceChildren element children
 
+/-- Replaces the content with an array of nodes, then of strings, then with nothing. -/
+@[vir_export]
+public def replaceContentByType (element : @& Element) (nodes : @& Js.Array HTMLElement)
+    (texts : @& Js.Array Js.String) : DomM (Js.Array Js.Any) := do
+  element.replaceChildren nodes
+  let first ← element.getTextContent
+  element.replaceChildren texts
+  let second ← element.getTextContent
+  element.replaceChildren (← js#[])
+  js#[Js.erase first, Js.erase second, Js.erase (← element.getTextContent)]
+
 @[vir_export]
 public def addPriorityListeners (listener : @& EventListener) : DomM Unit := do
   let event ← JsValue.ofString "vir-priority"
