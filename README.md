@@ -1,22 +1,26 @@
 # Lean VIR
 
-Lean VIR runs [Lean 4](https://github.com/leanprover/lean4) in the browser
-through Lean's IR interpreter compiled to `wasm32-wasip1`. It packages compiled
-module IR; it is not a general Lean-to-Wasm compiler.
+Lean VIR runs selected [Lean 4](https://github.com/leanprover/lean4)
+declarations in the browser through Lean's IR interpreter compiled to
+`wasm32-wasip1`. It packages compiled module IR; it is not a general
+Lean-to-Wasm compiler.
 
-VIR's primary goal is a **Lean-first application experience**: authoring browser
-apps, widgets, and DOM/React/Infoview UIs in Lean, built with Lake, with minimal
-JavaScript glue. Calling VIR from JS/TS hosts remains in scope for minimal
-interop and custom hosts, though it is not the primary surface VIR expands.
+VIR's primary goal is a **Lean-first application experience**—Lean-only
+application code built with Lake, where the only hand-written JavaScript is the
+bootstrap. Calling VIR from JS/TS hosts remains in scope for minimal interop,
+bootstrap glue, and custom hosts, though it is not the primary surface VIR
+expands.
 
 Today, VIR officially supports the runtime, Lake package/asset workflow,
 low-level object API, and minimal two-way JS/Lean interop. The
 [browser/DOM](docs/guides/BROWSER.md), [React/JSX](docs/guides/REACT.md),
 [ProofWidgets/Infoview](docs/guides/INFOVIEW.md), and
-[JSON-safe codec](docs/guides/JSON_SAFE_CODECS.md) layers are available to try
-(including through `import Vir`) while remaining experimental; see
-[support scope](docs/SUPPORT.md) and [data boundaries](docs/guides/DATA_BOUNDARIES.md).
-Release notes live in [CHANGES.md](CHANGES.md).
+[JSON-safe codec](docs/guides/JSON_SAFE_CODECS.md) layers remain experimental:
+`import Vir` includes the browser, React, and ProofWidgets helpers, while
+Infoview widgets and JSON-safe codecs have separate entry modules. See
+[support scope](docs/SUPPORT.md) and
+[data boundaries](docs/guides/DATA_BOUNDARIES.md). Release notes live in
+[CHANGES.md](CHANGES.md).
 
 ## Try it
 
@@ -30,7 +34,7 @@ No local Lean or Wasm build is needed.
 After pinning `lean_vir` and its matching `lean-toolchain` in your Lake project,
 make three changes:
 
-1. Mark the Lean entry point(s) your browser bootstrap invokes with `@[vir_export]` (or `@[vir_startup]` for zero-argument mounts).
+1. Mark the Lean entry points your browser bootstrap calls with `@[vir_export]`.
 
    ```lean
    module

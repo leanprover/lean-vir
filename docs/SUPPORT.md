@@ -1,11 +1,12 @@
 # Support scope
 
-VIR's primary goal is a **Lean-first, Lean-only application experience**:
-browser applications, widgets, and DOM/React/Infoview UIs authored in Lean and
-built with Lake with minimal JavaScript glue. Calling VIR from JS/TS hosts
-remains in scope for minimal interop, bootstrap glue, and custom hosts, but it
-is not the primary surface VIR expands—prefer simplicity and Lean-side
-ergonomics over growing JS/TS-SDK boundary ergonomics.
+VIR's primary goal is a **Lean-first application experience**—Lean-only
+application code where the only hand-written JavaScript is the bootstrap,
+authoring browser apps, widgets, and DOM/React/Infoview UIs in Lean and
+building them with Lake. Calling VIR from JS/TS hosts remains in scope for
+minimal interop, bootstrap glue, and custom hosts, though it is not the primary
+surface VIR expands: prefer simplicity and Lean-side ergonomics over growing
+JS/TS-SDK boundary ergonomics.
 
 Today, VIR's **officially supported** scope is the underlying application
 runtime, Lake packaging workflow, and minimal JS/Lean interop:

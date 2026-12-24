@@ -1,13 +1,12 @@
 # Documentation
 
-VIR's primary goal is authoring Lean-first browser apps and widgets built with
-Lake and minimal JS glue. Start with the
+VIR's primary goal is Lean-first browser apps and widgets (see
+[Support scope](SUPPORT.md)). Start with the
 [runnable Quickstart](../examples/tutorials/quickstart/README.md) and
 [Application setup](guides/APPLICATION_SETUP.md) for the Lake packaging
 workflow, the [experimental UI guides](#experimental-guides) for DOM/React/Infoview
 authoring in Lean, or the [Developer guide](DEVELOPER_GUIDE.md) to work on VIR
-itself. Read [Support scope](SUPPORT.md) for what is officially supported versus
-experimental.
+itself.
 
 ## Start and core guides (supported)
 

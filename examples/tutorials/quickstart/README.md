@@ -2,7 +2,8 @@
 
 This minimal standalone Lake project packages a Lean greeting for the browser
 and invokes it from a small bootstrap script. Lean-authored browser and React
-apps use the same three-part Lake setup with minimal JS glue:
+apps build on the same three-part Lake setup; see the guides below for their
+host bindings and lifecycle setup:
 
 1. [Program.lean](QuickstartApp/Program.lean) marks the entry point with `@[vir_export]`.
 2. [Resources.lean](QuickstartApp/Resources.lean) includes that program's assets

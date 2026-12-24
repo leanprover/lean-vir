@@ -2,9 +2,9 @@
 
 This reference documents the lower-level JS/TS SDK runtime API
 (`web/src/vir-runtime.js` and `web/src/vir-runtime-node.js`) for Node.js,
-custom JS hosts, minimal interop glue, and direct package-set loading. VIR's
-primary workflow is Lean-first browser applications built with Lake: start with
-[Application setup](../guides/APPLICATION_SETUP.md) (`createProgram`),
+custom JS hosts, minimal interop glue, and direct package-set loading. For
+VIR's primary Lean-first browser workflow ([SUPPORT.md](../SUPPORT.md)), start
+with [Application setup](../guides/APPLICATION_SETUP.md) (`createProgram`),
 [Data boundaries](../guides/DATA_BOUNDARIES.md), and the Lean UI guides
 ([Browser](../guides/BROWSER.md), [React](../guides/REACT.md),
 [Infoview](../guides/INFOVIEW.md)).
@@ -263,8 +263,9 @@ plain `TypeError`, because the caller's arguments were fine.
   `Lean.Vir.Error.js` after VIR rolls back its transaction
   ([JS_EXCEPTIONS.md](../guides/JS_EXCEPTIONS.md)). Uncaught `.js` values leave
   exports, callbacks, and startup hooks as the exact thrown JavaScript value
-  (`Object.is` identity—including `Error`, cross-realm `Error`, `DOMException`,
-  primitives, `null`, `undefined`, and React `<Suspense>` `Promise`s); uncaught
+  (`Object.is` identity, uninspected—whatever value was thrown, including
+  `Error`, cross-realm `Error`, `DOMException`, primitives, `null`, `undefined`,
+  ordinary `Proxy` objects, and values React throws to suspend); uncaught
   `.lean message` errors throw a `LeanError` with that message. Neither retires
   the runtime by itself.
 - **Lean panics:** `panic!` and failed `xs[i]!` accesses report their message

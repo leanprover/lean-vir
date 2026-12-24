@@ -44,7 +44,7 @@ arguments):
 - **`@[vir_js_interface]` views:** Nonrecursive `Type` structures erased to a
   single `JsHandle` or registered parent view (no typeclasses, proof fields, or
   constructor overrides). `JsHandleView.unsafeFromHandle` performs no runtime
-  brand check—narrow untrusted values with `x.as? View` / `Js.cast?` /
+  brand check—narrow unchecked values with `x.as? View` / `Js.cast?` /
   `Js.String.fromAny` (throws `TypeError` on non-primitive strings; never
   coerces).
 - **Explicit conversions:** `@[vir_js_explicit_conversion "..."]` permits a
