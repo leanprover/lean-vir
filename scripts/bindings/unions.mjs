@@ -10,7 +10,7 @@ Author: Emilio J. Gallego Arias
 // `number`, an interface name, or a quoted literal such as `'until-found'`.
 
 import ts from "typescript";
-import { leanBinderIdentifier, leanKeywords, validateLeanIdentifier } from "./lean-syntax.mjs";
+import { validateLeanIdentifier } from "./lean-syntax.mjs";
 
 const primitives = new Map([
   [ts.SyntaxKind.StringKeyword, "string"],
@@ -111,11 +111,11 @@ function declaredNames(sources) {
 
 // The names Lean and the generator define for every view, which a literal
 // definition cannot reuse.
-const reservedNames = ["mk", "handle", "unsafeFromHandle", "rec", "recOn", "casesOn", "ctorIdx",
-  "noConfusion", "noConfusionType", "toString"];
+const reservedNames = ["mk", "handle", "unsafeFromHandle", "rec", "recOn", "casesOn", "ctorIdx", "toCtorIdx",
+  "ctorElim", "ctorElimType", "noConfusion", "noConfusionType", "ofNat", "toString"];
 
 function planLiterals(name, arms) {
-  const taken = new Map(reservedNames.map((lean) => [lean, "the view itself"]));
+  const taken = new Map([...reservedNames, name].map((lean) => [lean, "the view itself"]));
   return arms.map(literalValue).filter((value) => value !== undefined).map((value) => {
     const lean = validateLeanIdentifier(
       value.replace(/[^A-Za-z0-9]+([A-Za-z0-9])/gu, (_, next) => next.toUpperCase()),
@@ -138,7 +138,6 @@ export function planStringEnums(generation, sources, views) {
   const { parameters } = declaredNames(sources);
   return names.map((name) => {
     validateLeanIdentifier(name, `string enum ${name}`);
-    if (leanKeywords.has(name)) throw new Error(`string enum ${name} is a Lean keyword`);
     if (taken.has(name)) throw new Error(`string enum ${name} has the name of another view`);
     taken.add(name);
     const types = declaredTypes(name, sources);
@@ -156,18 +155,19 @@ export function planStringEnums(generation, sources, views) {
   });
 }
 
+// Quoted names and `_root_` types keep any alias valid, such as `Type` or `String`.
 export function renderStringEnums(enums) {
   return enums.flatMap(({ name, literals }) => [
     `/-- TypeScript's \`${name}\`: \`${literals.map(({ value }) => JSON.stringify(value)).join(" | ")}\`. -/
-inductive ${name} where
+inductive «${name}» where
 ${literals.map(({ value, lean }) => `  /-- \`${JSON.stringify(value)}\` -/
-  | ${leanBinderIdentifier(lean, name)}`).join("\n")}
+  | «${lean}»`).join("\n")}
 deriving BEq, DecidableEq, Repr, Inhabited`,
     `/-- The string JavaScript uses for this value. -/
-def ${name}.toString : ${name} → String
-${literals.map(({ value, lean }) => `  | .${leanBinderIdentifier(lean, name)} => ${JSON.stringify(value)}`).join("\n")}
+def «${name}».toString : «${name}» → _root_.String
+${literals.map(({ value, lean }) => `  | .«${lean}» => ${JSON.stringify(value)}`).join("\n")}
 
-instance : ToString ${name} := ⟨${name}.toString⟩`,
+instance : _root_.ToString «${name}» := ⟨«${name}».toString⟩`,
   ]);
 }
 

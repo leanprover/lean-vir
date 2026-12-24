@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
-export const leanKeywords = new Set([
+const leanKeywords = new Set([
   "abbrev",
   "as",
   "axiom",
@@ -29,7 +29,6 @@ export const leanKeywords = new Set([
   "if",
   "import",
   "in",
-  "include",
   "inductive",
   "infix",
   "infixl",
@@ -45,7 +44,6 @@ export const leanKeywords = new Set([
   "noncomputable",
   "notation",
   "opaque",
-  "omit",
   "open",
   "partial",
   "precedence",

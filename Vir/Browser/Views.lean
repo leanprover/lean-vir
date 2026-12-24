@@ -1926,106 +1926,106 @@ def HiddenState.untilFound : Lean.Vir.RuntimeM HiddenState := do
   Lean.Vir.Js.cast? (Lean.Vir.Js.erase self)
 
 /-- TypeScript's `RequestCache`: `"default" | "force-cache" | "no-cache" | "no-store" | "only-if-cached" | "reload"`. -/
-inductive RequestCache where
+inductive «RequestCache» where
   /-- `"default"` -/
-  | default
+  | «default»
   /-- `"force-cache"` -/
-  | forceCache
+  | «forceCache»
   /-- `"no-cache"` -/
-  | noCache
+  | «noCache»
   /-- `"no-store"` -/
-  | noStore
+  | «noStore»
   /-- `"only-if-cached"` -/
-  | onlyIfCached
+  | «onlyIfCached»
   /-- `"reload"` -/
-  | reload
+  | «reload»
 deriving BEq, DecidableEq, Repr, Inhabited
 
 /-- The string JavaScript uses for this value. -/
-def RequestCache.toString : RequestCache → String
-  | .default => "default"
-  | .forceCache => "force-cache"
-  | .noCache => "no-cache"
-  | .noStore => "no-store"
-  | .onlyIfCached => "only-if-cached"
-  | .reload => "reload"
+def «RequestCache».toString : «RequestCache» → _root_.String
+  | .«default» => "default"
+  | .«forceCache» => "force-cache"
+  | .«noCache» => "no-cache"
+  | .«noStore» => "no-store"
+  | .«onlyIfCached» => "only-if-cached"
+  | .«reload» => "reload"
 
-instance : ToString RequestCache := ⟨RequestCache.toString⟩
+instance : _root_.ToString «RequestCache» := ⟨«RequestCache».toString⟩
 
 /-- TypeScript's `RequestCredentials`: `"include" | "omit" | "same-origin"`. -/
-inductive RequestCredentials where
+inductive «RequestCredentials» where
   /-- `"include"` -/
   | «include»
   /-- `"omit"` -/
   | «omit»
   /-- `"same-origin"` -/
-  | sameOrigin
+  | «sameOrigin»
 deriving BEq, DecidableEq, Repr, Inhabited
 
 /-- The string JavaScript uses for this value. -/
-def RequestCredentials.toString : RequestCredentials → String
+def «RequestCredentials».toString : «RequestCredentials» → _root_.String
   | .«include» => "include"
   | .«omit» => "omit"
-  | .sameOrigin => "same-origin"
+  | .«sameOrigin» => "same-origin"
 
-instance : ToString RequestCredentials := ⟨RequestCredentials.toString⟩
+instance : _root_.ToString «RequestCredentials» := ⟨«RequestCredentials».toString⟩
 
 /-- TypeScript's `RequestMode`: `"cors" | "navigate" | "no-cors" | "same-origin"`. -/
-inductive RequestMode where
+inductive «RequestMode» where
   /-- `"cors"` -/
-  | cors
+  | «cors»
   /-- `"navigate"` -/
-  | navigate
+  | «navigate»
   /-- `"no-cors"` -/
-  | noCors
+  | «noCors»
   /-- `"same-origin"` -/
-  | sameOrigin
+  | «sameOrigin»
 deriving BEq, DecidableEq, Repr, Inhabited
 
 /-- The string JavaScript uses for this value. -/
-def RequestMode.toString : RequestMode → String
-  | .cors => "cors"
-  | .navigate => "navigate"
-  | .noCors => "no-cors"
-  | .sameOrigin => "same-origin"
+def «RequestMode».toString : «RequestMode» → _root_.String
+  | .«cors» => "cors"
+  | .«navigate» => "navigate"
+  | .«noCors» => "no-cors"
+  | .«sameOrigin» => "same-origin"
 
-instance : ToString RequestMode := ⟨RequestMode.toString⟩
+instance : _root_.ToString «RequestMode» := ⟨«RequestMode».toString⟩
 
 /-- TypeScript's `RequestPriority`: `"auto" | "high" | "low"`. -/
-inductive RequestPriority where
+inductive «RequestPriority» where
   /-- `"auto"` -/
-  | auto
+  | «auto»
   /-- `"high"` -/
-  | high
+  | «high»
   /-- `"low"` -/
-  | low
+  | «low»
 deriving BEq, DecidableEq, Repr, Inhabited
 
 /-- The string JavaScript uses for this value. -/
-def RequestPriority.toString : RequestPriority → String
-  | .auto => "auto"
-  | .high => "high"
-  | .low => "low"
+def «RequestPriority».toString : «RequestPriority» → _root_.String
+  | .«auto» => "auto"
+  | .«high» => "high"
+  | .«low» => "low"
 
-instance : ToString RequestPriority := ⟨RequestPriority.toString⟩
+instance : _root_.ToString «RequestPriority» := ⟨«RequestPriority».toString⟩
 
 /-- TypeScript's `RequestRedirect`: `"error" | "follow" | "manual"`. -/
-inductive RequestRedirect where
+inductive «RequestRedirect» where
   /-- `"error"` -/
-  | error
+  | «error»
   /-- `"follow"` -/
-  | follow
+  | «follow»
   /-- `"manual"` -/
-  | manual
+  | «manual»
 deriving BEq, DecidableEq, Repr, Inhabited
 
 /-- The string JavaScript uses for this value. -/
-def RequestRedirect.toString : RequestRedirect → String
-  | .error => "error"
-  | .follow => "follow"
-  | .manual => "manual"
+def «RequestRedirect».toString : «RequestRedirect» → _root_.String
+  | .«error» => "error"
+  | .«follow» => "follow"
+  | .«manual» => "manual"
 
-instance : ToString RequestRedirect := ⟨RequestRedirect.toString⟩
+instance : _root_.ToString «RequestRedirect» := ⟨«RequestRedirect».toString⟩
 
 /-- The view of each tag name in TypeScript's `HTMLElementTagNameMap`. A tag whose interface
 has no checked view of its own uses the closest base class with a native check. -/

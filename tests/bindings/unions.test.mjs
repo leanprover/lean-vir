@@ -5,6 +5,7 @@ Author: Emilio J. Gallego Arias
 */
 
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -12,7 +13,7 @@ import test from "node:test";
 import { leanType } from "../../scripts/bindings/binding-modalities.mjs";
 import { planNominalViews, renderNominalViews } from "../../scripts/bindings/nominal-views.mjs";
 import { loadGeneratedOperations } from "../../scripts/bindings/typescript-to-lean.mjs";
-import { unionForShape } from "../../scripts/bindings/unions.mjs";
+import { renderStringEnums, unionForShape } from "../../scripts/bindings/unions.mjs";
 import { repositoryRoot } from "../../scripts/repository-paths.mjs";
 
 const { config, generation, operations } =
@@ -222,6 +223,10 @@ type Single = "a";
 type Clash = "a-b" | "aB";
 type Empty = "" | "a";
 type match = "on" | "off";
+type Type = "then" | "initialize";
+type String = "on" | "a b";
+type Elim = "ctor-elim" | "other";
+type Own = "Own" | "other";
 type Escape = "a\\fb" | "other";
 type Quote = "a\\"b" | "other";
 type Close = "a-/b" | "other";
@@ -236,16 +241,27 @@ type Open = "a/-b" | "other";
       generation: { namespace: generation.namespace, resources: {}, abiProfile: generation.abiProfile, views: { objects: ["Leaf"], stringEnums } },
     });
     const printed = renderNominalViews(await plan(["Mode", "Wide"]));
-    assert.match(printed, /inductive Mode where\n[^]*?\| sameOrigin\n[^]*?\| «omit»\n[^]*?\| default\nderiving BEq/u);
-    assert.match(printed, /\| \.sameOrigin => "same-origin"\n {2}\| \.«omit» => "omit"/u);
-    assert.match(printed, /inductive Wide where[^]*?\| extra\n/u);
+    assert.match(printed, /inductive «Mode» where\n[^]*?\| «sameOrigin»\n[^]*?\| «omit»\n[^]*?\| «default»\nderiving BEq/u);
+    assert.match(printed, /\| \.«sameOrigin» => "same-origin"\n {2}\| \.«omit» => "omit"/u);
+    assert.match(printed, /inductive «Wide» where[^]*?\| «extra»\n/u);
     await assert.rejects(plan(["Mixed"]), /string enum Mixed must be a union of string literals: 'a', Leaf/u);
     await assert.rejects(plan(["Single"]), /string enum Single must be a union/u);
     await assert.rejects(plan(["Leaf"]), /string enum Leaf has the name of another view/u);
     await assert.rejects(plan(["Mode", "Mode"]), /string enum Mode has the name of another view/u);
     await assert.rejects(plan(["Missing"]), /string enum Missing needs one TypeScript type alias, found 0/u);
     await assert.rejects(plan(["Clash"]), /literal "aB" needs the name aB, used by "a-b"/u);
-    await assert.rejects(plan(["match"]), /string enum match is a Lean keyword/u);
+    // Lean accepts the output, even for names that are Lean keywords or types.
+    const { stringEnums } = await plan(["Mode", "Wide", "match", "Type", "String"]);
+    const source = `namespace Test\n${renderStringEnums(stringEnums).join("\n\n")}
+example : toString Mode.sameOrigin = "same-origin" := rfl
+example : toString «Type».«then» = "then" := rfl
+example : toString Test.String.aB = "a b" := rfl
+example : (Mode.omit == .default) = false := rfl
+end Test\n`;
+    const lean = spawnSync("lean", ["--stdin"], { cwd: repositoryRoot, input: source, encoding: "utf8" });
+    assert.equal(lean.status, 0, lean.stdout + lean.stderr);
+    await assert.rejects(plan(["Elim"]), /literal "ctor-elim" needs the name ctorElim/u);
+    await assert.rejects(plan(["Own"]), /literal "Own" needs the name Own, used by the view itself/u);
     for (const name of ["Escape", "Quote", "Close", "Open"]) {
       await assert.rejects(plan([name]), /has characters that Lean source needs escaped/u, name);
     }
