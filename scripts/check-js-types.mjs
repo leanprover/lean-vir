@@ -10,7 +10,7 @@ import ts from "typescript";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const config = `${root}web/tsconfig.check.json`;
-const marker = "// Types are checked by `npm run check:js-types`.\n";
+const marker = "// Types are checked by `npm run check:js-types`.";
 
 const { config: json, error } = ts.readConfigFile(config, ts.sys.readFile);
 if (error) throw new Error(ts.flattenDiagnosticMessageText(error.messageText, "\n"));
@@ -25,7 +25,7 @@ host.readFile = (file) => {
   const text = readFile(file);
   if (!file.endsWith(".js") || !text?.includes(marker)) return text;
   checked++;
-  return text.replace(marker, "// @ts-check\n");
+  return text.replace(marker, "// @ts-check");
 };
 
 const program = ts.createProgram(fileNames, options, host);
