@@ -12,6 +12,10 @@
    replace `DomM.thenValue`, `DomM.thenPromise`, `DomM.thenVoid` and
    `DomM.catchPromise`. The rejection callbacks of `catch` and `DomM.onSettled`
    receive the `Error` that `try … catch e` gives, in place of `Js.Any` (#398).
+ - [runtime] Pass `requireHostBindings: true` to reject a program with missing
+   host bindings before any Lean code runs. The error lists every missing
+   target. By default, a missing binding still throws only when Lean calls
+   it (#396).
  - [runtime] Export the error classes `LeanError`, for errors that Lean code
    does not catch, `LeanArgumentError`, for arguments that do not fit their
    Lean type, and `ProgramCreationError`. Use them, or `error.name`, instead of
