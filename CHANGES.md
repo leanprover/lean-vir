@@ -42,7 +42,7 @@
  - [browser] `doc.createElement "canvas"` returns an `HTMLCanvasElement`.
    `querySelector` and `closest` type tag names in the same way, including SVG
    tags. All three also take a Lean `String`. An element that does not
-   have the promised type throws a `TypeError` (#PRNUM).
+   have the promised type throws a `TypeError` (#392).
  - [browser] Narrow a view with `x.as? View`, as in
    `element.as? HTMLCanvasElement` or `event.as? KeyboardEvent`. Each cast is
    generated from a native getter brand, so it also accepts values from other
