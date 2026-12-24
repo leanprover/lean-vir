@@ -44,7 +44,7 @@
    not have the promised type throws a `TypeError`, and the listener does not
    run. The form that takes an `EventListener` is now `addEventListenerHandle`.
    Remove `Browser.Internal.guardedListener` and pass the function and
-   `(signal := signal)` to `addEventListener` (#PRNUM).
+   `(signal := signal)` to `addEventListener` (#393).
  - [browser] `doc.createElement "canvas"` returns an `HTMLCanvasElement`.
    `querySelector` and `closest` type tag names in the same way, including SVG
    tags. All three also take a Lean `String`. An element that does not
