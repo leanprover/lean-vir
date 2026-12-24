@@ -12,6 +12,8 @@
  - [infoview] Keep copy feedback tied to the latest click. Hiding the goal
    panel cancels pending feedback, and clipboard cleanup can run after
    runtime disposal (#360).
+ - [infoview] Forward a component's `throw null` to the surrounding React
+   error boundary without retrying the failed child unnecessarily (#383).
  - [react] Pass a Lean `do` block to `Hooks.useEffect` or
    `Hooks.useBrowserLayoutEffect`. Return a cleanup action or `none`.
    For cancellation, pass `fun signal => do ...` and use the signal with
