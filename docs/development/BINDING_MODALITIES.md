@@ -243,7 +243,8 @@ typed by an alias name, such as `CanvasImageSource`, also needs that name in
 `generation.resources`. Matching compares the types as written in the member, so
 one that reaches an arm through another alias, or lists only string literals,
 fails generation, as do other unions. A union view cannot take the name of a
-different TypeScript type, and no type parameter can share a name with an arm.
+different TypeScript type, and no type parameter can share a name with the view
+or an arm. Only the resource of the same name can use the view.
 
 Do not add a coercion between `Js.Array` types. The array is mutable, so an
 element written through one type could be read back as the other. A binding that

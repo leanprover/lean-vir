@@ -26,6 +26,7 @@ async function withDeclarations(text, run, abiProfile = generation.abiProfile, r
     await run((unions, objects = ["Leaf"]) => planNominalViews({
       roots: [{ upstream: { declarations: [declarations] } }],
       generation: {
+        namespace: generation.namespace,
         resources: { ...resources, Leaf: { lean: "LeafView", representation: "view", semantics: "preserving", reason: "test" } },
         abiProfile,
         views: { objects, standalone: ["Token"], unions },
@@ -154,12 +155,25 @@ test("a union name and its arms each mean one TypeScript type", async () => {
     await withDeclarations(base + generic, (plan) => assert.rejects(plan(item),
       /union Item: Leaf is also a TypeScript type parameter/u));
   }
+  // Not even while expanding: `Label` is the parameter here, not the alias.
+  await withDeclarations(`interface Leaf { id: string }
+    type Label = string;
+    type Choice<Label = number> = Leaf | Label;`, (plan) => assert.rejects(plan(item),
+    /union arm Label is also a TypeScript type parameter/u));
   // A member typed `Mode`, or an interface that extends it, means the other type.
-  for (const other of ["type Mode = boolean | number;", "interface Mode { id: string }"]) {
+  for (const other of ["type Mode = boolean | number;", "interface Mode { id: string }",
+    "declare namespace Types { type Code = number | boolean } import Mode = Types.Code;",
+    "import { Code as Mode } from './types';", "import Mode from './types';", "import * as Mode from './types';"]) {
     await withDeclarations(base + other, (plan) => assert.rejects(plan(mode),
       /union Mode has the name of another TypeScript type/u));
   }
   await withDeclarations(base, (plan) => plan({ Choice: { declaration: "Choice", arms: ["Leaf", "string"] } }));
+  // If `Other` later changes, nothing would compare it with the view it uses.
+  for (const lean of ["Item", `${generation.namespace}.Item`]) {
+    await withDeclarations(`${base}type Other = Choice;`, (plan) =>
+      assert.rejects(plan(item), /resource Other cannot use the view of union Item/u),
+    generation.abiProfile, { Other: { lean, representation: "view", semantics: "preserving", reason: "test" } });
+  }
   // A base interface never resolves to a standalone view of the same name.
   await withDeclarations(`${base}interface Token { id: string }
     declare var Token: { prototype: Token; new(): Token };

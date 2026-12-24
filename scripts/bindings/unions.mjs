@@ -76,16 +76,18 @@ function declaredTypes(path, sources) {
   return types;
 }
 
-function armsOf(type, sources, aliases = []) {
-  if (ts.isParenthesizedTypeNode(type)) return armsOf(type.type, sources, aliases);
-  if (ts.isUnionTypeNode(type)) return type.types.flatMap((arm) => armsOf(arm, sources, aliases));
+function armsOf(type, sources, parameters, aliases = []) {
+  const expand = (arm, seen = aliases) => armsOf(arm, sources, parameters, seen);
+  if (ts.isParenthesizedTypeNode(type)) return expand(type.type);
+  if (ts.isUnionTypeNode(type)) return type.types.flatMap((arm) => expand(arm));
   if (primitives.has(type.kind)) return [primitives.get(type.kind)];
   if (ts.isLiteralTypeNode(type) && ts.isStringLiteral(type.literal)) return [`'${type.literal.text}'`];
   if (ts.isTypeReferenceNode(type) && ts.isIdentifier(type.typeName) && type.typeArguments === undefined) {
     const name = type.typeName.text;
+    if (parameters.has(name)) throw new Error(`union arm ${name} is also a TypeScript type parameter`);
     if (aliases.includes(name)) throw new Error(`recursive union alias ${name}`);
     const [alias] = declaredTypes(name, sources);
-    return alias === undefined ? [name] : armsOf(alias, sources, [...aliases, name]);
+    return alias === undefined ? [name] : expand(alias, [...aliases, name]);
   }
   throw new Error(`unsupported union arm ${type.getText()}`);
 }
@@ -97,7 +99,8 @@ function declaredNames(sources) {
   const visit = (node) => {
     if (ts.isTypeParameterDeclaration(node)) parameters.add(node.name.text);
     if (ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node) ||
-        ts.isClassDeclaration(node) || ts.isEnumDeclaration(node)) {
+        ts.isClassDeclaration(node) || ts.isEnumDeclaration(node) || ts.isImportEqualsDeclaration(node) ||
+        ts.isImportSpecifier(node) || ts.isImportClause(node) || ts.isNamespaceImport(node)) {
       if (node.name !== undefined) types.add(node.name.text);
     }
     ts.forEachChild(node, visit);
@@ -144,6 +147,11 @@ export function planUnions(generation, sources, views) {
     }
     const parameter = [name, ...arms].find((item) => names.parameters.has(item));
     if (parameter !== undefined) throw new Error(`union ${name}: ${parameter} is also a TypeScript type parameter`);
+    // Another resource using this view would skip the comparison of its arms.
+    const leanNames = [name, `${generation.views.namespace ?? generation.namespace}.${name}`];
+    const other = Object.entries(generation.resources ?? {})
+      .find(([id, { lean }]) => id !== name && leanNames.includes(lean));
+    if (other !== undefined) throw new Error(`resource ${other[0]} cannot use the view of union ${name}`);
     const resource = generation.resources?.[name];
     if (resource !== undefined && (resource.lean !== name || resource.representation !== "view")) {
       throw new Error(`union ${name} needs a view of the same name in generation.resources`);
@@ -152,7 +160,7 @@ export function planUnions(generation, sources, views) {
     if (types.length !== 1) {
       throw new Error(`union ${name} needs one TypeScript declaration ${declaration}, found ${types.length}`);
     }
-    const declared = [...new Set(armsOf(types[0], sources))];
+    const declared = [...new Set(armsOf(types[0], sources, names.parameters))];
     if (declared.length < 2) throw new Error(`union ${name}: ${declaration} is not a union`);
     if (!sameArms(arms, declared)) {
       throw new Error(`union ${name} must list the arms of ${declaration}: ${declared.join(", ")}`);
