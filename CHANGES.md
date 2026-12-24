@@ -68,6 +68,9 @@
  - [build] Libraries with `precompileModules` can import `Vir.Runtime` and
    export `RuntimeM` actions. It has its own Lake library, `VirRuntime`
    (#372).
+ - [runtime] `dispose()` reports a fallback diagnostic if an error from
+   background cleanup cannot be formatted. The original fatal error stays
+   in `runtime.failure` (#382).
  - [runtime] Every synchronous `RuntimeM`/`DomM`/`ReactM` host-binding throw,
    missing binding, wrong arity, conversion error, and unexpected Promise is
    now catchable in Lean as `Lean.Vir.Error.js` (no per-provider recovery
