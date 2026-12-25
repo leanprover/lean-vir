@@ -1,6 +1,11 @@
 # unreleased
 ------------------------------
 
+ - [react] Hydrate server-rendered roots with `React.Root.hydrate`, supporting
+   per-root `identifierPrefix` and an optional guarded `onRecoverableError`
+   callback that preserves the original JavaScript error value and skips entry
+   after program retirement. Existing hosts that do not expose `hydrateRoot`
+   keep working when hydration is unused.
  - [browser] `DomM.onSettled promise onFulfilled onRejected (signal := signal)`
    skips both callbacks once the signal aborts or the runtime is disposed,
    fulfilling the returned promise with `undefined` while keeping

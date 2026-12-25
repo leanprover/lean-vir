@@ -139,8 +139,12 @@ To attach Lean-owned state to component props, box it explicitly with
 `Props.WithData.data` + `LeanRef.fromJSL` (`WithData.children` returns the exact
 React `Node`). Native panel props and ordinary components need no `WithData`.
 
-`Root.create` / `Root.createWithPrefix` wrap `ReactDOMClient.createRoot` and
-register the root for runtime teardown (with rollback on publication failure).
+`Root.create` / `Root.createWithPrefix` wrap `ReactDOMClient.createRoot`, and
+`Root.hydrate` wraps `ReactDOMClient.hydrateRoot` with optional
+`identifierPrefix` and `onRecoverableError : Lean.Vir.Error → DomM Unit`
+(preserving the original JavaScript error value via `error.toJs` and guarding
+against callback entry after program retirement). All three register the root
+for runtime teardown (with rollback on publication failure).
 Retain and reuse the returned root for updates. `Root.unmount` invokes the
 native unmount before removing registration so a failed unmount remains eligible
 for runtime cleanup ([active resources](../reference/HOST_BINDINGS.md#active-resources)).
@@ -404,7 +408,7 @@ and [Vir/React/Core.lean](../../Vir/React/Core.lean) (baseline:
 | --- | --- |
 | `createElement` / `Fragment` | `Node.createElement` / `Node.fragment` (exact type, props, `Js.Array` children) |
 | Function component | `FunctionComponent.ofLean` (construct once); external components via `ElementType` |
-| `createRoot` / `render` / `unmount` | `Root.create`, `Root.createWithPrefix` (`identifierPrefix`), `Root.render`, `Root.unmount` (no hydration or root error callbacks) |
+| `createRoot` / `hydrateRoot` / `render` / `unmount` | `Root.create`, `Root.createWithPrefix` (`identifierPrefix`), `Root.hydrate` (`identifierPrefix`, guarded `onRecoverableError`), `Root.render`, `Root.unmount` |
 | `createPortal` | `createPortal children container` (default key; keeps React parent & lifetime) |
 | `useState` | `Hooks.useState` (initializer-first inference; no-arg overload omitted) |
 | `useReducer` / `dispatch` | `Hooks.useReducer`, `Hooks.useReducerWithInit` (single action); invoke via `Js.Function.callVoid` |

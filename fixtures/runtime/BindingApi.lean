@@ -818,6 +818,12 @@ example (parent : HTMLElement) (child : Element) : DomM Bool := parent.contains 
 example (parent : Element) (child : HTMLElement) : DomM Bool := parent.contains child
 example (parent : DOMNode) (child : HTMLElement) : DomM Bool := parent.contains child
 
+example (container : Element) (node : React.Node) (idPrefix : Js.String) : DomM React.Root := do
+  let _ ← React.Root.hydrate container node
+  let _ ← React.Root.hydrate container node (identifierPrefix := idPrefix)
+  React.Root.hydrate container node (identifierPrefix := idPrefix)
+    (onRecoverableError := some fun err => do discard <| err.toJs)
+
 -- Both branches share the native lifetime, including before callback entry.
 example (documentSignal layoutSignal : AbortSignal) (pending : Js.Promise Js.String)
     (onReply : Js.Function1 Js.String Unit) (onError : Js.Function1 Js.Any Unit) :
