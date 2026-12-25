@@ -44,12 +44,15 @@ export function splitBackendSpecList(raw) {
     .map((s) => s.trim())
     .filter(Boolean);
   const specs = [];
+  const allKnown = [...KNOWN_BACKENDS, "vir"];
   const startsWithKnownBackend = (token) =>
-    KNOWN_BACKENDS.some((k) => token === k || token.startsWith(`${k}:`));
+    allKnown.some((k) => token === k || token.startsWith(`${k}:`));
   for (let i = 0; i < rawParts.length; i += 1) {
     const cur = rawParts[i];
     const isVirOverride =
-      cur.startsWith("vir-fallback:") || cur.startsWith("vir-client-native:");
+      cur.startsWith("vir:") ||
+      cur.startsWith("vir-fallback:") ||
+      cur.startsWith("vir-client-native:");
     if (
       isVirOverride &&
       !cur.includes(",") &&
@@ -254,11 +257,16 @@ async function createNativeBackend(spec, cfg) {
       if (parsed.allRepeatsEqual === false) {
         throw new Error("native: nondeterministic output detected across repeats within a single batch");
       }
+      if (repeats > 1 && parsed.allRepeatsEqual !== true) {
+        throw new Error(
+          `native binary ${binPath} does not report allRepeatsEqual for repeats=${repeats}; rebuild leanZipSliceBench or pass --repeats 1`,
+        );
+      }
       const outputBytes = new Uint8Array(await readFile(outFile));
       return {
         bytes: outputBytes,
         samplesNs: parsed.samplesNs.map(Number),
-        allRepeatsValidated: parsed.allRepeatsEqual === true,
+        allRepeatsValidated: parsed.allRepeatsEqual === true || repeats <= 1,
       };
     },
     async prepareNativeProfileCommand(inputBytes, level, { warmup = 2, repeats = 100, outBytesPath } = {}) {

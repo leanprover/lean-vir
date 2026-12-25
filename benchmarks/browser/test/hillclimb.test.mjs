@@ -34,6 +34,16 @@ import {
 } from "../slices/lean-zip/backends/index.mjs";
 import { loadEmscriptenLeanZipPackage } from "../slices/lean-zip/emscripten/adapter.mjs";
 import { assertBuildPathsSafe } from "../slices/lean-zip/emscripten/build.mjs";
+import { openPrettyMBackend, parsePrettyMBackendSpec } from "../slices/prettyM/backends/index.mjs";
+import { assertPrettyMEmscriptenPathsSafe } from "../slices/prettyM/emscripten/build.mjs";
+import {
+  CANONICAL_VECTORS as PRETTY_M_CANONICAL_VECTORS,
+  canonicalTraceBytes,
+  countFormatNodes,
+  makePrettyMBenchmarkRequest,
+  parsePrettyMCaseSpec,
+  verifyPrettyMTraceStructure,
+} from "../slices/prettyM/vectors.mjs";
 
 test("stats: summarizePairedComparison requires >=6 passes, sign-test p<=0.05, and 95% CI outside +-1%", () => {
   const fourPasses = summarizePairedComparison(
@@ -406,6 +416,7 @@ test("cli parsing: splitBackendSpecList preserves paired VIR overrides and parse
     id: "structured-256B@L1",
     kind: "structured",
     bytes: 256,
+    size: 256,
     level: 1,
   });
 });
@@ -515,19 +526,26 @@ test("lean-profile-interop: buildSweepReviewManifest omits comparisons, guards r
     ],
   });
   assert.deepEqual(manifest.comparisons, []);
+  assert.match(manifest.summary, /inflate-only/i);
+  assert.doesNotMatch(manifest.summary, /Parity-gated/i);
   const rows = [...files.values()][0]
     .trim()
     .split("\n")
     .map((l) => JSON.parse(l));
   assert.equal(rows.length, 3);
   assert.equal(rows[0].validated, false);
+  assert.equal(rows[0].included, false);
+  assert.equal(rows[0].exclude_reason, "unvalidated_repeat");
   assert.equal(rows[1].validated, false);
+  assert.equal(rows[1].included, false);
   assert.equal(rows[2].validated, true);
+  assert.equal(rows[2].included, true);
   assert.equal(rows[2].validation_scope, "last-repeat-only");
   assert.equal(rows[2].verification_mode, "inflate-only");
 
   // Warmup rows must not be included and must keep empty exclude_reason;
-  // measured 0-ns rows must be excluded with non_positive_duration.
+  // measured 0-ns rows must be excluded with non_positive_duration;
+  // multi-repeat last-repeat-only rows must preserve scope and be excluded.
   const cmp = buildCompareReviewManifest({
     slice: "lean-zip",
     caseInfo: {
@@ -537,7 +555,7 @@ test("lean-profile-interop: buildSweepReviewManifest omits comparisons, guards r
       inputSha256: "aaaaaaaaaaaaaaaa",
       expectedOutputSha256: "bbbbbbbbbbbbbbbb",
     },
-    schedule: { order: "AB/BA", passes: 6, warmup: 1, repeatsPerPass: 1 },
+    schedule: { order: "AB/BA", passes: 6, warmup: 1, repeatsPerPass: 3 },
     host: { hostname: "test", platform: "linux-x64", nodeVersion: "v24.0.0" },
     baseline: { backend: "native", label: "native", kind: "native", identitySha256: "1111111111111111" },
     candidate: { backend: "fir-native", label: "fir-native", kind: "fir", identitySha256: "2222222222222222" },
@@ -545,10 +563,61 @@ test("lean-profile-interop: buildSweepReviewManifest omits comparisons, guards r
     runs: [
       { sequence: 1, phase: "warmup", pass: 1, slot: "first", label: "baseline", backend: "native", elapsed_ns: 1000, status: "ok", validated: true, output_sha256: "bbbb" },
       { sequence: 2, phase: "measured", pass: 1, slot: "second", label: "candidate", backend: "fir-native", elapsed_ns: 0, status: "ok", validated: true, output_sha256: "bbbb" },
+      { sequence: 3, phase: "measured", pass: 2, slot: "first", label: "baseline", backend: "native", elapsed_ns: 1500, repeats: 3, status: "ok", validated: true, all_repeats_validated: false, validation_scope: "last-repeat-only", output_sha256: "bbbb" },
     ],
   });
   assert.equal(cmp.observations[0].included, false);
   assert.equal(cmp.observations[0].exclude_reason, "");
   assert.equal(cmp.observations[1].included, false);
   assert.equal(cmp.observations[1].exclude_reason, "non_positive_duration");
+  assert.equal(cmp.observations[2].validated, false);
+  assert.equal(cmp.observations[2].included, false);
+  assert.equal(cmp.observations[2].validation_scope, "last-repeat-only");
+  assert.equal(cmp.observations[2].exclude_reason, "unvalidated_repeat_aggregate");
+});
+
+test("prettyM slice: parametric generator, case specs, backend specs, and path guard", async () => {
+  for (const kind of ["nested", "fill", "deep"]) {
+    const req = makePrettyMBenchmarkRequest(kind, 32, 80);
+    assert.equal(req.width, 80);
+    assert.ok(countFormatNodes(req.format) > 32);
+  }
+  const parsedParam = parsePrettyMCaseSpec("nested-128@W40");
+  assert.equal(parsedParam.kind, "nested");
+  assert.equal(parsedParam.size, 128);
+  assert.equal(parsedParam.width, 40);
+
+  const parsedCanonical = parsePrettyMCaseSpec("styled-unicode-coverage");
+  assert.equal(parsedCanonical.kind, "canonical");
+  assert.ok(parsedCanonical.expectedTrace);
+  verifyPrettyMTraceStructure(parsedCanonical.expectedTrace, "canonical");
+  assert.ok(canonicalTraceBytes(PRETTY_M_CANONICAL_VECTORS[0].expectedTrace).byteLength > 20);
+
+  assert.deepEqual(
+    splitBackendSpecList("vir:/tmp/a.wasm,/tmp/a.irpkg,fir-native"),
+    ["vir:/tmp/a.wasm,/tmp/a.irpkg", "fir-native"],
+  );
+  assert.equal(parsePrettyMBackendSpec("vir:/tmp/a.wasm,/tmp/a.irpkg").overrideIrpkgPath, "/tmp/a.irpkg");
+  await assert.rejects(() => openPrettyMBackend("fir-native", {}), /package directory is required/);
+  await assert.rejects(() => openPrettyMBackend("emscripten", {}), /package directory is required/);
+
+  const dir = await mkdtemp(join(tmpdir(), "hillclimb-prettym-guard-"));
+  try {
+    const firRoot = join(dir, "fir");
+    await mkdir(join(firRoot, "integration/lcnf-c-wasm"), { recursive: true });
+    await assert.rejects(
+      () =>
+        assertPrettyMEmscriptenPathsSafe({
+          outDir: join(firRoot, "integration/lcnf-c-wasm/out"),
+          firRoot,
+        }),
+      /must not reside inside/,
+    );
+    await assert.rejects(
+      () => assertPrettyMEmscriptenPathsSafe({ outDir: dir, firRoot }),
+      /must not contain --fir-root/,
+    );
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });

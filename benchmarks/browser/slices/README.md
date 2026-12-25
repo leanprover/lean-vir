@@ -98,8 +98,9 @@ observations only.
 ## Compiler hill-climbing CLI (`hillclimb.mjs`)
 
 For iterative runtime optimization across **`native`**, **`emscripten`**,
-**`vir-fallback`**, **`vir-client-native`**, and **`fir-native`**, use
-`slices/hillclimb.mjs` (or `npm --prefix benchmarks/browser run hillclimb --`):
+**`vir`** / **`vir-fallback`**, **`vir-client-native`**, and **`fir-native`**,
+use `slices/hillclimb.mjs` (or `npm --prefix benchmarks/browser run hillclimb --`)
+with `--slice lean-zip` (default) or `--slice prettyM`:
 
 - **`run`**: single-backend driver (`--backend SPEC --case ... [--out-bytes FILE | --stdout-bytes]`).
   Pass `--stdout-bytes` to write raw compressed bytes directly to `stdout` so

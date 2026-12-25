@@ -136,6 +136,206 @@ export function normalizeVirTrace(raw) {
   return { text: raw.text, events };
 }
 
+export function normalizeTrace(raw) {
+  assert.ok(raw && typeof raw === "object", "prettyM trace must be an object");
+  assert.equal(typeof raw.text, "string", "prettyM trace.text must be a string");
+  assert.ok(Array.isArray(raw.events), "prettyM trace.events must be an Array");
+  const events = raw.events.map((ev) => ({
+    kind: Number(ev.kind),
+    text: String(ev.text),
+    value: BigInt(ev.value).toString(),
+  }));
+  return { text: raw.text, events };
+}
+
+/**
+ * Deterministic UTF-8 byte serialization of a normalized `PrettyTrace`
+ * (`{ text, events }`) used for cross-backend byte-exact parity, SHA-256
+ * digests, and `hillclimb run --stdout-bytes` / `--out-bytes`.
+ */
+export function canonicalTraceBytes(trace) {
+  const norm = normalizeTrace(trace);
+  return Buffer.from(JSON.stringify(norm), "utf8");
+}
+
+export function verifyPrettyMTraceStructure(trace, context = "prettyM") {
+  const norm = normalizeTrace(trace);
+  for (let i = 0; i < norm.events.length; i += 1) {
+    const ev = norm.events[i];
+    assert.ok(
+      Number.isInteger(ev.kind) && ev.kind >= 0 && ev.kind <= 3,
+      `${context}: event[${i}] invalid kind ${ev.kind}`,
+    );
+    assert.equal(typeof ev.text, "string", `${context}: event[${i}] text must be string`);
+    assert.ok(
+      CANONICAL_NAT_DECIMAL.test(ev.value),
+      `${context}: event[${i}] value must be canonical Nat decimal, got ${ev.value}`,
+    );
+  }
+  return norm;
+}
+
+export function countFormatNodes(node) {
+  let count = 0;
+  const stack = [node];
+  while (stack.length > 0) {
+    const cur = stack.pop();
+    count += 1;
+    if (cur.kind === "append") {
+      stack.push(cur.left, cur.right);
+    } else if (cur.kind === "nest" || cur.kind === "group" || cur.kind === "tag") {
+      stack.push(cur.body);
+    }
+  }
+  return count;
+}
+
+function makeTokenText(idx) {
+  const words = ["alpha", "beta", "gamma", "λx", "def", "match", "⊢", "expr", "αβ", "node"];
+  return `${words[idx % words.length]}_${idx}`;
+}
+
+function makeBalancedAppend(items, separator = { kind: "line" }) {
+  if (items.length === 0) return { kind: "nil" };
+  if (items.length === 1) return items[0];
+  let level = items;
+  while (level.length > 1) {
+    const next = [];
+    for (let i = 0; i < level.length; i += 2) {
+      if (i + 1 < level.length) {
+        next.push({
+          kind: "append",
+          left: level[i],
+          right: separator
+            ? { kind: "append", left: separator, right: level[i + 1] }
+            : level[i + 1],
+        });
+      } else {
+        next.push(level[i]);
+      }
+    }
+    level = next;
+  }
+  return level[0];
+}
+
+/**
+ * Deterministic parametric `Std.Format` request generator for scalability
+ * sweeps and compiler hill-climbing:
+ * - `nested`: balanced tree of styled `group(allOrNone)` + `nest(2)` + `tag`
+ *             blocks with `leaves` leaf tokens (exercises layout backtracking,
+ *             UTF-8 string appends, and tag push/pop).
+ * - `fill`:   `group(fill)` paragraph of `leaves` styled tokens separated by
+ *             `line` (exercises incremental fill-line breaking).
+ * - `deep`:   iteratively constructed right-nested `nest`/`tag`/`group` chain
+ *             of depth `leaves` (exercises deep recursion and indent/tag stacks).
+ */
+export function makePrettyMBenchmarkRequest(kind, leaves, width = 80) {
+  assert.ok(Number.isInteger(leaves) && leaves >= 1, `leaves must be >= 1, got ${leaves}`);
+  assert.ok(Number.isInteger(width) && width >= 1, `width must be >= 1, got ${width}`);
+  let format;
+  if (kind === "nested") {
+    const buildSubtree = (start, len, depth) => {
+      if (len === 1) {
+        return {
+          kind: "tag",
+          tag: (start % 7) + 1,
+          body: { kind: "text", text: makeTokenText(start) },
+        };
+      }
+      const mid = Math.floor(len / 2);
+      const left = buildSubtree(start, mid, depth + 1);
+      const right = buildSubtree(start + mid, len - mid, depth + 1);
+      const pair = {
+        kind: "append",
+        left,
+        right: { kind: "append", left: { kind: "line" }, right },
+      };
+      const nested =
+        depth % 2 === 0 ? { kind: "nest", indent: 2, body: pair } : pair;
+      return {
+        kind: "group",
+        behavior: "allOrNone",
+        body:
+          depth % 3 === 0
+            ? { kind: "tag", tag: (depth % 5) + 10, body: nested }
+            : nested,
+      };
+    };
+    format = buildSubtree(0, leaves, 0);
+  } else if (kind === "fill") {
+    const items = [];
+    for (let i = 0; i < leaves; i += 1) {
+      const tok = { kind: "text", text: makeTokenText(i) };
+      items.push(i % 4 === 0 ? { kind: "tag", tag: (i % 5) + 1, body: tok } : tok);
+    }
+    format = {
+      kind: "group",
+      behavior: "fill",
+      body: makeBalancedAppend(items, { kind: "line" }),
+    };
+  } else if (kind === "deep") {
+    let cur = { kind: "text", text: "leaf" };
+    for (let i = leaves - 1; i >= 0; i -= 1) {
+      const body = {
+        kind: "append",
+        left: { kind: "text", text: `d${i}:` },
+        right: { kind: "append", left: { kind: "line" }, right: cur },
+      };
+      const wrapped =
+        i % 2 === 0
+          ? { kind: "nest", indent: 1, body }
+          : { kind: "tag", tag: (i % 7) + 1, body };
+      cur =
+        i % 3 === 0
+          ? { kind: "group", behavior: "allOrNone", body: wrapped }
+          : wrapped;
+    }
+    format = cur;
+  } else {
+    throw new Error(`unknown prettyM kind "${kind}"; expected nested|fill|deep`);
+  }
+  return { format, width, indent: 0, column: 0 };
+}
+
+export function parsePrettyMCaseSpec(spec) {
+  const canonical = CANONICAL_VECTORS.find((v) => v.name === spec);
+  if (canonical) {
+    return {
+      id: canonical.name,
+      kind: "canonical",
+      size: countFormatNodes(canonical.request.format),
+      width: Number(canonical.request.width),
+      request: canonical.request,
+      expectedTrace: canonical.expectedTrace,
+    };
+  }
+  const match = spec.match(/^(nested|fill|deep)-(\d+)@W(\d+)$/);
+  if (!match) {
+    throw new Error(
+      `invalid prettyM --case "${spec}"; expected "<nested|fill|deep>-<N>@W<width>" (e.g. nested-256@W80) or a canonical vector name`,
+    );
+  }
+  const kind = match[1];
+  const leaves = Number(match[2]);
+  const width = Number(match[3]);
+  if (!Number.isSafeInteger(leaves) || leaves < 1) {
+    throw new Error(`invalid prettyM leaves ${leaves} in "${spec}"`);
+  }
+  if (!Number.isSafeInteger(width) || width < 1) {
+    throw new Error(`invalid prettyM width ${width} in "${spec}"`);
+  }
+  const request = makePrettyMBenchmarkRequest(kind, leaves, width);
+  return {
+    id: spec,
+    kind,
+    size: leaves,
+    width,
+    request,
+    expectedTrace: null,
+  };
+}
+
 /**
  * Canonical 5-vector `Std.Format.prettyM` corpus conforming to
  * `fir-vir.prettyM-node-parity-vectors/v1`, independently verified against

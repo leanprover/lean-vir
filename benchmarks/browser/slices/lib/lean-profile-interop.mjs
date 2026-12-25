@@ -64,11 +64,17 @@ export function buildCompareReviewManifest(bundle, { samplesFile = "observations
     const isMeasured = phase === "measured";
     const elapsedNs = Math.round(r.elapsed_ns);
     const validTiming = Number.isFinite(elapsedNs) && elapsedNs > 0;
-    const ok = r.validated === true && r.status === "ok";
+    const unvalidatedRepeatAggregate =
+      (r.repeats ?? 1) > 1 &&
+      (r.all_repeats_validated === false || r.validation_scope === "last-repeat-only");
+    const validated = r.validated === true && !unvalidatedRepeatAggregate;
+    const ok = validated && r.status === "ok";
     const included = isMeasured && ok && validTiming;
     let excludeReason = "";
     if (isMeasured && !included) {
-      excludeReason = !ok ? "validation_or_execution_error" : "non_positive_duration";
+      if (unvalidatedRepeatAggregate) excludeReason = "unvalidated_repeat_aggregate";
+      else if (!ok) excludeReason = "validation_or_execution_error";
+      else excludeReason = "non_positive_duration";
     }
     return {
       id: `${r.label}-pass-${r.pass}-seq-${r.sequence}`,
@@ -79,11 +85,15 @@ export function buildCompareReviewManifest(bundle, { samplesFile = "observations
       exit_status: r.status === "ok" ? 0 : 1,
       phase,
       outcome: r.status === "ok" ? "completed" : "error",
-      validated: r.validated === true,
+      validated,
+      ...(r.validation_scope ? { validation_scope: r.validation_scope } : {}),
+      ...(r.all_repeats_validated !== undefined
+        ? { all_repeats_validated: r.all_repeats_validated }
+        : {}),
       included,
       exclude_reason: excludeReason,
       backend: r.backend,
-      output_sha256: r.output_sha256,
+      output_sha256: validated ? r.output_sha256 : null,
     };
   });
 
@@ -100,7 +110,7 @@ export function buildCompareReviewManifest(bundle, { samplesFile = "observations
         format: "jsonl",
         boundary:
           "in-process steady-state call duration (median of per-pass repeats) after warmup and exact byte parity check",
-        cohort: `slice=${bundle.slice}; case=${bundle.caseInfo.id}; input_bytes=${bundle.caseInfo.bytes}; level=${bundle.caseInfo.level}; warmups=${bundle.schedule.warmup}`,
+        cohort: `slice=${bundle.slice}; case=${bundle.caseInfo.id}; input_size=${bundle.caseInfo.size ?? bundle.caseInfo.bytes}; ${bundle.caseInfo.width !== undefined ? `width=${bundle.caseInfo.width}` : `level=${bundle.caseInfo.level}`}; warmups=${bundle.schedule.warmup}`,
         identity: `host=${bundle.host.hostname} (${bundle.host.platform}, node ${bundle.host.nodeVersion}); baseline=${bundle.baseline.identitySha256.slice(0, 12)}; candidate=${bundle.candidate.identitySha256.slice(0, 12)}; input=${bundle.caseInfo.inputSha256.slice(0, 12)}`,
         command: `hillclimb compare --slice ${bundle.slice} --baseline ${bundle.baseline.label} --candidate ${bundle.candidate.label} --case ${bundle.caseInfo.id} --passes ${bundle.schedule.passes} --repeats ${bundle.schedule.repeatsPerPass}`,
         expected_exit_status: 0,
@@ -119,7 +129,10 @@ export function buildCompareReviewManifest(bundle, { samplesFile = "observations
       {
         id: "cmp-primary",
         title: `${bundle.caseInfo.id}: ${controlConfig} -> ${candidateConfig}`,
-        note: `All passes verified byte-for-byte identical (sha256:${bundle.caseInfo.expectedOutputSha256.slice(0, 12)}) and checked with zlib.inflateRawSync.`,
+        note:
+          bundle.slice === "lean-zip"
+            ? `All passes verified byte-for-byte identical (sha256:${bundle.caseInfo.expectedOutputSha256.slice(0, 12)}) and checked with zlib.inflateRawSync.`
+            : `All passes verified byte-for-byte identical (sha256:${bundle.caseInfo.expectedOutputSha256.slice(0, 12)}).`,
         dataset: datasetId,
         control: controlConfig,
         candidate: candidateConfig,
@@ -157,8 +170,8 @@ export function buildSweepReviewManifest(bundle) {
     const obs = [];
     for (const row of rows) {
       const batchCheckedOk =
-        row.verificationMode === "inflate-only"
-          ? row.inflateVerified === true
+        row.verificationMode === "inflate-only" || row.verificationMode === "self-check-only"
+          ? (row.inflateVerified === true || row.selfVerified === true)
           : row.parityPassed === true;
       const allRepeatsChecked = row.allRepeatsValidated === true;
       for (let s = 0; s < row.samplesNs.length; s += 1) {
@@ -166,7 +179,13 @@ export function buildSweepReviewManifest(bundle) {
         const validTiming = Number.isFinite(elapsedNs) && elapsedNs > 0;
         const sampleValidated =
           batchCheckedOk && (allRepeatsChecked || s === row.samplesNs.length - 1);
-        const included = batchCheckedOk && validTiming;
+        const included = sampleValidated && validTiming;
+        let excludeReason = "";
+        if (!included) {
+          if (!batchCheckedOk) excludeReason = "validation_failed";
+          else if (!sampleValidated) excludeReason = "unvalidated_repeat";
+          else excludeReason = "non_positive_duration";
+        }
         obs.push({
           id: `${row.backend}-${caseId}-s${s + 1}`,
           configuration: row.backend,
@@ -181,9 +200,11 @@ export function buildSweepReviewManifest(bundle) {
           verification_mode:
             row.verificationMode ?? (row.parityPassed === true ? "cross-backend-exact+inflate" : "unknown"),
           included,
-          exclude_reason: included ? "" : !batchCheckedOk ? "validation_failed" : "non_positive_duration",
-          input_bytes: row.inputBytes,
-          level: row.level,
+          exclude_reason: excludeReason,
+          input_size: row.inputSize ?? row.inputBytes,
+          ...(row.inputBytes !== undefined ? { input_bytes: row.inputBytes } : {}),
+          ...(row.level !== undefined ? { level: row.level } : {}),
+          ...(row.width !== undefined ? { width: row.width } : {}),
           output_sha256: sampleValidated ? row.outputSha256 : null,
         });
       }
@@ -191,19 +212,25 @@ export function buildSweepReviewManifest(bundle) {
     files.set(samplesFile, `${obs.map((o) => JSON.stringify(o)).join("\n")}\n`);
 
     const firstRow = rows[0];
+    const sizeUnit = bundle.sizeUnit ?? "bytes";
+    const paramLabel =
+      firstRow.width !== undefined ? `W${firstRow.width}` : `L${firstRow.level}`;
+    const sizeValue = firstRow.inputSize ?? firstRow.inputBytes;
+    const singleModeLabel =
+      bundle.singleBackendVerificationLabel ?? "inflate-only";
     datasets.push({
       id: datasetId,
-      title: `${bundle.slice} ${caseId} (${firstRow.inputBytes} B, L${firstRow.level})`,
+      title: `${bundle.slice} ${caseId} (${sizeValue} ${sizeUnit}, ${paramLabel})`,
       configurations: configs,
       samples: samplesFile,
       format: "jsonl",
       boundary:
         bundle.crossBackendParityChecked === false
-          ? "in-process steady-state call duration after warmup and independent zlib.inflateRawSync check (single-backend inflate-only)"
-          : "in-process steady-state call duration after warmup and exact cross-backend byte parity + zlib.inflateRawSync check",
-      cohort: `slice=${bundle.slice}; kind=${bundle.kind}; bytes=${firstRow.inputBytes}; level=${firstRow.level}; warmup=${bundle.warmup}; repeats=${bundle.repeats}`,
+          ? `in-process steady-state call duration after warmup (${singleModeLabel}; single backend)`
+          : "in-process steady-state call duration after warmup and exact cross-backend byte parity check",
+      cohort: `slice=${bundle.slice}; kind=${bundle.kind}; size=${sizeValue}; param=${paramLabel}; warmup=${bundle.warmup}; repeats=${bundle.repeats}`,
       identity: `host=${bundle.host.hostname} (${bundle.host.platform}, node ${bundle.host.nodeVersion}); input=${firstRow.inputSha256.slice(0, 12)}`,
-      command: `hillclimb sweep --slice ${bundle.slice} --backends ${configs.join(",")} --kind ${bundle.kind} --sizes ${bundle.sizes.join(",")} --levels ${bundle.levels.join(",")}`,
+      command: `hillclimb sweep --slice ${bundle.slice} --backends ${configs.join(",")} --kind ${bundle.kind} --sizes ${bundle.sizes.join(",")}`,
       expected_exit_status: 0,
     });
 
@@ -217,16 +244,23 @@ export function buildSweepReviewManifest(bundle) {
     });
   }
 
+  const sizeUnit = bundle.sizeUnit ?? "bytes";
+  const sweepPrefix =
+    bundle.crossBackendParityChecked === false
+      ? `Single-backend ${bundle.singleBackendVerificationLabel ?? "inflate-only"} sweep`
+      : "Parity-gated sweep";
   const manifest = {
     schema: "lean-profile-review-alpha",
     title: `${bundle.slice} parametric scalability sweep (${bundle.kind})`,
-    summary: `Parity-gated sweep across sizes [${bundle.sizes.join(", ")}] bytes and backends [${bundle.backends.map((b) => b.label).join(", ")}].`,
+    summary: `${sweepPrefix} across sizes [${bundle.sizes.join(", ")}] ${sizeUnit} and backends [${bundle.backends.map((b) => b.label).join(", ")}].`,
     datasets,
     baselines,
     comparisons,
     links: [
       { title: "Full sweep JSON with scaling exponents (sweep.json)", path: "sweep.json" },
-      { title: "Post-run artifact identity check (identity-check.json)", path: "identity-check.json" },
+      ...(bundle.identityCheck
+        ? [{ title: "Post-run artifact identity check (identity-check.json)", path: "identity-check.json" }]
+        : []),
       { title: "Markdown summary table (sweep.md)", path: "sweep.md" },
     ],
   };
