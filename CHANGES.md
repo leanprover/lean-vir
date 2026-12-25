@@ -11,6 +11,9 @@
    `getUrl`, `arrayBuffer`, `bytes` and `blob`, and copy it with `clone`.
    `fetch` takes `referrer` and `referrerPolicy`. `FormData.append` and `set`
    also take a `Blob`, and `appendFile` and `setFile` name the file (#400).
+ - [infoview] A custom widget module that imports VIR's widget can take
+   `prepareRuntime` and the error classes from it, to open more programs
+   without bundling a second copy of VIR's JavaScript loader (#403).
  - [browser] Make requests with `fetch url (method := "POST") (body := text)`.
    Options are named and checked. The body can be text, bytes, `FormData`,
    `URLSearchParams` or a `Blob`, and headers are pairs or `Headers`, which all
