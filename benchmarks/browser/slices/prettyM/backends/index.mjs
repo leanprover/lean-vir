@@ -370,8 +370,11 @@ async function createVirBackend(spec, cfg, { forProfile = false } = {}) {
     prepareMs,
     identity,
     verifyIdentity: makeIdentityVerifier(tracked, hashes),
-    async runOnce(request, { skipCanonicalBytes = false } = {}) {
-      const normReq = normalizePrettyRequest(request);
+    prepareRequest(request) {
+      return normalizePrettyRequest(request);
+    },
+    async runOnce(request, { skipCanonicalBytes = false, preNormalizedRequest = null } = {}) {
+      const normReq = preNormalizedRequest ?? normalizePrettyRequest(request);
       const start = process.hrtime.bigint();
       const trace = invokeOnce(normReq);
       const elapsedNs = Number(process.hrtime.bigint() - start);
@@ -511,8 +514,11 @@ async function createFirNativeBackend(spec, cfg) {
       const start = process.hrtime.bigint();
       const res = adapter.render(request);
       const elapsedNs = Number(process.hrtime.bigint() - start);
+      if (skipCanonicalBytes) {
+        return { trace: res.trace, bytes: null, elapsedNs };
+      }
       const trace = normalizeTrace(res.trace);
-      return { trace, bytes: skipCanonicalBytes ? null : canonicalTraceBytes(trace), elapsedNs };
+      return { trace, bytes: canonicalTraceBytes(trace), elapsedNs };
     },
     async runSteady(request, { warmup = 2, repeats = 5 } = {}) {
       let lastRes = null;
@@ -650,8 +656,11 @@ async function createEmscriptenBackend(spec, cfg, { forProfile = false } = {}) {
       const start = process.hrtime.bigint();
       const res = adapter.render(request);
       const elapsedNs = Number(process.hrtime.bigint() - start);
+      if (skipCanonicalBytes) {
+        return { trace: res.trace, bytes: null, elapsedNs };
+      }
       const trace = normalizeTrace(res.trace);
-      return { trace, bytes: skipCanonicalBytes ? null : canonicalTraceBytes(trace), elapsedNs };
+      return { trace, bytes: canonicalTraceBytes(trace), elapsedNs };
     },
     async runSteady(request, { warmup = 2, repeats = 5 } = {}) {
       let lastRes = null;

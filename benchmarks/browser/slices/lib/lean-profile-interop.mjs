@@ -110,7 +110,7 @@ export function buildCompareReviewManifest(bundle, { samplesFile = "observations
         format: "jsonl",
         boundary:
           "in-process steady-state call duration (median of per-pass repeats) after warmup and exact byte parity check",
-        cohort: `slice=${bundle.slice}; case=${bundle.caseInfo.id}; input_size=${bundle.caseInfo.size ?? bundle.caseInfo.bytes}; ${bundle.caseInfo.width !== undefined ? `width=${bundle.caseInfo.width}` : `level=${bundle.caseInfo.level}`}; warmups=${bundle.schedule.warmup}`,
+        cohort: `slice=${bundle.slice}; case=${bundle.caseInfo.id}; ${bundle.caseInfo.nodeCount !== undefined ? `scale=${bundle.caseInfo.size}; nodes=${bundle.caseInfo.nodeCount}; request_bytes=${bundle.caseInfo.requestBytes}; width=${bundle.caseInfo.width}` : `input_bytes=${bundle.caseInfo.bytes}; level=${bundle.caseInfo.level}`}; warmups=${bundle.schedule.warmup}`,
         identity: `host=${bundle.host.hostname} (${bundle.host.platform}, node ${bundle.host.nodeVersion}); baseline=${bundle.baseline.identitySha256.slice(0, 12)}; candidate=${bundle.candidate.identitySha256.slice(0, 12)}; input=${bundle.caseInfo.inputSha256.slice(0, 12)}`,
         command: `hillclimb compare --slice ${bundle.slice} --baseline ${bundle.baseline.label} --candidate ${bundle.candidate.label} --case ${bundle.caseInfo.id} --passes ${bundle.schedule.passes} --repeats ${bundle.schedule.repeatsPerPass}`,
         expected_exit_status: 0,
@@ -170,9 +170,11 @@ export function buildSweepReviewManifest(bundle) {
     const obs = [];
     for (const row of rows) {
       const batchCheckedOk =
-        row.verificationMode === "inflate-only" || row.verificationMode === "self-check-only"
-          ? (row.inflateVerified === true || row.selfVerified === true)
-          : row.parityPassed === true;
+        row.verificationMode === "inflate-only"
+          ? row.inflateVerified === true
+          : row.verificationMode === "self-check-only"
+            ? row.selfVerified === true
+            : row.parityPassed === true;
       const allRepeatsChecked = row.allRepeatsValidated === true;
       for (let s = 0; s < row.samplesNs.length; s += 1) {
         const elapsedNs = Math.round(row.samplesNs[s]);
@@ -201,8 +203,13 @@ export function buildSweepReviewManifest(bundle) {
             row.verificationMode ?? (row.parityPassed === true ? "cross-backend-exact+inflate" : "unknown"),
           included,
           exclude_reason: excludeReason,
-          input_size: row.inputSize ?? row.inputBytes,
-          ...(row.inputBytes !== undefined ? { input_bytes: row.inputBytes } : {}),
+          workload_scale: row.inputSize ?? row.inputBytes,
+          ...(row.nodeCount !== undefined ? { input_nodes: row.nodeCount } : {}),
+          ...(row.requestBytes !== undefined
+            ? { input_bytes: row.requestBytes }
+            : row.inputBytes !== undefined
+              ? { input_bytes: row.inputBytes }
+              : {}),
           ...(row.level !== undefined ? { level: row.level } : {}),
           ...(row.width !== undefined ? { width: row.width } : {}),
           output_sha256: sampleValidated ? row.outputSha256 : null,
@@ -215,9 +222,14 @@ export function buildSweepReviewManifest(bundle) {
     const sizeUnit = bundle.sizeUnit ?? "bytes";
     const paramLabel =
       firstRow.width !== undefined ? `W${firstRow.width}` : `L${firstRow.level}`;
-    const sizeValue = firstRow.inputSize ?? firstRow.inputBytes;
+    const sizeValue = firstRow.nodeCount ?? firstRow.inputBytes ?? firstRow.inputSize;
     const singleModeLabel =
       bundle.singleBackendVerificationLabel ?? "inflate-only";
+    const paramFlag = bundle.levels
+      ? ` --levels ${bundle.levels.join(",")}`
+      : bundle.widths
+        ? ` --widths ${bundle.widths.join(",")}`
+        : "";
     datasets.push({
       id: datasetId,
       title: `${bundle.slice} ${caseId} (${sizeValue} ${sizeUnit}, ${paramLabel})`,
@@ -228,9 +240,9 @@ export function buildSweepReviewManifest(bundle) {
         bundle.crossBackendParityChecked === false
           ? `in-process steady-state call duration after warmup (${singleModeLabel}; single backend)`
           : "in-process steady-state call duration after warmup and exact cross-backend byte parity check",
-      cohort: `slice=${bundle.slice}; kind=${bundle.kind}; size=${sizeValue}; param=${paramLabel}; warmup=${bundle.warmup}; repeats=${bundle.repeats}`,
+      cohort: `slice=${bundle.slice}; kind=${bundle.kind}; scale=${firstRow.inputSize ?? firstRow.inputBytes}; ${firstRow.nodeCount !== undefined ? `nodes=${firstRow.nodeCount}; request_bytes=${firstRow.requestBytes}` : `bytes=${firstRow.inputBytes}`}; param=${paramLabel}; warmup=${bundle.warmup}; repeats=${bundle.repeats}`,
       identity: `host=${bundle.host.hostname} (${bundle.host.platform}, node ${bundle.host.nodeVersion}); input=${firstRow.inputSha256.slice(0, 12)}`,
-      command: `hillclimb sweep --slice ${bundle.slice} --backends ${configs.join(",")} --kind ${bundle.kind} --sizes ${bundle.sizes.join(",")}`,
+      command: `hillclimb sweep --slice ${bundle.slice} --backends ${configs.join(",")} --kind ${bundle.kind} --sizes ${bundle.sizes.join(",")}${paramFlag}`,
       expected_exit_status: 0,
     });
 
@@ -245,6 +257,7 @@ export function buildSweepReviewManifest(bundle) {
   }
 
   const sizeUnit = bundle.sizeUnit ?? "bytes";
+  const scaleUnit = bundle.scaleUnit ?? sizeUnit;
   const sweepPrefix =
     bundle.crossBackendParityChecked === false
       ? `Single-backend ${bundle.singleBackendVerificationLabel ?? "inflate-only"} sweep`
@@ -252,7 +265,7 @@ export function buildSweepReviewManifest(bundle) {
   const manifest = {
     schema: "lean-profile-review-alpha",
     title: `${bundle.slice} parametric scalability sweep (${bundle.kind})`,
-    summary: `${sweepPrefix} across sizes [${bundle.sizes.join(", ")}] ${sizeUnit} and backends [${bundle.backends.map((b) => b.label).join(", ")}].`,
+    summary: `${sweepPrefix} across sizes [${bundle.sizes.join(", ")}] ${scaleUnit} and backends [${bundle.backends.map((b) => b.label).join(", ")}].`,
     datasets,
     baselines,
     comparisons,

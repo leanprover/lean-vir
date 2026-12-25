@@ -170,8 +170,8 @@ export async function captureNativeProfile({
         [candidateSkillScript, perfScriptPath],
         { encoding: "utf8", maxBuffer: 16 * 1024 * 1024 },
       );
-      const weightMatch = skillOut.match(/^perf script,\s*weight\s+([0-9]+)/m);
-      const parsedWeight = weightMatch ? Number(weightMatch[1]) : null;
+      const weightMatch = skillOut.match(/^perf script,\s*weight\s+([0-9][0-9,]*)(?![.,0-9])/m);
+      const parsedWeight = weightMatch ? Number(weightMatch[1].replaceAll(",", "")) : null;
       if (parsedWeight !== null && parsedWeight <= 1 && topSelf.length > 1) {
         skillSummaryNote =
           "summarize_profile.py reported trivial total weight on perf script output; kept self-only report";

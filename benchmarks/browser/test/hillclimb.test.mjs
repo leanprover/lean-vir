@@ -528,6 +528,7 @@ test("lean-profile-interop: buildSweepReviewManifest omits comparisons, guards r
   assert.deepEqual(manifest.comparisons, []);
   assert.match(manifest.summary, /inflate-only/i);
   assert.doesNotMatch(manifest.summary, /Parity-gated/i);
+  assert.match(manifest.datasets[0].command, /--levels 6/);
   const rows = [...files.values()][0]
     .trim()
     .split("\n")
@@ -586,6 +587,46 @@ test("prettyM slice: parametric generator, case specs, backend specs, and path g
   assert.equal(parsedParam.kind, "nested");
   assert.equal(parsedParam.size, 128);
   assert.equal(parsedParam.width, 40);
+  assert.throws(() => parsePrettyMCaseSpec("deep-2048@W80"), /exceeds safe limit/);
+
+  const prettySweep = buildSweepReviewManifest({
+    slice: "prettyM",
+    sizeUnit: "nodes",
+    scaleUnit: "leaves",
+    singleBackendVerificationLabel: "self-check-only",
+    kind: "nested",
+    sizes: [32],
+    widths: [41],
+    warmup: 1,
+    repeats: 1,
+    crossBackendParityChecked: false,
+    host: { hostname: "test", platform: "linux-x64", nodeVersion: "v24.0.0" },
+    backends: [{ label: "native" }],
+    measurements: [
+      {
+        backend: "native",
+        caseId: "nested-32@W41",
+        inputSize: 32,
+        nodeCount: 218,
+        requestBytes: 7042,
+        inputBytes: 7042,
+        inputSha256: "aaaaaaaaaaaaaaaa",
+        width: 41,
+        outputSha256: "bbbbbbbbbbbbbbbb",
+        selfVerified: true,
+        parityPassed: null,
+        verificationMode: "self-check-only",
+        allRepeatsValidated: true,
+        samplesNs: [40000],
+      },
+    ],
+  });
+  assert.match(prettySweep.manifest.summary, /across sizes \[32\] leaves/);
+  assert.match(prettySweep.manifest.datasets[0].command, /--widths 41/);
+  const prettyObs = JSON.parse([...prettySweep.files.values()][0].trim());
+  assert.equal(prettyObs.workload_scale, 32);
+  assert.equal(prettyObs.input_nodes, 218);
+  assert.equal(prettyObs.input_bytes, 7042);
 
   const parsedCanonical = parsePrettyMCaseSpec("styled-unicode-coverage");
   assert.equal(parsedCanonical.kind, "canonical");
@@ -611,7 +652,16 @@ test("prettyM slice: parametric generator, case specs, backend specs, and path g
           outDir: join(firRoot, "integration/lcnf-c-wasm/out"),
           firRoot,
         }),
-      /must not reside inside/,
+      /must not equal or reside inside/,
+    );
+    await assert.rejects(
+      () =>
+        assertPrettyMEmscriptenPathsSafe({
+          outDir: join(dir, "deps/sub"),
+          firRoot,
+          depsRoot: join(dir, "deps"),
+        }),
+      /must not equal or reside inside/,
     );
     await assert.rejects(
       () => assertPrettyMEmscriptenPathsSafe({ outDir: dir, firRoot }),

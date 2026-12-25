@@ -11,7 +11,7 @@ import { copyFileSync, existsSync, mkdirSync, realpathSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { isEqualOrDescendant, resolveCanonicalPath } from "../../path-guard.mjs";
+import { assertPathsNoOverlap, isEqualOrDescendant, resolveCanonicalPath } from "../../path-guard.mjs";
 
 function requireValue(argv, index, flag) {
   if (index >= argv.length) throw new Error(`missing value for ${flag}`);
@@ -47,19 +47,14 @@ function parseArgs(argv) {
 export async function assertPrettyMEmscriptenPathsSafe({ outDir, firRoot, depsRoot = null }) {
   const canonicalOut = await resolveCanonicalPath(outDir);
   const canonicalFir = await resolveCanonicalPath(firRoot);
-  const canonicalLane = await resolveCanonicalPath(join(firRoot, "integration/lcnf-c-wasm"));
   if (isEqualOrDescendant(canonicalFir, canonicalOut)) {
     throw new Error(`--out (${canonicalOut}) must not contain --fir-root (${canonicalFir})`);
   }
-  if (isEqualOrDescendant(canonicalOut, canonicalLane)) {
-    throw new Error(`--out (${canonicalOut}) must not reside inside ${canonicalLane}`);
-  }
-  if (depsRoot) {
-    const canonicalDeps = await resolveCanonicalPath(depsRoot);
-    if (isEqualOrDescendant(canonicalDeps, canonicalOut)) {
-      throw new Error(`--out (${canonicalOut}) must not contain --deps-root (${canonicalDeps})`);
-    }
-  }
+  const protectedPaths = [
+    { label: "FIR lcnf-c-wasm lane", path: join(firRoot, "integration/lcnf-c-wasm") },
+    ...(depsRoot ? [{ label: "--deps-root", path: depsRoot }] : []),
+  ];
+  await assertPathsNoOverlap([{ label: "--out", path: outDir }], protectedPaths);
 }
 
 async function main() {

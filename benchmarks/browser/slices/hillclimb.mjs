@@ -107,6 +107,7 @@ function getSliceDriver(sliceId) {
     return {
       id: "lean-zip",
       sizeUnit: "bytes",
+      scaleUnitForKind: () => "bytes",
       singleBackendVerificationLabel: "inflate-only",
       throughputHeader: "MiB/s",
       paramHeader: "Level",
@@ -219,6 +220,7 @@ function getSliceDriver(sliceId) {
     return {
       id: "prettyM",
       sizeUnit: "nodes",
+      scaleUnitForKind: (kind) => (kind === "deep" ? "depth" : "leaves"),
       singleBackendVerificationLabel: "self-check-only",
       throughputHeader: "Nodes/s",
       paramHeader: "Width",
@@ -228,6 +230,7 @@ function getSliceDriver(sliceId) {
       defaultStudy: "quick",
       validKinds: ["nested", "fill", "deep"],
       defaultSizes: [32, 128, 512, 2048],
+      defaultSizesForKind: (kind) => (kind === "deep" ? [16, 32, 64, 128] : [32, 128, 512, 2048]),
       defaultParams: [80],
       getParams: (opts) => opts.widths,
       paramFlagName: "--widths",
@@ -235,6 +238,8 @@ function getSliceDriver(sliceId) {
         const raw = await openPrettyMBackend(spec, opts, extra);
         return {
           ...raw,
+          prepareProfileCase: (c) =>
+            typeof raw.prepareRequest === "function" ? raw.prepareRequest(c.request) : null,
           runOnceCase: (c, o) => raw.runOnce(c.request, o),
           runSteadyCase: (c, o) => raw.runSteady(c.request, o),
           prepareNativeProfileCase: (c, o) =>
@@ -243,12 +248,14 @@ function getSliceDriver(sliceId) {
       },
       makeCaseFromSpec(spec) {
         const c = parsePrettyMCaseSpec(spec);
-        const inputSha256 = sha256Bytes(Buffer.from(JSON.stringify(c.request), "utf8"));
+        const requestJsonBytes = Buffer.from(JSON.stringify(c.request), "utf8");
+        const inputSha256 = sha256Bytes(requestJsonBytes);
         const nodeCount = countFormatNodes(c.request.format);
         return {
           ...c,
           param: c.width,
-          bytes: nodeCount,
+          bytes: requestJsonBytes.byteLength,
+          requestBytes: requestJsonBytes.byteLength,
           nodeCount,
           inputSha256,
         };
@@ -261,17 +268,19 @@ function getSliceDriver(sliceId) {
             const vec = PRETTY_M_CANONICAL_VECTORS.find((v) => v.name === name);
             assert.ok(vec, `missing canonical prettyM vector: ${name}`);
             const nodeCount = countFormatNodes(vec.request.format);
+            const requestJsonBytes = Buffer.from(JSON.stringify(vec.request), "utf8");
             return {
               id: vec.name,
               kind: "canonical",
               size: nodeCount,
-              bytes: nodeCount,
+              bytes: requestJsonBytes.byteLength,
+              requestBytes: requestJsonBytes.byteLength,
               nodeCount,
               width: Number(vec.request.width),
               param: Number(vec.request.width),
               request: vec.request,
               expectedTrace: vec.expectedTrace,
-              inputSha256: sha256Bytes(Buffer.from(JSON.stringify(vec.request), "utf8")),
+              inputSha256: sha256Bytes(requestJsonBytes),
             };
           });
         }
@@ -290,24 +299,26 @@ function getSliceDriver(sliceId) {
       buildSweepCases(opts) {
         const cases = [];
         const seenCaseIds = new Set();
-        for (const leaves of opts.sizes) {
+        for (const scale of opts.sizes) {
           for (const width of opts.widths) {
-            const id = `${opts.kind}-${leaves}@W${width}`;
+            const id = `${opts.kind}-${scale}@W${width}`;
             if (seenCaseIds.has(id)) throw new Error(`sweep: duplicate case ID "${id}"`);
             seenCaseIds.add(id);
-            const request = makePrettyMBenchmarkRequest(opts.kind, leaves, width);
+            const request = makePrettyMBenchmarkRequest(opts.kind, scale, width);
             const nodeCount = countFormatNodes(request.format);
+            const requestJsonBytes = Buffer.from(JSON.stringify(request), "utf8");
             cases.push({
               id,
               kind: opts.kind,
-              size: leaves,
-              bytes: nodeCount,
+              size: scale,
+              bytes: requestJsonBytes.byteLength,
+              requestBytes: requestJsonBytes.byteLength,
               nodeCount,
               width,
               param: width,
               request,
               expectedTrace: null,
-              inputSha256: sha256Bytes(Buffer.from(JSON.stringify(request), "utf8")),
+              inputSha256: sha256Bytes(requestJsonBytes),
             });
           }
         }
@@ -325,7 +336,7 @@ function getSliceDriver(sliceId) {
       },
       throughput(c, medianMs) {
         if (!Number.isFinite(medianMs) || medianMs <= 0) return null;
-        return round(c.size / (medianMs / 1000), 1);
+        return round(c.nodeCount / (medianMs / 1000), 1);
       },
       timingBoundaryNote(crossBackend) {
         return crossBackend
@@ -340,7 +351,9 @@ function getSliceDriver(sliceId) {
           id: c.id,
           kind: c.kind,
           size: c.size,
-          bytes: c.nodeCount,
+          nodeCount: c.nodeCount,
+          requestBytes: c.requestBytes,
+          bytes: c.requestBytes,
           width: c.width,
           inputSha256: c.inputSha256,
           ...(expectedSha256 ? { expectedOutputSha256: expectedSha256 } : {}),
@@ -477,6 +490,12 @@ function parseCli(argv) {
   }
 
   const driver = getSliceDriver(opts.slice);
+  if (opts.slice === "prettyM" && opts.levels !== null) {
+    throw new Error("--levels/--level is not valid for --slice prettyM; use --widths/--width");
+  }
+  if (opts.slice === "lean-zip" && opts.widths !== null) {
+    throw new Error("--widths/--width is not valid for --slice lean-zip; use --levels/--level");
+  }
   opts.caseSpec = opts.caseSpec ?? driver.defaultCase;
   opts.kind = opts.kind ?? driver.defaultKind;
   if (!driver.validKinds.includes(opts.kind)) {
@@ -485,7 +504,9 @@ function parseCli(argv) {
     );
   }
   opts.study = opts.study ?? driver.defaultStudy;
-  opts.sizes = opts.sizes ?? driver.defaultSizes;
+  opts.sizes =
+    opts.sizes ??
+    (driver.defaultSizesForKind ? driver.defaultSizesForKind(opts.kind) : driver.defaultSizes);
   opts.levels = opts.levels ?? (opts.slice === "lean-zip" ? driver.defaultParams : [6]);
   opts.widths = opts.widths ?? (opts.slice === "prettyM" ? driver.defaultParams : [80]);
   return opts;
@@ -740,7 +761,10 @@ async function runSweep(opts) {
           caseId: c.id,
           kind: c.kind,
           inputSize: c.size,
-          inputBytes: c.bytes,
+          ...(c.nodeCount !== undefined ? { nodeCount: c.nodeCount } : {}),
+          ...(c.requestBytes !== undefined
+            ? { requestBytes: c.requestBytes, inputBytes: c.requestBytes }
+            : { inputBytes: c.bytes }),
           inputSha256: c.inputSha256,
           ...(c.level !== undefined ? { level: c.level } : {}),
           ...(c.width !== undefined ? { width: c.width } : {}),
@@ -779,7 +803,7 @@ async function runSweep(opts) {
       for (const param of params) {
         const pts = measurements
           .filter((m) => m.backend === h.label && m.param === param)
-          .map((m) => ({ bytes: m.inputSize, medianMs: m.stats.medianMs }));
+          .map((m) => ({ bytes: m.nodeCount ?? m.inputSize, medianMs: m.stats.medianMs }));
         scaling.push({
           backend: h.label,
           ...(opts.slice === "lean-zip" ? { level: param } : { width: param }),
@@ -815,6 +839,7 @@ async function runSweep(opts) {
       createdAt: new Date().toISOString(),
       slice: opts.slice,
       sizeUnit: driver.sizeUnit,
+      scaleUnit: driver.scaleUnitForKind(opts.kind),
       singleBackendVerificationLabel: driver.singleBackendVerificationLabel,
       kind: opts.kind,
       sizes: opts.sizes,
@@ -1089,6 +1114,8 @@ async function runProfile(opts) {
         );
       }
       await handle.runSteadyCase(c, { warmup: opts.warmup, repeats: 1 });
+      const preNormalizedRequest =
+        typeof handle.prepareProfileCase === "function" ? handle.prepareProfileCase(c) : null;
       let lastRes = null;
       capture = await captureV8CpuProfile({
         outDir,
@@ -1098,7 +1125,10 @@ async function runProfile(opts) {
         expectedWasmBytes: handle.identity.wasmBytes ?? null,
         runSteadyLoop: async () => {
           for (let r = 0; r < opts.profileRounds; r += 1) {
-            lastRes = await handle.runOnceCase(c, { skipCanonicalBytes: true });
+            lastRes = await handle.runOnceCase(c, {
+              skipCanonicalBytes: true,
+              preNormalizedRequest,
+            });
           }
           return { rounds: opts.profileRounds };
         },

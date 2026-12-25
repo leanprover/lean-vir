@@ -219,6 +219,8 @@ function makeBalancedAppend(items, separator = { kind: "line" }) {
   return level[0];
 }
 
+export const MAX_PRETTY_M_DEEP_DEPTH = 256;
+
 /**
  * Deterministic parametric `Std.Format` request generator for scalability
  * sweeps and compiler hill-climbing:
@@ -228,11 +230,17 @@ function makeBalancedAppend(items, separator = { kind: "line" }) {
  * - `fill`:   `group(fill)` paragraph of `leaves` styled tokens separated by
  *             `line` (exercises incremental fill-line breaking).
  * - `deep`:   iteratively constructed right-nested `nest`/`tag`/`group` chain
- *             of depth `leaves` (exercises deep recursion and indent/tag stacks).
+ *             of depth `leaves` (capped at `MAX_PRETTY_M_DEEP_DEPTH = 256` so
+ *             JSON serialization and Wasm/native recursion stacks stay bounded).
  */
 export function makePrettyMBenchmarkRequest(kind, leaves, width = 80) {
   assert.ok(Number.isInteger(leaves) && leaves >= 1, `leaves must be >= 1, got ${leaves}`);
   assert.ok(Number.isInteger(width) && width >= 1, `width must be >= 1, got ${width}`);
+  if (kind === "deep" && leaves > MAX_PRETTY_M_DEEP_DEPTH) {
+    throw new Error(
+      `prettyM deep depth ${leaves} exceeds safe limit ${MAX_PRETTY_M_DEEP_DEPTH} (use <= ${MAX_PRETTY_M_DEEP_DEPTH} so JSON/Wasm stacks stay bounded)`,
+    );
+  }
   let format;
   if (kind === "nested") {
     const buildSubtree = (start, len, depth) => {
