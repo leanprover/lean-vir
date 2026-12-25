@@ -101,9 +101,13 @@ For iterative runtime optimization across **`native`**, **`emscripten`**,
 **`vir-fallback`**, **`vir-client-native`**, and **`fir-native`**, use
 `slices/hillclimb.mjs` (or `npm --prefix benchmarks/browser run hillclimb --`):
 
-- **`run`**: single-backend driver (`--backend SPEC --case ... --out-bytes FILE`)
-  so `lean-profile-skill`'s `compare_commands.py` + `check_outputs.py` +
-  `import_comparison.py` can compare any two backend invocations directly.
+- **`run`**: single-backend driver (`--backend SPEC --case ... [--out-bytes FILE | --stdout-bytes]`).
+  Pass `--stdout-bytes` to write raw compressed bytes directly to `stdout` so
+  `lean-profile-skill`'s `compare_commands.py` + `check_outputs.py --expected <ref.raw>` +
+  `import_comparison.py` can compare and validate every run directly. Note that
+  `compare_commands.py` over `hillclimb run` measures whole-process wall time
+  (Node/process startup + Wasm instantiation + repeats), whereas `hillclimb compare`
+  measures in-process steady-state AB/BA durations.
 - **`parity`**: gates exact byte-for-byte agreement across all selected backends
   plus independent `zlib.inflateRawSync` verification.
 - **`sweep`**: parametric scalability sweep (`--sizes 1024,4096,16384,65536`,
@@ -125,9 +129,12 @@ For iterative runtime optimization across **`native`**, **`emscripten`**,
     overhead), automatically resolving unstripped VIR `.dev.wasm` symbols and
     FIR `*.wasm.functions.json` sidecars, with quality floor (`>= 100` Wasm
     self samples).
-  - `native`: `perf record` (with automatic `cycles:u` -> `cpu-clock:u`
+  - `native`: whole-process `perf record` (trying `cycles:u` and `cpu-clock:u`
+    with `--user-callchains -g --call-graph dwarf|fp -B` before flat `-B`
     fallback on `perf_event_paranoid >= 2` hosts) or `samply record --save-only`,
-    invoking `lean-profile-skill`'s `summarize_profile.py` when present.
+    passing raw `perf script -F comm,tid,ip,sym` stacks to `lean-profile-skill`'s
+    `summarize_profile.py` when `LEAN_PROFILE_SKILL_DIR` is set and call-graph
+    stacks were recorded (and staying self-only otherwise).
 
 Backend specs accept `<backend>` or `<backend>:/path/to/artifact-or-package`
 so agents can A/B compare two builds of the same backend directly:

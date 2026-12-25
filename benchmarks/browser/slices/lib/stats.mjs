@@ -158,7 +158,12 @@ export function summarizePairedComparison(baselineNs, candidateNs) {
   const baselineMedianNs = median(baselineNs);
   const candidateMedianNs = median(candidateNs);
   const medianSavingsNs = Math.round(median(pairedSavingsNs));
-  const medianReductionPct = median(pairedReductionPct);
+  // Align `median_reduction_pct` with lean-profile-skill's group-median
+  // formula `100 * (1 - candidate_median / control_median)`, while exposing
+  // the per-pass paired reduction median separately.
+  const medianGroupReductionPct =
+    baselineMedianNs > 0 ? 100 * (1 - candidateMedianNs / baselineMedianNs) : 0;
+  const medianPairedReductionPct = median(pairedReductionPct);
   const iqrReductionPct = iqr(pairedReductionPct);
   const positivePasses = pairedSavingsNs.filter((v) => v > 0).length;
   const negativePasses = pairedSavingsNs.filter((v) => v < 0).length;
@@ -175,7 +180,7 @@ export function summarizePairedComparison(baselineNs, candidateNs) {
     signTestP <= 0.05 &&
     positivePasses > negativePasses &&
     ci95.low > 1.0 &&
-    medianReductionPct > iqrReductionPct
+    medianPairedReductionPct > iqrReductionPct
   ) {
     verdict = "faster";
     reason = `candidate beat baseline in ${positivePasses}/${passes} balanced passes (sign-test p=${round(signTestP, 4)}, 95% CI [${round(ci95.low, 2)}%, ${round(ci95.high, 2)}%])`;
@@ -183,13 +188,13 @@ export function summarizePairedComparison(baselineNs, candidateNs) {
     signTestP <= 0.05 &&
     negativePasses > positivePasses &&
     ci95.high < -1.0 &&
-    Math.abs(medianReductionPct) > iqrReductionPct
+    Math.abs(medianPairedReductionPct) > iqrReductionPct
   ) {
     verdict = "slower";
     reason = `candidate regressed in ${negativePasses}/${passes} balanced passes (sign-test p=${round(signTestP, 4)}, 95% CI [${round(ci95.low, 2)}%, ${round(ci95.high, 2)}%])`;
   } else {
     verdict = "inconclusive";
-    reason = `effect (${round(medianReductionPct, 2)}%, 95% CI [${round(ci95.low, 2)}%, ${round(ci95.high, 2)}%], sign-test p=${round(signTestP, 4)}) not separable from dispersion/order noise (IQR ${round(iqrReductionPct, 2)}%, +${positivePasses}/-${negativePasses})`;
+    reason = `effect (${round(medianGroupReductionPct, 2)}%, 95% CI [${round(ci95.low, 2)}%, ${round(ci95.high, 2)}%], sign-test p=${round(signTestP, 4)}) not separable from dispersion/order noise (IQR ${round(iqrReductionPct, 2)}%, +${positivePasses}/-${negativePasses})`;
   }
 
   return {
@@ -199,7 +204,8 @@ export function summarizePairedComparison(baselineNs, candidateNs) {
     speedupRatio: candidateMedianNs > 0 ? round(baselineMedianNs / candidateMedianNs, 4) : null,
     paired_savings_ns: pairedSavingsNs,
     median_savings_ns: medianSavingsNs,
-    median_reduction_pct: round(medianReductionPct, 3),
+    median_reduction_pct: round(medianGroupReductionPct, 3),
+    median_paired_reduction_pct: round(medianPairedReductionPct, 3),
     iqr_reduction_pct: round(iqrReductionPct, 3),
     ci95_reduction_pct: [round(ci95.low, 3), round(ci95.high, 3)],
     sign_test_p: round(signTestP, 5),

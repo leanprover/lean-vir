@@ -92,9 +92,28 @@ export async function captureNativeProfile({
   if (!perfBin) throw new Error("perf binary not found in PATH");
   const perfDataPath = join(outDir, "perf.data");
   const attempts = [
-    { event: "cycles:u", callGraph: "dwarf", extraArgs: ["-g", "--call-graph", "dwarf"] },
-    { event: "cpu-clock:u", callGraph: "fp", extraArgs: ["-g", "--call-graph", "fp"] },
-    { event: "cpu-clock:u", callGraph: "none", extraArgs: [] },
+    {
+      event: "cycles:u",
+      callGraph: "dwarf",
+      extraArgs: ["--user-callchains", "-g", "--call-graph", "dwarf", "-B"],
+    },
+    {
+      event: "cycles:u",
+      callGraph: "fp",
+      extraArgs: ["--user-callchains", "-g", "--call-graph", "fp", "-B"],
+    },
+    { event: "cycles:u", callGraph: "none", extraArgs: ["-B"] },
+    {
+      event: "cpu-clock:u",
+      callGraph: "dwarf",
+      extraArgs: ["--user-callchains", "-g", "--call-graph", "dwarf", "-B"],
+    },
+    {
+      event: "cpu-clock:u",
+      callGraph: "fp",
+      extraArgs: ["--user-callchains", "-g", "--call-graph", "fp", "-B"],
+    },
+    { event: "cpu-clock:u", callGraph: "none", extraArgs: ["-B"] },
   ];
   let chosen = null;
   let lastErr = null;
@@ -118,7 +137,7 @@ export async function captureNativeProfile({
 
   const reportText = execFileSync(
     perfBin,
-    ["report", "--stdio", "--no-children", "--percent-limit", "0.5", "-i", perfDataPath],
+    ["report", "--stdio", "--no-children", "-g", "none", "--percent-limit", "0.5", "-i", perfDataPath],
     { encoding: "utf8", maxBuffer: 32 * 1024 * 1024 },
   );
   const reportPath = join(outDir, "perf-report.txt");

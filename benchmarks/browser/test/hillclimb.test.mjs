@@ -6,8 +6,10 @@ import test from "node:test";
 
 import {
   appendExperimentLedger,
+  buildCompareReviewManifest,
   buildSweepReviewManifest,
   ensureFreshOutDir,
+  safeDatasetId,
   writeCompareBundle,
 } from "../slices/lib/lean-profile-interop.mjs";
 import {
@@ -303,20 +305,33 @@ test("lean-profile-interop: writes lean-profile-review-alpha without auto decisi
     const ledger = join(dir, "ledger.jsonl");
     await appendExperimentLedger(ledger, {
       id: "exp-1",
-      status: "measured",
+      status: "measuring",
       hypothesis: "test",
+      mechanism: null,
       representative_workload: {},
       baseline: {},
       candidate: {},
       inputs: [],
       measurement: {},
       endpoint: {},
+      attribution: null,
       results: {},
       correctness: [],
+      post_profile: null,
+      remaining_hotspot: null,
       decision: "measured (faster)",
     });
     const lines = (await readFile(ledger, "utf8")).trim().split("\n");
     assert.equal(lines.length, 1);
+    await assert.rejects(
+      () =>
+        appendExperimentLedger(ledger, {
+          id: "exp-missing",
+          status: "measuring",
+          hypothesis: "test",
+        }),
+      /missing required field: mechanism/,
+    );
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
@@ -468,8 +483,12 @@ test("emscripten/adapter: rejects manifest byteLength or sha256 mismatch before 
   }
 });
 
-test("lean-profile-interop: buildSweepReviewManifest respects allRepeatsValidated and inflate-only mode", () => {
-  const { files } = buildSweepReviewManifest({
+test("lean-profile-interop: buildSweepReviewManifest omits comparisons, guards reserved IDs, and handles warmup/zero-ns", () => {
+  assert.equal(safeDatasetId("datasets"), "d-datasets");
+  assert.equal(safeDatasetId("frame-1"), "d-frame-1");
+  assert.equal(safeDatasetId("group-a"), "d-group-a");
+
+  const { manifest, files } = buildSweepReviewManifest({
     slice: "lean-zip",
     kind: "structured",
     sizes: [1024],
@@ -495,6 +514,7 @@ test("lean-profile-interop: buildSweepReviewManifest respects allRepeatsValidate
       },
     ],
   });
+  assert.deepEqual(manifest.comparisons, []);
   const rows = [...files.values()][0]
     .trim()
     .split("\n")
@@ -505,4 +525,30 @@ test("lean-profile-interop: buildSweepReviewManifest respects allRepeatsValidate
   assert.equal(rows[2].validated, true);
   assert.equal(rows[2].validation_scope, "last-repeat-only");
   assert.equal(rows[2].verification_mode, "inflate-only");
+
+  // Warmup rows must not be included and must keep empty exclude_reason;
+  // measured 0-ns rows must be excluded with non_positive_duration.
+  const cmp = buildCompareReviewManifest({
+    slice: "lean-zip",
+    caseInfo: {
+      id: "structured-1k@L6",
+      bytes: 1024,
+      level: 6,
+      inputSha256: "aaaaaaaaaaaaaaaa",
+      expectedOutputSha256: "bbbbbbbbbbbbbbbb",
+    },
+    schedule: { order: "AB/BA", passes: 6, warmup: 1, repeatsPerPass: 1 },
+    host: { hostname: "test", platform: "linux-x64", nodeVersion: "v24.0.0" },
+    baseline: { backend: "native", label: "native", kind: "native", identitySha256: "1111111111111111" },
+    candidate: { backend: "fir-native", label: "fir-native", kind: "fir", identitySha256: "2222222222222222" },
+    summary: { median_reduction_pct: 50, speedupRatio: 2, verdict: "faster", reason: "ok" },
+    runs: [
+      { sequence: 1, phase: "warmup", pass: 1, slot: "first", label: "baseline", backend: "native", elapsed_ns: 1000, status: "ok", validated: true, output_sha256: "bbbb" },
+      { sequence: 2, phase: "measured", pass: 1, slot: "second", label: "candidate", backend: "fir-native", elapsed_ns: 0, status: "ok", validated: true, output_sha256: "bbbb" },
+    ],
+  });
+  assert.equal(cmp.observations[0].included, false);
+  assert.equal(cmp.observations[0].exclude_reason, "");
+  assert.equal(cmp.observations[1].included, false);
+  assert.equal(cmp.observations[1].exclude_reason, "non_positive_duration");
 });

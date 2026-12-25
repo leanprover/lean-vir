@@ -103,6 +103,7 @@ function parseCli(argv) {
     slice: "lean-zip",
     outDir: null,
     outBytesPath: null,
+    stdoutBytes: false,
     expectedSha256: null,
     study: "suite",
     backends: [],
@@ -138,7 +139,10 @@ function parseCli(argv) {
     ledgerPath: null,
     expId: null,
     hypothesis: null,
+    mechanism: null,
     attribution: null,
+    postProfile: null,
+    remainingHotspot: null,
   };
 
   for (let i = 0; i < rest.length; i += 1) {
@@ -146,6 +150,7 @@ function parseCli(argv) {
     if (arg === "--slice") opts.slice = requireValue(rest, ++i, arg);
     else if (arg === "--out") opts.outDir = requireValue(rest, ++i, arg);
     else if (arg === "--out-bytes") opts.outBytesPath = resolve(requireValue(rest, ++i, arg));
+    else if (arg === "--stdout-bytes") opts.stdoutBytes = true;
     else if (arg === "--expected-sha256") opts.expectedSha256 = requireValue(rest, ++i, arg);
     else if (arg === "--study") opts.study = requireValue(rest, ++i, arg);
     else if (arg === "--backends") {
@@ -206,7 +211,10 @@ function parseCli(argv) {
     else if (arg === "--ledger") opts.ledgerPath = resolve(requireValue(rest, ++i, arg));
     else if (arg === "--id") opts.expId = requireValue(rest, ++i, arg);
     else if (arg === "--hypothesis") opts.hypothesis = requireValue(rest, ++i, arg);
+    else if (arg === "--mechanism") opts.mechanism = requireValue(rest, ++i, arg);
     else if (arg === "--attribution") opts.attribution = requireValue(rest, ++i, arg);
+    else if (arg === "--post-profile") opts.postProfile = requireValue(rest, ++i, arg);
+    else if (arg === "--remaining-hotspot") opts.remainingHotspot = requireValue(rest, ++i, arg);
     else throw new Error(`unknown argument: ${arg}`);
   }
   if (opts.slice !== "lean-zip") {
@@ -231,7 +239,7 @@ function printHelp() {
   console.log(`Usage: node benchmarks/browser/slices/hillclimb.mjs <subcommand> [options]
 
 Subcommands:
-  run      --backend SPEC [--case structured-16k@L6] [--warmup 3] [--repeats 5] [--out-bytes FILE] [--expected-sha256 HEX]
+  run      --backend SPEC [--case structured-16k@L6] [--warmup 3] [--repeats 5] [--out-bytes FILE] [--stdout-bytes] [--expected-sha256 HEX]
   parity   (--backends LIST | --backend SPEC ...) [--study quick|suite|scale] --out DIR
   sweep    (--backends LIST | --backend SPEC ...) [--kind structured] [--sizes 1024,4096,16384,65536] [--levels 6] [--warmup 3] [--warmup-ms 250] --out DIR
   compare  --baseline SPEC --candidate SPEC [--case structured-16k@L6] [--passes 6] [--repeats 5] --out DIR
@@ -252,7 +260,7 @@ Artifact flags:
   --emscripten-package DIR / --emscripten-profile-package DIR
 
 Optional ledger flags (for compare):
-  --ledger PATH --id EXP_ID --hypothesis TEXT [--attribution TEXT]`);
+  --ledger PATH --id EXP_ID --hypothesis TEXT [--mechanism TEXT] [--attribution TEXT] [--post-profile TEXT] [--remaining-hotspot TEXT]`);
 }
 
 async function runSingle(opts) {
@@ -276,6 +284,10 @@ async function runSingle(opts) {
     }
     if (opts.outBytesPath) {
       await writeFile(opts.outBytesPath, steady.bytes);
+    }
+    if (opts.stdoutBytes) {
+      process.stdout.write(steady.bytes);
+      return;
     }
     const samplesMs = steady.samplesNs.map((ns) => ns / 1e6);
     console.log(
@@ -739,9 +751,10 @@ async function runCompare(opts) {
     if (opts.ledgerPath) {
       const ledgerRecord = {
         id: opts.expId ?? `compare-${Date.now()}`,
-        status: summary.verdict === "inconclusive" ? "inconclusive" : "measured",
+        status: summary.verdict === "inconclusive" ? "inconclusive" : "measuring",
         measured_verdict: summary.verdict,
         hypothesis: opts.hypothesis ?? `Compare ${candidate.label} against ${baseline.label} on ${c.id}`,
+        mechanism: opts.mechanism ?? null,
         representative_workload: { slice: opts.slice, case: c.id, repeatsPerPass: opts.repeats },
         focused_workload: null,
         baseline: baseline.identity,
@@ -755,7 +768,7 @@ async function runCompare(opts) {
           order: "AB/BA",
         },
         endpoint: { expected: `sha256:${expectedSha256}`, observed: `sha256:${expectedSha256}` },
-        attribution: opts.attribution ?? "see companion profile command",
+        attribution: opts.attribution ?? null,
         results: {
           raw: outDir,
           review_manifest: join(outDir, "review-input.json"),
@@ -763,6 +776,7 @@ async function runCompare(opts) {
           paired_savings_ns: summary.paired_savings_ns,
           summary: {
             median_reduction_pct: summary.median_reduction_pct,
+            median_paired_reduction_pct: summary.median_paired_reduction_pct,
             ci95_reduction_pct: summary.ci95_reduction_pct,
             sign_test_p: summary.sign_test_p,
             speedup_ratio: summary.speedupRatio,
@@ -774,7 +788,9 @@ async function runCompare(opts) {
             outcome: "passed",
           },
         ],
-        decision: `measured (${summary.verdict}): ${summary.reason} (investigator acceptance pending)`,
+        post_profile: opts.postProfile ?? null,
+        remaining_hotspot: opts.remainingHotspot ?? null,
+        decision: `measured (${summary.verdict}): ${summary.reason} (investigator confirmation pending)`,
       };
       await appendExperimentLedger(opts.ledgerPath, ledgerRecord);
     }

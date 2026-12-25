@@ -17,11 +17,32 @@ export async function ensureFreshOutDir(outDir, { allowExisting = false } = {}) 
   return resolved;
 }
 
-function safeDatasetId(raw) {
-  const cleaned = String(raw)
+const RESERVED_REVIEW_IDS = new Set([
+  "baselines",
+  "datasets",
+  "progress",
+  "attribution",
+  "measurements",
+  "evidence",
+  "filter",
+  "decision-filter",
+  "count",
+  "toast",
+]);
+
+export function safeDatasetId(raw) {
+  let cleaned = String(raw)
     .replace(/[^A-Za-z0-9_-]+/g, "-")
     .replace(/^[^A-Za-z]+/, "d-");
-  return cleaned || "dataset";
+  if (!cleaned) cleaned = "dataset";
+  if (
+    RESERVED_REVIEW_IDS.has(cleaned) ||
+    cleaned.startsWith("frame-") ||
+    cleaned.startsWith("group-")
+  ) {
+    cleaned = `d-${cleaned}`;
+  }
+  return cleaned;
 }
 
 /**
@@ -38,21 +59,33 @@ export function buildCompareReviewManifest(bundle, { samplesFile = "observations
       : [baselineName, candidateName];
   const [controlConfig, candidateConfig] = configNames;
 
-  const observations = bundle.runs.map((r) => ({
-    id: `${r.label}-pass-${r.pass}-seq-${r.sequence}`,
-    configuration: r.label === "baseline" ? controlConfig : candidateConfig,
-    block: String(r.pass),
-    slot: r.slot === "first" ? 1 : 2,
-    elapsed_ns: Math.round(r.elapsed_ns),
-    exit_status: r.status === "ok" ? 0 : 1,
-    phase: r.phase === "warmup" ? "warmup" : "measured",
-    outcome: r.status === "ok" ? "completed" : "error",
-    validated: r.validated === true,
-    included: r.validated === true && r.status === "ok",
-    exclude_reason: r.validated === true && r.status === "ok" ? "" : "validation_or_execution_error",
-    backend: r.backend,
-    output_sha256: r.output_sha256,
-  }));
+  const observations = bundle.runs.map((r) => {
+    const phase = r.phase === "warmup" ? "warmup" : "measured";
+    const isMeasured = phase === "measured";
+    const elapsedNs = Math.round(r.elapsed_ns);
+    const validTiming = Number.isFinite(elapsedNs) && elapsedNs > 0;
+    const ok = r.validated === true && r.status === "ok";
+    const included = isMeasured && ok && validTiming;
+    let excludeReason = "";
+    if (isMeasured && !included) {
+      excludeReason = !ok ? "validation_or_execution_error" : "non_positive_duration";
+    }
+    return {
+      id: `${r.label}-pass-${r.pass}-seq-${r.sequence}`,
+      configuration: r.label === "baseline" ? controlConfig : candidateConfig,
+      block: String(r.pass),
+      slot: r.slot === "first" ? 1 : 2,
+      elapsed_ns: elapsedNs,
+      exit_status: r.status === "ok" ? 0 : 1,
+      phase,
+      outcome: r.status === "ok" ? "completed" : "error",
+      validated: r.validated === true,
+      included,
+      exclude_reason: excludeReason,
+      backend: r.backend,
+      output_sha256: r.output_sha256,
+    };
+  });
 
   const manifest = {
     schema: "lean-profile-review-alpha",
@@ -129,13 +162,17 @@ export function buildSweepReviewManifest(bundle) {
           : row.parityPassed === true;
       const allRepeatsChecked = row.allRepeatsValidated === true;
       for (let s = 0; s < row.samplesNs.length; s += 1) {
+        const elapsedNs = Math.round(row.samplesNs[s]);
+        const validTiming = Number.isFinite(elapsedNs) && elapsedNs > 0;
         const sampleValidated =
           batchCheckedOk && (allRepeatsChecked || s === row.samplesNs.length - 1);
+        const included = batchCheckedOk && validTiming;
         obs.push({
           id: `${row.backend}-${caseId}-s${s + 1}`,
           configuration: row.backend,
-          block: String(s + 1),
-          elapsed_ns: Math.round(row.samplesNs[s]),
+          // Sequential non-interleaved runs must not share cross-backend matched blocks.
+          block: `${row.backend}-s${s + 1}`,
+          elapsed_ns: elapsedNs,
           exit_status: 0,
           phase: "measured",
           outcome: "completed",
@@ -143,8 +180,8 @@ export function buildSweepReviewManifest(bundle) {
           validation_scope: allRepeatsChecked ? "every-repeat" : "last-repeat-only",
           verification_mode:
             row.verificationMode ?? (row.parityPassed === true ? "cross-backend-exact+inflate" : "unknown"),
-          included: batchCheckedOk,
-          exclude_reason: batchCheckedOk ? "" : "validation_failed",
+          included,
+          exclude_reason: included ? "" : !batchCheckedOk ? "validation_failed" : "non_positive_duration",
           input_bytes: row.inputBytes,
           level: row.level,
           output_sha256: sampleValidated ? row.outputSha256 : null,
@@ -174,24 +211,10 @@ export function buildSweepReviewManifest(bundle) {
     baselines.push({
       id: `base-${idx}`,
       title: `${caseId} (${anchorConfig})`,
-      note: `Reference backend for ${caseId}.`,
+      note: `Reference backend for ${caseId}. Sequential sweep (unpaired); use hillclimb compare for AB/BA paired contrasts.`,
       dataset: datasetId,
       configuration: anchorConfig,
     });
-
-    for (let cIdx = 0; cIdx < configs.length; cIdx += 1) {
-      const cfg = configs[cIdx];
-      if (cfg === anchorConfig) continue;
-      comparisons.push({
-        id: `cmp-${idx}-${cIdx}`,
-        title: `${caseId}: ${anchorConfig} vs ${cfg}`,
-        note: "Parametric scalability observation (single-machine sweep; use AB/BA compare for before/after landing decisions).",
-        dataset: datasetId,
-        control: anchorConfig,
-        candidate: cfg,
-        decision: "Observational cross-backend comparison from parametric sweep.",
-      });
-    }
   }
 
   const manifest = {
@@ -293,18 +316,22 @@ export async function appendExperimentLedger(ledgerPath, record) {
     "id",
     "status",
     "hypothesis",
+    "mechanism",
     "representative_workload",
     "baseline",
     "candidate",
     "inputs",
     "measurement",
     "endpoint",
+    "attribution",
     "results",
     "correctness",
+    "post_profile",
+    "remaining_hotspot",
     "decision",
   ];
   for (const key of required) {
-    if (record[key] === undefined) {
+    if (!(key in record) || record[key] === undefined) {
       throw new Error(`experiment ledger record missing required field: ${key}`);
     }
   }
