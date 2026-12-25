@@ -362,6 +362,7 @@ public def fetchRequests (address : Js.String) (url : URL) (form : HTMLFormEleme
   files.set (← js#"k") csv
   files.append (← js#"k") csv
   files.appendFile (← js#"k") csv (← js#"é.csv")
+  files.append (← js#"other") (← js#"old")
   files.setFile (← js#"other") csv (← js#"b.csv")
   let empty : Option AbortSignal := none
   Js.Array.ofArray #[
@@ -420,7 +421,8 @@ public def readResponse (response : Response) : DomM (Js.Array Js.Any) := do
   let copy ← response.clone
   let used ← response.clone
   discard <| used.text
-  let failed ← try discard <| used.clone; pure "cloned" catch e => e.message
+  let failed ← try discard <| used.clone; pure "done" catch e => e.message
+  let fixed ← try (← response.getHeaders).set (← js#"x-a") (← js#"1"); pure "done" catch e => e.message
   js#[Js.erase (← (← response.getHeaders).get (← js#"x-reply")),
     Js.erase (← (← response.getHeaders).get (← js#"x-none")),
     Js.erase (← response.getUrl), Js.erase (← JsValue.ofBool (← response.getRedirected)),
@@ -428,7 +430,8 @@ public def readResponse (response : Response) : DomM (Js.Array Js.Any) := do
     Js.erase (← (← (← response.clone).arrayBuffer).then fun b => do size (← b.toBytes)),
     Js.erase (← (← (← response.clone).bytes).then fun b => do size (← b.toBytes)),
     Js.erase (← (← (← response.clone).blob).then fun b => b.getType),
-    Js.erase (← (← response.text).then fun _ => copy.text), Js.erase (← failed.toJs)]
+    Js.erase (← (← response.text).then fun _ => copy.text), Js.erase (← failed.toJs),
+    Js.erase (← fixed.toJs)]
 
 @[vir_export]
 public def fetchPriority (url : @& Js.String) (init : Js.Object) :

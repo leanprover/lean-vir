@@ -202,7 +202,7 @@ end FormData
 
 namespace Headers
 
-/-- Native method `Headers.append`. Throws a TypeError for an invalid header name or value. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L21830). -/
+/-- Native method `Headers.append`. Throws a TypeError for an invalid header name or value, or for the headers of a fetched response. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L21830). -/
 @[vir_js "browser.headers.append"]
 opaque append
     (headers : @& Headers)
@@ -210,7 +210,7 @@ opaque append
     (value : @& Lean.Vir.Js.String) :
     DomM Unit
 
-/-- Native method `Headers.delete`. Throws a TypeError for an invalid header name. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L21836). -/
+/-- Native method `Headers.delete`. Throws a TypeError for an invalid header name, or for the headers of a fetched response. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L21836). -/
 @[vir_js "browser.headers.delete"]
 opaque delete
     (headers : @& Headers)
@@ -231,7 +231,7 @@ opaque has
     (name : @& Lean.Vir.Js.String) :
     DomM (Bool)
 
-/-- Native method `Headers.set`. Throws a TypeError for an invalid header name or value. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L21860). -/
+/-- Native method `Headers.set`. Throws a TypeError for an invalid header name or value, or for the headers of a fetched response. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L21860). -/
 @[vir_js "browser.headers.set"]
 opaque set
     (headers : @& Headers)
@@ -520,7 +520,7 @@ opaque text
     (response : @& Response) :
     DomM (Lean.Vir.Js.Promise Lean.Vir.Js.String)
 
-/-- Native method `Response.clone`. Throws a TypeError when the body has already been read. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L30748). -/
+/-- Native method `Response.clone`. Throws a TypeError when the body has been read or is being read. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L30748). -/
 @[vir_js "browser.response.clone"]
 opaque clone
     (response : @& Response) :

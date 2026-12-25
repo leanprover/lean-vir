@@ -92,6 +92,15 @@ function armsOf(type, sources, parameters, aliases = []) {
   throw new Error(`unsupported union arm ${type.getText()}`);
 }
 
+// Whether a type is a union, looking through parentheses and aliases.
+function isUnion(type, sources, aliases = []) {
+  if (ts.isParenthesizedTypeNode(type)) return isUnion(type.type, sources, aliases);
+  if (!ts.isTypeReferenceNode(type) || !ts.isIdentifier(type.typeName)) return ts.isUnionTypeNode(type);
+  const name = type.typeName.text;
+  return !aliases.includes(name) &&
+    declaredTypes(name, sources).some((alias) => isUnion(alias, sources, [...aliases, name]));
+}
+
 // Members and unions refer to types by bare name, so a name must mean one type.
 function declaredNames(sources) {
   const types = new Set();
@@ -202,7 +211,8 @@ export function planUnions(generation, sources, views) {
     }
     const found = declaredTypes(declaration, sources);
     // Other overloads of a method may give the parameter one arm of the union.
-    const types = found.length > 1 ? found.filter(ts.isUnionTypeNode) : found;
+    const overloaded = found.length > 1 && declaration.split(".").length === 3;
+    const types = overloaded ? found.filter((type) => isUnion(type, sources)) : found;
     if (types.length !== 1) {
       throw new Error(`union ${name} needs one TypeScript declaration ${declaration}, found ${found.length}`);
     }

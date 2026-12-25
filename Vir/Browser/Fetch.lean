@@ -88,7 +88,7 @@ Calls `fetch(url, init)` with a JavaScript options object, such as one from
 JavaScript code. Lean does not check its options:
 
 ```
-let init ← js%{"method" := js#"POST", "body" := text}
+let init ← js%{"method" := js#"POST", "body" := ← text.toJs}
 let response ← Fetch.fetchWithInit "/api/items" init
 ```
 -/

@@ -445,7 +445,8 @@ try {
       const data = () => { const d = new FormData(); d.append('k', 'v'); return d; };
       const files = () => {
         const d = new FormData(), csv = new Blob(['a,b'], { type: 'text/csv' });
-        d.append('k', 'old'); d.set('k', csv); d.append('k', csv); d.append('k', csv, 'é.csv'); d.set('other', csv, 'b.csv');
+        d.append('k', 'old'); d.set('k', csv); d.append('k', csv); d.append('k', csv, 'é.csv');
+        d.append('other', 'old'); d.set('other', csv, 'b.csv');
         return d;
       };
       // Records the options each side passes, then makes the real request.
@@ -487,10 +488,11 @@ try {
       const list = async read => { const b = new Uint8Array(await read); return b.length + ' [' + [...b].join(', ') + ']'; };
       const native = replied.clone(), used = replied.clone();
       used.text();
-      let failed; try { used.clone(); } catch (error) { failed = error.message; }
+      const message = run => { try { run(); return 'done'; } catch (error) { return error.message; } };
+      const failed = message(() => used.clone()), fixed = message(() => native.headers.set('x-a', '1'));
       const response = {
         js: [native.headers.get('x-reply'), native.headers.get('x-none'), native.url, native.redirected, native.statusText, native.type,
-          await list(native.clone().arrayBuffer()), await list(native.clone().arrayBuffer()), (await native.clone().blob()).type, await native.text(), failed],
+          await list(native.clone().arrayBuffer()), await list(native.clone().bytes()), (await native.clone().blob()).type, await native.text(), failed, fixed],
         lean: await Promise.all(program.call('Vir.Resources.Test.readResponse', replied)),
       };
       return { lean, js, objects, response };
@@ -509,6 +511,7 @@ try {
   assert.deepEqual(typedFetch.response.lean, typedFetch.response.js);
   assert.deepEqual(typedFetch.response.js.slice(3, 10), [true, "Changed", "basic", "3 [104, 195, 169]", "3 [104, 195, 169]", "text/x", "hé"]);
   assert.equal(typedFetch.response.js[0], "yes");
+  assert.ok(!typedFetch.response.js.slice(10).includes("done"));
   outcomes.push("fetch options, headers, bodies, responses and failures match JavaScript PASS");
   const browserBindings = await evaluate(cdp, `(async () => {
     const program = await openResourceProgram();
