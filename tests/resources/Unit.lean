@@ -8,11 +8,15 @@ module
 import Lean
 import Vir.Resources
 import Vir.Resources.Pack
+import Vir.Resources.Members
+import Vir.Package.Set
 import Vir.Hash
 import Vir.BinaryLiteral
 import Vir.Package.Format
 public meta import Vir.Resources
 public meta import Vir.Resources.Pack
+public meta import Vir.Resources.Members
+public meta import Vir.Package.Set
 public meta import Vir.Hash
 public meta import Vir.BinaryLiteral
 
@@ -186,7 +190,46 @@ private def portablePathTests : IO Unit := do
       else failure code (validateDescriptor descriptor)
   IO.println s!"portable paths: {cases.size} shared lexical cases, both inventory orders passed"
 
+open Vir.GeneratePackage in
+private def memberTests : IO Unit := do
+  let payload ← IO.ofExcept runtime.runtimePayload
+  let descriptor ← IO.ofExcept <| Lean.Json.parse (String.fromUTF8! (encodeDescriptor runtime.descriptor))
+  check "runtime projection" (payload.contentId == runtime.contentId && payload.descriptor == descriptor &&
+    payload.wasm.path == "runtime.wasm" && payload.wasm.bytes == runtime.files[1]!.bytes)
+  check "wrong bundle kind" (!runtime.programMembers.isOk && !program.runtimePayload.isOk)
+  check "missing Wasm" (!({ runtime with files := #[] } : Bundle).runtimePayload.isOk)
+  let dep : File := ⟨"parts/0.irpkg", ⟨#[0, 255]⟩⟩
+  let root : File := ⟨"program.irpkg", ⟨#[254, 0]⟩⟩
+  let depEntry : PackageSet.Member :=
+    ⟨"App.Dep", .dependency, dep.path, dep.bytes.size, sha256 dep.bytes⟩
+  let rootEntry : PackageSet.Member :=
+    ⟨"App", .root, root.path, root.bytes.size, sha256 root.bytes⟩
+  -- Keep the outer inventory valid even for a broken inner set.
+  let make := fun (text : String) (members : Array File) =>
+    let set : File := ⟨"program.irpkg-set.json", text.toUTF8⟩
+    let files := members ++ #[set, ⟨"report.md", "report".toUTF8⟩]
+    let descriptor := { program.descriptor with
+      logicalId := "App", fileEntries := #[⟨"programSet", set.path⟩]
+      files := files.map fun f => ⟨f.path, "application/octet-stream", f.bytes.size, sha256 f.bytes⟩ }
+    ({ descriptor, contentId := descriptor.contentId, files } : Bundle)
+  let set := PackageSet.encode #[depEntry, rootEntry]
+  let files ← IO.ofExcept (make set #[root, dep]).programMembers
+  check "dependencies before root, exact bytes, no metadata"
+    (files.map (·.bytes) == #[dep.bytes, root.bytes])
+  let single ← IO.ofExcept (make (PackageSet.encode #[rootEntry]) #[root]).programMembers
+  check "root only" (single.map (·.bytes) == #[root.bytes])
+  for (label, text) in #[
+      ("malformed", "{"), ("wrong format", set.replace packageSetFormat "other"),
+      ("no packages", PackageSet.encode #[]), ("root first", PackageSet.encode #[rootEntry, depEntry]),
+      ("wrong root", PackageSet.encode #[depEntry, { rootEntry with moduleName := "Other" }]),
+      ("duplicate owner", PackageSet.encode #[{ depEntry with moduleName := "App" }, rootEntry]),
+      ("wrong digest", PackageSet.encode #[{ depEntry with sha256 := rootEntry.sha256 }, rootEntry]),
+      ("wrong length", PackageSet.encode #[depEntry, { rootEntry with byteLength := 3 }])] do
+    check label (!(make text #[root, dep]).programMembers.isOk)
+  check "missing dependency" (!(make set #[root]).programMembers.isOk)
+
 private def unitTests : IO Unit := do
+  memberTests
   siteTests
   portablePathTests
   hashTests

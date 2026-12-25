@@ -71,6 +71,35 @@ trusted generation builds `Checked` directly from emission without reparsing.
 | Browser `readIrPackageInfo` / `validateIrPackageSetMembers` | Unique non-overlapping sections, interface ABI grammar, package-set consistency | Executable IR body behavior |
 | `createProgram` + Wasm loader | Verified resource admission, root export/signature binding, IR decoding, runtime installation | Kernel soundness or formatter semantics |
 
+## Reading embedded members
+
+Import `Vir.Resources.Members` to read generated bundles in memory. The module
+has no compiler, build-tool or runtime carrier dependency.
+
+```lean
+import Vir.Resources.Members
+open Vir.Resources
+
+def widgetInputs (runtime program : Bundle) :
+    Except String (RuntimePayload × Array File) := do
+  return (← runtime.runtimePayload, ← program.programMembers)
+```
+
+- `programMembers` reads the `programSet` role at `program.irpkg-set.json`.
+  It returns the original files in package-set order, with `parts/<i>.irpkg`
+  dependencies before the single `program.irpkg` root. The root module must
+  match the program's logical ID. The set itself and any report are omitted.
+  Missing members, malformed sets, duplicate owners and length or digest
+  disagreements with the inventory return an error.
+- `runtimePayload` returns the content ID, descriptor as `Lean.Json` and the
+  `wasm` role's file. The caller decides when to request bytes and how to
+  encode them for transport.
+
+Use bundles from embedding or `Pack.decode`. For hand-built bundles, run
+`Bundle.validate` first. Both accessors rely on the verified inventory so
+repeated requests avoid hashing the payloads again. The host still checks
+runtime compatibility and admits executable IR.
+
 ## Low-level embedding (`include_vir_bundle`)
 
 Application users use `include_vir_assets` ([application setup](../guides/APPLICATION_SETUP.md)).
