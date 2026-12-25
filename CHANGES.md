@@ -1,6 +1,8 @@
 # unreleased
 ------------------------------
 
+ - [infoview] Import `Vir.Infoview.Runtime` and omit `wasmPath` to serve
+   Wasm directly from the runtime pack. Explicit paths still load project files.
  - [js] Loop over a `Js.Array`, `Js.NodeList` or `DOMRectList` directly, with
    `for img in ← root.querySelectorAll "img" do ...`. As with `for...of`, the
    loop sees changes that its body makes to the list (#404).

@@ -77,7 +77,7 @@ Ignored diagnostic outputs live under `build/` (`upstream-probe/boundary.md`,
 ```bash
 npm run build:demo
 export VIR_RUNTIME_PACK="$PWD/build/upstream-probe/runtime.virres"
-lake build VirInfoview
+lake build VirInfoview VirInfoviewRuntime
 npm run test:infoview
 ```
 

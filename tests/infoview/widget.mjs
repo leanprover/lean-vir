@@ -9,7 +9,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 
 import { repositoryRootUrl as repoRoot } from "../../scripts/repository-paths.mjs";
 import { createVirRuntime } from "../../web/src/vir-runtime-node.js";
-import { decodeResourcePack } from "../../web/src/resources/descriptor.js";
+import { decodeResourcePack, descriptorContentId } from "../../web/src/resources/descriptor.js";
 import { resourceBoundary, unitBoundary } from "../support/interface-fixtures.mjs";
 
 const buildDir = new URL("build/infoview-smoke/", repoRoot);
@@ -236,6 +236,37 @@ assert.equal(assetReadCount, readsBeforeCacheHit + 1, "acquisition identifies th
 assert.equal(await loadWasmModule(rpcSession, irPackageServiceConfig.wasmPath), firstWasmModule,
   "equal bytes reuse compilation without metadata");
 
+// A custom widget may omit the path. Lean's WidgetProps encodes the default as "".
+const wasmFile = pack.descriptor.fileEntries.find(({ role }) => role === "wasm").path;
+const packedBytes = Buffer.from(pack.files.get(wasmFile));
+const embedded = {
+  contentId: pack.contentId,
+  descriptor: pack.descriptor,
+  wasmBase64: packedBytes.toString("base64"),
+};
+function runtimeSession(reply = embedded) {
+  return { async call(method, params) {
+    assert.equal(method, "Lean.Vir.Infoview.readRuntime");
+    assert.deepEqual(params, {});
+    return reply;
+  } };
+}
+const fromRuntime = await loadWasmModule(runtimeSession());
+assert.equal(await loadWasmModule(runtimeSession(), ""), fromRuntime);
+assert.equal(await loadWasmModule(assetSource(packedBytes), "same.wasm"), fromRuntime);
+await assert.rejects(loadWasmModule(runtimeSession(), false), /wasmPath/);
+await assert.rejects(loadWasmModule(runtimeSession({ ...embedded, contentId: "0".repeat(64) })),
+  /CONTENT_ID_MISMATCH/);
+const damaged = Buffer.from(packedBytes);
+damaged[damaged.length - 1] ^= 1;
+await assert.rejects(loadWasmModule(runtimeSession({ ...embedded, wasmBase64: damaged.toString("base64") })),
+  /resource integrity mismatch/, "cached modules must not mask corrupt replies");
+const incompatible = structuredClone(pack.descriptor);
+incompatible.compatibility.virVersion++;
+await assert.rejects(loadWasmModule(runtimeSession({
+  ...embedded, descriptor: incompatible, contentId: await descriptorContentId(incompatible),
+})), /unsupported resource runtime compatibility/);
+
 function wasmReturning(value) {
   return Uint8Array.of(
     0,97,115,109,1,0,0,0, 1,5,1,96,0,1,127, 3,2,1,0,
@@ -366,7 +397,6 @@ assert.equal(
 );
 
 // Another widget module can open its own program with this module's loader.
-const wasmFile = pack.descriptor.fileEntries.find(({ role }) => role === "wasm").path;
 const preparation = {
   wasmBytes: pack.files.get(wasmFile),
   runtimeManifest: { contentId: pack.contentId, descriptor: pack.descriptor },

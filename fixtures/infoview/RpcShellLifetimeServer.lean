@@ -6,6 +6,7 @@ Author: Emilio J. Gallego Arias
 
 module
 
+import Vir.Infoview.Runtime
 meta import fixtures.infoview.RpcBrowserServer
 public import ShellLifetime
 public meta import tutorials.RpcReferenceWidget
