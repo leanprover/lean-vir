@@ -123,7 +123,14 @@ export function buildSweepReviewManifest(bundle) {
 
     const obs = [];
     for (const row of rows) {
+      const batchCheckedOk =
+        row.verificationMode === "inflate-only"
+          ? row.inflateVerified === true
+          : row.parityPassed === true;
+      const allRepeatsChecked = row.allRepeatsValidated === true;
       for (let s = 0; s < row.samplesNs.length; s += 1) {
+        const sampleValidated =
+          batchCheckedOk && (allRepeatsChecked || s === row.samplesNs.length - 1);
         obs.push({
           id: `${row.backend}-${caseId}-s${s + 1}`,
           configuration: row.backend,
@@ -132,12 +139,15 @@ export function buildSweepReviewManifest(bundle) {
           exit_status: 0,
           phase: "measured",
           outcome: "completed",
-          validated: row.parityPassed === true,
-          included: row.parityPassed === true,
-          exclude_reason: row.parityPassed === true ? "" : "parity_failed",
+          validated: sampleValidated,
+          validation_scope: allRepeatsChecked ? "every-repeat" : "last-repeat-only",
+          verification_mode:
+            row.verificationMode ?? (row.parityPassed === true ? "cross-backend-exact+inflate" : "unknown"),
+          included: batchCheckedOk,
+          exclude_reason: batchCheckedOk ? "" : "validation_failed",
           input_bytes: row.inputBytes,
           level: row.level,
-          output_sha256: row.outputSha256,
+          output_sha256: sampleValidated ? row.outputSha256 : null,
         });
       }
     }
@@ -150,7 +160,10 @@ export function buildSweepReviewManifest(bundle) {
       configurations: configs,
       samples: samplesFile,
       format: "jsonl",
-      boundary: "in-process steady-state call duration after warmup and exact byte parity check",
+      boundary:
+        bundle.crossBackendParityChecked === false
+          ? "in-process steady-state call duration after warmup and independent zlib.inflateRawSync check (single-backend inflate-only)"
+          : "in-process steady-state call duration after warmup and exact cross-backend byte parity + zlib.inflateRawSync check",
       cohort: `slice=${bundle.slice}; kind=${bundle.kind}; bytes=${firstRow.inputBytes}; level=${firstRow.level}; warmup=${bundle.warmup}; repeats=${bundle.repeats}`,
       identity: `host=${bundle.host.hostname} (${bundle.host.platform}, node ${bundle.host.nodeVersion}); input=${firstRow.inputSha256.slice(0, 12)}`,
       command: `hillclimb sweep --slice ${bundle.slice} --backends ${configs.join(",")} --kind ${bundle.kind} --sizes ${bundle.sizes.join(",")} --levels ${bundle.levels.join(",")}`,

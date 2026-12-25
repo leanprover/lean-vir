@@ -6,6 +6,7 @@ import test from "node:test";
 
 import {
   appendExperimentLedger,
+  buildSweepReviewManifest,
   ensureFreshOutDir,
   writeCompareBundle,
 } from "../slices/lib/lean-profile-interop.mjs";
@@ -23,7 +24,14 @@ import {
   throughputMiBps,
   twoSidedSignTestP,
 } from "../slices/lib/stats.mjs";
-import { openLeanZipBackend, parseBackendSpec } from "../slices/lean-zip/backends/index.mjs";
+import { parseCaseSpec } from "../slices/hillclimb.mjs";
+import {
+  openLeanZipBackend,
+  parseBackendSpec,
+  splitBackendSpecList,
+} from "../slices/lean-zip/backends/index.mjs";
+import { loadEmscriptenLeanZipPackage } from "../slices/lean-zip/emscripten/adapter.mjs";
+import { assertBuildPathsSafe } from "../slices/lean-zip/emscripten/build.mjs";
 
 test("stats: summarizePairedComparison requires >=6 passes, sign-test p<=0.05, and 95% CI outside +-1%", () => {
   const fourPasses = summarizePairedComparison(
@@ -54,6 +62,23 @@ test("stats: summarizePairedComparison requires >=6 passes, sign-test p<=0.05, a
   const alternatingCI = bootstrapMedianCI95([0, 10, 0, 10, 0, 10]);
   assert.equal(alternatingCI.low, 0);
   assert.equal(alternatingCI.high, 10);
+
+  // Exact +-1% changes across 6 passes must stay inconclusive (requires strictly outside +-1%)
+  const exactPlusOnePct = summarizePairedComparison(
+    [100e6, 100e6, 100e6, 100e6, 100e6, 100e6],
+    [99e6, 99e6, 99e6, 99e6, 99e6, 99e6],
+  );
+  assert.equal(exactPlusOnePct.verdict, "inconclusive");
+  const exactMinusOnePct = summarizePairedComparison(
+    [100e6, 100e6, 100e6, 100e6, 100e6, 100e6],
+    [101e6, 101e6, 101e6, 101e6, 101e6, 101e6],
+  );
+  assert.equal(exactMinusOnePct.verdict, "inconclusive");
+
+  // Large-n sign test must not overflow or return NaN
+  assert.equal(twoSidedSignTestP(512, 512), 1);
+  const p520 = twoSidedSignTestP(520, 504);
+  assert.ok(Number.isFinite(p520) && Math.abs(p520 - 0.63927) < 0.001, `unexpected p520=${p520}`);
 
   // Noisy near-zero difference must be inconclusive
   const noisy = summarizePairedComparison(
@@ -351,4 +376,133 @@ test("lean-zip backends: vir-fallback requires sibling native-extern-probe.irpkg
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
+});
+
+test("cli parsing: splitBackendSpecList preserves paired VIR overrides and parseCaseSpec accepts B suffix", () => {
+  assert.deepEqual(
+    splitBackendSpecList("vir-fallback:/tmp/a.wasm,/tmp/a.irpkg,native"),
+    ["vir-fallback:/tmp/a.wasm,/tmp/a.irpkg", "native"],
+  );
+  assert.deepEqual(
+    splitBackendSpecList("native,vir-client-native:/tmp/c.wasm,/tmp/c.irpkg,fir-native"),
+    ["native", "vir-client-native:/tmp/c.wasm,/tmp/c.irpkg", "fir-native"],
+  );
+  assert.deepEqual(parseCaseSpec("structured-256B@L1"), {
+    id: "structured-256B@L1",
+    kind: "structured",
+    bytes: 256,
+    level: 1,
+  });
+});
+
+test("emscripten/build: assertBuildPathsSafe rejects sources or project-dir nested under staging or out", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "hillclimb-emcc-guard-"));
+  try {
+    const outDir = join(dir, "out");
+    const staging = join(outDir, "staging");
+    const leanZipUnderStaging = join(staging, "lean-zip");
+    const zipCommon = join(dir, "zip-common");
+    const projectDir = join(dir, "proj");
+    await mkdir(leanZipUnderStaging, { recursive: true });
+    await mkdir(zipCommon, { recursive: true });
+
+    await assert.rejects(
+      () =>
+        assertBuildPathsSafe({
+          outDir,
+          projectDir,
+          stagingRoot: staging,
+          leanZipRoot: leanZipUnderStaging,
+          zipCommonRoot: zipCommon,
+        }),
+      /must not contain lean-zip/,
+    );
+
+    const leanZip = join(dir, "lean-zip");
+    await mkdir(leanZip, { recursive: true });
+    await assert.rejects(
+      () =>
+        assertBuildPathsSafe({
+          outDir,
+          projectDir: join(staging, "proj"),
+          stagingRoot: staging,
+          leanZipRoot: leanZip,
+          zipCommonRoot: zipCommon,
+        }),
+      /must not contain --project-dir/,
+    );
+
+    // Clean disjoint layout succeeds
+    await assertBuildPathsSafe({
+      outDir,
+      projectDir: join(outDir, "project"),
+      stagingRoot: join(outDir, ".staging-owned"),
+      leanZipRoot: leanZip,
+      zipCommonRoot: zipCommon,
+    });
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("emscripten/adapter: rejects manifest byteLength or sha256 mismatch before loading", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "hillclimb-emcc-manifest-"));
+  try {
+    await writeFile(join(dir, "lean-zip-emscripten.wasm"), new Uint8Array([0, 97, 115, 109]));
+    await writeFile(join(dir, "lean-zip-emscripten.mjs"), "export default async () => ({});\n");
+    await writeFile(
+      join(dir, "lean-zip-emscripten.manifest.json"),
+      JSON.stringify({
+        artifacts: {
+          wasm: { file: "lean-zip-emscripten.wasm", byteLength: 999, sha256: "0000" },
+          module: { file: "lean-zip-emscripten.mjs", byteLength: 33 },
+        },
+      }),
+    );
+    await assert.rejects(
+      () => loadEmscriptenLeanZipPackage(dir),
+      /Emscripten manifest mismatch for wasm/,
+    );
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("lean-profile-interop: buildSweepReviewManifest respects allRepeatsValidated and inflate-only mode", () => {
+  const { files } = buildSweepReviewManifest({
+    slice: "lean-zip",
+    kind: "structured",
+    sizes: [1024],
+    levels: [6],
+    warmup: 1,
+    repeats: 3,
+    crossBackendParityChecked: false,
+    host: { hostname: "test", platform: "linux-x64", nodeVersion: "v24.0.0" },
+    backends: [{ label: "emscripten" }],
+    measurements: [
+      {
+        backend: "emscripten",
+        caseId: "structured-1k@L6",
+        inputBytes: 1024,
+        inputSha256: "aaaaaaaaaaaaaaaa",
+        level: 6,
+        outputSha256: "bbbbbbbbbbbbbbbb",
+        inflateVerified: true,
+        parityPassed: null,
+        verificationMode: "inflate-only",
+        allRepeatsValidated: false,
+        samplesNs: [100, 110, 105],
+      },
+    ],
+  });
+  const rows = [...files.values()][0]
+    .trim()
+    .split("\n")
+    .map((l) => JSON.parse(l));
+  assert.equal(rows.length, 3);
+  assert.equal(rows[0].validated, false);
+  assert.equal(rows[1].validated, false);
+  assert.equal(rows[2].validated, true);
+  assert.equal(rows[2].validation_scope, "last-repeat-only");
+  assert.equal(rows[2].verification_mode, "inflate-only");
 });

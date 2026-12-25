@@ -60,22 +60,45 @@ export function summarizeSamplesMs(samplesMs) {
   };
 }
 
+function lgamma(z) {
+  // Lanczos approximation (g = 7, 9 coefficients), accurate to ~1e-15 for z > 0.
+  const coeffs = [
+    0.99999999999980993,
+    676.5203681218851,
+    -1259.1392167224028,
+    771.32342877765313,
+    -176.61502916214059,
+    12.507343278686905,
+    -0.13857109526572012,
+    9.9843695780195716e-6,
+    1.5056327351493116e-7,
+  ];
+  const x = z - 1;
+  let a = coeffs[0];
+  for (let i = 1; i < coeffs.length; i += 1) {
+    a += coeffs[i] / (x + i);
+  }
+  const t = x + 7.5;
+  return 0.5 * Math.log(2 * Math.PI) + (x + 0.5) * Math.log(t) - t + Math.log(a);
+}
+
 /**
  * Exact two-sided binomial sign-test p-value for `positive` vs `negative`
- * paired differences (ignoring ties).
+ * paired differences (ignoring ties), computed in log-space so large pass
+ * counts (e.g. n >= 1024) never overflow.
  */
 export function twoSidedSignTestP(positive, negative) {
   const n = positive + negative;
   if (n === 0) return 1;
   const k = Math.min(positive, negative);
-  // Compute sum_{i=0..k} C(n, i) / 2^n stably.
-  let binom = 1;
-  let sum = 1;
-  for (let i = 1; i <= k; i += 1) {
-    binom = (binom * (n - i + 1)) / i;
-    sum += binom;
+  const logNFact = lgamma(n + 1);
+  const log2N = n * Math.LN2;
+  let sum = 0;
+  for (let i = 0; i <= k; i += 1) {
+    const logTerm = logNFact - lgamma(i + 1) - lgamma(n - i + 1) - log2N;
+    sum += Math.exp(logTerm);
   }
-  return Math.min(1, (2 * sum) / 2 ** n);
+  return Math.min(1, 2 * sum);
 }
 
 /**
@@ -151,7 +174,7 @@ export function summarizePairedComparison(baselineNs, candidateNs) {
   } else if (
     signTestP <= 0.05 &&
     positivePasses > negativePasses &&
-    ci95.low >= 1.0 &&
+    ci95.low > 1.0 &&
     medianReductionPct > iqrReductionPct
   ) {
     verdict = "faster";
@@ -159,7 +182,7 @@ export function summarizePairedComparison(baselineNs, candidateNs) {
   } else if (
     signTestP <= 0.05 &&
     negativePasses > positivePasses &&
-    ci95.high <= -1.0 &&
+    ci95.high < -1.0 &&
     Math.abs(medianReductionPct) > iqrReductionPct
   ) {
     verdict = "slower";

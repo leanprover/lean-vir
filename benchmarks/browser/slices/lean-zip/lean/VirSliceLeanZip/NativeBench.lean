@@ -78,14 +78,21 @@ def main (args : List String) : IO Unit := do
     IO.println s!"\{\"mode\":\"steady-only\",\"inputBytes\":{input.size},\"outputBytes\":{lastOut.size},\"repeats\":{cfg.repeats},\"totalNs\":{t1 - t0},\"checksum\":{checksum}}"
   else
     let mut samplesNs : Array Nat := Array.mkEmpty cfg.repeats
+    let mut firstOut : Option ByteArray := none
+    let mut allRepeatsEqual : Bool := true
     for _ in [:cfg.repeats] do
       let t0 ← IO.monoNanosNow
       let out := Zip.Native.Deflate.deflateRaw input cfg.level
       let t1 ← IO.monoNanosNow
       samplesNs := samplesNs.push (t1 - t0)
+      match firstOut with
+      | none => firstOut := some out
+      | some expected =>
+        if out.data != expected.data then
+          allRepeatsEqual := false
       lastOut := out
     if cfg.repeats == 0 then
       lastOut := Zip.Native.Deflate.deflateRaw input cfg.level
     if let some outPath := cfg.outBytesPath then
       IO.FS.writeBinFile outPath lastOut
-    IO.println s!"\{\"mode\":\"samples\",\"inputBytes\":{input.size},\"outputBytes\":{lastOut.size},\"warmup\":{cfg.warmup},\"repeats\":{cfg.repeats},\"samplesNs\":{formatNatArray samplesNs}}"
+    IO.println s!"\{\"mode\":\"samples\",\"inputBytes\":{input.size},\"outputBytes\":{lastOut.size},\"warmup\":{cfg.warmup},\"repeats\":{cfg.repeats},\"allRepeatsEqual\":{allRepeatsEqual},\"samplesNs\":{formatNatArray samplesNs}}"

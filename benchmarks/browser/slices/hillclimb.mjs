@@ -32,7 +32,7 @@ import {
   summarizeSamplesMs,
   throughputMiBps,
 } from "./lib/stats.mjs";
-import { openLeanZipBackend } from "./lean-zip/backends/index.mjs";
+import { openLeanZipBackend, splitBackendSpecList } from "./lean-zip/backends/index.mjs";
 import {
   makeBenchmarkInput,
   sha256Bytes,
@@ -73,11 +73,11 @@ function parseIntList(raw, flag) {
   return vals;
 }
 
-function parseCaseSpec(spec) {
-  const match = spec.match(/^(repeated|random|structured)-(\d+)([kKmM]?)@L(\d+)$/);
+export function parseCaseSpec(spec) {
+  const match = spec.match(/^(repeated|random|structured)-(\d+)([bBkKmM]?)@L(\d+)$/);
   if (!match) {
     throw new Error(
-      `invalid --case "${spec}"; expected "<repeated|random|structured>-<N[k|m]>@L<1..10>" (e.g. structured-16k@L6)`,
+      `invalid --case "${spec}"; expected "<repeated|random|structured>-<N[B|k|m]>@L<1..10>" (e.g. structured-16k@L6 or structured-256B@L1)`,
     );
   }
   const kind = match[1];
@@ -149,13 +149,17 @@ function parseCli(argv) {
     else if (arg === "--expected-sha256") opts.expectedSha256 = requireValue(rest, ++i, arg);
     else if (arg === "--study") opts.study = requireValue(rest, ++i, arg);
     else if (arg === "--backends") {
-      opts.backends = requireValue(rest, ++i, arg)
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean);
+      opts.backends.push(...splitBackendSpecList(requireValue(rest, ++i, arg)));
     } else if (arg === "--baseline") opts.baseline = requireValue(rest, ++i, arg);
     else if (arg === "--candidate") opts.candidate = requireValue(rest, ++i, arg);
-    else if (arg === "--backend") opts.backend = requireValue(rest, ++i, arg);
+    else if (arg === "--backend") {
+      const specVal = requireValue(rest, ++i, arg);
+      if (subcommand === "parity" || subcommand === "sweep") {
+        opts.backends.push(specVal);
+      } else {
+        opts.backend = specVal;
+      }
+    }
     else if (arg === "--case") opts.caseSpec = requireValue(rest, ++i, arg);
     else if (arg === "--kind") {
       const k = requireValue(rest, ++i, arg);
@@ -228,15 +232,16 @@ function printHelp() {
 
 Subcommands:
   run      --backend SPEC [--case structured-16k@L6] [--warmup 3] [--repeats 5] [--out-bytes FILE] [--expected-sha256 HEX]
-  parity   --backends native,vir-fallback,... [--study quick|suite|scale] --out DIR
-  sweep    --backends native,vir-fallback,... [--kind structured] [--sizes 1024,4096,16384,65536] [--levels 6] [--warmup 3] [--warmup-ms 250] --out DIR
+  parity   (--backends LIST | --backend SPEC ...) [--study quick|suite|scale] --out DIR
+  sweep    (--backends LIST | --backend SPEC ...) [--kind structured] [--sizes 1024,4096,16384,65536] [--levels 6] [--warmup 3] [--warmup-ms 250] --out DIR
   compare  --baseline SPEC --candidate SPEC [--case structured-16k@L6] [--passes 6] [--repeats 5] --out DIR
   profile  --backend SPEC [--case structured-16k@L6] [--profile-rounds 20] [--profiler auto|v8|perf|samply] --out DIR
 
 Backend specs:
   native | vir-fallback | vir-client-native | fir-native | emscripten
   Optionally override artifact path with <backend>:/path/to/artifact-or-pkg
-  or paired VIR override with vir-fallback:/path/a.wasm,/path/a.irpkg.
+  or paired VIR override with vir-fallback:/path/a.wasm,/path/a.irpkg
+  (use repeatable --backend SPEC for unambiguous multi-backend lists).
 
 Artifact flags:
   --vir-root PATH
@@ -289,12 +294,23 @@ async function runSingle(opts) {
   }
 }
 
+function assertDistinctBackendSpecs(specs, { minCount = 1, command }) {
+  assert.ok(
+    specs.length >= minCount,
+    `${command} requires at least ${minCount} distinct backend(s)`,
+  );
+  const seen = new Set();
+  for (const s of specs) {
+    if (seen.has(s)) {
+      throw new Error(`${command}: duplicate backend label "${s}"; pass distinct backend specs`);
+    }
+    seen.add(s);
+  }
+}
+
 async function runParity(opts) {
   assert.ok(opts.outDir, "parity requires --out DIR");
-  assert.ok(
-    opts.backends.length >= 2,
-    "parity requires at least 2 backends to compare (use `hillclimb run` for a single-backend inflate round-trip check)",
-  );
+  assertDistinctBackendSpecs(opts.backends, { minCount: 2, command: "parity" });
   const outDir = await ensureFreshOutDir(opts.outDir);
   const slice = JSON.parse(await readFile(join(slicesRoot, "lean-zip/slice.json"), "utf8"));
   const study = slice.studies[opts.study];
@@ -392,7 +408,13 @@ async function warmupBackendOnLargest(handle, largestCase, { minCalls, targetMs,
 
 async function runSweep(opts) {
   assert.ok(opts.outDir, "sweep requires --out DIR");
-  assert.ok(opts.backends.length > 0, "sweep requires --backends LIST");
+  assertDistinctBackendSpecs(opts.backends, { minCount: 1, command: "sweep" });
+  if (new Set(opts.sizes).size !== opts.sizes.length) {
+    throw new Error(`sweep: duplicate values in --sizes (${opts.sizes.join(",")}); pass unique sizes`);
+  }
+  if (new Set(opts.levels).size !== opts.levels.length) {
+    throw new Error(`sweep: duplicate values in --levels (${opts.levels.join(",")}); pass unique levels`);
+  }
   const outDir = await ensureFreshOutDir(opts.outDir);
 
   const handles = [];
@@ -400,15 +422,22 @@ async function runSweep(opts) {
     for (const spec of opts.backends) {
       handles.push(await openLeanZipBackend(spec, opts));
     }
+    const crossBackendParityChecked = handles.length >= 2;
 
     const cases = [];
+    const seenCaseIds = new Set();
     for (const bytes of opts.sizes) {
       const inputBytes = makeBenchmarkInput(opts.kind, bytes);
       const inputSha256 = sha256Bytes(inputBytes);
       const labelBytes = bytes >= 1024 && bytes % 1024 === 0 ? `${bytes / 1024}k` : `${bytes}B`;
       for (const level of opts.levels) {
+        const id = `${opts.kind}-${labelBytes}@L${level}`;
+        if (seenCaseIds.has(id)) {
+          throw new Error(`sweep: duplicate case ID "${id}"`);
+        }
+        seenCaseIds.add(id);
         cases.push({
-          id: `${opts.kind}-${labelBytes}@L${level}`,
+          id,
           kind: opts.kind,
           bytes,
           level,
@@ -461,7 +490,11 @@ async function runSweep(opts) {
           level: c.level,
           outputBytes: steady.bytes.byteLength,
           outputSha256: outSha,
-          parityPassed: true,
+          inflateVerified: true,
+          parityPassed: crossBackendParityChecked ? true : null,
+          verificationMode: crossBackendParityChecked ? "cross-backend-exact+inflate" : "inflate-only",
+          allRepeatsValidated: steady.allRepeatsValidated === true,
+          validationScope: steady.allRepeatsValidated === true ? "every-repeat" : "last-repeat-only",
           samplesNs: steady.samplesNs,
           stats,
           throughputMiBps: throughputMiBps(c.bytes, stats.medianMs),
@@ -502,12 +535,16 @@ async function runSweep(opts) {
       checked_post_run: true,
       drift_detected: driftDetected,
       backends: backendVerifications,
-      all_outputs_validated: measurements.every((m) => m.parityPassed === true),
+      all_outputs_validated: measurements.every((m) =>
+        crossBackendParityChecked ? m.parityPassed === true : m.inflateVerified === true,
+      ),
+      all_repeats_validated: measurements.every((m) => m.allRepeatsValidated === true),
       harness_error: driftDetected ? "artifact identity drifted during sweep" : null,
     };
 
-    const boundaryNote =
-      "Timing boundary note: `native` times pure `deflateRaw` in-process (`IO.monoNanosNow`), while Wasm backends (`emscripten`, `fir-native`, `vir-*`) include JS<->Wasm input/output ByteArray copy + call overhead. All outputs passed byte-exact parity and independent `zlib.inflateRawSync`.";
+    const boundaryNote = crossBackendParityChecked
+      ? "Timing boundary note: `native` times pure `deflateRaw` in-process (`IO.monoNanosNow`), while Wasm backends (`emscripten`, `fir-native`, `vir-*`) include JS<->Wasm input/output ByteArray copy + call overhead. All outputs passed cross-backend byte-exact parity and independent `zlib.inflateRawSync`."
+      : "Timing boundary note: single-backend sweep; outputs passed independent `zlib.inflateRawSync` only (cross-backend byte-exact parity requires >= 2 distinct backends). `native` times pure `deflateRaw` in-process (`IO.monoNanosNow`), while Wasm backends include JS<->Wasm copy + call overhead.";
 
     const bundle = {
       schemaVersion: "lean-vir.hillclimb-sweep/v1",
@@ -520,6 +557,7 @@ async function runSweep(opts) {
       warmupMs: opts.warmupMs,
       warmupSummary,
       repeats: opts.repeats,
+      crossBackendParityChecked,
       host: hostInfo(),
       backends: handles.map((h) => h.identity),
       identityCheck,
@@ -534,11 +572,11 @@ async function runSweep(opts) {
       "",
       `> ${boundaryNote}`,
       "",
-      "| Case | Backend | Median (ms) | IQR (ms) | MiB/s | vs Native* | Parity |",
+      "| Case | Backend | Median (ms) | IQR (ms) | MiB/s | vs Native* | Verification |",
       "| --- | --- | ---: | ---: | ---: | ---: | --- |",
       ...measurements.map(
         (m) =>
-          `| \`${m.caseId}\` | \`${m.backend}\` | ${m.stats.medianMs} | ${m.stats.iqrMs} | ${m.throughputMiBps ?? "-"} | ${m.ratioVsNative ? `${m.ratioVsNative}×` : "-"} | PASS |`,
+          `| \`${m.caseId}\` | \`${m.backend}\` | ${m.stats.medianMs} | ${m.stats.iqrMs} | ${m.throughputMiBps ?? "-"} | ${m.ratioVsNative ? `${m.ratioVsNative}×` : "-"} | ${m.parityPassed === true ? "PASS (exact+inflate)" : "INFLATE-ONLY"} |`,
       ),
       "",
       "## Empirical Scaling Exponents (`time ~ bytes^alpha`)",
@@ -636,6 +674,8 @@ async function runCompare(opts) {
           raw_samples_ns: steady.samplesNs,
           status: "ok",
           validated: true,
+          all_repeats_validated: steady.allRepeatsValidated === true,
+          validation_scope: steady.allRepeatsValidated === true ? "every-repeat" : "last-repeat-only",
           output_sha256: outSha,
         });
       }
@@ -766,6 +806,11 @@ async function runProfile(opts) {
 
     let capture;
     if (handle.profileMode === "native") {
+      if (opts.profiler === "v8") {
+        throw new Error(
+          `--profiler v8 is not compatible with native backend "${handle.label}"; use auto|perf|samply`,
+        );
+      }
       const profiler = opts.profiler === "auto" ? "perf" : opts.profiler;
       const outBytesPath = join(outDir, "verified-output.raw");
       const cmd = await handle.prepareNativeProfileCommand(inputBytes, c.level, {
@@ -783,6 +828,11 @@ async function runProfile(opts) {
       const postBytes = new Uint8Array(await readFile(outBytesPath));
       assert.equal(sha256Bytes(postBytes), expectedSha256, "post-profile native output sha256 mismatch");
     } else {
+      if (opts.profiler === "perf" || opts.profiler === "samply") {
+        throw new Error(
+          `--profiler ${opts.profiler} is not compatible with Wasm backend "${handle.label}"; use auto|v8`,
+        );
+      }
       await handle.runSteady(inputBytes, c.level, { warmup: opts.warmup, repeats: 1 });
       let lastBytes = null;
       capture = await captureV8CpuProfile({
@@ -859,7 +909,9 @@ async function main() {
   else if (opts.subcommand === "profile") await runProfile(opts);
 }
 
-main().catch((error) => {
-  console.error(error instanceof Error ? error.stack : error);
-  process.exitCode = 1;
-});
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((error) => {
+    console.error(error instanceof Error ? error.stack : error);
+    process.exitCode = 1;
+  });
+}

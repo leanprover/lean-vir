@@ -1,7 +1,30 @@
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { performance } from "node:perf_hooks";
 import { pathToFileURL } from "node:url";
+
+function sha256(bytes) {
+  return createHash("sha256").update(bytes).digest("hex");
+}
+
+function verifyManifestArtifact(label, filePath, bytes, declared) {
+  if (!declared || typeof declared !== "object") return;
+  const expectedBytes = declared.byteLength ?? declared.bytes ?? null;
+  if (expectedBytes !== null && bytes.byteLength !== expectedBytes) {
+    throw new Error(
+      `Emscripten manifest mismatch for ${label} (${filePath}): declared ${expectedBytes} bytes, found ${bytes.byteLength} bytes`,
+    );
+  }
+  if (declared.sha256) {
+    const actualSha = sha256(bytes);
+    if (actualSha !== declared.sha256) {
+      throw new Error(
+        `Emscripten manifest mismatch for ${label} (${filePath}): declared sha256:${declared.sha256}, found sha256:${actualSha}`,
+      );
+    }
+  }
+}
 
 const REQUIRED_EXPORTS = Object.freeze([
   "fir_lean_zip_c_input_alloc",
@@ -26,10 +49,13 @@ export async function loadEmscriptenLeanZipPackage(packageDir) {
   const jsPath = join(dir, jsFile);
 
   const t0 = performance.now();
-  const [wasmBytes, mod] = await Promise.all([
+  const [wasmBytes, jsBytes] = await Promise.all([
     readFile(wasmPath),
-    import(pathToFileURL(jsPath).href),
+    readFile(jsPath),
   ]);
+  verifyManifestArtifact("wasm", wasmPath, wasmBytes, manifest.artifacts?.wasm);
+  verifyManifestArtifact("module", jsPath, jsBytes, manifest.artifacts?.module);
+  const mod = await import(pathToFileURL(jsPath).href);
   const factory = mod.default;
   if (typeof factory !== "function") {
     throw new Error(`Emscripten module ${jsPath} has no default factory export`);

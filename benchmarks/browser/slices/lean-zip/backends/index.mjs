@@ -28,6 +28,43 @@ function sha256Json(obj) {
   return sha256(Buffer.from(JSON.stringify(obj), "utf8"));
 }
 
+function bytesEqual(a, b) {
+  if (a.byteLength !== b.byteLength) return false;
+  return Buffer.compare(a, b) === 0;
+}
+
+/**
+ * Split a comma-separated `--backends` argument while keeping paired VIR
+ * overrides (`vir-fallback:/a.wasm,/a.irpkg` or `vir-client-native:...`)
+ * intact instead of splitting on the inner pair comma.
+ */
+export function splitBackendSpecList(raw) {
+  const rawParts = raw
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const specs = [];
+  const startsWithKnownBackend = (token) =>
+    KNOWN_BACKENDS.some((k) => token === k || token.startsWith(`${k}:`));
+  for (let i = 0; i < rawParts.length; i += 1) {
+    const cur = rawParts[i];
+    const isVirOverride =
+      cur.startsWith("vir-fallback:") || cur.startsWith("vir-client-native:");
+    if (
+      isVirOverride &&
+      !cur.includes(",") &&
+      i + 1 < rawParts.length &&
+      !startsWithKnownBackend(rawParts[i + 1])
+    ) {
+      specs.push(`${cur},${rawParts[i + 1]}`);
+      i += 1;
+    } else {
+      specs.push(cur);
+    }
+  }
+  return specs;
+}
+
 function collectRuntimeJsFiles(dirPath) {
   const out = [];
   if (!existsSync(dirPath)) return out;
@@ -214,10 +251,14 @@ async function createNativeBackend(spec, cfg) {
         { encoding: "utf8", maxBuffer: 16 * 1024 * 1024 },
       ).trim();
       const parsed = JSON.parse(stdout);
+      if (parsed.allRepeatsEqual === false) {
+        throw new Error("native: nondeterministic output detected across repeats within a single batch");
+      }
       const outputBytes = new Uint8Array(await readFile(outFile));
       return {
         bytes: outputBytes,
         samplesNs: parsed.samplesNs.map(Number),
+        allRepeatsValidated: parsed.allRepeatsEqual === true,
       };
     },
     async prepareNativeProfileCommand(inputBytes, level, { warmup = 2, repeats = 100, outBytesPath } = {}) {
@@ -397,13 +438,18 @@ async function createVirBackend(spec, cfg, { forProfile = false } = {}) {
         lastOut = runtime.call(exportName, inputBytes, level);
       }
       const samplesNs = [];
+      let firstMeasured = null;
       for (let r = 0; r < repeats; r += 1) {
         const start = process.hrtime.bigint();
-        lastOut = runtime.call(exportName, inputBytes, level);
+        const out = runtime.call(exportName, inputBytes, level);
         samplesNs.push(Number(process.hrtime.bigint() - start));
+        assert.ok(out instanceof Uint8Array, `${spec.kind}: expected Uint8Array`);
+        if (firstMeasured === null) firstMeasured = out;
+        else assert.ok(bytesEqual(out, firstMeasured), `${spec.kind}: repeat ${r + 1} output drifted from repeat 1`);
+        lastOut = out;
       }
       if (!lastOut) lastOut = runtime.call(exportName, inputBytes, level);
-      return { bytes: lastOut, samplesNs };
+      return { bytes: lastOut, samplesNs, allRepeatsValidated: true };
     },
     async dispose() {
       runtime.dispose();
@@ -438,6 +484,7 @@ async function createFirNativeBackend(spec, cfg) {
   }
 
   const hasSidecar = existsSync(sidecarPath);
+  const packageJsFiles = collectRuntimeJsFiles(pkgDir);
   const tracked = {
     wasm: wasmPath,
     descriptor: descPath,
@@ -445,7 +492,17 @@ async function createFirNativeBackend(spec, cfg) {
     byteArrayAdapterJs: useRawAdapter && existsSync(byteArrayAdapterPath) ? byteArrayAdapterPath : null,
     sidecar: hasSidecar ? sidecarPath : null,
   };
+  for (const jsFile of packageJsFiles) {
+    const rel = relative(pkgDir, jsFile).split("\\").join("/");
+    tracked[`packageJs:${rel}`] = jsFile;
+  }
   const hashes = await hashTrackedFiles(tracked);
+  const packageJsTreeSha256 = sha256Json(
+    packageJsFiles.map((jsFile) => {
+      const rel = relative(pkgDir, jsFile).split("\\").join("/");
+      return [rel, hashes[`packageJs:${rel}`].sha256];
+    }),
+  );
 
   // Verify FIR function sidecar matches the loaded Wasm binary (fail closed on stale sidecar).
   if (hasSidecar) {
@@ -502,6 +559,8 @@ async function createFirNativeBackend(spec, cfg) {
     adapterJsPath: adapterPath,
     adapterJsSha256: hashes.adapterJs.sha256,
     byteArrayAdapterJsSha256: hashes.byteArrayAdapterJs?.sha256 ?? null,
+    packageJsFileCount: packageJsFiles.length,
+    packageJsTreeSha256,
     sidecarPath: hasSidecar ? sidecarPath : null,
     sidecarSha256: hasSidecar ? hashes.sidecar.sha256 : null,
   };
@@ -529,13 +588,18 @@ async function createFirNativeBackend(spec, cfg) {
         lastRes = invoke(inputBytes, level);
       }
       const samplesNs = [];
+      let firstMeasuredBytes = null;
       for (let r = 0; r < repeats; r += 1) {
         const start = process.hrtime.bigint();
-        lastRes = invoke(inputBytes, level);
+        const res = invoke(inputBytes, level);
         samplesNs.push(Number(process.hrtime.bigint() - start));
+        assert.ok(res.bytes instanceof Uint8Array, "fir-native: expected Uint8Array");
+        if (firstMeasuredBytes === null) firstMeasuredBytes = res.bytes;
+        else assert.ok(bytesEqual(res.bytes, firstMeasuredBytes), `fir-native: repeat ${r + 1} output drifted from repeat 1`);
+        lastRes = res;
       }
       if (!lastRes) lastRes = invoke(inputBytes, level);
-      return { bytes: lastRes.bytes, samplesNs, memory: lastRes.memory };
+      return { bytes: lastRes.bytes, samplesNs, memory: lastRes.memory, allRepeatsValidated: true };
     },
     async dispose() {
       if (typeof adapter.dispose === "function") adapter.dispose();
@@ -602,13 +666,17 @@ async function createEmscriptenBackend(spec, cfg, { forProfile = false } = {}) {
         lastOut = loaded.compressRaw(inputBytes, level);
       }
       const samplesNs = [];
+      let firstMeasured = null;
       for (let r = 0; r < repeats; r += 1) {
         const start = process.hrtime.bigint();
-        lastOut = loaded.compressRaw(inputBytes, level);
+        const out = loaded.compressRaw(inputBytes, level);
         samplesNs.push(Number(process.hrtime.bigint() - start));
+        if (firstMeasured === null) firstMeasured = out;
+        else assert.ok(bytesEqual(out, firstMeasured), `emscripten: repeat ${r + 1} output drifted from repeat 1`);
+        lastOut = out;
       }
       if (!lastOut) lastOut = loaded.compressRaw(inputBytes, level);
-      return { bytes: lastOut, samplesNs };
+      return { bytes: lastOut, samplesNs, allRepeatsValidated: true };
     },
     async dispose() {
       loaded.dispose();
