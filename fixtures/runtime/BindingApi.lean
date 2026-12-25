@@ -1027,6 +1027,11 @@ example (doc : Document) (root : Element) (tag : String) (name : Js.String) : Do
   let image ← doc.createElementNS svgNS "image"
   let _ : SVGImageElement := image
 
+-- A loop also runs under a monad transformer.
+example (root : Element) : StateT Nat DomM Unit := do
+  for input in ← root.querySelectorAll "input" do
+    if ← input.hasAttribute (← js#"checked") then modify (· + 1)
+
 example (_doc : Document) : True := by
   fail_if_success have _ : DomM HTMLInputElement := _doc.createElement "canvas"
   fail_if_success have _ : DomM HTMLElement := _doc.createElement "my-widget"

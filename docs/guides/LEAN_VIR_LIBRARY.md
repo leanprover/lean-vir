@@ -83,7 +83,7 @@ def labelProps (name : String) : RuntimeM Js.Object := do
 - **Collections:** Indexed by full element view (`Js.Array Element`,
   `Js.NodeList Element`, or Lean `Array Element`). `for x in list do ...` loops over
   a `Js.Array` or `Js.NodeList` as `for...of` does, reading each entry when the loop
-  reaches it. `Js.NodeList.toArray` copies
+  reaches it. It ignores a custom `Symbol.iterator`. `Js.NodeList.toArray` copies
   to `Js.Array α`; `toLeanArray` materializes a Lean `Array α`. `Js.Array.get`
   takes a `Float` index (unchecked: sparse/missing slots remain `undefined`);
   `Js.NodeList.item` returns `Js.Nullable`. `filter`, `find`, `some`, `every`,

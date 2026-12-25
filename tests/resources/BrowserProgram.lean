@@ -177,8 +177,21 @@ public def loopLists (root : @& Element) (live : Js.NodeList DOMNode) (values : 
     if ← Js.strictEqual value root then break
     discard <| seen.push value
     if (← values.length) < 6 then discard <| values.push value
+  -- No `break` here, so this loop reaches the entries it adds.
+  for value in values do
+    discard <| seen.push value
+    if (← values.length) < 8 then discard <| values.push value
   for rect in ← root.getClientRects do
     discard <| seen.push (Js.erase (← JsValue.ofFloat (← rect.getWidth)))
+  return seen
+
+/-- Removes nodes from a live list during the loop, which skips every other node. -/
+@[vir_export]
+public def drainList (root : @& Element) (live : Js.NodeList DOMNode) : DomM (Js.Array DOMNode) := do
+  let seen : Js.Array DOMNode ← Js.Array.empty
+  for node in live do
+    discard <| seen.push node
+    discard <| root.removeChild node
   return seen
 
 /-- Listens with each option. -/

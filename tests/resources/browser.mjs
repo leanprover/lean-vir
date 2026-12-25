@@ -605,11 +605,23 @@ try {
         for (const image of root.querySelectorAll('img')) { if (image.hasAttribute('skip')) continue; seen.push(image); }
         for (const node of live) { seen.push(node); if (live.length < 6) root.append(document.createElement('i')); }
         for (const value of values) { if (value === root) break; seen.push(value); if (values.length < 6) values.push(value); }
+        for (const value of values) { seen.push(value); if (values.length < 8) values.push(value); }
         for (const rect of root.getClientRects()) seen.push(rect.width);
         return seen;
       });
-      const listLoops = nativeLoops.includes('undefined') && JSON.parse(nativeLoops)[1] === 6 &&
-        loops((...args) => call('loopLists', ...args)) === nativeLoops;
+      const drain = run => {
+        const root = document.createElement('p');
+        root.innerHTML = '<b></b><i></i><u></u><s></s><q></q>';
+        return [...run(root, root.childNodes)].map(node => node.localName).join();
+      };
+      const nativeDrain = drain((root, live) => {
+        const seen = [];
+        for (const node of live) { seen.push(node); node.remove(); }
+        return seen;
+      });
+      const listLoops = nativeLoops.includes('undefined') && JSON.parse(nativeLoops).slice(1).join() === '6,8' &&
+        loops((...args) => call('loopLists', ...args)) === nativeLoops &&
+        nativeDrain === 'b,u,q' && drain((...args) => call('drainList', ...args)) === nativeDrain;
 
       const optionTarget = new EventTarget();
       const optionLog = [], optionReports = [];

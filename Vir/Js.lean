@@ -319,7 +319,8 @@ end UndefinedOr
   return state
 
 /-- `for value in array do ...` is `for (const value of array)`. It reads each entry
-when the loop reaches it, so it sees changes the body makes. A hole is `undefined`. -/
+when the loop reaches it, so it sees changes the body makes. A hole is `undefined`.
+Unlike in JavaScript, a custom `Symbol.iterator` is ignored. -/
 @[inline] instance [JsHandleView α] [Monad m] [MonadLiftT RuntimeM m] :
     ForIn m (Lean.Vir.Js.Array α) α where
   forIn array := Internal.forEntries fun index => liftM (m := RuntimeM) do
