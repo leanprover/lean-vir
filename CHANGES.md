@@ -1,6 +1,10 @@
 # unreleased
 ------------------------------
 
+ - [browser] Read a response's headers, URL and bytes with `getHeaders`,
+   `getUrl`, `arrayBuffer`, `bytes` and `blob`, and copy it with `clone`.
+   `fetch` takes `referrer` and `referrerPolicy`. `FormData.append` and `set`
+   also take a `Blob`, and `appendFile` and `setFile` name the file (#400).
  - [infoview] A custom widget module that imports VIR's widget can take
    `prepareRuntime` and the error classes from it, to open more programs
    without bundling a second copy of VIR's JavaScript loader (#403).
