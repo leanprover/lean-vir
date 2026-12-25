@@ -576,6 +576,45 @@ try {
         foreign instanceof TypeError && foreign.message === 'the "canvas" element is not of type HTMLCanvasElement' &&
         untyped.constructor === Element;
 
+      const listRoot = document.createElement('section');
+      listRoot.innerHTML = '<img><img><a></a><svg><a></a></svg>';
+      const before = performance.now();
+      const [images, plainLinks, every, last, wrongLink, badSelector, svgImage, svgOther, paragraph, bare, math, badName, now] =
+        call('typedQueries', listRoot);
+      const typedQueries = images instanceof NodeList && images.length === 2 && images[1] === listRoot.children[1] &&
+        plainLinks.length === 2 && every.length === document.querySelectorAll('canvas').length && last === images[1] &&
+        wrongLink instanceof TypeError && wrongLink.message === 'the "a" element is not of type HTMLAnchorElement' &&
+        badSelector.name === 'SyntaxError' && svgImage instanceof SVGImageElement &&
+        svgOther.constructor === SVGElement && svgOther.localName === 'vir-other' && paragraph instanceof HTMLParagraphElement &&
+        bare.namespaceURI === null && bare.localName === 'plain' && math instanceof MathMLElement &&
+        badName.name === 'InvalidCharacterError' && now >= before && now <= performance.now();
+
+      const optionTarget = new EventTarget();
+      const optionLog = [], optionReports = [];
+      const nativeAdd = optionTarget.addEventListener;
+      optionTarget.addEventListener = function (type, handler, options) {
+        optionLog.push([type, Object.entries(options).map(([key, value]) => key + '=' + (value instanceof AbortSignal ? 'signal' : value)).join()]);
+        return nativeAdd.call(this, type, handler, options);
+      };
+      let clicks = 0;
+      const optionController = new AbortController();
+      call('listenOptions', optionTarget, optionController.signal, () => { clicks++; }, value => { optionReports.push(value); });
+      for (const key of ['a', 'b']) optionTarget.dispatchEvent(new KeyboardEvent('keydown', { key }));
+      const turn = () => !optionTarget.dispatchEvent(new WheelEvent('wheel', { cancelable: true }));
+      const prevented = turn();
+      optionController.abort();
+      // Only the passive listener is left, and it cannot prevent the default.
+      const preventedAfter = turn();
+      optionTarget.dispatchEvent(new KeyboardEvent('keyup', { key: 'c' }));
+      for (let i = 0; i < 2; i++) optionTarget.dispatchEvent(new MouseEvent('click'));
+      // Repeating a listener does not change its options, so it keeps running.
+      const listenerOptions = optionReports.join() === 'a' && prevented && !preventedAfter && clicks === 2 &&
+        JSON.stringify(optionLog) === JSON.stringify([
+          ['keydown', 'capture=false,once=true'], ['wheel', 'capture=false,passive=true'],
+          ['wheel', 'capture=true,signal=signal,passive=false'],
+          ['keyup', 'capture=false,signal=signal,once=true'], ['click', 'capture=false'],
+          ['click', 'capture=false,once=true,passive=true']]);
+
       const typedTarget = new EventTarget();
       const typedController = new AbortController();
       const reported = [];
@@ -678,7 +717,7 @@ try {
       catch (error) { signalRetained = error.name === 'AbortError'; }
       return {
         layout: layout.every((value, i) => value === nativeLayout[i]) && layout.length === nativeLayout.length,
-        dom, nativeAttributes, narrowInput, replacement, typedElements, typedListeners, listenerIdentity, nominalChild, nominalEvents, nominalGeometry,
+        dom, nativeAttributes, narrowInput, replacement, typedElements, typedQueries, listenerOptions, typedListeners, listenerIdentity, nominalChild, nominalEvents, nominalGeometry,
         capture: captureTrace.join() === '1,2,2',
         resize: observed === parent && observedWidth === entry.contentRect.width &&
           observer instanceof ResizeObserver && notifications === delivered,
@@ -701,7 +740,7 @@ try {
   })()`);
   assert.deepEqual(browserBindings, {
     layout: true, dom: true, nativeAttributes: true, narrowInput: true,
-    replacement: true, typedElements: true, typedListeners: true, listenerIdentity: true,
+    replacement: true, typedElements: true, typedQueries: true, listenerOptions: true, typedListeners: true, listenerIdentity: true,
     nominalChild: true, nominalEvents: true, nominalGeometry: true, capture: true,
     resize: true, url: true, fetch: true, nativeBodies: true, signalRetained: true,
   });

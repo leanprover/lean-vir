@@ -138,6 +138,42 @@ public def typedElements (root : @& Element) (xml : @& Document) : DomM (Js.Arra
   js#[Js.erase canvas, Js.erase custom, Js.erase found, Js.erase svg, Js.erase missing,
     Js.erase closest, link, foreign, Js.erase untyped]
 
+/-- Reads typed lists, creates typed elements in a namespace and reads the clock. -/
+@[vir_export]
+public def typedQueries (root : @& Element) : DomM (Js.Array Js.Any) := do
+  let doc ← Document.current
+  let failure {α} (action : DomM α) : DomM Js.Any := do
+    try discard action; return Js.erase (← "no error".toJs)
+    catch e => return ← e.toJs
+  let images : Js.NodeList HTMLImageElement ← root.querySelectorAll "img"
+  let plain : Js.NodeList Element ← root.querySelectorAll (← js#"a")
+  let every : Js.NodeList HTMLCanvasElement ← doc.querySelectorAll "canvas"
+  let some last := (← images.item 1).toOption | throw (.new "no image")
+  let html : HTMLElement := last
+  let image : SVGImageElement ← doc.createElementNS "http://www.w3.org/2000/svg" "image"
+  let svgOther : SVGElement ← doc.createElementNS "http://www.w3.org/2000/svg" "vir-other"
+  let paragraph : HTMLElement ← doc.createElementNS "http://www.w3.org/1999/xhtml" "p"
+  let none : Element ← doc.createElementNS (← Js.Nullable.null) "plain"
+  let math : Element ← doc.createElementNS "http://www.w3.org/1998/Math/MathML" (← js#"mi")
+  js#[Js.erase images, Js.erase plain, Js.erase every, Js.erase html,
+    ← failure (root.querySelectorAll "a"), ← failure (root.querySelectorAll "a["),
+    Js.erase image, Js.erase svgOther, Js.erase paragraph, Js.erase none, Js.erase math,
+    ← failure (doc.createElementNS "http://www.w3.org/2000/svg" "a b"),
+    Js.erase (← JsValue.ofFloat (← (← Performance.current).now))]
+
+/-- Listens with each option. -/
+@[vir_export]
+public def listenOptions (target : @& EventTarget) (signal : AbortSignal)
+    (listener : @& EventListener) (report : @& Js.Function1 Js.Any Unit) : DomM Unit := do
+  target.addEventListener "keydown" (once := true) fun ev => do
+    Js.Function.callVoid report (Js.erase (← ev.getKey))
+  target.addEventListener "wheel" (passive := true) fun ev => ev.preventDefault
+  target.addEventListener "wheel" (passive := false) (capture := true) (signal := signal) fun ev => ev.preventDefault
+  target.addEventListener "keyup" (once := true) (signal := signal) fun ev => do
+    Js.Function.callVoid report (Js.erase (← ev.getKey))
+  target.addEventListenerHandle "click" listener
+  target.addEventListenerHandle "click" listener (once := true) (passive := true)
+
 /-- Reports each typed event, then the plain event that a base type accepts. -/
 @[vir_export]
 public def listenTyped (target : @& EventTarget) (signal : AbortSignal)
