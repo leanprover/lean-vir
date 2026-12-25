@@ -1012,7 +1012,8 @@ example (doc : Document) (root : Element) (tag : String) (name : Js.String) : Do
   let _ : Js.NodeList SVGImageElement ← root.querySelectorAll "image"
   let _ : Js.NodeList Element ← root.querySelectorAll ".item"
   let _ : Js.NodeList Element ← root.querySelectorAll name
-  for input in ← (← root.querySelectorAll "input").toLeanArray do input.setValue name
+  for input in ← root.querySelectorAll "input" do input.setValue name
+  for rect in ← root.getClientRects do discard <| rect.getWidth
   let _ : SVGSVGElement ← doc.createElementNS "http://www.w3.org/2000/svg" "svg"
   let _ : SVGElement ← doc.createElementNS "http://www.w3.org/2000/svg" tag
   let _ : HTMLElement ← doc.createElementNS "http://www.w3.org/1999/xhtml" "canvas"
