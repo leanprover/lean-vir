@@ -153,11 +153,13 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   To send a form, find it with `root.querySelector "form"` and pass
   `(body := ← FormData.ofForm form)`, which includes its files. Create the others with
   `Headers.create #[(name, value)]`, `URLSearchParams.create #[(name, value)]`
-  and `Blob.ofString text (type := "text/csv")`. `form.append` and `form.set` take a
-  `Js.String` or a `Blob`. To name the file, use `form.appendFile name blob filename`
-  or `form.setFile`.
+  and `Blob.ofString text (type := "text/csv")`. To add more fields, first write
+  `let data ← FormData.ofForm form`. `data.append` and `data.set` take a `Js.String`
+  or a `Blob`. To name the file, use `data.appendFile name blob filename` or
+  `data.setFile`.
 - **Responses:** read a header with `(← response.getHeaders).get (← js#"content-type")`,
-  which is null if the header is missing. Read the body with `text`, `json`, `blob`,
+  which is null if the header is missing. As in JavaScript, changing these headers
+  throws a `TypeError`. Read the body with `text`, `json`, `blob`,
   `arrayBuffer` or `bytes`, and convert the last two with `toBytes`. As in
   JavaScript, a body can be read only once, so `clone` the response first to read
   it again:

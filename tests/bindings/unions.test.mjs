@@ -62,6 +62,24 @@ interface Box {
   lean: "cases-on" | boolean;
   add(...items: (Leaf | string)[]): void;
 }
+type Word = Leaf | string;
+type Other = Leaf | number;
+interface Overloads {
+  parens(value: (Leaf | string)): void;
+  parens(value: string): void;
+  alias(value: Word): void;
+  alias(value: string): void;
+  rest(...value: (Leaf | string)[]): void;
+  rest(value: string): void;
+  twoParens(value: Leaf | string): void;
+  twoParens(value: (Leaf | number)): void;
+  twoAliases(value: Leaf | string): void;
+  twoAliases(value: Other): void;
+  none(value: Leaf): void;
+  none(value: string): void;
+  field: Leaf | string;
+}
+interface Overloads { field: string }
 `;
 
 test("a union lists the arms of an alias, property or rest parameter", async () => {
@@ -125,6 +143,16 @@ test("a union rejects repeated, shared, missing and unusable arms", async () => 
     await plan({ Over: { declaration: "Box.over.value", arms: ["Leaf", "string"] } });
     await assert.rejects(plan({ Bad: { declaration: "Box.twice.value", arms: ["Leaf", "string"] } }),
       /union Bad needs one TypeScript declaration Box\.twice\.value, found 2/u);
+    for (const member of ["parens", "alias", "rest"]) {
+      await plan({ Over: { declaration: `Overloads.${member}.value`, arms: ["Leaf", "string"] } });
+    }
+    for (const member of ["twoParens", "twoAliases", "none"]) {
+      await assert.rejects(plan({ Bad: { declaration: `Overloads.${member}.value`, arms: ["Leaf", "string"] } }),
+        /union Bad needs one TypeScript declaration Overloads\.\w+\.value, found 2/u, member);
+    }
+    // Only methods have overloads.
+    await assert.rejects(plan({ Bad: { declaration: "Overloads.field", arms: ["Leaf", "string"] } }),
+      /union Bad needs one TypeScript declaration Overloads\.field, found 2/u);
     await assert.rejects(plan({ Token: { declaration: "Inner", arms: ["Leaf", "string"] } }),
       /union Token is also listed as another view/u);
     await assert.rejects(plan({ "Bad.Name": { declaration: "Inner", arms: ["Leaf", "string"] } }),
