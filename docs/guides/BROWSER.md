@@ -57,8 +57,11 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   `HTMLCanvasElement`, as TypeScript's `HTMLElementTagNameMap` does. A tag
   without its own view gives `HTMLElement`, and an unknown tag gives `Element`.
   `querySelector`, `querySelectorAll` and `closest` type a bare tag name in the same
-  way, including SVG tags. `doc.createElementNS "http://www.w3.org/2000/svg" "image"`
-  gives an `SVGImageElement`, and any other name in that namespace an `SVGElement`. Any other selector gives an `Element` to narrow with `as?`.
+  way, including SVG tags. Any other selector gives an `Element` to narrow with `as?`.
+  `doc.createElementNS "http://www.w3.org/2000/svg" "image"` gives an
+  `SVGImageElement`, and a name without its own view gives an `SVGElement`. To name
+  the namespace, use `abbrev svgNS := "http://www.w3.org/2000/svg"`. With `def`, Lean
+  does not see the literal and gives an `Element`.
   All of them take a Lean `String`, or a `Js.String` that you want to reuse.
   A `Js.String` always gives an `Element`.
   VIR checks the element, where TypeScript trusts the name. An element of another

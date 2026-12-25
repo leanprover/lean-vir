@@ -992,6 +992,8 @@ example (Card : Type) [JsHandleView Card] (element : Element) (cards : Js.Array 
 /-! A tag name literal gives the element's own view, as TypeScript's tag name maps
 do. Any other string gives an `Element`. -/
 
+abbrev svgNS := "http://www.w3.org/2000/svg"
+
 example (doc : Document) (root : Element) (tag : String) (name : Js.String) : DomM Unit := do
   let _ := (← (← doc.createElement "canvas").getContext2D).toOption
   let _ : HTMLInputElement ← doc.createElement "input"
@@ -1016,6 +1018,13 @@ example (doc : Document) (root : Element) (tag : String) (name : Js.String) : Do
   let _ : HTMLElement ← doc.createElementNS "http://www.w3.org/1999/xhtml" "canvas"
   let _ : Element ← doc.createElementNS tag "svg"
   let _ : Element ← doc.createElementNS (Js.Nullable.ofJs name) name
+  -- Without an expected type, null and a named namespace still give the right view.
+  let bare ← doc.createElementNS (← Js.Nullable.null) "name"
+  let _ : Element := bare
+  let bareJs ← doc.createElementNS (← Js.Nullable.null) name
+  let _ : Element := bareJs
+  let image ← doc.createElementNS svgNS "image"
+  let _ : SVGImageElement := image
 
 example (_doc : Document) : True := by
   fail_if_success have _ : DomM HTMLInputElement := _doc.createElement "canvas"

@@ -574,7 +574,7 @@ try {
         untyped.constructor === Element;
 
       const listRoot = document.createElement('section');
-      listRoot.innerHTML = '<img><img><svg><a></a></svg><a></a>';
+      listRoot.innerHTML = '<img><img><a></a><svg><a></a></svg>';
       const before = performance.now();
       const [images, plainLinks, every, last, wrongLink, badSelector, svgImage, svgOther, paragraph, bare, math, badName, now] =
         call('typedQueries', listRoot);
@@ -594,16 +594,22 @@ try {
         return nativeAdd.call(this, type, handler, options);
       };
       let clicks = 0;
-      call('listenOptions', optionTarget, new AbortController().signal, () => { clicks++; }, value => { optionReports.push(value); });
+      const optionController = new AbortController();
+      call('listenOptions', optionTarget, optionController.signal, () => { clicks++; }, value => { optionReports.push(value); });
       for (const key of ['a', 'b']) optionTarget.dispatchEvent(new KeyboardEvent('keydown', { key }));
-      const wheel = new WheelEvent('wheel', { cancelable: true });
-      optionTarget.dispatchEvent(wheel);
+      const turn = () => !optionTarget.dispatchEvent(new WheelEvent('wheel', { cancelable: true }));
+      const prevented = turn();
+      optionController.abort();
+      // Only the passive listener is left, and it cannot prevent the default.
+      const preventedAfter = turn();
+      optionTarget.dispatchEvent(new KeyboardEvent('keyup', { key: 'c' }));
       for (let i = 0; i < 2; i++) optionTarget.dispatchEvent(new MouseEvent('click'));
       // Repeating a listener does not change its options, so it keeps running.
-      const listenerOptions = optionReports.join() === 'a' && !wheel.defaultPrevented && clicks === 2 &&
+      const listenerOptions = optionReports.join() === 'a' && prevented && !preventedAfter && clicks === 2 &&
         JSON.stringify(optionLog) === JSON.stringify([
           ['keydown', 'capture=false,once=true'], ['wheel', 'capture=false,passive=true'],
-          ['wheel', 'capture=true,signal=signal,passive=false'], ['click', 'capture=false'],
+          ['wheel', 'capture=true,signal=signal,passive=false'],
+          ['keyup', 'capture=false,signal=signal,once=true'], ['click', 'capture=false'],
           ['click', 'capture=false,once=true,passive=true']]);
 
       const typedTarget = new EventTarget();

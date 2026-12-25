@@ -172,9 +172,10 @@ instance : Internal.Namespace Js.String := ⟨fun uri => return .ofJs uri⟩
 instance : Internal.Namespace (Js.Nullable Js.String) := ⟨pure⟩
 
 /-- The view `createElementNS` returns for a namespace and a tag name, as the
-TypeScript overloads do: the view of an SVG tag, `SVGElement` for any other name in
-the SVG namespace, and `HTMLElement` in the HTML namespace. A namespace or name that
-is not a literal gives an `Element`. -/
+TypeScript overloads do: the view of an SVG tag, `SVGElement` for any other Lean
+string in the SVG namespace, and `HTMLElement` in the HTML namespace. The namespace
+must be a literal or an `abbrev`. Any other namespace, or a `Js.String` name, gives
+an `Element`. -/
 class ElementNS {σ τ : Type} (namespaceURI : σ) (tag : τ) (view : outParam Type) where
   uri : RuntimeM (Js.Nullable Js.String)
   name : RuntimeM Js.String
@@ -184,6 +185,11 @@ instance (priority := low) [ns : Internal.Namespace σ] (uri : σ) (tag : String
     ElementNS uri tag Element := ⟨ns.toJs uri, tag.toJs, pure⟩
 instance [ns : Internal.Namespace σ] (uri : σ) (tag : Js.String) :
     ElementNS uri tag Element := ⟨ns.toJs uri, pure tag, pure⟩
+-- These two give `(← Js.Nullable.null)` its type.
+@[default_instance] instance (uri : Js.Nullable Js.String) (tag : String) :
+    ElementNS uri tag Element := ⟨pure uri, tag.toJs, pure⟩
+@[default_instance] instance (uri : Js.Nullable Js.String) (tag : Js.String) :
+    ElementNS uri tag Element := ⟨pure uri, pure tag, pure⟩
 instance (tag : String) : ElementNS "http://www.w3.org/1999/xhtml" tag HTMLElement :=
   ⟨Internal.Namespace.toJs "http://www.w3.org/1999/xhtml", tag.toJs, Internal.narrowTag tag⟩
 instance (tag : String) : ElementNS "http://www.w3.org/2000/svg" tag SVGElement :=
@@ -287,6 +293,9 @@ With `(once := true)` the browser removes the listener after its first event. Wi
 `(passive := true)` the listener promises not to call `preventDefault`. Pass
 `(passive := false)` to call it for `wheel` or touch events on the window or the
 page body, where browsers assume a passive listener.
+Unlike in JavaScript, passing the same function twice listens twice, because each
+call makes a new listener. To avoid that, or to remove the listener by hand, make one with
+`EventListener.ofLean` and use `addEventListenerHandle`.
 An event of another type, such as `new Event("click")` from a script, throws a
 `TypeError` that the browser reports, and the function does not run. -/
 def addEventListener {σ : Type} (target : EventTarget) (name : σ) {event arg : Type}

@@ -153,7 +153,7 @@ public def typedQueries (root : @& Element) : DomM (Js.Array Js.Any) := do
   let image : SVGImageElement ← doc.createElementNS "http://www.w3.org/2000/svg" "image"
   let svgOther : SVGElement ← doc.createElementNS "http://www.w3.org/2000/svg" "vir-other"
   let paragraph : HTMLElement ← doc.createElementNS "http://www.w3.org/1999/xhtml" "p"
-  let none : Element ← doc.createElementNS (← Js.Nullable.null : Js.Nullable Js.String) "plain"
+  let none : Element ← doc.createElementNS (← Js.Nullable.null) "plain"
   let math : Element ← doc.createElementNS "http://www.w3.org/1998/Math/MathML" (← js#"mi")
   js#[Js.erase images, Js.erase plain, Js.erase every, Js.erase html,
     ← failure (root.querySelectorAll "a"), ← failure (root.querySelectorAll "a["),
@@ -168,7 +168,9 @@ public def listenOptions (target : @& EventTarget) (signal : AbortSignal)
   target.addEventListener "keydown" (once := true) fun ev => do
     Js.Function.callVoid report (Js.erase (← ev.getKey))
   target.addEventListener "wheel" (passive := true) fun ev => ev.preventDefault
-  target.addEventListener "wheel" (passive := false) (capture := true) (signal := signal) fun _ => pure ()
+  target.addEventListener "wheel" (passive := false) (capture := true) (signal := signal) fun ev => ev.preventDefault
+  target.addEventListener "keyup" (once := true) (signal := signal) fun ev => do
+    Js.Function.callVoid report (Js.erase (← ev.getKey))
   target.addEventListenerHandle "click" listener
   target.addEventListenerHandle "click" listener (once := true) (passive := true)
 
