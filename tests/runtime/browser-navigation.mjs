@@ -150,25 +150,30 @@ async function checkNavigation(runtime) {
 
   const thrownFulfilled = { tag: "fulfilled-throw" };
   const thrownRejected = { tag: "rejected-throw" };
-  const sawRejectedOnFulfilledThrow = [];
-  try {
-    await call("onSettledThrowing", Promise.resolve(receiver), { kind: "some", value: live.signal },
-      true, thrownFulfilled, value => sawRejectedOnFulfilledThrow.push(value));
-    throw new Error("live onFulfilled throw did not reject");
-  } catch (error) {
-    check(error === thrownFulfilled, "live onFulfilled throw preserves exact JS value");
-    check(sawRejectedOnFulfilledThrow.length === 0,
-      "onRejected does not see errors thrown by onFulfilled");
-  }
-  const sawRejectedOnRejectedThrow = [];
-  try {
-    await call("onSettledThrowing", Promise.reject(reason), { kind: "some", value: live.signal },
-      false, thrownRejected, value => sawRejectedOnRejectedThrow.push(value));
-    throw new Error("live onRejected throw did not reject");
-  } catch (error) {
-    check(error === thrownRejected, "live onRejected throw preserves exact JS value");
-    check(sawRejectedOnRejectedThrow.length === 1 && sawRejectedOnRejectedThrow[0] === reason,
-      "live onRejected runs before rethrowing exact JS value");
+  for (const [label, signalOpt] of [
+    ["no-signal", { kind: "none" }],
+    ["live-signal", { kind: "some", value: live.signal }],
+  ]) {
+    const sawRejectedOnFulfilledThrow = [];
+    try {
+      await call("onSettledThrowing", Promise.resolve(receiver), signalOpt,
+        true, thrownFulfilled, value => sawRejectedOnFulfilledThrow.push(value));
+      throw new Error(label + " onFulfilled throw did not reject");
+    } catch (error) {
+      check(error === thrownFulfilled, label + " onFulfilled throw preserves exact JS value");
+      check(sawRejectedOnFulfilledThrow.length === 0,
+        label + " onRejected does not see errors thrown by onFulfilled");
+    }
+    const sawRejectedOnRejectedThrow = [];
+    try {
+      await call("onSettledThrowing", Promise.reject(reason), signalOpt,
+        false, thrownRejected, value => sawRejectedOnRejectedThrow.push(value));
+      throw new Error(label + " onRejected throw did not reject");
+    } catch (error) {
+      check(error === thrownRejected, label + " onRejected throw preserves exact JS value");
+      check(sawRejectedOnRejectedThrow.length === 1 && sawRejectedOnRejectedThrow[0] === reason,
+        label + " onRejected runs before rethrowing exact JS value");
+    }
   }
 
   // Already aborted signal skips both callbacks and fulfills with undefined.
@@ -258,7 +263,26 @@ async function checkRetiredOnSettled(createRuntime) {
   const retiredResults = await Promise.all(retiredPending);
   check(retiredResults.every(result => result === undefined),
     "disposed-then-aborted onSettled chains fulfill with undefined");
-  check(calls === 0, "disposed-then-aborted onSettled never enters Lean callbacks");
+  // Retiring the runtime with a signal that stays live also exercises
+  // callbackRetired, skips both callbacks, and fulfills with undefined.
+  const retiredOnly = await createRuntime();
+  const callRetiredOnly = (name, ...args) =>
+    retiredOnly.call("Vir.Fixtures.BrowserNavigation." + name, ...args);
+  const neverAborted = new AbortController();
+  const deferredOk3 = Promise.withResolvers();
+  const deferredErr3 = Promise.withResolvers();
+  const retiredOnlyPending = [
+    callRetiredOnly("onSettledWithSignal", deferredOk3.promise, neverAborted.signal, unexpected, unexpected),
+    callRetiredOnly("onSettledWithSignal", deferredErr3.promise, neverAborted.signal, unexpected, unexpected),
+  ];
+  retiredOnly.dispose();
+  check(!neverAborted.signal.aborted, "expected signal to remain unaborted");
+  deferredOk3.resolve(value);
+  deferredErr3.reject(reason);
+  const retiredOnlyResults = await Promise.all(retiredOnlyPending);
+  check(retiredOnlyResults.every(result => result === undefined),
+    "disposed-without-abort onSettled chains fulfill with undefined");
+  check(calls === 0, "disposed-without-abort onSettled never enters Lean callbacks");
 }
 
 const directory = await mkdtemp(join(tmpdir(), "vir-browser-navigation-"));

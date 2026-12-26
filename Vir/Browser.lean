@@ -36,8 +36,9 @@ namespace DomM
 /-- Runs one of two callbacks when the promise settles, as `promise.then(f, g)`
 does in JavaScript. Unlike `then` followed by `catch`, `onRejected` does not see
 errors thrown by `onFulfilled`. Pass a `signal` to guard both callbacks with
-`AbortSignal.unlessAborted` before entering Lean; when aborted, neither callback
-runs and the returned promise fulfills with `undefined`. -/
+`AbortSignal.unlessAborted` before entering Lean; when aborted or once the
+runtime is disposed, neither callback runs and the returned promise fulfills
+with `undefined`. -/
 @[inline] def onSettled [JsHandleView α] (promise : Js.Promise α)
     (onFulfilled : α → DomM Unit) (onRejected : Lean.Vir.Error → DomM Unit)
     (signal : Option AbortSignal := none) :

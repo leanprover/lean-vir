@@ -180,9 +180,10 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   `promise.catch fun e => ...` with [ordinary Lean callbacks](LEAN_VIR_LIBRARY.md#native-promises).
   `DomM.onSettled` is `promise.then(f, g)`, where `g` does not see errors from
   `f`. Pass `(signal := signal)` to guard both callbacks with
-  `AbortSignal.unlessAborted` before entering Lean; when aborted, neither
-  callback runs and the returned promise fulfills with `undefined`.
-  `DomM.domCallback` and `DomM.domAction` build raw native callbacks.
+  `AbortSignal.unlessAborted` before entering Lean; when aborted or once the
+  runtime is disposed, neither callback runs and the returned promise fulfills
+  with `undefined`. `DomM.domCallback` and `DomM.domAction` build raw native
+  callbacks.
 - **Parsing & URLs:** `DOMParser.create` + `parseFromString source mime`
   (both `Js.String`, e.g. `text/html` or `application/xml`) returns a native
   `Document`. `URL.createAbsolute url` and `URL.create relative base` construct

@@ -1,10 +1,10 @@
 # unreleased
 ------------------------------
 
- - [browser] `DomM.onSettled` accepts an optional `signal : Option AbortSignal`
-   to guard both settlement callbacks with `AbortSignal.unlessAborted` before
-   entering Lean, fulfilling with `undefined` when aborted while keeping
-   `promise.then(f, g)` semantics and exact live rejections.
+ - [browser] `DomM.onSettled promise onFulfilled onRejected (signal := signal)`
+   skips both callbacks once the signal aborts or the runtime is disposed,
+   fulfilling the returned promise with `undefined` while keeping
+   `promise.then(f, g)` semantics and exact live rejections (#407).
  - [infoview] Import `Vir.Infoview.Runtime` and omit `wasmPath` to serve
    Wasm directly from the runtime pack. Explicit paths still load project files
    (#406).
