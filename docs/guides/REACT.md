@@ -20,7 +20,7 @@ Replace `import Vir.React.Interactions` with `import Vir.UI.React`. If you
 previously relied on `import Vir` or `import Vir.React`, add `import Vir.UI.React`.
 Change the prefix from `Hooks` to `UI.React` for `useDismiss`, `useFloating`,
 `useRovingFocus`, `useLeanRef` and `useBrowserLayoutEffect`. Calls to React
-hooks such as `Hooks.useEffect` stay the same.
+hooks such as `React.Hooks.useEffect` stay the same.
 
 ## Values and construction
 
@@ -239,12 +239,13 @@ types. For example, restart a timer when its callback changes.
 ```lean
 import Vir.React
 
-open Lean.Vir Lean.Vir.Browser Lean.Vir.React
+open Lean.Vir
+open scoped Lean.Vir.React
 
-def useTicker (tick : Js.Function0 Unit) : ReactM Unit := do
+def useTicker (tick : Js.Function0 Unit) : React.ReactM Unit := do
   React.Hooks.useEffect (deps := ← deps#[tick]) do
-    let id ← Timer.setInterval tick.callVoid 1000
-    return Timer.clearInterval id
+    let id ← Browser.Timer.setInterval tick.callVoid 1000
+    return Browser.Timer.clearInterval id
 ```
 
 | Intent | Lean setup (either form) | Native setup `EffectCallback` |
@@ -257,16 +258,18 @@ Lean selects the hook by the setup type. A Lean body can take an optional
 array. A native setup receives the usual React call with no arguments and
 returns `undefined` or a cleanup function. Pass its dependencies explicitly,
 as in `React.Hooks.useEffect setup (.ofJs (← deps#[x, y]))`. All forms pass the
-exact array to React. `Hooks.useMemo calculate (← deps#[x, y])` and
-`Hooks.useCallback callback (← deps#[x, y])` require an array.
+exact array to React. `React.Hooks.useMemo calculate (← deps#[x, y])` and
+`React.Hooks.useCallback callback (← deps#[x, y])` require an array.
 
-Use `open Lean.Vir` and call `React.Hooks.useEffect` as above. Selectively
+Use `open Lean.Vir` for qualified names and `open scoped Lean.Vir.React` for
+`deps#[...]`. Opening `Lean.Vir.React` also enables this notation. Selectively
 opening an overloaded name with `open Lean.Vir.React.Hooks (useEffect)` is
-ambiguous. For a more focused call, choose `React.Hooks.Cleanup.useEffect` for
-returned cleanup, `React.Hooks.Dom.useEffect` for a signal, or
-`React.Hooks.Native.useEffect` for a native callback. If Lean lists several overloads for a
-`do` block ending in a `DomM Unit` action, add `return none` after the action
-when there is nothing to release.
+ambiguous. To select an overload explicitly, use `React.Hooks.Cleanup.useEffect`
+for returned cleanup, `React.Hooks.Dom.useEffect` for a signal, or
+`React.Hooks.Native.useEffect` for a native callback. The same three namespaces
+under `UI.React` provide `useBrowserLayoutEffect` after `import Vir.UI.React`.
+If Lean lists several overloads for a `do` block ending in a `DomM Unit` action,
+add `return none` when there is nothing to release.
 
 Each time you build the array, Lean evaluates each entry once from left
 to right. Objects and functions keep their JS identity. Convert Lean data
@@ -391,9 +394,9 @@ scratch state.
 When you need mutable Lean state that persists across renders of one mounted
 component instance (such as a click counter, cached Lean structure, or
 latest-commit flag), use `UI.React.useLeanRef initial : ReactM (RuntimeRef α)`
-instead of wiring `Hooks.useRef` and `LeanRef.toJSL`/`fromJSL` by hand. Read
+instead of wiring `React.Hooks.useRef` and `LeanRef.toJSL`/`fromJSL` by hand. Read
 and write the ref inside event handlers or effects, not during render — use
-`Hooks.useState` for values that affect rendered output:
+`React.Hooks.useState` for values that affect rendered output:
 
 ```lean
 import Vir.UI.React
@@ -448,6 +451,7 @@ provided by the opt-in `Vir.UI` modules.
 | `useReducer` / `dispatch` | `React.Hooks.useReducer`, `React.Hooks.useReducerWithInit` (single action); invoke via `Js.Function.callVoid` |
 | `useRef` | `React.Hooks.useRef`, `Ref.get`, `Ref.set` |
 | `useEffect` | `React.Hooks.useEffect` |
+| `useLayoutEffect` | No direct binding. `UI.React.useBrowserLayoutEffect` uses it in browsers and falls back to `useEffect` without a document. |
 | `useMemo` / `useCallback` | `React.Hooks.useMemo`, `React.Hooks.useCallback` (preserves `Js.Function0`–`Function3` via `Js.Function.Shape`) |
 | `useContext` | `React.Hooks.useContext` (consumer only; context creation/provider bindings omitted) |
 | `useId` | `React.Hooks.useId : ReactM Js.String` (accessibility IDs only; use stable data IDs for list keys and `Root.createWithPrefix` for multi-root isolation) |

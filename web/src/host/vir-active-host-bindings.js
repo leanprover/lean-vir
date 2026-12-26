@@ -206,40 +206,35 @@ function guardDismissCallback(group, lifecycle, callback) {
 
 function createDismissStack(doc, dismissLayers) {
   const layers = [];
-  let stack;
-  const keydown = event => {
-    if (event.key === "Escape" && !event.defaultPrevented && !event.isComposing && !event.repeat) {
-      const top = layers.at(-1);
-      if (!top) return;
-      stack.escapeDepth++;
-      let primaryError;
-      let hasPrimaryError = false;
-      try {
-        top.escape(event);
-      } catch (error) {
-        hasPrimaryError = true;
-        primaryError = error;
-      }
-      stack.escapeDepth--;
-      if (layers.length === 0 && stack.escapeDepth === 0) {
-        dismissLayers.delete(doc);
-        if (hasPrimaryError) {
-          throwWithCleanup(primaryError, remove, "dismiss listener removal failed");
-        }
-        remove();
-      }
-      if (hasPrimaryError) throw primaryError;
-    }
+  let escapeDepth = 0;
+  // Keep the stack through focus restoration, even if its last layer closes.
+  const releaseIfEmpty = () => {
+    if (layers.length || escapeDepth) return;
+    dismissLayers.delete(doc);
+    remove();
   };
-  // A child portal can be outside its parent's DOM subtree. Each outside
-  // handler unregisters synchronously on dismissal. Stop at the first layer
-  // that stays open, and never deliver the event to a newly opened layer.
-  // Ignore synchronous focusin caused by focus restoration during Escape.
+  const finishEscape = () => {
+    escapeDepth--;
+    releaseIfEmpty();
+  };
+  const keydown = event => {
+    if (event.key !== "Escape" || event.defaultPrevented || event.isComposing || event.repeat) return;
+    const top = layers.at(-1);
+    if (!top) return;
+    escapeDepth++;
+    try {
+      top.escape(event);
+    } catch (error) {
+      throwWithCleanup(error, finishEscape, "dismiss listener removal failed");
+    }
+    finishEscape();
+  };
+  // Visit only the current top from the original snapshot. A handler may
+  // remove several layers. A surviving or new top shields everything below it.
   const outside = event => {
-    if (stack.escapeDepth > 0 && event.type === "focusin") return;
+    if (escapeDepth && event.type === "focusin") return;
     for (const layer of layers.slice().reverse()) {
-      if (layers.at(-1) !== layer) break;
-      layer.outside(event);
+      if (layers.at(-1) === layer) layer.outside(event);
     }
   };
   const listeners = [["keydown", keydown], ["focusin", outside], ["pointerdown", outside]];
@@ -255,14 +250,12 @@ function createDismissStack(doc, dismissLayers) {
   } catch (error) {
     throwWithCleanup(error, remove, "dismiss listener setup failed");
   }
-  stack = { layers, escapeDepth: 0, remove };
+  const stack = { layers, releaseIfEmpty };
   dismissLayers.set(doc, stack);
   return stack;
 }
 
 function addDismissLayer(group, doc, layer, lifecycle = null) {
-  lifecycle?.requireActive();
-  group.requireActive();
   const { dismissLayers } = hostContext();
   const stack = dismissLayers.get(doc) ?? createDismissStack(doc, dismissLayers);
   stack.layers.push(layer);
@@ -274,19 +267,11 @@ function addDismissLayer(group, doc, layer, lifecycle = null) {
     group.removeDisposable(layer);
     if (lifecycle && lifecycle !== group) lifecycle.removeDisposable(layer);
     stack.layers.splice(index, 1);
-    if (stack.layers.length === 0 && stack.escapeDepth === 0) {
-      dismissLayers.delete(doc);
-      stack.remove();
-    }
+    stack.releaseIfEmpty();
   };
+  // addDisposable rolls back the registration if either owner has retired.
   group.addDisposable(layer, remove);
-  if (lifecycle && lifecycle !== group) {
-    try {
-      lifecycle.addDisposable(layer, remove);
-    } catch (error) {
-      throwWithCleanup(error, remove, "dismiss layer lifecycle registration failed");
-    }
-  }
+  if (lifecycle && lifecycle !== group) lifecycle.addDisposable(layer, remove);
   registerHostCallRollback(remove);
   return remove;
 }

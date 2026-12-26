@@ -766,6 +766,38 @@ test("disposing a provider lifecycle removes external-signal dismiss layers and 
   liveLifecycle.dispose();
 });
 
+test("outside dismissal skips removed layers but leaves replacements alone", () => {
+  const lifecycle = createHostLifecycle();
+  const add = createBrowserHostBindings({ lifecycle })["browser.event.addDismissLayer"];
+  const doc = new EventTarget();
+  const ctrl = new AbortController();
+  const events = [];
+  const layer = (name, onDismiss) => {
+    const remove = add(ctrl.signal, doc, () => {}, () => {
+      remove();
+      events.push(name);
+      onDismiss?.();
+    });
+    return remove;
+  };
+
+  layer("base");
+  const removeMiddle = layer("middle");
+  layer("top", removeMiddle);
+  doc.dispatchEvent(new Event("pointerdown"));
+  assert.deepEqual(events, ["top", "base"]);
+
+  layer("parent");
+  const removeChild = layer("child");
+  layer("popup", () => { removeChild(); layer("replacement"); });
+  doc.dispatchEvent(new Event("focusin"));
+  assert.deepEqual(events, ["top", "base", "popup"]);
+  doc.dispatchEvent(new Event("focusin"));
+  assert.deepEqual(events, ["top", "base", "popup", "replacement", "parent"]);
+  ctrl.abort();
+  lifecycle.dispose();
+});
+
 test("dismiss stack guards synchronous focusin during Escape, across throwing handlers and last-layer replacement", () => {
   const listeners = new Map();
   let listenerCount = 0;
@@ -841,6 +873,25 @@ test("dismiss stack guards synchronous focusin during Escape, across throwing ha
   assert.throws(
     () => doc.dispatchEvent({ type: "keydown", key: "Escape", defaultPrevented: false, isComposing: false, repeat: false }),
     err => err === boom,
+  );
+  assert.equal(listenerCount, 0);
+
+  // Preserve even a null throw if removing the last listener also fails.
+  const removeListener = doc.removeEventListener;
+  const teardown = new Error("listener teardown");
+  doc.removeEventListener = (type, fn) => {
+    removeListener(type, fn);
+    if (type === "pointerdown") throw teardown;
+  };
+  const pop = b["browser.event.addDismissLayer"](
+    ctrl.signal, doc, () => { pop(); throw null; }, () => {},
+  );
+  assert.throws(
+    () => doc.dispatchEvent({ type: "keydown", key: "Escape" }),
+    error => {
+      assertAggregateWithErrors(error, [null, teardown]);
+      return true;
+    },
   );
   assert.equal(listenerCount, 0);
 

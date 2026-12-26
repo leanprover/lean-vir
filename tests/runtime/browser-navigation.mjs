@@ -333,6 +333,21 @@ async function checkNavigation(runtime) {
     same(replEscLog, ["last:escape", "repl:outside"], "replacement closes on subsequent focusin");
     cLast.abort(); cReplEsc.abort();
 
+    // Closing a group can abort another layer in the original event path.
+    for (const type of ["pointerdown", "focusin"]) {
+      const closed = [];
+      const base = new AbortController(), group = new AbortController();
+      call("addOutsideLayer", base.signal, outerBox, null, () => closed.push("base"));
+      call("addOutsideLayer", group.signal, innerBox, null, () => closed.push("middle"));
+      call("addOutsideLayer", group.signal, innerBox, null, () => {
+        closed.push("top");
+        group.abort();
+      });
+      dispatchOutside(outsideTarget, type);
+      same(closed, ["top", "base"], type + " skips the cancelled middle layer");
+      base.abort();
+    }
+
     // Reentrant layer opened during onDismiss (.outside) is NOT dismissed by the same outside click
     // and protects the layer beneath it.
     const reentrantLog = [];

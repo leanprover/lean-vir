@@ -606,7 +606,7 @@ export async function checkInteractions(wasmBytes, packageBytes) {
 
         await show(nested(false, false));
 
-        // Standalone DOM Document.addDismissLayer underneath a React useDismiss popup
+        // A DOM UI.addDismissLayer underneath a UI.React.useDismiss popup
         // shares the exact same per-document stack (VBP panel + Cast popup pattern).
         const panelCtrl = new AbortController();
         const crossLog = [];

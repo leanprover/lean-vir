@@ -53,7 +53,7 @@ Follow three rules for Lean↔JavaScript conversions in `Vir`:
    future runtime/codegen optimization once core infrastructure stabilizes.
 
 `BindingApi.lean` carries targeted regression tripwires scanning imported
-`Vir` coercions (Rule 1) and public effectful `Vir.Js`/`Vir.Browser`/`Vir.React`
+`Vir` coercions (Rule 1) and public effectful `Vir.Js`/`Vir.Browser`/`Vir.React`/`Vir.UI`
 parameters (Rule 2) for costly Lean source heads (these are targeted regression
 checks, not a general cost analyzer, and do not scan separate Infoview or
 resource libraries). Element, selector and event names still take a Lean

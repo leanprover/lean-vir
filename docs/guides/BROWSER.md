@@ -41,8 +41,8 @@ animation loop example.
 ## Opt-in UI helpers
 
 Add `import Vir.UI` and `open Lean.Vir` when you need dismiss-layer or paired
-geometry helpers. Migrate `doc.addDismissLayer signal ...` to
-`UI.addDismissLayer doc signal ...` and replace
+geometry helpers. Register a layer with `UI.addDismissLayer doc signal ...`.
+For geometry tracking, replace
 `anchor.observeGeometry popup update signal` with
 `UI.observeGeometry anchor popup update signal`. Match dismiss reasons through
 `UI.DismissReason` and remove a layer with `UI.DismissLayer.remove layer`.
@@ -166,14 +166,16 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   Unhandled, non-repeat, non-composing `Escape` events go only to the topmost
   active layer through `onEscape` (default `fun _ => pure true`); `focusin` and
   `pointerdown` events walk from the topmost layer downward through `onOutside`
-  (default `fun _ => pure false`) until a layer stays open. Keep `onEscape` and
-  `onOutside` as decision predicates: returning `true` removes the layer
+  (default `fun _ => pure false`). The walk skips layers removed by a callback
+  and stops when a layer stays open or a new one opens on top. Keep `onEscape`
+  and `onOutside` as decision predicates. Returning `true` removes the layer
   synchronously before invoking `onDismiss` with `UI.DismissReason.escape event`
   or `UI.DismissReason.outside event` (at most once, skipped if `signal` aborted
-  or `UI.DismissLayer.remove layer` ran during the predicate), while synchronous
-  `focusin` triggered during `Escape` focus restoration is ignored by the
-  stack. Call `layer.remove` or abort `signal` to unregister early without
-  invoking `onDismiss`; an already aborted `signal` skips registration cleanly.
+  or `UI.DismissLayer.remove layer` ran during the predicate). The stack ignores
+  synchronous `focusin` during Escape focus restoration. Moving focus during
+  outside dismissal can dismiss another layer in a separate `focusin` event.
+  Call `layer.remove` or abort `signal` to unregister without invoking `onDismiss`.
+  An already aborted `signal` skips registration.
 - **Requests:** `fetch` takes its options by name:
   ```lean
   let headers ← Headers.create

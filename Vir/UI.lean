@@ -38,18 +38,18 @@ Layers in the same document share one stack across DOM code, React portals,
 and `UI.React.useDismiss`:
 - An unhandled, non-repeat, non-composing `Escape` keydown event is delivered
   only to the topmost active layer through `onEscape`.
-- `focusin` and `pointerdown` events walk from the topmost active layer
-  downward through `onOutside`, stopping at the first layer that stays open
-  (or if a new layer opens on top). Synchronous `focusin` triggered during an
-  `Escape` dismissal (such as focus restoration) is ignored by the stack.
+- `focusin` and `pointerdown` walk the original layers from top to bottom.
+  Skip layers removed by earlier callbacks. A layer that stays open or a
+  newly opened layer shields the layers below it from the current event.
+- The stack ignores synchronous `focusin` during Escape focus restoration.
+  Moving focus during outside dismissal starts a separate `focusin` walk.
 
 Keep `onEscape` and `onOutside` as decision predicates returning `true` to
 dismiss or `false` to stay open. Returning `true` removes the layer from the
 stack synchronously before invoking `onDismiss reason` (at most once, and
-skipped if `signal` aborted or `DismissLayer.remove` ran during the predicate),
-so `onDismiss` can inspect `.escape event` or `.outside event`, call
-`event.preventDefault` or restore focus safely, and a parent layer can observe
-the same outside event immediately. An already aborted `signal` skips
+skipped if `signal` aborted or `DismissLayer.remove` ran during the predicate).
+Use `.escape event` or `.outside event` to inspect the original event and call
+`event.preventDefault` when appropriate. An already aborted `signal` skips
 registration and returns an inert handle. -/
 def addDismissLayer (document : Document) (signal : AbortSignal)
     (onDismiss : DismissReason → DomM Unit)

@@ -92,8 +92,8 @@
    For cancellation, pass `fun signal => do ...` and use the signal with
    listeners, geometry tracking or requests (#361). Use `deps#[target, handler]`
    to build a native dependency array for effects, `useMemo` and `useCallback`.
-   Use `open Lean.Vir` and qualified hook names in place of selective
-   imports of the two overloaded effects. The browser demo now mounts
+   Use `open Lean.Vir` for qualified hook names and `open scoped Lean.Vir.React`
+   for `deps#[...]`. The browser demo now mounts
    `ReactTamagotchi.View` and unmounts its root before disposing VIR.
  - [react] `UI.React.useFloating` cancels pending pointer leave and disconnects
    observers when Suspense hides the owner. It reconnects on reveal even
@@ -105,7 +105,8 @@
    has already aborted (#361).
  - [infoview] Clear hover timers on hide or unmount and disconnect popups
    even if the host retires first (#361). Replace `HoverDom.observe` with
-   `anchor.observeGeometry` and `HoverDom.rect` with `element.getBoundingClientRect`.
+   `UI.observeGeometry` from `Vir.UI` and `HoverDom.rect` with
+   `element.getBoundingClientRect`.
  - [browser] Listen with a Lean function whose argument is typed by the event
    name, as in `input.addEventListener "keydown" fun ev => ...`. An event that does
    not have the promised type throws a `TypeError`, and the listener does not

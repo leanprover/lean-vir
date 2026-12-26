@@ -1196,8 +1196,8 @@ example : True := by
   trivial
 
 /-! No coercion copies Lean data to JavaScript implicitly (Rule 1), and
-ordinary effectful constructors/operations in `Vir.Js`, `Vir.Browser`, and
-`Vir.React` take JavaScript types rather than Lean strings, byte arrays, or
+ordinary effectful constructors/operations in `Vir.Js`, `Vir.Browser`,
+`Vir.React`, and `Vir.UI` take JavaScript types rather than Lean strings, byte arrays, or
 arrays unless their name states the conversion (Rule 2). See "API changes" in
 `CONTRIBUTING.md`. -/
 
@@ -1257,11 +1257,11 @@ meta def hasExplicitConversionName (name : Name) : Bool :=
 
 open Lean Meta in
 /-- Targeted regression check: public non-internal effectful declarations in
-`Vir.Js`, `Vir.Browser`, and `Vir.React` that take an explicit parameter whose
+`Vir.Js`, `Vir.Browser`, `Vir.React`, and `Vir.UI` that take an explicit parameter whose
 head (or `Option`/`Prod`/`Sum`/`Subtype` payload) is in `deny`. -/
 meta def effectfulParamsFrom (deny : Array Name) (allowExplicitName : Bool := true) :
     MetaM (Array Name) := do
-  let scopes := #[`Vir.Js, `Vir.Browser, `Vir.React]
+  let scopes := #[`Vir.Js, `Vir.Browser, `Vir.React, `Vir.UI]
   let effects := #[``RuntimeM, ``DomM, ``React.ReactM]
   let env ← getEnv
   let mut found := #[]

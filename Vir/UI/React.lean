@@ -20,7 +20,7 @@ open scoped Lean.Vir.Js
 component instance. The cell keeps its identity across
 re-renders, Strict Mode replay, and `<Suspense>` hide/reveal. Read and write
 the ref inside event handlers or effects. Use
-`Hooks.useState` for values that affect rendered output. -/
+`React.Hooks.useState` for values that affect rendered output. -/
 def useLeanRef {α : Type} (initial : α) : ReactM (Lean.Vir.RuntimeRef α) := do
   let box ← Hooks.useRef
     (← Lean.Vir.Js.Nullable.null (α := Lean.Vir.JSL (Lean.Vir.RuntimeRef α)))
@@ -53,7 +53,7 @@ namespace Dom
 /-- Run Lean DOM work before paint, falling back to a passive effect without a document.
 Use `UI.React.useBrowserLayoutEffect (deps := ← deps#[target]) fun signal => do ...`.
 Omit `deps` for every commit. Use `deps#[]` for no reactive inputs.
-Cleanup, failed setup and host disposal abort the signal as in `Hooks.useEffect`.
+Cleanup, failed setup and host disposal abort the signal as in `React.Hooks.useEffect`.
 A native `EffectCallback` takes an explicit `Js.UndefinedOr DependencyList`. -/
 def useBrowserLayoutEffect (setup : Browser.AbortSignal → Browser.DomM Unit)
     (deps : Option DependencyList := none) : ReactM Unit := do
