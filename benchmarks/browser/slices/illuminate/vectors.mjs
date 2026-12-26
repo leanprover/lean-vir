@@ -51,6 +51,10 @@ export function verifyIlluminateSvg(svgOrBytes, context = "illuminate") {
   let text;
   let bytes;
   if (typeof svgOrBytes === "string") {
+    assert.ok(
+      svgOrBytes.isWellFormed(),
+      `${context}: SVG output contains unpaired UTF-16 surrogates`,
+    );
     text = svgOrBytes;
     bytes = Buffer.from(svgOrBytes, "utf8");
   } else if (svgOrBytes instanceof Uint8Array) {

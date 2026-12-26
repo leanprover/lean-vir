@@ -425,17 +425,29 @@ async function createFirNativeBackend(spec, cfg, { timingPhase = "total" } = {})
     throw new Error(`fir-native illuminate: missing required Wasm file ${wasmPath}`);
   }
 
-  const runtimeCandidates = [
-    cfg.firRuntime ? resolve(cfg.firRuntime) : null,
-    join(pkgDir, "fir-wasm-runtime.mjs"),
-    resolve(pkgDir, "../../wasm-runtime/fir-wasm-runtime.mjs"),
-    resolve(pkgDir, "../../../integration/wasm-runtime/fir-wasm-runtime.mjs"),
-  ].filter(Boolean);
-  const runtimePath = runtimeCandidates.find((p) => existsSync(p)) ?? null;
-  if (!runtimePath) {
-    throw new Error(
-      `fir-native illuminate: missing fir-wasm-runtime.mjs (pass --fir-runtime PATH or place it in ${pkgDir})`,
+  let runtimePath = null;
+  if (cfg.firRuntime !== undefined && cfg.firRuntime !== null) {
+    runtimePath = requireNonEmptyPath(
+      cfg.firRuntime,
+      "fir-native illuminate: --fir-runtime PATH must be a non-empty file path",
     );
+    if (!existsSync(runtimePath)) {
+      throw new Error(
+        `fir-native illuminate: explicit --fir-runtime not found at "${runtimePath}"`,
+      );
+    }
+  } else {
+    const runtimeCandidates = [
+      join(pkgDir, "fir-wasm-runtime.mjs"),
+      resolve(pkgDir, "../../wasm-runtime/fir-wasm-runtime.mjs"),
+      resolve(pkgDir, "../../../integration/wasm-runtime/fir-wasm-runtime.mjs"),
+    ];
+    runtimePath = runtimeCandidates.find((p) => existsSync(p)) ?? null;
+    if (!runtimePath) {
+      throw new Error(
+        `fir-native illuminate: missing fir-wasm-runtime.mjs (pass --fir-runtime PATH or place it in ${pkgDir})`,
+      );
+    }
   }
 
   const rtOpsPath = `${wasmPath}.rt-ops.json`;
@@ -498,6 +510,7 @@ async function createFirNativeBackend(spec, cfg, { timingPhase = "total" } = {})
     entry: entryName,
     wasmSha256: hashes.wasm.sha256,
     manifestSha256: hashes.manifest?.sha256 ?? null,
+    rtOpsSha256: hasRtOps ? hashes.rtOps.sha256 : null,
     firRuntimeJsSha256: hashes.firRuntimeJs.sha256,
     packageJsTreeSha256,
   });
@@ -515,6 +528,8 @@ async function createFirNativeBackend(spec, cfg, { timingPhase = "total" } = {})
     wasmSha256: hashes.wasm.sha256,
     wasmBytes: hashes.wasm.bytes,
     manifestSha256: hashes.manifest?.sha256 ?? null,
+    rtOpsPath: hasRtOps ? rtOpsPath : null,
+    rtOpsSha256: hasRtOps ? hashes.rtOps.sha256 : null,
     firRuntimeJsPath: runtimePath,
     firRuntimeJsSha256: hashes.firRuntimeJs.sha256,
     packageJsFileCount: packageJsTree.files.length,

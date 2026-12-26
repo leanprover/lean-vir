@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Compiler hill-climbing CLI over bench-slice/v1 workloads (`lean-zip`, `prettyM`).
+ * Compiler hill-climbing CLI over bench-slice/v1 workloads (`lean-zip`, `prettyM`, `illuminate`).
  *
  * Subcommands:
  *   run      Single-backend driver for lean-profile-skill compare_commands.py / check_outputs.py
@@ -268,7 +268,13 @@ export function parseCli(argv) {
     else if (arg === "--vir-client-native-dev-wasm") opts.virClientNativeDevWasm = resolve(requireValue(rest, ++i, arg));
     else if (arg === "--vir-client-native-irpkg") opts.virClientNativeIrpkg = resolve(requireValue(rest, ++i, arg));
     else if (arg === "--fir-package") opts.firPackage = resolve(requireValue(rest, ++i, arg));
-    else if (arg === "--fir-runtime") opts.firRuntime = resolve(requireValue(rest, ++i, arg));
+    else if (arg === "--fir-runtime") {
+      const rawRuntime = requireValue(rest, ++i, arg);
+      if (rawRuntime.trim() === "") {
+        throw new Error("--fir-runtime requires a non-empty path");
+      }
+      opts.firRuntime = resolve(rawRuntime);
+    }
     else if (arg === "--emscripten-package") opts.emscriptenPackage = resolve(requireValue(rest, ++i, arg));
     else if (arg === "--emscripten-profile-package") opts.emscriptenProfilePackage = resolve(requireValue(rest, ++i, arg));
     else if (arg === "--ledger") opts.ledgerPath = resolve(requireValue(rest, ++i, arg));

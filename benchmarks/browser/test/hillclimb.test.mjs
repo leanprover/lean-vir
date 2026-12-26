@@ -1439,7 +1439,37 @@ test("illuminate slice: case parsing, SVG validation, backend specs, driver pari
   assert.throws(() => verifyIlluminateSvg("<div>nope</div>", "bad-root"), /SVG root/);
   assert.throws(() => verifyIlluminateSvg("<svg width=\"10\">", "bad-end"), /closing/);
   assert.throws(() => verifyIlluminateSvg("<svg >\u0000</svg>", "nul"), /NUL byte/);
+  assert.throws(() => verifyIlluminateSvg("<svg >\ud800</svg>", "surrogate"), /unpaired UTF-16 surrogates/);
   assert.throws(() => verifyIlluminateSvg(new Uint8Array([0xff, 0xfe]), "utf8"), /valid UTF-8/);
+
+  assert.throws(
+    () =>
+      parseCli([
+        "sweep",
+        "--slice",
+        "illuminate",
+        "--kind",
+        "badge",
+        "--backends",
+        "native",
+        "--out",
+        "/tmp/out",
+      ]),
+    /invalid --kind "badge" for --slice illuminate/,
+  );
+  assert.throws(
+    () =>
+      parseCli([
+        "run",
+        "--slice",
+        "illuminate",
+        "--backend",
+        "fir-native",
+        "--fir-runtime",
+        "",
+      ]),
+    /--fir-runtime requires a non-empty path/,
+  );
 
   assert.equal(parseIlluminateBackendSpec("vir:/tmp/a.wasm,/tmp/a.irpkg").overrideIrpkgPath, "/tmp/a.irpkg");
   assert.throws(() => parseIlluminateBackendSpec("vir-fallback"), /unknown illuminate backend/);
@@ -1448,6 +1478,10 @@ test("illuminate slice: case parsing, SVG validation, backend specs, driver pari
   await assert.rejects(() => openIlluminateBackend("native", {}), /missing binary path/);
 
   const driver = getSliceDriver("illuminate");
+  assert.throws(
+    () => driver.buildSweepCases({ kind: "badge", sizes: [1, 16] }),
+    /does not support --kind badge/,
+  );
   const quickCases = await driver.buildParityCases("quick");
   const suiteCases = await driver.buildParityCases("suite");
   assert.equal(quickCases.length, 3);
@@ -1590,6 +1624,59 @@ test("illuminate slice: case parsing, SVG validation, backend specs, driver pari
     assert.equal(posCmp.semanticOracleChecked, true);
     assert.equal(posCmp.verificationMode, "cross-backend-exact");
     assert.equal(posObs.filter((o) => o.included).length, 4);
+
+    // Explicit --fir-runtime must fail closed when missing (even if pkgDir/fir-wasm-runtime.mjs exists)
+    // and rtOps must be hashed into executionFingerprint + identity.
+    const firPkgDir = join(dir, "fir-pkg");
+    await mkdir(firPkgDir, { recursive: true });
+    await writeFile(join(firPkgDir, "illuminate.wasm"), new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0]));
+    await writeFile(
+      join(firPkgDir, "illuminate.wasm.manifest.json"),
+      JSON.stringify({ entry: "renderScene" }),
+    );
+    await writeFile(join(firPkgDir, "illuminate.wasm.rt-ops.json"), JSON.stringify(["opA"]));
+    await writeFile(
+      join(firPkgDir, "fir-wasm-runtime.mjs"),
+      `export async function instantiateFirModule() {
+        return {
+          zeroImport: true,
+          exports: { memory: { buffer: new ArrayBuffer(64) }, renderScene: () => 0 },
+          callRewound: (fn) => ({ result: fn({ memory: { buffer: new ArrayBuffer(64) }, renderScene: () => 0 }) }),
+        };
+      }
+      export function encodeNat(_e, n) { return Number(n); }
+      export function decodeString() { return '<svg ></svg>'; }
+      `,
+    );
+
+    await assert.rejects(
+      () =>
+        openIlluminateBackend("fir-native", {
+          firPackage: firPkgDir,
+          firRuntime: join(dir, "does-not-exist-runtime.mjs"),
+        }),
+      /explicit --fir-runtime not found/,
+    );
+    await assert.rejects(
+      () =>
+        openIlluminateBackend("fir-native", {
+          firPackage: firPkgDir,
+          firRuntime: "",
+        }),
+      /--fir-runtime PATH must be a non-empty file path/,
+    );
+
+    const h1 = await openIlluminateBackend("fir-native", { firPackage: firPkgDir });
+    const fp1 = h1.identity.executionFingerprint;
+    assert.equal(h1.identity.rtOpsPath, join(firPkgDir, "illuminate.wasm.rt-ops.json"));
+    assert.ok(typeof h1.identity.rtOpsSha256 === "string" && h1.identity.rtOpsSha256.length === 64);
+    await h1.dispose();
+
+    await writeFile(join(firPkgDir, "illuminate.wasm.rt-ops.json"), JSON.stringify(["opA", "opB"]));
+    const h2 = await openIlluminateBackend("fir-native", { firPackage: firPkgDir });
+    assert.notEqual(h2.identity.executionFingerprint, fp1);
+    assert.notEqual(h2.identity.rtOpsSha256, h1.identity.rtOpsSha256);
+    await h2.dispose();
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

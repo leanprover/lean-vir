@@ -41,10 +41,10 @@ export function createIlluminateDriver() {
     defaultCase: "grid-48",
     defaultKind: "grid",
     defaultStudy: "suite",
-    validKinds: [...ILLUMINATE_SCENE_NAMES],
+    validKinds: ["grid", "ring"],
     supportedTimingPhases: [...ILLUMINATE_TIMING_PHASES],
     defaultSizes: [12, 48, 192, 768],
-    defaultSizesForKind: (kind) => (kind === "badge" ? [1, 16, 64, 256] : [12, 48, 192, 768]),
+    defaultSizesForKind: () => [12, 48, 192, 768],
     defaultParams: null,
     getParams: (opts) => [opts.kind],
     paramFlagName: "--kind",
@@ -78,6 +78,11 @@ export function createIlluminateDriver() {
       });
     },
     buildSweepCases(opts) {
+      if (opts.kind === "badge") {
+        throw new Error(
+          'illuminate sweep does not support --kind badge (badgeScene renders 2 fixed primitives regardless of count); use --kind grid|ring for scaling sweeps (badge-1 remains valid for parity/run/compare/profile)',
+        );
+      }
       const cases = [];
       const seenCaseIds = new Set();
       for (const count of opts.sizes) {
