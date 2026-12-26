@@ -11,7 +11,7 @@ public import Vir.ProofWidgets.Html
 meta import Vir.Compiler.Interface.Classify.JsInterface
 public meta import Vir.Compiler.Interface.Classify.Reduce
 public meta import Lean.Data.Html.Syntax
-public meta import Lean.Data.Html.Elab
+meta import Lean.Data.Html.Elab
 
 public section
 
@@ -290,6 +290,10 @@ elab_rules : term
       let $valueId ← Lean.Vir.Js.Object.get ($object : $objectType) (← Lean.Vir.JsValue.ofString $(quote name))
       pure $narrowed)) resultType
 
+-- Keep the dependency on the upstream text token layout in one place.
+private meta def sourceText (text : Lean.Html.Syntax.Text) : String :=
+  text.raw[0].getAtomVal
+
 -- TextCommentsView.getText collapses spaces. Until upstream offers a whitespace
 -- policy, use its text tokens and decoder. Gaps around line breaks disappear,
 -- surviving lines join with one space, and references are always literal data.
@@ -299,7 +303,7 @@ private meta def jsxText (run : Lean.Html.Syntax.TextCommentsView) : CoreM Strin
   let mut afterBreak := false
   for item in run.stxs do
     let .inl text := item | continue
-    let s := text.raw[0].getAtomVal
+    let s := sourceText text
     let mut i : String.Pos.Raw := ⟨0⟩
     while !i.atEnd s do
       let c := i.get s
@@ -411,9 +415,12 @@ private meta def rootElement (stx : Content) : CoreM Element := do
       if root?.isSome then
         throwErrorAt element "`jsx%\{...}` must contain a single root element"
       root? := some element
-    | .textComments text =>
-      unless (← text.getText).trimAscii.isEmpty do
-        throwErrorAt text.getSyntax "`jsx%\{...}` must contain a single root element, not text"
+    | .textComments run =>
+      -- A character reference is content even when it decodes to a space.
+      for item in run.stxs do
+        let .inl text := item | continue
+        unless (sourceText text).all Lean.Html.isAsciiWhitespace do
+          throwErrorAt text "`jsx%\{...}` must contain a single root element, not text"
     | .interp _ value =>
       throwErrorAt value "`jsx%\{...}` must contain a single root element, not an interpolation"
   let some root := root? |

@@ -501,6 +501,15 @@ example (Toggle : React.FunctionComponent (Js FlagProps)) :
 example (Input : React.FunctionComponent React.Props) : React.ReactM React.Node :=
   jsx%{<Input>child</Input>}
 
+-- Only source whitespace and comments may surround the root.
+/-- error: `jsx%{...}` must contain a single root element, not text -/
+#guard_msgs in
+example : React.ReactM React.Node := jsx%{ &#32; <span/> }
+
+/-- error: `jsx%{...}` must contain a single root element, not text -/
+#guard_msgs in
+example : React.ReactM React.Node := jsx%{<span/><!-- trailing -->&#9;}
+
 example (_text : Js.String) : True := by
   fail_if_success have _ : React.ReactM React.Node := jsx%{}
   fail_if_success have _ : React.ReactM React.Node := jsx%{<!-- comment only -->}

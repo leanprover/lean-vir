@@ -5,9 +5,9 @@
    produce text children, multiline text joins with spaces, and text and
    quoted attributes decode character references. Escape literal ampersands
    as `&amp;`, use `<br/>` for void elements, and pass exact text through
-   `{Html.text s}`. Bare attributes pass `true`. Macros using the retired
-   `virProofWidgetsJsx*` syntax categories or `jsxTag` and `jsxText` parsers
-   and their helpers should use `Lean.Html.Syntax` views (#197).
+   `{Html.text s}`. Bare attributes pass `true`. For macros, replace the
+   retired `virProofWidgetsJsx*` categories, the `jsxTag` and `jsxText`
+   parsers, and their helpers with `Lean.Html.Syntax` views (#197, #424).
  - [ui] Import `Vir.UI` to share dismissal across DOM panels and React
    popups. With `UI.addDismissLayer doc signal ...`, Escape goes to the newest
    layer. An outside press or focus change can close several layers. Use
