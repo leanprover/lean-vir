@@ -103,6 +103,11 @@ lean_lib QuickstartResources where
   needs := #[`+QuickstartApp.Program:virResourcePack]
 ```
 
+When the program grows, name its other modules under the program module, such as
+`QuickstartApp.Program.Store`. Lake then finds them without another entry. A module with
+any other name, such as `QuickstartApp.Store`, must be added to `roots` of
+`QuickstartProgram`. Otherwise Lean reports that its `.olean` object file does not exist.
+
 Keep the `needs` entry (it triggers preparation before compiling the resource
 module), and ensure the program module never imports the resource module that
 embeds it. For a dependency-owned program, qualify only the Lake key

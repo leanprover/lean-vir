@@ -17,6 +17,7 @@ def narrowBoolean := Js.Boolean.fromAny
 def isString := Js.String.isString
 def isNumber := Js.Number.isNumber
 def isBoolean := Js.Boolean.isBoolean
+def isFunction := Js.Function.isFunction
 def castString (value : Js.Any) : RuntimeM (Js.Nullable Js.String) := do
   Js.Nullable.ofOption (← Js.cast? value)
 def castNumber (value : Js.Any) : RuntimeM (Js.Nullable (Js Float)) := do

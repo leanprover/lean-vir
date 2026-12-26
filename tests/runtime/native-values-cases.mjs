@@ -127,6 +127,11 @@ export async function runNativeValuesSmoke({ freshDir, wasmBytes }) {
       assert.equal(runtime.call("narrowBoolean", value), value);
       assert.equal(runtime.call("castBoolean", value), value);
     }
+    // A React host can pass `retry={failed && onRetry}`, so false must not look like a callback.
+    for (const value of [() => { throw new Error("not called"); }, class {}])
+      assert.equal(runtime.call("isFunction", value), true);
+    for (const value of [false, null, undefined, "text", { call() {} }])
+      assert.equal(runtime.call("isFunction", value), false);
     let failedNarrowingConversions = 0;
     const failedNarrowingValue = {
       valueOf() { failedNarrowingConversions++; return 1; },
