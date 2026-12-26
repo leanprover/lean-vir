@@ -93,8 +93,9 @@ exact definitions). Broad `npm test` includes `test:runtime`'s browser group
 `react-lean-ref`, `react-hydrate-root`), but resource
 and Pages browser checks run separately.
 
-- **Docs / mailbox / quiet runner:** `npm run check:docs`, `npm run test:mailbox`,
-  `npm run test:quiet`, `npm run check:api-coverage`.
+- **Docs / mailbox / quiet runner / PR metadata:** `npm run check:docs`,
+  `npm run test:mailbox`, `npm run test:quiet`, `npm run test:pr-message`,
+  `npm run check:api-coverage`.
 - **Handoffs:** record tested commit, checks, and remaining risks
   ([AGENTS.md](../AGENTS.md#agent-coordination)); recheck shared boundaries after
   combining branches.
