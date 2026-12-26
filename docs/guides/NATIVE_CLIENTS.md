@@ -35,14 +35,15 @@ meta-import `Vir.GeneratePackage`.
 `signature.toExpectedSignature` produces the typed callable contract (`args`,
 `result`, and `effect`) expected by JavaScript's
 `createProgram({ expectedExports })`, independently of any produced manifest.
-Use `ExpectedSignature.matches` for Lean-side comparisons. Encode it with
+Use `expected.matches actual` to check a classified export or
+`a.sameContract b` to compare two expectations. Encode a contract with
 `toJson` at the JavaScript boundary. The meta-only `ToExpr` module can embed a
 typed contract directly in generated Lean code; `toExpectedSignatureJson`
 remains available for contracts that must be stored as JSON strings:
 
 ```lean
 elab "expected_signature% " entry:ident : term => do
-  let info ← Lean.getConstInfo entry.getId
+  let info ← Lean.getConstInfo (← Lean.Elab.realizeGlobalConstNoOverloadWithInfo entry)
   let .ok signature ← Vir.Interface.analyzeExportInterface info.type
     | Lean.throwError "cannot classify expected interface for {entry}"
   return Lean.toExpr signature.toExpectedSignature

@@ -111,7 +111,7 @@ def direct (x : String) : String := x
 -- Exercise the emitted expression in a real declaration, as a compiler
 -- client storing a typed contract for later admission would.
 local elab "expected_signature% " entry:ident : term => do
-  let info ← Lean.getConstInfo entry.getId
+  let info ← Lean.getConstInfo (← Lean.Elab.realizeGlobalConstNoOverloadWithInfo entry)
   let .ok signature ← Vir.Interface.analyzeExportInterface info.type
     | Lean.throwError "cannot classify {entry}"
   return Lean.toExpr signature.toExpectedSignature
@@ -119,7 +119,21 @@ local elab "expected_signature% " entry:ident : term => do
 private def embedded : Vir.Interface.ExpectedSignature :=
   expected_signature% InterfaceReduction.direct
 
-#guard embedded == expectedStringCall
+#guard embedded.sameContract expectedStringCall
+#guard !(embedded.sameContract { expectedStringCall with args := #[] })
+#guard !(embedded.sameContract { expectedStringCall with args := #[.nat] })
+
+structure CallbackPacket where
+  text : String
+  ok : Bool
+
+def inspectPacket (x : CallbackPacket) (_f : (left : Nat) → String) := x
+def renamedPacket (x : CallbackPacket) (_f : (right : Nat) → String) := x
+def changedPacket (x : CallbackPacket) (_f : (right : Nat) → Bool) := x
+
+private def contract := expected_signature% inspectPacket
+#guard contract.sameContract (expected_signature% renamedPacket)
+#guard !(contract.sameContract (expected_signature% changedPacket))
 
 @[vir_export] def projected (x : Text) : Text := x
 @[vir_export] def parameterized (x : (carrierOf String).type) : String := x

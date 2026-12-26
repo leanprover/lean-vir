@@ -8,7 +8,6 @@ module
 
 public import Vir.Compiler.Interface.Model
 public meta import Lean.ToExpr
-public meta import Lean.Elab.Term
 meta import Lean.Elab.Deriving
 
 public section

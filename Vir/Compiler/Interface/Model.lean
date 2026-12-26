@@ -272,13 +272,14 @@ structure ClassifiedSignature where
   effect : InterfaceEffect
   erasedPrefixArgs : Nat := 0
 
-/-- The public callable contract, independent of Lean binder names and erased
-implementation slots. This is the typed form of `expectedExports` entries. -/
+/-- The typed form of an `expectedExports` entry. Nested types may retain Lean
+display names. Use `sameContract` to compare two expectations or `matches`
+to check a classified export. -/
 structure ExpectedSignature where
   args : Array InterfaceType
   result : InterfaceType
   effect : InterfaceEffect
-  deriving BEq, Repr
+  deriving Repr
 
 /-- Drop Lean-facing argument labels and implementation-only slots from an
 analyzed export signature before comparing its JavaScript value contract. -/

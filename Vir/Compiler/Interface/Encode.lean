@@ -316,9 +316,13 @@ def ExpectedSignature.toJson (signature : ExpectedSignature) : String :=
 the same canonical wire projection as `ExpectedSignature.toJson`, so Lean
 display labels and nested callback argument names omitted by the wire schema
 cannot create false mismatches. -/
+def ExpectedSignature.sameContract (a b : ExpectedSignature) : Bool :=
+  a.effect == b.effect && a.args.size == b.args.size &&
+    ((a.args == b.args && a.result == b.result) || a.toJson == b.toJson)
+
+/-- Check that an analyzed export has the expected JavaScript value contract. -/
 def ExpectedSignature.matches (expected : ExpectedSignature) (actual : ClassifiedSignature) : Bool :=
-  let actual := actual.toExpectedSignature
-  expected == actual || expected.toJson == actual.toJson
+  expected.sameContract actual.toExpectedSignature
 
 /-- Independent callable expectation for `expectedExports`. Argument display
 names and erased implementation slots do not cross the JavaScript boundary. -/
