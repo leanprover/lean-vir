@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 Lean FRO LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Author: Emilio J. Gallego Arias
 -/
 module
 
@@ -79,6 +80,8 @@ def Bundle.programMembers (bundle : Bundle) : Except String (Array File) := do
 /-- Runtime inputs for an in-memory host, before any transport encoding. -/
 structure RuntimePayload where
   contentId : String
+  /-- Structural JSON for transport. Use `contentId` for identity and never hash a
+  reserialization of this value. -/
   descriptor : Json
   wasm : File
 

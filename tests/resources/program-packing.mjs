@@ -335,6 +335,14 @@ for (const [label, mutate] of [
     },
   ],
   [
+    "extra-member-key",
+    (_d, files) => {
+      const set = JSON.parse(files.get("program.irpkg-set.json"));
+      set.packages[0].extra = true;
+      files.set("program.irpkg-set.json", Buffer.from(JSON.stringify(set)));
+    },
+  ],
+  [
     "wrong-member-hash",
     (_d, files) => {
       const set = JSON.parse(files.get("program.irpkg-set.json"));

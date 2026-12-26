@@ -69,16 +69,26 @@ run_cmd do
 `);
 run(join(root, ".lake/build/bin/vir_resource_tests"), ["pack", join(project, "pack.virres")], "prepare");
 run("lake", ["env", "lean", "DataOnly.lean"], "data-only-imports");
-// A widget can read members without importing the persisted compiler adapter.
-writeFileSync(join(project, "MembersOnly.lean"), `module
-import Vir.Resources.Members
-meta import Lean.Elab.Command
+// Use a non-module client so private imports are visible. Walk only ordinary
+// imports from Members, excluding the test harness's own elaborator imports.
+writeFileSync(join(project, "MembersOnly.lean"), `import Vir.Resources.Members
+import Lean.Elab.Command
 run_cmd do
   let env ← Lean.getEnv
-  for name in #[\`Vir.Resources.Build, \`Vir.Resources.Program, \`Vir.Resources.Embed,
-      \`Vir.Resources.Pack, \`Vir.NativePayload, \`Lean] do
-    if env.header.moduleNames.contains name then
-      throwError "in-memory projections imported native machinery: {name}"
+  let mut pending := [\`Vir.Resources.Members]
+  let mut seen : Lean.NameSet := {}
+  while let name :: rest := pending do
+    pending := rest
+    if seen.contains name then continue
+    seen := seen.insert name
+    let some index := env.getModuleIdx? name | throwError "missing module {name}"
+    for dep in env.header.moduleData[index.toNat]!.imports do
+      if dep.isMeta then continue
+      unless #[\`Init, \`Std, \`Lean.Data].any (·.isPrefixOf dep.module) ||
+          #[\`Lean.ImportingFlag, \`Vir.Hash, \`Vir.Package.Format, \`Vir.Resources.Types,
+            \`Vir.Resources.Validate].contains dep.module do
+        throwError "unexpected runtime import from {name} to {dep.module}"
+      pending := dep.module :: pending
 `);
 run("lake", ["env", "lean", "MembersOnly.lean"], "members-only-imports");
 run("lake", ["build", "check"], "compile");

@@ -93,7 +93,8 @@ def widgetInputs (runtime program : Bundle) :
   disagreements with the inventory return an error.
 - `runtimePayload` returns the content ID, descriptor as `Lean.Json` and the
   `wasm` role's file. The caller decides when to request bytes and how to
-  encode them for transport.
+  encode them for transport. Use `contentId` for identity because reserializing
+  the structural JSON can change the canonical bytes used for hashing.
 
 Use bundles from embedding or `Pack.decode`. For hand-built bundles, run
 `Bundle.validate` first. Both accessors rely on the verified inventory so

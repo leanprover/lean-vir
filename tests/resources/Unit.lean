@@ -190,14 +190,31 @@ private def portablePathTests : IO Unit := do
       else failure code (validateDescriptor descriptor)
   IO.println s!"portable paths: {cases.size} shared lexical cases, both inventory orders passed"
 
+private def runtimePayloadTests : IO Unit := do
+  -- Keep the shared cross-language identity vector unchanged.
+  let wasm : File := ⟨"runtime.wasm", ⟨#[0, 97, 115, 109, 255]⟩⟩
+  let info : FileInfo := ⟨wasm.path, "application/wasm", wasm.bytes.size, sha256 wasm.bytes⟩
+  let inventory := fun entries => withDescriptor { runtime with files := #[runtime.files[0]!, wasm] }
+    { runtime.descriptor with files := entries }
+  let script := runtime.descriptor.files[0]!
+  let bundle := inventory #[script, info]
+  let _ ← success "runtime projection fixture" bundle.validate
+  let payload ← IO.ofExcept bundle.runtimePayload
+  check "exact Wasm file" (payload.wasm.path == wasm.path && payload.wasm.bytes == wasm.bytes)
+  let profile ← IO.ofExcept (payload.descriptor.getObjVal? "compatibility")
+  check "runtime identity" (payload.contentId == bundle.contentId &&
+    (payload.descriptor.getObjValAs? String "kind").toOption == some "runtime" &&
+    (profile.getObjValAs? Nat "virVersion").toOption == some compatibility.virVersion)
+  check "wrong bundle kind" (!runtime.programMembers.isOk && !program.runtimePayload.isOk)
+  check "missing Wasm" (!({ bundle with files := #[runtime.files[0]!] } : Bundle).runtimePayload.isOk)
+  check "missing Wasm inventory" (!(inventory #[script]).runtimePayload.isOk)
+  check "wrong Wasm media type"
+    (!(inventory #[script, { info with mediaType := "application/octet-stream" }]).runtimePayload.isOk)
+  let short := { wasm with bytes := wasm.bytes.extract 0 (wasm.bytes.size - 1) }
+  check "short Wasm" (!({ bundle with files := #[runtime.files[0]!, short] } : Bundle).runtimePayload.isOk)
+
 open Vir.GeneratePackage in
 private def memberTests : IO Unit := do
-  let payload ← IO.ofExcept runtime.runtimePayload
-  let descriptor ← IO.ofExcept <| Lean.Json.parse (String.fromUTF8! (encodeDescriptor runtime.descriptor))
-  check "runtime projection" (payload.contentId == runtime.contentId && payload.descriptor == descriptor &&
-    payload.wasm.path == "runtime.wasm" && payload.wasm.bytes == runtime.files[1]!.bytes)
-  check "wrong bundle kind" (!runtime.programMembers.isOk && !program.runtimePayload.isOk)
-  check "missing Wasm" (!({ runtime with files := #[] } : Bundle).runtimePayload.isOk)
   let dep : File := ⟨"parts/0.irpkg", ⟨#[0, 255]⟩⟩
   let root : File := ⟨"program.irpkg", ⟨#[254, 0]⟩⟩
   let depEntry : PackageSet.Member :=
@@ -218,7 +235,19 @@ private def memberTests : IO Unit := do
     (files.map (·.bytes) == #[dep.bytes, root.bytes])
   let single ← IO.ofExcept (make (PackageSet.encode #[rootEntry]) #[root]).programMembers
   check "root only" (single.map (·.bytes) == #[root.bytes])
+  let emptyDep := { dep with bytes := ByteArray.empty }
+  let emptyEntry := { depEntry with byteLength := 0, sha256 := sha256 emptyDep.bytes }
+  let emptyMember := make (PackageSet.encode #[emptyEntry, rootEntry]) #[root, emptyDep]
+  check "empty member with matching identity" (!emptyMember.programMembers.isOk)
+  let json ← IO.ofExcept (Lean.Json.parse set)
+  let entries ← IO.ofExcept (do (← json.getObjVal? "packages").getArr?)
+  let extra := entries[0]!.setObjVal! "extra" .null
   for (label, text) in #[
+      ("extra set key", (json.setObjVal! "extra" .null).compress),
+      ("extra member key", (json.setObjVal! "packages" (.arr (entries.set! 0 extra))).compress),
+      ("wrong version", (json.setObjVal! "version" (Lean.toJson (currentPackageSetVersion + 1))).compress),
+      ("wrong path", PackageSet.encode #[{ depEntry with path := "parts/1.irpkg" }, rootEntry]),
+      ("invalid name", PackageSet.encode #[{ depEntry with moduleName := "App..Dep" }, rootEntry]),
       ("malformed", "{"), ("wrong format", set.replace packageSetFormat "other"),
       ("no packages", PackageSet.encode #[]), ("root first", PackageSet.encode #[rootEntry, depEntry]),
       ("wrong root", PackageSet.encode #[depEntry, { rootEntry with moduleName := "Other" }]),
@@ -229,6 +258,7 @@ private def memberTests : IO Unit := do
   check "missing dependency" (!(make set #[root]).programMembers.isOk)
 
 private def unitTests : IO Unit := do
+  runtimePayloadTests
   memberTests
   siteTests
   portablePathTests
