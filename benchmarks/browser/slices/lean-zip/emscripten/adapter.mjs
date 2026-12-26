@@ -90,29 +90,54 @@ export async function loadEmscriptenLeanZipPackage(packageDir) {
   }
 
   let disposed = false;
+  function compressRawTimed(input, level) {
+    if (disposed) throw new Error("Emscripten adapter has been disposed");
+    const totalStart = process.hrtime.bigint();
+    const ptr = exports.fir_lean_zip_c_input_alloc(input.byteLength);
+    if (ptr === 0) throw new Error("fir_lean_zip_c_input_alloc failed");
+    try {
+      if (input.byteLength !== 0) {
+        instance.HEAPU8.set(input, ptr);
+      }
+      const execStart = process.hrtime.bigint();
+      const marshalNs = Number(execStart - totalStart);
+      const status = exports.fir_lean_zip_c_compress(input.byteLength, level);
+      const decodeStart = process.hrtime.bigint();
+      const executeNs = Number(decodeStart - execStart);
+      if (status !== 0) {
+        throw new Error(`fir_lean_zip_c_compress failed with status ${status}`);
+      }
+      const outPtr = exports.fir_lean_zip_c_result_ptr();
+      const outLen = exports.fir_lean_zip_c_result_len();
+      const bytes = instance.HEAPU8.slice(outPtr, outPtr + outLen);
+      exports.fir_lean_zip_c_release();
+      const end = process.hrtime.bigint();
+      const decodeNs = Number(end - decodeStart);
+      const totalNs = Number(end - totalStart);
+      return {
+        bytes,
+        timings: {
+          marshalMs: marshalNs / 1e6,
+          executeMs: executeNs / 1e6,
+          decodeMs: decodeNs / 1e6,
+          totalMs: totalNs / 1e6,
+          executeNs,
+          totalNs,
+        },
+      };
+    } catch (error) {
+      exports.fir_lean_zip_c_release();
+      throw error;
+    }
+  }
   return {
     manifest,
     wasmPath,
     wasmBytes,
     prepareMs,
+    compressRawTimed,
     compressRaw(input, level) {
-      if (disposed) throw new Error("Emscripten adapter has been disposed");
-      const ptr = exports.fir_lean_zip_c_input_alloc(input.byteLength);
-      if (ptr === 0) throw new Error("fir_lean_zip_c_input_alloc failed");
-      try {
-        if (input.byteLength !== 0) {
-          instance.HEAPU8.set(input, ptr);
-        }
-        const status = exports.fir_lean_zip_c_compress(input.byteLength, level);
-        if (status !== 0) {
-          throw new Error(`fir_lean_zip_c_compress failed with status ${status}`);
-        }
-        const outPtr = exports.fir_lean_zip_c_result_ptr();
-        const outLen = exports.fir_lean_zip_c_result_len();
-        return instance.HEAPU8.slice(outPtr, outPtr + outLen);
-      } finally {
-        exports.fir_lean_zip_c_release();
-      }
+      return compressRawTimed(input, level).bytes;
     },
     dispose() {
       if (!disposed) {
