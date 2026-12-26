@@ -310,6 +310,11 @@ export function parseCli(argv) {
   if (opts.slice !== "prettyM" && opts.widths !== null) {
     throw new Error(`--widths/--width is only valid for --slice prettyM (not --slice ${opts.slice})`);
   }
+  if (opts.slice !== "illuminate" && opts.firRuntime !== null) {
+    throw new Error(
+      `--fir-runtime is only valid for --slice illuminate (not --slice ${opts.slice}; ${opts.slice} uses its FIR package's bundled adapter)`,
+    );
+  }
   opts.caseSpec = opts.caseSpec ?? driver.defaultCase;
   opts.kind = opts.kind ?? driver.defaultKind;
   if (!driver.validKinds.includes(opts.kind)) {
@@ -371,7 +376,7 @@ Artifact flags:
   --native-bin PATH
   --vir-wasm PATH / --vir-dev-wasm PATH / --vir-irpkg PATH / --vir-fallback-irpkg PATH / --vir-probe-irpkg PATH
   --vir-client-native-wasm PATH / --vir-client-native-dev-wasm PATH / --vir-client-native-irpkg PATH
-  --fir-package DIR / --fir-runtime PATH
+  --fir-package DIR / --fir-runtime PATH (illuminate only)
   --emscripten-package DIR / --emscripten-profile-package DIR
 
 Optional ledger flags (for compare):

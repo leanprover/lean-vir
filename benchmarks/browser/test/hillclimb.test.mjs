@@ -1470,6 +1470,32 @@ test("illuminate slice: case parsing, SVG validation, backend specs, driver pari
       ]),
     /--fir-runtime requires a non-empty path/,
   );
+  assert.throws(
+    () =>
+      parseCli([
+        "run",
+        "--slice",
+        "prettyM",
+        "--backend",
+        "fir-native",
+        "--fir-runtime",
+        "/tmp/missing-runtime.mjs",
+      ]),
+    /--fir-runtime is only valid for --slice illuminate/,
+  );
+  assert.throws(
+    () =>
+      parseCli([
+        "run",
+        "--slice",
+        "lean-zip",
+        "--backend",
+        "fir-native",
+        "--fir-runtime",
+        "/tmp/missing-runtime.mjs",
+      ]),
+    /--fir-runtime is only valid for --slice illuminate/,
+  );
 
   assert.equal(parseIlluminateBackendSpec("vir:/tmp/a.wasm,/tmp/a.irpkg").overrideIrpkgPath, "/tmp/a.irpkg");
   assert.throws(() => parseIlluminateBackendSpec("vir-fallback"), /unknown illuminate backend/);

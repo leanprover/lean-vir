@@ -165,21 +165,24 @@ lives in `slices/<id>/driver.mjs` with shared backend helpers in
 
 - **`--timing-phase total` (default):** `native` measures pure Lean compute
   in-process via `IO.monoNanosNow` (excluding process startup and input
-  parsing/I/O), whereas Wasm backends measure JS-to-Wasm marshaling plus Wasm
-  execution (with harness canonicalization and VIR event-list reversal excluded
-  from the timer). On `prettyM`, per-phase medians (`marshalMs`, `executeMs`,
-  `decodeMs`, `totalMs`) are also recorded in `run`, `sweep.json`/`sweep.md`,
-  and `compare.json`.
-- **`--timing-phase execute` (`prettyM` `run`, `sweep`, `compare`):** isolates
-  compute from JS marshaling for compiler hill-climbing:
-  - `native`: pure `prettyFormatTraceRaw` (`IO.monoNanosNow`).
+  parsing/I/O), whereas Wasm backends measure JS-to-Wasm input encoding plus
+  Wasm execution and output decoding (with harness canonicalization and VIR
+  event-list reversal excluded from the timer). On `prettyM` and `illuminate`,
+  per-phase medians (`marshalMs`, `executeMs`, `decodeMs`, `totalMs`) are also
+  recorded in `run`, `sweep.json`/`sweep.md`, and `compare.json`.
+- **`--timing-phase execute` (`prettyM` and `illuminate` `run`, `sweep`, `compare`):**
+  isolates compute from JS input encoding and output decoding for compiler
+  hill-climbing:
+  - `native`: pure `prettyFormatTraceRaw` / `renderSceneSvg` (`IO.monoNanosNow`).
   - `vir`: `VirRuntime.callTimed` `executeMs` (`vir_call_resolved_objects` —
-    pure Wasm IR interpreter execution of `prettyFormatTraceRaw`).
-  - `fir-native`: `adapter.execute(prepared)` via `process.hrtime.bigint()`
-    (pure Wasm `prettyFormatTraceRaw`, excluding `prepare`/`decode`).
-  - `emscripten`: `fir_lcnf_c_pretty_render` via relative `hrtime` adapter clock
-    (excludes JS wire encode/decode; note FIR's current Emscripten bridge still
-    performs in-Wasm Lean binary wire decode/encode around `prettyM`).
+    pure Wasm IR interpreter execution, excluding JS lowering and lifting).
+  - `fir-native`: on `prettyM`, `adapter.execute(prepared)` via
+    `process.hrtime.bigint()` (excluding `prepare`/`decode`); on `illuminate`,
+    the Wasm export call inside `callRewound` (excluding `Nat` input encoding,
+    UTF-8 SVG `String` decoding, and heap rewind).
+  - `emscripten`: `adapter` `timings.executeMs` via relative `hrtime` clock
+    (excludes JS encode/decode; note FIR's current `prettyM` Emscripten bridge
+    still performs in-Wasm Lean binary wire decode/encode around `prettyM`).
 
 Backend specs accept `<backend>` or `<backend>:/path/to/artifact-or-package`
 (or paired VIR overrides `<vir-backend>:/path/a.wasm,/path/a.irpkg`, or
