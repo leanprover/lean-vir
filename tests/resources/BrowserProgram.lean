@@ -102,6 +102,12 @@ public def Vir.Resources.Test.closePort (port : @& MessagePort) : DomM Unit :=
   MessagePort.close port
 
 @[vir_export]
+public def Vir.Resources.Test.postDuplicateTransfer (port : @& MessagePort)
+    (buffer : @& Js.ArrayBuffer) : DomM Unit := do
+  let transfer : TransferList ← js#[Js.erase buffer, Js.erase buffer]
+  MessagePort.postMessageWithTransfer port (Js.erase buffer) transfer
+
+@[vir_export]
 public def Vir.Resources.Test.startPixelPortRoundTrip (buffer : @& Js.ArrayBuffer) :
     DomM Js.Object := do
   let channel ← MessageChannel.create

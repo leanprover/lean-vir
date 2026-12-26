@@ -6,7 +6,7 @@ Author: Emilio J. Gallego Arias
 
 module
 
-public import Vir.Browser
+public import Vir.Browser.Generated
 
 public section
 

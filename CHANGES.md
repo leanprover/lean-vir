@@ -16,9 +16,10 @@
    callback that preserves the original JavaScript error value and skips entry
    after program retirement. Existing hosts that do not expose `hydrateRoot`
    keep working when hydration is unused (#408).
- - [browser] Import `Vir.Browser.Workers` to start and terminate Web Workers,
-   send native messages through workers and ports, and transfer buffers with
-   `postMessageWithTransfer`. See the [Worker guide](docs/guides/WORKERS.md).
+ - [browser] `Vir.Browser` now includes `Vir.Browser.Workers`. Create and
+   terminate Web Workers, send native messages through workers and ports, and
+   transfer buffers with `postMessageWithTransfer` (#418). See the
+   [Worker guide](docs/guides/WORKERS.md).
  - [browser] `DomM.onSettled promise onFulfilled onRejected (signal := signal)`
    skips both callbacks once the signal aborts or the runtime is disposed,
    fulfilling the returned promise with `undefined` while keeping

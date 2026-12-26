@@ -43,7 +43,7 @@
         "Event": ["inputElement?"],
         "EventTarget": ["addEventListener", "addEventListenerHandle", "removeEventListener"]
       },
-      "parents": { "SVGRect": [], "DOMException": [], "Worker": ["EventTarget"], "MessagePort": ["EventTarget"], "MessageEvent": ["Event"], "ErrorEvent": ["Event"], "MessageChannel": [] },
+      "parents": { "SVGRect": [], "DOMException": [], "Worker": ["EventTarget"], "MessagePort": ["EventTarget"] },
       "brands": {
         "Element": { "getter": "tagName" },
         "ElementCSSInlineStyle": { "getter": "style", "anyOf": ["HTMLElement", "SVGElement", "MathMLElement"] },
@@ -112,6 +112,11 @@
       "HTMLOrSVGElement": {"lean": "HTMLOrSVGElement", "representation": "view", "semantics": "preserving", "reason": "Preserves the receiver of the HTML or SVG mixin."},
       "CanvasPattern": {"lean": "CanvasPattern", "representation": "view", "semantics": "preserving", "reason": "Preserves the native CanvasPattern value."},
       "DOMRectList": {"lean": "DOMRectList", "representation": "view", "semantics": "preserving", "reason": "Preserves the native DOMRectList value."},
+      "ErrorEvent": {"lean": "ErrorEvent", "representation": "view", "semantics": "preserving", "reason": "Preserves the native ErrorEvent value."},
+      "MessageChannel": {"lean": "MessageChannel", "representation": "view", "semantics": "preserving", "reason": "Preserves the native MessageChannel value."},
+      "MessageEvent": {"lean": "MessageEvent", "representation": "view", "semantics": "preserving", "reason": "Preserves the native MessageEvent value."},
+      "MessagePort": {"lean": "MessagePort", "representation": "view", "semantics": "preserving", "reason": "Preserves the native MessagePort value."},
+      "Worker": {"lean": "Worker", "representation": "view", "semantics": "preserving", "reason": "Preserves the native Worker value."},
       "EventListener": {"lean": "EventListener", "representation": "view", "semantics": "preserving", "reason": "Preserves the native EventListener value."},
       "FocusEvent": {"lean": "FocusEvent", "representation": "view", "semantics": "preserving", "reason": "Preserves the native FocusEvent value."},
       "HTMLDetailsElement": {"lean": "HTMLDetailsElement", "representation": "view", "semantics": "preserving", "reason": "Preserves the native HTMLDetailsElement value."},
@@ -1174,16 +1179,6 @@
         "result": { "type": { "lean": "Unit", "representation": "immediate" } }
       },
       {
-        "id": "browser.worker.terminate", "group": "worker", "target": "browser.worker.terminate",
-        "lean": "Lean.Vir.Browser.Worker.terminate", "marker": "vir_js",
-        "reason": "Calls native Worker.terminate. The worker stops immediately and does not run Lean cleanup.",
-        "upstreamRelation": { "kind": "upstream-adapter", "member": "Worker.terminate", "semantics": "preserving" },
-        "access": { "kind": "method", "member": "terminate" },
-        "effect": { "id": "dom", "lean": "DomM" },
-        "arguments": [{ "name": "worker", "type": { "lean": "Worker", "representation": "js-resource" } }],
-        "result": { "type": { "lean": "Unit", "representation": "immediate" } }
-      },
-      {
         "id": "browser.messagePort.postMessage", "group": "worker", "target": "browser.messagePort.postMessage",
         "lean": "Lean.Vir.Browser.MessagePort.postMessage", "marker": "vir_js",
         "reason": "Posts the exact structured-clone message without a transfer list.",
@@ -1211,26 +1206,6 @@
         "result": { "type": { "lean": "Unit", "representation": "immediate" } }
       },
       {
-        "id": "browser.messagePort.start", "group": "worker", "target": "browser.messagePort.start",
-        "lean": "Lean.Vir.Browser.MessagePort.start", "marker": "vir_js",
-        "reason": "Starts dispatching messages on the exact native MessagePort.",
-        "upstreamRelation": { "kind": "upstream-adapter", "member": "MessagePort.start", "semantics": "preserving" },
-        "access": { "kind": "method", "member": "start" },
-        "effect": { "id": "dom", "lean": "DomM" },
-        "arguments": [{ "name": "port", "type": { "lean": "MessagePort", "representation": "js-resource" } }],
-        "result": { "type": { "lean": "Unit", "representation": "immediate" } }
-      },
-      {
-        "id": "browser.messagePort.close", "group": "worker", "target": "browser.messagePort.close",
-        "lean": "Lean.Vir.Browser.MessagePort.close", "marker": "vir_js",
-        "reason": "Closes the exact native MessagePort.",
-        "upstreamRelation": { "kind": "upstream-adapter", "member": "MessagePort.close", "semantics": "preserving" },
-        "access": { "kind": "method", "member": "close" },
-        "effect": { "id": "dom", "lean": "DomM" },
-        "arguments": [{ "name": "port", "type": { "lean": "MessagePort", "representation": "js-resource" } }],
-        "result": { "type": { "lean": "Unit", "representation": "immediate" } }
-      },
-      {
         "id": "browser.messageChannel.create", "group": "worker", "target": "browser.messageChannel.create",
         "lean": "Lean.Vir.Browser.MessageChannel.create", "marker": "vir_js",
         "reason": "Constructs a native MessageChannel with its entangled ports.",
@@ -1240,44 +1215,14 @@
         "result": { "type": { "lean": "MessageChannel", "representation": "js-resource" } }
       },
       {
-        "id": "browser.messageChannel.getPort1", "group": "worker", "target": "browser.messageChannel.getPort1",
-        "lean": "Lean.Vir.Browser.MessageChannel.getPort1", "marker": "vir_js",
-        "reason": "Reads the native first port from a MessageChannel.",
-        "upstreamRelation": { "kind": "upstream-adapter", "member": "MessageChannel.port1", "semantics": "preserving" },
-        "access": { "kind": "get", "member": "port1" },
-        "effect": { "id": "dom", "lean": "DomM" },
-        "arguments": [{ "name": "channel", "type": { "lean": "MessageChannel", "representation": "js-resource" } }],
-        "result": { "type": { "lean": "MessagePort", "representation": "js-resource" } }
-      },
-      {
-        "id": "browser.messageChannel.getPort2", "group": "worker", "target": "browser.messageChannel.getPort2",
-        "lean": "Lean.Vir.Browser.MessageChannel.getPort2", "marker": "vir_js",
-        "reason": "Reads the native second port from a MessageChannel.",
-        "upstreamRelation": { "kind": "upstream-adapter", "member": "MessageChannel.port2", "semantics": "preserving" },
-        "access": { "kind": "get", "member": "port2" },
-        "effect": { "id": "dom", "lean": "DomM" },
-        "arguments": [{ "name": "channel", "type": { "lean": "MessageChannel", "representation": "js-resource" } }],
-        "result": { "type": { "lean": "MessagePort", "representation": "js-resource" } }
-      },
-      {
         "id": "browser.messageEvent.getData", "group": "worker", "target": "browser.messageEvent.getData",
         "lean": "Lean.Vir.Browser.MessageEvent.getData", "marker": "vir_js",
-        "reason": "Reads the exact structured-clone data property of a native MessageEvent.",
+        "reason": "Reads the exact structured-clone data property of a native MessageEvent. TypeScript declares this property as generic T, so it stays an explicit protocol operation until the generic result has a faithful binding representation.",
         "upstreamRelation": { "kind": "upstream-adapter", "member": "MessageEvent.data", "semantics": "preserving" },
         "access": { "kind": "get", "member": "data" },
         "effect": { "id": "dom", "lean": "DomM" },
         "arguments": [{ "name": "event", "type": { "lean": "MessageEvent", "representation": "js-resource" } }],
         "result": { "type": { "lean": "Lean.Vir.Js.Any", "representation": "js-resource" } }
-      },
-      {
-        "id": "browser.errorEvent.getMessage", "group": "worker", "target": "browser.errorEvent.getMessage",
-        "lean": "Lean.Vir.Browser.ErrorEvent.getMessage", "marker": "vir_js",
-        "reason": "Reads the exact native message from an ErrorEvent, such as a Worker script failure.",
-        "upstreamRelation": { "kind": "upstream-adapter", "member": "ErrorEvent.message", "semantics": "preserving" },
-        "access": { "kind": "get", "member": "message" },
-        "effect": { "id": "dom", "lean": "DomM" },
-        "arguments": [{ "name": "event", "type": { "lean": "ErrorEvent", "representation": "js-resource" } }],
-        "result": { "type": { "lean": "Lean.Vir.Js.String", "representation": "js-resource" } }
       }
     ]
   },
@@ -1288,7 +1233,14 @@
       "targets": ["browser.worker.*", "browser.messagePort.*", "browser.messageChannel.*", "browser.messageEvent.*", "browser.errorEvent.*"],
       "lean": { "public": ["Lean.Vir.Browser.Worker", "Lean.Vir.Browser.MessagePort", "Lean.Vir.Browser.MessageChannel", "Lean.Vir.Browser.MessageEvent", "Lean.Vir.Browser.ErrorEvent"] },
       "upstream": { "kind": "typescript", "package": "typescript", "version": "6.0.3", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "sourceUrl": "https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts", "roots": ["Worker", "MessagePort", "MessageChannel", "MessageEvent", "ErrorEvent"] },
-      "mappings": []
+      "mappings": [
+        {"typescript": "ErrorEvent.message", "accessors": {"get": {"target": "browser.errorEvent.getMessage", "lean": "Lean.Vir.Browser.ErrorEvent.getMessage"}}},
+        {"typescript": "MessageChannel.port1", "accessors": {"get": {"target": "browser.messageChannel.getPort1", "lean": "Lean.Vir.Browser.MessageChannel.getPort1"}}},
+        {"typescript": "MessageChannel.port2", "accessors": {"get": {"target": "browser.messageChannel.getPort2", "lean": "Lean.Vir.Browser.MessageChannel.getPort2"}}},
+        {"typescript": "MessagePort.close", "targets": ["browser.messagePort.close"], "lean": ["Lean.Vir.Browser.MessagePort.close"]},
+        {"typescript": "MessagePort.start", "targets": ["browser.messagePort.start"], "lean": ["Lean.Vir.Browser.MessagePort.start"]},
+        {"typescript": "Worker.terminate", "targets": ["browser.worker.terminate"], "lean": ["Lean.Vir.Browser.Worker.terminate"]}
+      ]
     },
     {
       "id": "webgl2",

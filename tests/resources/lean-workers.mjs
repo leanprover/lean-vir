@@ -79,6 +79,13 @@ export async function checkLeanWorkers(cdp) {
       try {
         const plain = await receive(channel.port2);
         const moved = await receive(channel.port2);
+        const duplicateBuffer = new ArrayBuffer(8);
+        let duplicateTransferError = false;
+        try {
+          call('postDuplicateTransfer', channel.port1, duplicateBuffer);
+        } catch (error) {
+          duplicateTransferError = error instanceof DOMException && error.name === 'DataCloneError';
+        }
         return {
           accepted, completed, detached, stopped, typed,
           pixels: [...new Uint8Array(tile.pixels)],
@@ -86,6 +93,8 @@ export async function checkLeanWorkers(cdp) {
           plain, moved: [...new Uint8Array(moved.pixels)],
           portDetached: source.byteLength === 0,
           typedPort: channel.capture.last === moved,
+          duplicateTransferError,
+          duplicateBufferAttached: duplicateBuffer.byteLength === 8,
         };
       } finally {
         call('closePort', channel.port1);
@@ -112,5 +121,6 @@ export async function checkLeanWorkers(cdp) {
     accepted: [2, 4], completed: [2, 1, 4], detached: [0, 0, 0], stopped: true, typed: true,
     pixels: expectedPixels, restarted: expectedPixels, plain: "plain-message", moved: [1, 3, 5, 7],
     portDetached: true, typedPort: true,
+    duplicateTransferError: true, duplicateBufferAttached: true,
   });
 }

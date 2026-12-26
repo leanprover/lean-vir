@@ -16,10 +16,10 @@ namespace Lean.Vir.Browser
 
 namespace ErrorEvent
 
-/-- Native protocol operation `browser.errorEvent.getMessage`. -/
+/-- Native getter `ErrorEvent.message`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L14145). -/
 @[vir_js "browser.errorEvent.getMessage"]
 opaque getMessage
-    (event : @& ErrorEvent) :
+    (errorEvent : @& ErrorEvent) :
     DomM (Lean.Vir.Js.String)
 
 /-- Native protocol operation `browser.errorEvent.hasBrand`. -/
@@ -36,21 +36,21 @@ end ErrorEvent
 
 namespace MessageChannel
 
+/-- Native getter `MessageChannel.port1`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L24836). -/
+@[vir_js "browser.messageChannel.getPort1"]
+opaque getPort1
+    (messageChannel : @& MessageChannel) :
+    DomM (MessagePort)
+
+/-- Native getter `MessageChannel.port2`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L24842). -/
+@[vir_js "browser.messageChannel.getPort2"]
+opaque getPort2
+    (messageChannel : @& MessageChannel) :
+    DomM (MessagePort)
+
 /-- Native protocol operation `browser.messageChannel.create`. -/
 @[vir_js "browser.messageChannel.create"]
 opaque create : DomM (MessageChannel)
-
-/-- Native protocol operation `browser.messageChannel.getPort1`. -/
-@[vir_js "browser.messageChannel.getPort1"]
-opaque getPort1
-    (channel : @& MessageChannel) :
-    DomM (MessagePort)
-
-/-- Native protocol operation `browser.messageChannel.getPort2`. -/
-@[vir_js "browser.messageChannel.getPort2"]
-opaque getPort2
-    (channel : @& MessageChannel) :
-    DomM (MessagePort)
 
 /-- Native protocol operation `browser.messageChannel.hasBrand`. -/
 @[vir_js "browser.messageChannel.hasBrand"]
@@ -86,6 +86,18 @@ end MessageEvent
 
 namespace MessagePort
 
+/-- Native method `MessagePort.close`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L24927). -/
+@[vir_js "browser.messagePort.close"]
+opaque close
+    (messagePort : @& MessagePort) :
+    DomM Unit
+
+/-- Native method `MessagePort.start`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L24940). -/
+@[vir_js "browser.messagePort.start"]
+opaque start
+    (messagePort : @& MessagePort) :
+    DomM Unit
+
 /-- Native protocol operation `browser.messagePort.postMessage`. -/
 @[vir_js "browser.messagePort.postMessage"]
 opaque postMessage
@@ -101,21 +113,15 @@ opaque postMessageWithTransfer
     (transfer : @& Lean.Vir.Js.Array Lean.Vir.Js.Any) :
     DomM Unit
 
-/-- Native protocol operation `browser.messagePort.start`. -/
-@[vir_js "browser.messagePort.start"]
-opaque start
-    (port : @& MessagePort) :
-    DomM Unit
-
-/-- Native protocol operation `browser.messagePort.close`. -/
-@[vir_js "browser.messagePort.close"]
-opaque close
-    (port : @& MessagePort) :
-    DomM Unit
-
 end MessagePort
 
 namespace Worker
+
+/-- Native method `Worker.terminate`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L41778). -/
+@[vir_js "browser.worker.terminate"]
+opaque terminate
+    (worker : @& Worker) :
+    DomM Unit
 
 /-- Native protocol operation `browser.worker.create`. -/
 @[vir_js "browser.worker.create"]
@@ -143,12 +149,6 @@ opaque postMessageWithTransfer
     (worker : @& Worker)
     (message : @& Lean.Vir.Js.Any)
     (transfer : @& Lean.Vir.Js.Array Lean.Vir.Js.Any) :
-    DomM Unit
-
-/-- Native protocol operation `browser.worker.terminate`. -/
-@[vir_js "browser.worker.terminate"]
-opaque terminate
-    (worker : @& Worker) :
     DomM Unit
 
 end Worker

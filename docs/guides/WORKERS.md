@@ -1,9 +1,9 @@
 # Web Workers from Lean
 
 `Vir.Browser.Workers` exposes native `Worker`, `MessageChannel`,
-`MessagePort`, and `MessageEvent` handles. Worker scripts remain ordinary
-browser scripts. VIR does not add a worker scheduler or own application
-playback policy.
+`MessagePort`, `MessageEvent`, and `ErrorEvent` handles and is re-exported by
+`Vir.Browser`. Worker scripts remain ordinary browser scripts. VIR does not
+add a worker scheduler or own application playback policy.
 
 Workers use the browser's structured-clone rules. Pass native values in the
 message, and supply a native transfer list when ownership should move. A
@@ -12,7 +12,7 @@ Converting a Lean `ByteArray` to a native buffer with
 `Js.ArrayBuffer.ofBytes` makes one owned copy before the browser transfer.
 
 ```lean
-import Vir.Browser.Workers
+import Vir.Browser
 
 open Lean.Vir Lean.Vir.Browser
 open scoped Lean.Vir.Js
@@ -32,20 +32,28 @@ def stopTileWorker (worker : Worker) : DomM Unit :=
 ```
 
 Use the native `addEventListener` API for worker events. The generated event
-map gives `message` and `messageerror` callbacks a `MessageEvent`:
+map gives `message` and `messageerror` callbacks a `MessageEvent`. Inside an
+effect callback that receives a native `signal`, pass it to each listener so
+the browser removes both registrations when that effect ends:
 
 ```lean
-worker.addEventListener "message" fun (event : MessageEvent) => do
+worker.addEventListener "message" (signal := signal) fun (event : MessageEvent) => do
   let data ← MessageEvent.getData event
   processMessage data
 
-worker.addEventListener "messageerror" fun (event : MessageEvent) =>
+worker.addEventListener "messageerror" (signal := signal) fun (event : MessageEvent) =>
   reportUnclonableMessage event
 ```
 
+The caller owns each worker and port. Listener cancellation removes that
+listener; it does not terminate a worker or close a port. Call
+`Worker.terminate worker` when work should stop immediately, and
+`MessagePort.close port` when a channel endpoint is no longer needed. Worker
+termination does not run Lean cleanup in that worker.
+
 The native `error` event reports script loading and worker failures. Its
-general event view can be narrowed with `event.as? ErrorEvent` when the
-`ErrorEvent.message` field is needed. `MessagePort` uses the same event API;
+general event view can be narrowed with `event.as? ErrorEvent` before calling
+`ErrorEvent.getMessage`. `MessagePort` uses the same event API;
 call `MessagePort.start port` after registering listeners, as in JavaScript.
 
 The application owns message freshness. Give each render a generation or job
@@ -55,8 +63,12 @@ that worker, so use it for work whose result is no longer needed; restart by
 making a fresh worker and posting a new job.
 
 When using `prepareProgramAssets`, `PreparedProgramAssets.share()` creates a
-one-shot `MessagePort` carrying the prepared program to a worker. Transfer that
-port in the worker-start message's transfer list, then have the worker call
+one-shot `MessagePort` carrying the prepared program to a worker. This is the
+worker handoff described in
+[resource lifetime](../reference/RESOURCE_LIFETIME.md#owned-programs-from-in-memory-bytes)
+and introduced with the prepared-runtime sharing API in
+[#415](https://github.com/leanprover/lean-vir/pull/415). Transfer that port in
+the worker-start message's transfer list, then have the worker call
 `createProgram({ prepared: port })`. Each worker gets an independent program
 instance and host state. Reuse the prepared assets to create another port for a
 restart. See [resource lifecycle](../reference/RESOURCE_LIFETIME.md) for
