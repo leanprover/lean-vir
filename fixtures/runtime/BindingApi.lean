@@ -9,6 +9,8 @@ import all Vir.Browser.Types
 import all Vir.Js.Types
 import all Vir.React.Types
 public import Vir.ProofWidgets.Jsx
+public meta import Lean.Elab.Command
+import Vir
 
 open Lean.Vir
 open Lean.Vir.Browser
@@ -899,31 +901,43 @@ example (_p : Js.Promise Js.String) (_el : Element) : True := by
   fail_if_success have _ : DomM (Js.Promise Js.Undefined) := _p.then fun _ => IO.println "text"
   trivial
 
-/-! `fetch` takes named options. Each argument accepts the types TypeScript lists. -/
+/-! `fetch` takes named options. Each argument accepts the JavaScript types TypeScript lists. -/
 
 example (text token : String) (signal : AbortSignal) : DomM (Js.Promise Js.Any) := do
-  let response ← fetch "/api/items" (method := "POST") (body := text) (signal := signal)
-    (headers := #[("Content-Type", "application/json"), ("Authorization", s!"Bearer {token}")])
+  let response ← fetch (← js#"/api/items") (method := ← js#"POST") (body := ← text.toJs)
+    (headers := ← Headers.create #[(← js#"Content-Type", ← js#"application/json"),
+      (← js#"Authorization", ← s!"Bearer {token}".toJs)]) (signal := signal)
     (credentials := .include) (cache := .noStore)
   response.then fun r => r.json
 example (url : URL) (body : Js.Uint8Array) (headers : Headers) : DomM (Js.Promise Response) :=
   fetch url (body := body) (headers := headers)
 example : DomM (Js.Promise Response) := do
   let init ← js%{"method" := js#"POST"}
-  Fetch.fetchWithInit "/api/items" init
-example (send : Bool) (text : String) (signal : Option AbortSignal) : DomM (Js.Promise Response) :=
-  fetch "/x" (body := if send then some text else none) (signal := signal)
+  Fetch.fetchWithInit (← js#"/api/items") init
+example (url : URL) (send : Bool) (text : Js.String) (signal : Option AbortSignal) :
+    DomM (Js.Promise Response) :=
+  fetch url (body := if send then some text else none) (signal := signal)
 example (root : Element) : DomM Unit := do
   let some form := Js.Nullable.toOption (← root.querySelector "form") | return
-  discard <| fetch "/upload" (method := "POST") (body := ← FormData.ofForm form)
+  discard <| fetch (← js#"/upload") (method := ← js#"POST") (body := ← FormData.ofForm form)
 
-example (_el : Element) : True := by
-  fail_if_success have _ := fetch "/x" (metod := "POST")
-  fail_if_success have _ := fetch "/x" (body := _el)
-  fail_if_success have _ := fetch "/x" (headers := #[("Retry", 5)])
-  fail_if_success have _ := fetch "/x" (credentials := "include")
-  fail_if_success have _ := fetch "/x" (cache := .noSotre)
-  fail_if_success have _ := fetch "/x" (referrerPolicy := .never)
+example (_url : URL) (_el : Element) (_text : Js.String) : True := by
+  have _ := fetch _url (method := _text) (body := _text)
+  fail_if_success have _ := fetch _url (metod := _text)
+  fail_if_success have _ := fetch _url (body := _el)
+  fail_if_success have _ := fetch _url (credentials := "include")
+  fail_if_success have _ := fetch _url (cache := .noSotre)
+  fail_if_success have _ := fetch _url (referrerPolicy := .never)
+  trivial
+
+-- Lean text, bytes and arrays are never copied to JavaScript implicitly.
+example (_url : URL) (_text : String) (_bytes : ByteArray) : True := by
+  fail_if_success have _ := fetch _text
+  fail_if_success have _ := fetch _url (method := _text)
+  fail_if_success have _ := fetch _url (body := _text)
+  fail_if_success have _ := fetch _url (body := _bytes)
+  fail_if_success have _ := fetch _url (headers := #[(_text, _text)])
+  fail_if_success have _ := fetch _url (referrer := _text)
   trivial
 
 -- Form fields take a string or a `Blob`. Only a `Blob` can have a file name.
@@ -1124,3 +1138,28 @@ example : True := by
   fail_if_success have _ : RuntimeM Unit := by unfold RuntimeM; exact IO.println "x"
   fail_if_success have _ : RuntimeM Unit := throw (IO.userError "x")
   trivial
+
+/-! No coercion copies Lean data to JavaScript implicitly. The cost of such a copy grows with
+the value, so the caller must write the conversion. See "API changes" in `CONTRIBUTING.md`. -/
+
+open Lean Meta in
+/-- The `Vir` coercions whose source is a Lean value that takes time to convert. -/
+meta def costlyCoercions : MetaM (Array Name) := do
+  let costly := #[``String, ``Substring.Raw, ``ByteArray, ``FloatArray, ``Array, ``List, ``Nat, ``Int, ``Json]
+  let classes := #[``Coe, ``CoeOut, ``CoeTail, ``CoeHead, ``CoeDep, ``CoeOTC, ``CoeHTC, ``CoeHTCT, ``CoeT]
+  let env ← getEnv
+  let mut found := #[]
+  for (name, _) in (instanceExtension.getState env).instanceNames.toList do
+    let some module := env.getModuleIdxFor? name | continue
+    unless (`Vir).isPrefixOf env.header.moduleNames[module.toNat]! do continue
+    let some info := env.find? name | continue
+    let bad ← forallTelescopeReducing info.type fun _ type => do
+      unless classes.any type.isAppOf do return false
+      return costly.any (type.getArg! 0).getAppFn.isConstOf
+    if bad then found := found.push name
+  return found
+
+run_meta do
+  let found ← costlyCoercions
+  unless found.isEmpty do
+    throwError "these coercions convert Lean data implicitly: {found}"

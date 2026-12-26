@@ -15,7 +15,7 @@ wire/storage vs. build-time) and **who drives the call** (JavaScript vs. Lean).
 | Lean widget/client decodes a parsed JSON-RPC or `fetch` reply *(experimental)* | Wire / storage | `Vir.toJsonSafe` on the server and `Js.decode?` in the client, with derived instances | Host parses JSON into `Js.Any`. Wire mismatches yield `Except.error`; operational errors propagate through `RuntimeM`. | [Infoview replies](INFOVIEW.md#structured-typed-replies), [JSON-safe codecs](JSON_SAFE_CODECS.md#structured-leanjson-replies-and-lean-side-jsdecode) |
 | Defer a field in a parsed reply until used *(experimental)* | In-memory projection | `Js.Lazy α` and `Js.Lazy.decode?` | Retains the exact JS value. Generate the client decoder for the shallow projection and the server writer for the full type. | [Deferred client fields](JSON_SAFE_CODECS.md#deferred-client-fields) |
 | Keep an opaque server Lean object alive across Infoview RPC *(experimental)* | Wire (server-owned) | `Server.WithRpcRef` / `RpcPtr` kept as exact JS objects | Registered by `@leanprover/infoview`'s RPC client; copying tokens into a Lean record or JSON string breaks liveness. | [Infoview server references](INFOVIEW.md#server-references-and-response-types) |
-| Read external / third-party JSON schemas | Wire / storage | `Js.Object.get` + narrowing (`Js.String.fromAny`) or ordinary `Lean.Json` (`FromJson`) | Use for non-VIR schemas (LSP objects, external APIs). | [Infoview sessions](INFOVIEW.md#server-references-and-response-types) |
+| Read external / third-party JSON schemas | Wire / storage | `Js.Object.get` + narrowing (`Js.String.fromAny`) or, for small data, `Lean.Json` (`FromJson`) | Use for non-VIR schemas (LSP objects, external APIs). [`Lean.Json` is slow](#common-pitfalls). | [Infoview sessions](INFOVIEW.md#server-references-and-response-types) |
 | Ship static immutable code/data with a site | Build-time | `.irpkg` / `.virres` resource bundles | Compiled ahead of time; no runtime JSON parsing; cannot carry live server state. | [Application setup](APPLICATION_SETUP.md) |
 
 `runtime.call`, `runtime.callWith`, and `Js.decode?` share one classifier, one
@@ -69,6 +69,13 @@ instances for wire primitives and `Array`, `List`, `Option`, `Prod`, and
 
 ## Common pitfalls
 
+- **Using `Lean.Json` as a general JSON library:** Lean has it for its LSP server.
+  It is slow and often unsuitable for application data. In one measurement, reading
+  5,000 small records (305 kB) in Chromium took about 450 ms with `Lean.Json.parse` and
+  `FromJson`, and about 50 ms with `Js.JSON.parse` and `Js.decode?` (December 2026).
+  `Js.decode?` reads only the `json-safe-v1` format: a `Nat` must be a string, and an
+  unknown field is an error. For other JSON from a server, use `Js.JSON.parse` and read
+  the fields you need. VIR has no typed decoder for it yet.
 - **Double-escaping RPC replies:** Return `Vir.toJsonSafe` (`Lean.Json`) rather
   than a JSON-encoded `String`.
 - **Serializing `JSL α`:** `JSL` is runtime-local; use `json-safe-v1` across

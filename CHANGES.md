@@ -1,6 +1,10 @@
 # unreleased
 ------------------------------
 
+ - [browser] `fetch`, `Headers.create` and `URLSearchParams.create` no longer
+   convert Lean text, bytes or arrays implicitly. Write the conversion, as in
+   `fetch (← js#"/api") (method := ← js#"POST") (body := ← text.toJs)`, and
+   create headers with `Headers.create #[(← js#"Accept", ← js#"text/csv")]` (#411).
  - [react] Hydrate server-rendered roots with `React.Root.hydrate`, supporting
    per-root `identifierPrefix` and an optional guarded `onRecoverableError`
    callback that preserves the original JavaScript error value and skips entry
@@ -29,10 +33,9 @@
  - [infoview] A custom widget module that imports VIR's widget can take
    `prepareRuntime` and the error classes from it, to open more programs
    without bundling a second copy of VIR's JavaScript loader (#403).
- - [browser] Make requests with `fetch url (method := "POST") (body := text)`.
-   Options are named and checked. The body can be text, bytes, `FormData`,
-   `URLSearchParams` or a `Blob`, and headers are pairs or `Headers`, which all
-   have Lean bindings now. The previous `Fetch.fetch url (.ofJs init)` is
+ - [browser] Make requests with `fetch url (method := method) (body := body)`.
+   Options are named and checked. The body can be a string, a buffer, `FormData`,
+   `URLSearchParams` or a `Blob`, which all have Lean bindings now, as `Headers` does. The previous `Fetch.fetch url (.ofJs init)` is
    `Fetch.fetchWithInit url init`, where `init` is a `Js.Object`. Without
    options, use `fetch url`. `querySelector "form"` gives an `HTMLFormElement` (#399).
  - [browser] Chain promises with `promise.then fun value => ...` and

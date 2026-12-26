@@ -477,7 +477,7 @@ try {
         [url, { credentials: 'include', mode: 'same-origin', cache: 'reload', redirect: 'error', keepalive: true, priority: 'high', integrity: 'sha256-AAAA' }],
         post(files()), [url, { referrer: '' }],
         [url, { referrer: address + '/from', referrerPolicy: 'unsafe-url' }], [url, { referrerPolicy: 'no-referrer' }],
-        [url, { body: 'x' }], [url, { headers: [['not valid', '1']] }],
+        [url, { body: 'x' }], [url, { method: 'not valid' }],
         [address + '/missing'], [address + '/slow', { signal: slow }],
       ].map(args => fetch(...args).then(response => {
         if (!response.ok) throw new Error('HTTP ' + response.status);

@@ -22,6 +22,14 @@ together. A previously documented API alone is not a reason to retain it.
 Applications must refresh their build and deployed assets together; see
 [matching runtime assets](docs/reference/JS_RUNTIME_API.md#matching-runtime-assets).
 
+Do not add implicit conversions between Lean and JavaScript whose cost grows with
+the value, such as a coercion from `String`, `ByteArray` or `Array`. Take the
+JavaScript type, such as `Js.String`, so that the caller writes the conversion
+and sees its cost. Coercions that only wrap a JavaScript value are fine. A
+function whose name states the conversion, such as `Blob.ofString`, is explicit.
+`BindingApi.lean` rejects new coercions of this kind. Element, selector and event
+names still take a Lean `String`, because the literal selects the result type.
+
 For each new required input, explain who produces it, how a public caller
 obtains it, and where ownership transfers. Examples should work through that
 producer's ordinary workflow. Derive test expectations from the documented

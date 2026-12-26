@@ -384,9 +384,8 @@ def reply (request : DomM (Js.Promise Response)) : DomM (Js.Promise Js.Any) := d
 public def fetchRequests (address : Js.String) (url : URL) (form : HTMLFormElement)
     (headers : Headers) (buffer : Js.ArrayBuffer) (view : Js.Uint8Array) (signal slow : AbortSignal) :
     DomM (Js.Array (Js.Promise Js.Any)) := do
-  let text ← JsValue.toString address
-  let pairs := #[("Content-Type", "application/json"), ("X-A", "1"), ("X-A", "2")]
-  let params ← URLSearchParams.create #[("q", "a b&c"), ("q", "é")]
+  let pairs := #[(← js#"Content-Type", ← js#"application/json"), (← js#"X-A", ← js#"1"), (← js#"X-A", ← js#"2")]
+  let params ← URLSearchParams.create #[(← js#"q", ← js#"a b&c"), (← js#"q", ← js#"é")]
   let data ← FormData.create
   data.append (← js#"k") (← js#"v")
   let files ← FormData.create
@@ -399,35 +398,37 @@ public def fetchRequests (address : Js.String) (url : URL) (form : HTMLFormEleme
   files.setFile (← js#"other") csv (← js#"b.csv")
   let empty : Option AbortSignal := none
   Js.Array.ofArray #[
-    ← reply <| fetch text,
-    ← reply <| fetch address (method := "DELETE") (signal := empty),
-    ← reply <| fetch url (method := "POST") (body := "{\"é\":1}") (headers := pairs) (signal := signal),
-    ← reply <| fetch url (method := "POST") (body := ← FormData.ofForm form),
-    ← reply <| fetch url (method := "POST") (body := data) (headers := headers),
-    ← reply <| fetch url (method := "PUT") (body := params) (headers := ← Headers.create pairs[1:].toArray),
-    ← reply <| fetch url (method := "POST") (body := ← Blob.ofString "é" (type := "text/csv")),
-    ← reply <| fetch url (method := "POST") (body := ← Blob.ofBytes ⟨#[1, 200]⟩),
-    ← reply <| fetch url (method := "POST") (body := ByteArray.mk #[0, 255, 10]),
-    ← reply <| fetch url (method := "POST") (body := address),
-    ← reply <| fetch url (method := "POST") (body := buffer),
-    ← reply <| fetch url (method := "POST") (body := view) (headers := [("X-A", "list")]),
+    ← reply <| fetch address,
+    ← reply <| fetch address (method := ← js#"DELETE") (signal := empty),
+    ← reply <| fetch url (method := ← js#"POST") (body := ← js#"{\"é\":1}")
+      (headers := ← Headers.create pairs) (signal := signal),
+    ← reply <| fetch url (method := ← js#"POST") (body := ← FormData.ofForm form),
+    ← reply <| fetch url (method := ← js#"POST") (body := data) (headers := headers),
+    ← reply <| fetch url (method := ← js#"PUT") (body := params) (headers := ← Headers.create pairs[1:].toArray),
+    ← reply <| fetch url (method := ← js#"POST") (body := ← Blob.ofString "é" (type := "text/csv")),
+    ← reply <| fetch url (method := ← js#"POST") (body := ← Blob.ofBytes ⟨#[1, 200]⟩),
+    ← reply <| fetch url (method := ← js#"POST") (body := ← Js.Uint8Array.ofBytes ⟨#[0, 255, 10]⟩),
+    ← reply <| fetch url (method := ← js#"POST") (body := address),
+    ← reply <| fetch url (method := ← js#"POST") (body := buffer),
+    ← reply <| fetch url (method := ← js#"POST") (body := view)
+      (headers := ← Headers.create #[(← js#"X-A", ← js#"list")]),
     ← reply <| fetch url (credentials := .omit) (cache := .noStore) (priority := .low),
     ← reply <| fetch url (credentials := .include) (mode := .sameOrigin) (cache := .reload)
-      (redirect := .error) (keepalive := true) (priority := .high) (integrity := "sha256-AAAA"),
-    ← reply <| fetch url (method := "POST") (body := files),
-    ← reply <| fetch url (referrer := ""),
-    ← reply <| fetch url (referrer := s!"{text}/from") (referrerPolicy := .unsafeUrl),
+      (redirect := .error) (keepalive := true) (priority := .high) (integrity := ← js#"sha256-AAAA"),
+    ← reply <| fetch url (method := ← js#"POST") (body := files),
+    ← reply <| fetch url (referrer := ← js#""),
+    ← reply <| fetch url (referrer := ← address.concat (← js#"/from")) (referrerPolicy := .unsafeUrl),
     ← reply <| fetch url (referrerPolicy := .noReferrer),
-    -- Failures: a body on GET, an invalid header, an HTTP error and an abort.
-    ← reply <| fetch url (body := "x"),
-    ← reply <| fetch url (headers := #[("not valid", "1")]),
-    ← reply <| fetch s!"{text}/missing",
-    ← reply <| fetch s!"{text}/slow" (signal := slow)
+    -- Failures: a body on GET, an invalid method, an HTTP error and an abort.
+    ← reply <| fetch url (body := ← js#"x"),
+    ← reply <| fetch url (method := ← js#"not valid"),
+    ← reply <| fetch (← address.concat (← js#"/missing")),
+    ← reply <| fetch (← address.concat (← js#"/slow")) (signal := slow)
   ]
 
 @[vir_export]
 public def requestObjects (blob : Blob) : DomM (Js.Array Js.Any) := do
-  let headers ← Headers.create #[("X-A", "1"), ("x-a", "2")]
+  let headers ← Headers.create #[(← js#"X-A", ← js#"1"), (← js#"x-a", ← js#"2")]
   headers.set (← js#"X-B") (← js#"b")
   headers.append (← js#"X-B") (← js#"c")
   headers.delete (← js#"X-C")
@@ -437,7 +438,7 @@ public def requestObjects (blob : Blob) : DomM (Js.Array Js.Any) := do
   let data ← FormData.create
   data.set (← js#"k") (← js#"v")
   let failed ← try
-    discard <| Headers.create #[("not valid", "1")]
+    discard <| Headers.create #[(← js#"not valid", ← js#"1")]
     pure false
   catch _ => pure true
   js#[Js.erase (← headers.get (← js#"X-A")), Js.erase (← headers.get (← js#"X-B")),

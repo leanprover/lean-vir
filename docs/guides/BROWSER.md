@@ -146,17 +146,19 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   [guard queued callbacks](REACT.md#cancellation).
 - **Requests:** `fetch` takes its options by name:
   ```lean
-  let response ← fetch "/api/items" (method := "POST") (body := text) (signal := signal)
-    (headers := #[("Content-Type", "application/json")]) (credentials := .include)
+  let headers ← Headers.create #[(← js#"Content-Type", ← js#"application/json")]
+  let response ← fetch (← js#"/api/items") (method := ← js#"POST") (body := ← text.toJs)
+    (headers := headers) (credentials := .include) (signal := signal)
   let data ← response.then fun r => do
     if !(← r.getOk) then throw (.new "Request failed")
     r.json
   ```
-  The URL is a `String`, a `Js.String` or a `URL`. The body is a `String`, a
-  `ByteArray`, `FormData`, `URLSearchParams`, a `Blob`, or a JavaScript string or
-  buffer. Headers are name and value pairs or `Headers`. Fixed choices such as
-  `.include` are checked by Lean. VIR passes only the options that differ from
-  the browser's defaults. As in JavaScript, the promise resolves for any HTTP
+  The URL is a `Js.String` or a `URL`. The body is a `Js.String`, `FormData`,
+  `URLSearchParams`, a `Blob`, or a JavaScript buffer. Copying Lean text or bytes to
+  JavaScript takes time, so `fetch` never does it for you. Write `← text.toJs` or
+  `← Js.Uint8Array.ofBytes bytes`. Fixed choices such as
+  `.include` are checked by Lean. VIR passes only the options that you
+  give or that differ from the browser's defaults. As in JavaScript, the promise resolves for any HTTP
   status, so check `getOk`. `Fetch.fetchWithInit url init` takes the options as a
   JavaScript object, which Lean does not check.
   To send a form, find it with `root.querySelector "form"` and pass
