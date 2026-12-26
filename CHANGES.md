@@ -1,6 +1,13 @@
 # unreleased
 ------------------------------
 
+ - [browser] Expose `Document.addDismissLayer`, `DismissReason`, and
+   `DismissLayer.remove` over VIR's shared per-document dismiss stack
+   (migrating `React.useDismiss` onto it), giving DOM and React layers
+   composable LIFO `Escape`, top-down outside `pointerdown`/`focusin`,
+   synchronous unregister-before-dismiss with `DismissReason` provenance,
+   focus-restoration `focusin` isolation during `Escape`, and `AbortSignal` /
+   runtime-lifecycle cancellation without custom document listeners (#413).
  - [browser] Make requests with `fetch (← js#"/api") (method := .post)
    (body := ← text.toJs)`. HTTP methods (`RequestMethod`) and other fixed
    options are checked by Lean, native constructors stay close to JS

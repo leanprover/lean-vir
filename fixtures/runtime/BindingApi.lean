@@ -839,6 +839,21 @@ example (documentSignal layoutSignal : AbortSignal) (pending : Js.Promise Js.Str
   let _ ← DomM.onSettled pending (fun _ => pure ()) (fun _ => pure ()) (signal := signal)
   AbortSignal.aborted signal
 
+example (doc : Document) (signal : AbortSignal) (panel : Element) : DomM Unit := do
+  let escOnly ← doc.addDismissLayer signal fun _ => pure ()
+  escOnly.remove
+  let popover ← doc.addDismissLayer signal (fun
+      | .escape event => event.preventDefault
+      | .outside _ => pure ())
+    (onOutside := fun event => do
+      let some target ← (← event.getTarget).as? Element | return false
+      return !(← DOMNode.contains panel target))
+  popover.remove
+
+example : True := by
+  fail_if_success have _ : DismissLayer := ⟨pure ()⟩
+  trivial
+
 /-! `then` and `catch` take Lean callbacks in any VIR effect and follow returned promises. -/
 
 example (response : Js.Promise Response) (render : Js.Any → DomM Unit) : DomM Unit := do

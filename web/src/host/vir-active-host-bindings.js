@@ -180,28 +180,63 @@ export function createAbortableSetup(lifecycle) {
 
 // Portals can live in unrelated DOM subtrees or React roots. Dispatch once
 // per document so a synchronous close cannot pass the same key to its parent.
-export function createDismissHostBindings() {
+export function createDismissHostBindings(lifecycle = null) {
   return {
     "browser.event.addDismissLayer": (signal, doc, escape, outside) => {
+      lifecycle?.requireActive();
       const group = resourcesFor(signal);
       return addDismissLayer(group, doc, {
-        escape: group.guard(escape),
-        outside: group.guard(outside),
-      });
+        escape: guardDismissCallback(group, lifecycle, escape),
+        outside: guardDismissCallback(group, lifecycle, outside),
+      }, lifecycle);
     },
   };
 }
 
+function guardDismissCallback(group, lifecycle, callback) {
+  const guarded = group.guard(callback);
+  if (!lifecycle || lifecycle === group) return guarded;
+  const dispatch = (...args) => {
+    if (lifecycle.phase !== "active") return;
+    return guarded(...args);
+  };
+  dispatch.detach = () => guarded.detach();
+  return dispatch;
+}
+
 function createDismissStack(doc, dismissLayers) {
   const layers = [];
+  let stack;
   const keydown = event => {
-    if (event.key === "Escape" && !event.defaultPrevented && !event.isComposing && !event.repeat)
-      layers.at(-1)?.escape(event);
+    if (event.key === "Escape" && !event.defaultPrevented && !event.isComposing && !event.repeat) {
+      const top = layers.at(-1);
+      if (!top) return;
+      stack.escapeDepth++;
+      let primaryError;
+      let hasPrimaryError = false;
+      try {
+        top.escape(event);
+      } catch (error) {
+        hasPrimaryError = true;
+        primaryError = error;
+      }
+      stack.escapeDepth--;
+      if (layers.length === 0 && stack.escapeDepth === 0) {
+        dismissLayers.delete(doc);
+        if (hasPrimaryError) {
+          throwWithCleanup(primaryError, remove, "dismiss listener removal failed");
+        }
+        remove();
+      }
+      if (hasPrimaryError) throw primaryError;
+    }
   };
   // A child portal can be outside its parent's DOM subtree. Each outside
   // handler unregisters synchronously on dismissal. Stop at the first layer
   // that stays open, and never deliver the event to a newly opened layer.
+  // Ignore synchronous focusin caused by focus restoration during Escape.
   const outside = event => {
+    if (stack.escapeDepth > 0 && event.type === "focusin") return;
     for (const layer of layers.slice().reverse()) {
       if (layers.at(-1) !== layer) break;
       layer.outside(event);
@@ -220,13 +255,14 @@ function createDismissStack(doc, dismissLayers) {
   } catch (error) {
     throwWithCleanup(error, remove, "dismiss listener setup failed");
   }
-  const stack = { layers, remove };
+  stack = { layers, escapeDepth: 0, remove };
   dismissLayers.set(doc, stack);
   return stack;
 }
 
-function addDismissLayer(lifecycle, doc, layer) {
-  lifecycle.requireActive();
+function addDismissLayer(group, doc, layer, lifecycle = null) {
+  lifecycle?.requireActive();
+  group.requireActive();
   const { dismissLayers } = hostContext();
   const stack = dismissLayers.get(doc) ?? createDismissStack(doc, dismissLayers);
   stack.layers.push(layer);
@@ -235,14 +271,22 @@ function addDismissLayer(lifecycle, doc, layer) {
     if (index < 0) return;
     layer.escape.detach();
     layer.outside.detach();
-    lifecycle.removeDisposable(layer);
+    group.removeDisposable(layer);
+    if (lifecycle && lifecycle !== group) lifecycle.removeDisposable(layer);
     stack.layers.splice(index, 1);
-    if (stack.layers.length === 0) {
+    if (stack.layers.length === 0 && stack.escapeDepth === 0) {
       dismissLayers.delete(doc);
       stack.remove();
     }
   };
-  lifecycle.addDisposable(layer, remove);
+  group.addDisposable(layer, remove);
+  if (lifecycle && lifecycle !== group) {
+    try {
+      lifecycle.addDisposable(layer, remove);
+    } catch (error) {
+      throwWithCleanup(error, remove, "dismiss layer lifecycle registration failed");
+    }
+  }
   registerHostCallRollback(remove);
   return remove;
 }
