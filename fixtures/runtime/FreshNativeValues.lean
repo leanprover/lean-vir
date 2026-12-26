@@ -18,6 +18,7 @@ def isString := Js.String.isString
 def isNumber := Js.Number.isNumber
 def isBoolean := Js.Boolean.isBoolean
 def isFunction := Js.Function.isFunction
+def floatToMachineIntegers (x : Float) : String := s!"{x.toUSize},{x.toISize}"
 def castString (value : Js.Any) : RuntimeM (Js.Nullable Js.String) := do
   Js.Nullable.ofOption (← Js.cast? value)
 def castNumber (value : Js.Any) : RuntimeM (Js.Nullable (Js Float)) := do

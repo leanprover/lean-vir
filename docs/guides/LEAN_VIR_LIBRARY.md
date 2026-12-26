@@ -118,7 +118,7 @@ All `JsValue` pairs run in `RuntimeM`:
   mismatch; `isString`/`isNumber`/`isBoolean` return `Bool`).
 - **Optional callbacks:** `Js.Function.isFunction` tests `typeof value === "function"`.
   Use it for a React prop such as `retry={failed && onRetry}`, which is `false`
-  when there is no callback. It does not check what arguments the function takes.
+  when there is no callback. A class also passes, and the arguments are not checked.
 - **Printing a number:** a JavaScript number is a `Float`, so `s!"HTTP {status}"` gives
   `HTTP 404.000000`. Convert a whole number first: `s!"HTTP {status.toUInt16}"`.
 - **Nullable / UndefinedOr** — `Js.Nullable α` (`isNull`, `toOption`, `get`,
