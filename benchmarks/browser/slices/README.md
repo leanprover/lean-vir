@@ -97,14 +97,15 @@ observations only.
 
 ## Compiler hill-climbing CLI (`hillclimb.mjs`)
 
-For iterative runtime optimization across **`lean-zip`** (default) and
-**`prettyM`**, use `slices/hillclimb.mjs` (or
+For iterative runtime optimization across **`lean-zip`** (default),
+**`prettyM`**, and **`illuminate`**, use `slices/hillclimb.mjs` (or
 `npm --prefix benchmarks/browser run hillclimb --`):
 
 | Slice (`--slice`) | Supported backends | Default case / study | Parametric knobs & units | Output & verification |
 | --- | --- | --- | --- | --- |
 | `lean-zip` (default) | `native`, `vir-fallback`, `vir-client-native`, `fir-native`, `emscripten` | `structured-16k@L6` / `--study suite` | `--kind repeated\|random\|structured`, `--sizes` (bytes), `--levels 1..10`; `MiB/s` & `time ~ bytes^alpha` | Raw DEFLATE bytes; cross-backend byte-exact parity + independent `zlib.inflateRawSync` (`inflate-only` for single-implementation sweeps) |
 | `prettyM` | `native`, `vir`, `fir-native`, `emscripten` | `nested-256@W80` / `--study quick` (`suite` adds 4 parametric cases) | `--kind nested\|fill\|deep` (`deep` capped at depth `256`, default sizes `16,32,64,128`), `--sizes` (leaves/depth), `--widths`, `--timing-phase total\|execute`; `Nodes/s` & `time ~ nodes^alpha` over actual AST node count (`input_nodes`), with `workload_scale` and UTF-8 JSON `input_bytes` reported separately | Canonical UTF-8 JSON `PrettyTrace` (`{"text":...,"events":[...]}`); strict pre-coercion event carrier checks + exact cross-backend parity (canonical corpus vectors check golden `expectedTrace`; single-implementation parametric runs without an oracle are marked `STRUCTURE-ONLY (UNVALIDATED)` and excluded from review analysis) |
+| `illuminate` | `native`, `vir`, `fir-native` (`integration/examples/` + `fir-wasm-runtime.mjs`), `emscripten` | `grid-48` / `--study suite` | `--kind badge\|grid\|ring`, `--sizes` (element count, capped at `2048`), `--timing-phase total\|execute`; `Elem/s` & `time ~ elements^alpha` | Deterministic UTF-8 SVG document (`<svg ...>...</svg>`); structural SVG/UTF-8 check + exact cross-backend parity (single-implementation runs without `--expected-sha256` are marked `STRUCTURE-ONLY (UNVALIDATED)` and excluded from review analysis) |
 
 Subcommands:
 
@@ -247,4 +248,28 @@ node benchmarks/browser/slices/hillclimb.mjs profile \
   --slice prettyM --backend fir-native --case nested-512@W80 --profile-rounds 100 \
   --fir-package /path/to/fir-prettyM-package \
   --out benchmarks/browser/_artifacts/hillclimb/prof-prettym-fir
+
+# --- illuminate artifact prep & native/VIR parity + sweep ---
+# 1. Build illuminate VIR .irpkg + native illuminateSliceBench binary:
+node benchmarks/browser/slices/illuminate/run-vir-parity.mjs \
+  --illuminate benchmarks/browser/_sources/illuminate-upstream \
+  --vir-root . \
+  --out benchmarks/browser/_artifacts/hillclimb/illuminate-vir-native
+#    -> produces illuminate-vir.irpkg and project/.lake/build/bin/illuminateSliceBench
+
+# 2. Parity (5-case SVG suite) & execute-phase sweep (add --fir-package DIR --fir-runtime PATH when available):
+node benchmarks/browser/slices/hillclimb.mjs parity \
+  --slice illuminate --backends native,vir --study suite \
+  --native-bin benchmarks/browser/_artifacts/hillclimb/illuminate-vir-native/project/.lake/build/bin/illuminateSliceBench \
+  --vir-wasm web/public/vir-upstream.wasm \
+  --vir-irpkg benchmarks/browser/_artifacts/hillclimb/illuminate-vir-native/illuminate-vir.irpkg \
+  --out benchmarks/browser/_artifacts/hillclimb/illuminate-parity
+
+node benchmarks/browser/slices/hillclimb.mjs sweep \
+  --slice illuminate --timing-phase execute --backends native,vir \
+  --kind grid --sizes 12,48,192 --warmup 2 --repeats 5 \
+  --native-bin benchmarks/browser/_artifacts/hillclimb/illuminate-vir-native/project/.lake/build/bin/illuminateSliceBench \
+  --vir-wasm web/public/vir-upstream.wasm \
+  --vir-irpkg benchmarks/browser/_artifacts/hillclimb/illuminate-vir-native/illuminate-vir.irpkg \
+  --out benchmarks/browser/_artifacts/hillclimb/illuminate-sweep-grid
 ```
