@@ -82,9 +82,11 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   A `Js.String` gives an `Element` unless you name the type. The type must be an element.
   Loop over the matches with `for img in ← root.querySelectorAll "img" do ...`. `for` also
   works on a `Js.Array` and on the `DOMRectList` from `getClientRects`.
-  VIR checks the element, where TypeScript trusts the name. An element of another
-  type throws a `TypeError`, for example when `querySelector "a"` finds an SVG
-  link. Use `(← root.querySelector (← js#"a")).as? HTMLAnchorElement` to handle both.
+  VIR checks the requested type at runtime. For example, `querySelector "a"` throws
+  a `TypeError` on an SVG link. To handle either kind of link, use
+  `(← root.querySelector "a" (as := Element)).as? HTMLAnchorElement`.
+  A typed `querySelectorAll` checks every match before returning the list.
+  Use `(as := Element)` to skip that traversal when you only need the count.
 - **Union types:** A parameter typed `A | B` in TypeScript takes an `A` or a
   `B` directly, as in `ctx.setFillStyle gradient`. Narrow a union you read back
   with `as?`, as in `(← ctx.getFillStyle).as? Js.String`. The target needs a
@@ -144,9 +146,10 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   let event ← CustomEvent.create (← js#"todo-added") (detail := title)
   discard <| target.dispatchEvent event
   ```
-  Its listener takes an `Event`. Narrow it to read the value:
+  Its listener receives an `Event`. Narrow it to read the value. For a listener owned
+  by a component, pass its abort signal so unmounting removes the listener.
   ```lean
-  target.addEventListener "todo-added" fun ev => do
+  target.addEventListener "todo-added" (signal := signal) fun ev => do
     let some ev ← ev.as? CustomEvent | return
     let some title ← (← ev.getDetail).as? Js.String | return
     render title

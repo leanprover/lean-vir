@@ -299,60 +299,79 @@ def thrownBy (action : DomM Unit) : DomM Js.Any := do
   try action catch e => return ← e.toJs
   return Js.erase (← (Js.Nullable.null : RuntimeM (Js.Nullable Js.Any)))
 
-/-- Uses each binding that a small app needs, and returns what it read. -/
+/-- Check explicit views on a single element and on every member of a list. -/
 @[vir_export]
-public def appBindings (root : Element) (key : Js.String) (cycle noText : Js.Any) :
-    DomM (Js.Array Js.Any) := do
-  let seen : Js.Array Js.Any ← js#[]
-  let log (value : Js.Any) : DomM Unit := discard <| seen.push value
-  let logBool (value : Bool) : DomM Unit := do log (Js.erase (← JsValue.ofBool value))
-  -- Typed selectors keep the element, and check it.
-  log (Js.erase (← root.querySelector ".field" (as := HTMLInputElement)))
-  log (Js.erase (← root.querySelector (← js#".none") (as := HTMLInputElement)))
-  log (Js.erase (← root.querySelectorAll "[data-item-id]" (as := HTMLElement)))
-  log (← thrownBy do discard <| root.querySelector ".field" (as := HTMLAnchorElement))
-  log (← thrownBy do discard <| root.querySelectorAll ".mixed *" (as := HTMLInputElement))
-  log (Js.erase (← root.querySelector (← js#".field") (as := HTMLInputElement)))
-  log (Js.erase (← root.querySelectorAll "p" (as := Element)))
-  -- Markup, classes and dataset entries.
+public def appSelectors (root : Element) : DomM Js.Object := do
+  js%{
+    "field" := ← root.querySelector ".field" (as := HTMLInputElement),
+    "noField" := ← root.querySelector (← js#".none") (as := HTMLInputElement),
+    "items" := ← root.querySelectorAll "[data-item-id]" (as := HTMLElement),
+    "wrongField" := ← thrownBy (do discard <| root.querySelector ".field" (as := HTMLAnchorElement)),
+    "wrongList" := ← thrownBy (do discard <| root.querySelectorAll ".mixed *" (as := HTMLInputElement)),
+    "nativeField" := ← root.querySelector (← js#".field") (as := HTMLInputElement),
+    "plainItems" := ← root.querySelectorAll "p" (as := Element)
+  }
+
+@[vir_export]
+public def appMarkup (root : Element) : DomM Js.Object := do
   root.insertAdjacentHTML .afterbegin (← js#"<i>first</i>")
   root.insertAdjacentHTML .beforeend (← js#"<i>last</i>")
-  let some item := (← root.querySelector "p").toOption | return seen
+  let some item := (← root.querySelector "p").toOption | throw (.new "missing test paragraph")
   let classes ← item.getClassList
-  logBool (← classes.toggle (← js#"open"))
-  logBool (← classes.toggle (← js#"open") (force := true))
-  logBool (← classes.toggle (← js#"open") (force := false))
-  logBool (← classes.toggle (← js#"done") (force := false))
+  let opened ← classes.toggle (← js#"open")
+  let forcedOn ← classes.toggle (← js#"open") (force := true)
+  let forcedOff ← classes.toggle (← js#"open") (force := false)
+  let stillOff ← classes.toggle (← js#"done") (force := false)
   let dataset ← item.getDataset
-  log (Js.erase (← dataset.get (← js#"itemId")))
-  log (Js.erase (← dataset.get (← js#"toString")))
+  let itemId ← dataset.get (← js#"itemId")
+  let inherited ← dataset.get (← js#"toString")
   dataset.set (← js#"toString") (← js#"own")
-  log (Js.erase (← dataset.get (← js#"toString")))
+  let ownEntry ← dataset.get (← js#"toString")
   dataset.delete (← js#"toString")
   dataset.set (← js#"itemId") (← js#"8")
   dataset.set (← js#"newName") (← js#"x")
   dataset.delete (← js#"old")
-  log (← thrownBy do dataset.set (← js#"item-id") key)
-  -- Storage and JSON.
+  js%{
+    "opened" := ← JsValue.ofBool opened,
+    "forcedOn" := ← JsValue.ofBool forcedOn,
+    "forcedOff" := ← JsValue.ofBool forcedOff,
+    "stillOff" := ← JsValue.ofBool stillOff,
+    "itemId" := itemId,
+    "inherited" := inherited,
+    "ownEntry" := ownEntry,
+    "badEntry" := ← thrownBy (do dataset.set (← js#"item-id") (← js#"invalid"))
+  }
+
+@[vir_export]
+public def appStorage (key : Js.String) : DomM Js.Object := do
   let storage ← (← Window.current).getLocalStorage
-  log (Js.erase (← storage.getItem key))
+  let emptyItem ← storage.getItem key
   storage.setItem key (← Js.JSON.stringify (← js%{"at" := js#"é", "list" := ← js#[key]}))
-  log (Js.erase (← storage.getItem key))
-  log (← thrownBy do discard <| Js.JSON.stringify (← (Js.UndefinedOr.undefined : RuntimeM (Js.UndefinedOr Js.Any))))
-  log (← thrownBy do discard <| Js.JSON.stringify noText)
-  log (← thrownBy do discard <| Js.JSON.stringify cycle)
-  log (Js.erase (← Js.JSON.stringify? noText))
-  log (← thrownBy do discard <| Js.JSON.stringify? cycle)
+  let savedItem ← storage.getItem key
   storage.removeItem key
-  log (Js.erase (← storage.getItem key))
   let session ← (← Window.current).getSessionStorage
   session.clear
   session.setItem key key
-  log (Js.erase (← JsValue.ofFloat (← session.getLength)))
-  log (Js.erase (← session.key 0))
-  log (Js.erase (← session.key 1))
-  log (Js.erase (← JsValue.ofFloat (← Js.Date.now)))
-  return seen
+  js%{
+    "emptyItem" := emptyItem,
+    "savedItem" := savedItem,
+    "removedItem" := ← storage.getItem key,
+    "sessionLength" := ← JsValue.ofFloat (← session.getLength),
+    "firstKey" := ← session.key 0,
+    "secondKey" := ← session.key 1,
+    "clock" := ← JsValue.ofFloat (← Js.Date.now)
+  }
+
+@[vir_export]
+public def appJson (cycle noText : Js.Any) : DomM Js.Object := do
+  let missing ← (Js.UndefinedOr.undefined : RuntimeM (Js.UndefinedOr Js.Any))
+  js%{
+    "undefinedJson" := ← thrownBy (do discard <| Js.JSON.stringify missing),
+    "noJson" := ← thrownBy (do discard <| Js.JSON.stringify noText),
+    "cyclic" := ← thrownBy (do discard <| Js.JSON.stringify cycle),
+    "exactNoJson" := ← Js.JSON.stringify? noText,
+    "exactCyclic" := ← thrownBy (do discard <| Js.JSON.stringify? cycle)
+  }
 
 /-- Dispatches its own events, and reports what the listeners got. -/
 @[vir_export]

@@ -109,19 +109,20 @@ NotFoundError DOMException when the reference node is not a child. -/
 
 end DOMNode
 
-/-- Narrows a value to the view its name promises, or throws a TypeError. -/
-def Internal.narrow [JsHandleView view] [Js.Cast DomM view] (kind name : String)
+/-- Narrows a value to the requested view. Only compute the name for a TypeError,
+so a successful selector check never copies its JavaScript string into Lean. -/
+def Internal.narrow [JsHandleView view] [Js.Cast DomM view] (kind : String) (name : DomM String)
     (value : Js.ObjectRef) : DomM view := do
   if let some result ← value.as? view then return result
   let expected := Js.Cast.expected (m := DomM) (target := view)
-  let error ← Internal.typeError (← s!"the {name.quote} {kind} is not of type {expected}".toJs)
+  let error ← Internal.typeError (← s!"the {(← name).quote} {kind} is not of type {expected}".toJs)
   throw (.js (Js.erase error))
 
 /-- Narrows an element to the view its tag name promises. TypeScript trusts the
 name, but an XML document or an SVG `<a>` can give an element of another type. -/
 @[inline] def Internal.narrowTag [JsHandleView view] [Js.Cast DomM view] (tag : String)
     (element : Element) : DomM view :=
-  Internal.narrow "element" tag element.toObjectRef
+  Internal.narrow "element" (pure tag) element.toObjectRef
 
 /-- The view `createElement` returns for a tag name. A name in `HTMLTag` gives its
 own view, as `HTMLElementTagNameMap` does in TypeScript. Any other Lean or
@@ -164,13 +165,11 @@ class ElementView (view : Type) where
 /-- Every match is an `Element`, so it needs no check. -/
 instance (priority := high) : ElementView Element := ⟨fun _ => pure, fun _ => pure⟩
 instance [Element.Subtype view] [JsHandleView view] [Js.Cast DomM view] : ElementView view where
-  narrow text element := do
-    if let some result ← element.as? view then return result
-    Internal.narrowTag (← JsValue.toString text) element
+  narrow text element := Internal.narrow "element" (JsValue.toString text) element.toObjectRef
   narrowAll text elements := do
+    let label : DomM String := JsValue.toString text
     for element in elements do
-      if (← element.as? view).isNone then
-        let _ : view ← Internal.narrowTag (← JsValue.toString text) element
+      let _ : view ← Internal.narrow "element" label element.toObjectRef
     return JsHandleView.unsafeCast elements
 
 @[inline] private def narrowMatch [JsHandleView view] [ElementView view] (text : Js.String)
@@ -358,7 +357,7 @@ class EventName {σ : Type} (name : σ) (event : outParam Type) where
 instance (priority := low) (name : String) : EventName name Event := ⟨name.toJs, pure⟩
 instance (name : Js.String) : EventName name Event := ⟨pure name, pure⟩
 instance (name : String) [EventMap name event] [JsHandleView event] [Js.Cast DomM event] :
-    EventName name event := ⟨name.toJs, fun event => Internal.narrow "event" name event.toObjectRef⟩
+    EventName name event := ⟨name.toJs, fun event => Internal.narrow "event" (pure name) event.toObjectRef⟩
 
 /-- What a listener for an `event` may take: the event itself, or a base type, as
 in TypeScript. A listener that takes an `Event` skips the check. -/
