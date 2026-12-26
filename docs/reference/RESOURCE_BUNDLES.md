@@ -67,7 +67,8 @@ trusted generation builds `Checked` directly from emission without reparsing.
 | Boundary | Establishes | Does not establish |
 | --- | --- | --- |
 | `Bundle.validate` / `Pack.decode` | Portable schema/inventory, lengths, SHA-256, descriptor ID, canonical framing | Lean IR validity, callable ABI, or behavior |
-| `Program.read` | Above plus canonical ordered member inventory, root selection, per-member hashes, checksummed interface JSON, pinned compiler/interface versions | Full interface type grammar or executable-IR admission |
+| `Bundle.programMembers` on a verified program | Ordered IR files, root last, with package-set paths, lengths and digests matched to the inventory | Fresh payload hashes, embedded interface ownership or executable IR validity |
+| `Program.read` on a compiled artifact | Pack integrity, ordered inventory, requested root, checksummed interface JSON, member ownership and pinned compiler/interface versions | Full interface type grammar or executable-IR admission |
 | Browser `readIrPackageInfo` / `validateIrPackageSetMembers` | Unique non-overlapping sections, interface ABI grammar, package-set consistency | Executable IR body behavior |
 | `createProgram` + Wasm loader | Verified resource admission, root export/signature binding, IR decoding, runtime installation | Kernel soundness or formatter semantics |
 
@@ -92,9 +93,11 @@ def widgetInputs (runtime program : Bundle) :
   Missing members, malformed sets, duplicate owners and length or digest
   disagreements with the inventory return an error.
 - `runtimePayload` returns the content ID, descriptor as `Lean.Json` and the
-  `wasm` role's file. The caller decides when to request bytes and how to
-  encode them for transport. Use `contentId` for identity because reserializing
-  the structural JSON can change the canonical bytes used for hashing.
+  `wasm` role's file. The [Infoview runtime RPC](../../Vir/Infoview/Runtime.lean)
+  uses it to serve the embedded runtime. The caller decides when to request
+  bytes and how to encode them for transport. Use `contentId` for identity
+  because reserializing the structural JSON can change the canonical bytes
+  used for hashing.
 
 Use bundles from embedding or `Pack.decode`. For hand-built bundles, run
 `Bundle.validate` first. Both accessors rely on the verified inventory so

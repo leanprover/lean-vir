@@ -6,10 +6,10 @@ Author: Emilio J. Gallego Arias
 module
 
 public import Vir.Resources.Validate
+public import Vir.Package.Format
 public import Lean.Data.Json.Basic
 import Lean.Data.Json.Parser
 import Lean.Data.Json.FromToJson.Basic
-import Vir.Package.Format
 
 /-! In-memory projections of generated VIR bundles. Embedding and pack decoding
 already verify the payloads. These accessors bind roles and package metadata to
@@ -23,14 +23,15 @@ namespace Program
 
 structure Member where
   moduleName : String
-  role : String
+  role : PackageSetMemberRole
   file : File
   info : FileInfo
   deriving Inhabited
 
-/-- Resolve the generated package set against an already verified inventory.
-Both the persisted compiler adapter and embedded programs use this order. -/
-def resolveMembers (bundle : Bundle) (root : String) : Except String (Array Member) := do
+/-- Internal adapter for verified inventories. The caller supplies the root because
+compiled artifacts prefix their logical ID with `vir-compiled/`, while published
+programs use the root itself. Widget code should call `Bundle.programMembers`. -/
+def Internal.resolveMembers (bundle : Bundle) (root : String) : Except String (Array Member) := do
   let some setPath := bundle.entryPath? "programSet" | throw "missing programSet role"
   unless setPath == "program.irpkg-set.json" do throw s!"unexpected package set path {setPath}"
   let some set := bundle.file? setPath | throw s!"missing package set {setPath}"
@@ -47,14 +48,15 @@ def resolveMembers (bundle : Bundle) (root : String) : Except String (Array Memb
   for entry in entries, i in [:entries.size] do
     let moduleName ← entry.getObjValAs? String "module"
     let isRoot := i + 1 == entries.size
-    let role := if isRoot then "root" else "dependency"
+    let role : PackageSetMemberRole := if isRoot then .root else .dependency
     let path := if isRoot then "program.irpkg" else s!"parts/{i}.irpkg"
-    unless !moduleName.isEmpty && !moduleName.toName.isAnonymous &&
-        moduleName.toName.toString == moduleName && !members.any (·.moduleName == moduleName) &&
+    let name := moduleName.toName
+    unless !moduleName.isEmpty && !name.isAnonymous &&
+        name.toString == moduleName && !members.any (·.moduleName == moduleName) &&
         (!isRoot || moduleName == root) do
       throw s!"invalid member ownership at {path}"
     unless (← entry.getObj?).size == 5 &&
-        (← entry.getObjValAs? String "role") == role &&
+        (← entry.getObjValAs? String "role") == role.label &&
         (← entry.getObjValAs? String "path") == path do
       throw s!"invalid member role/path at {path}"
     let some file := bundle.file? path | throw s!"missing package member {path}"
@@ -74,7 +76,7 @@ Requires an embedded or otherwise validated bundle (see `Bundle.validate`).
 Checks set membership and identity against the inventory without decoding IR. -/
 def Bundle.programMembers (bundle : Bundle) : Except String (Array File) := do
   unless bundle.descriptor.kind == .program do throw "expected a program bundle"
-  let members ← Program.resolveMembers bundle bundle.descriptor.logicalId
+  let members ← Program.Internal.resolveMembers bundle bundle.descriptor.logicalId
   return members.map (·.file)
 
 /-- Runtime inputs for an in-memory host, before any transport encoding. -/

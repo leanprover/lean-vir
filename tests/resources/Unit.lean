@@ -247,6 +247,8 @@ private def memberTests : IO Unit := do
       ("extra member key", (json.setObjVal! "packages" (.arr (entries.set! 0 extra))).compress),
       ("wrong version", (json.setObjVal! "version" (Lean.toJson (currentPackageSetVersion + 1))).compress),
       ("wrong path", PackageSet.encode #[{ depEntry with path := "parts/1.irpkg" }, rootEntry]),
+      ("extra root", PackageSet.encode #[{ depEntry with role := .root }, rootEntry]),
+      ("missing root", PackageSet.encode #[depEntry, { rootEntry with role := .dependency }]),
       ("invalid name", PackageSet.encode #[{ depEntry with moduleName := "App..Dep" }, rootEntry]),
       ("malformed", "{"), ("wrong format", set.replace packageSetFormat "other"),
       ("no packages", PackageSet.encode #[]), ("root first", PackageSet.encode #[rootEntry, depEntry]),

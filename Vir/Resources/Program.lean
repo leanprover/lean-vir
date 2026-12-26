@@ -79,7 +79,7 @@ private def checkValidatedBundle (bundle : Bundle) (root : String) : Except Stri
     bundle.descriptor.compatibility == Build.currentCompatibility &&
     bundle.descriptor.fileEntries == #[{ role := "programSet", path := "program.irpkg-set.json" }])
     "invalid compiled program identity"
-  let members ← resolveMembers bundle root
+  let members ← Internal.resolveMembers bundle root
   require (members.size + 2 == bundle.files.size) "invalid program inventory"
   require ((bundle.file? "report.md").isSome) "missing program report"
   let mut exports : Array String := #[]
@@ -93,8 +93,8 @@ private def checkValidatedBundle (bundle : Bundle) (root : String) : Except Stri
         bundle.descriptor.compatibility.leanRevision) "interface compatibility mismatch"
     let owner ← metadata.getObjVal? "packageSetMember"
     require ((← owner.getObjValAs? String "module") == member.moduleName &&
-      (← owner.getObjValAs? String "role") == member.role) "interface ownership mismatch"
-    if member.role == "root" then
+      (← owner.getObjValAs? String "role") == member.role.label) "interface ownership mismatch"
+    if member.role == .root then
       exports ← (← (← interface.getObjVal? "exports").getArr?).mapM
         (fun item => item.getObjValAs? String "entry")
   return { bundle, members, exports }
@@ -113,10 +113,10 @@ def fileInfo (file : File) (mediaType : String) : FileInfo :=
 /-- Adapt names only; all package member bytes stay identical. -/
 def looseFiles (program : Checked) (rootPath shardDir reportPath : String) : Array File := Id.run do
   let members := program.members.mapIdx fun i member =>
-    ({ member.file with path := if member.role == "root" then rootPath else s!"{shardDir}/{i}.irpkg" }, member)
+    ({ member.file with path := if member.role == .root then rootPath else s!"{shardDir}/{i}.irpkg" }, member)
   let entries : Array PackageSet.Member := members.map fun (file, member) => {
     moduleName := member.moduleName
-    role := if member.role == "root" then .root else .dependency
+    role := member.role
     path := file.path
     byteLength := member.info.byteLength
     sha256 := member.info.sha256 }

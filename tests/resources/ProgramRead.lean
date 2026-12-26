@@ -25,7 +25,9 @@ public def main (args : List String) : IO Unit := do
   let published ← IO.ofExcept <| (Pack.decode (← IO.FS.readBinFile pack)).mapError reprStr
   let files ← IO.ofExcept published.programMembers
   require (files.size == program.members.size) "published member count differs"
-  for member in program.members, file in files do
+  for member in program.members, file in files, i in [:files.size] do
+    require (member.role == (if i + 1 == files.size then .root else .dependency))
+      s!"wrong package role at {file.path}"
     require (file.path == member.file.path && file.bytes == member.file.bytes)
       "published member order or bytes differ"
     require ((bundle.file? member.file.path).map (·.bytes) == some member.file.bytes)
