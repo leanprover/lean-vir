@@ -88,6 +88,9 @@ export function buildCompareReviewManifest(bundle, { samplesFile = "observations
   const [controlConfig, candidateConfig] = configNames;
 
   const eligibility = evaluateRunEligibility(bundle);
+  const bundleNoSemanticOracle =
+    bundle.semanticOracleChecked === false ||
+    bundle.verificationMode === "structure-only-unvalidated";
   const observations = bundle.runs.map((r) => {
     const phase = r.phase === "warmup" ? "warmup" : "measured";
     const isMeasured = phase === "measured";
@@ -96,16 +99,22 @@ export function buildCompareReviewManifest(bundle, { samplesFile = "observations
     const unvalidatedRepeatAggregate =
       (r.repeats ?? 1) > 1 &&
       (r.all_repeats_validated === false || r.validation_scope === "last-repeat-only");
-    const validated = r.validated === true && !unvalidatedRepeatAggregate;
+    const noSemanticOracle =
+      bundleNoSemanticOracle ||
+      r.semantic_oracle_checked === false ||
+      r.verification_mode === "structure-only-unvalidated";
+    const validated = !noSemanticOracle && r.validated === true && !unvalidatedRepeatAggregate;
     const ok = validated && r.status === "ok";
     const included = !eligibility.invalidated && isMeasured && ok && validTiming;
     let excludeReason = "";
     if (isMeasured && !included) {
       if (eligibility.invalidated) excludeReason = eligibility.reason;
+      else if (noSemanticOracle) excludeReason = "no_semantic_oracle";
       else if (unvalidatedRepeatAggregate) excludeReason = "unvalidated_repeat_aggregate";
       else if (!ok) excludeReason = "validation_or_execution_error";
       else excludeReason = "non_positive_duration";
     }
+    const verificationMode = r.verification_mode ?? bundle.verificationMode ?? null;
     return {
       id: `${r.label}-pass-${r.pass}-seq-${r.sequence}`,
       configuration: r.label === "baseline" ? controlConfig : candidateConfig,
@@ -120,6 +129,7 @@ export function buildCompareReviewManifest(bundle, { samplesFile = "observations
       ...(r.all_repeats_validated !== undefined
         ? { all_repeats_validated: r.all_repeats_validated }
         : {}),
+      ...(verificationMode ? { verification_mode: verificationMode } : {}),
       included,
       exclude_reason: excludeReason,
       backend: r.backend,
@@ -139,19 +149,25 @@ export function buildCompareReviewManifest(bundle, { samplesFile = "observations
 
   const summaryText = eligibility.invalidated
     ? `INVALIDATED (${eligibility.reason}): ${bundle.schedule.passes}-pass AB/BA comparison on ${bundle.caseInfo.id} — all observations excluded due to ${eligibility.harnessError ?? eligibility.reason}.`
-    : `Order-balanced ${bundle.schedule.passes}-pass AB/BA comparison on ${bundle.caseInfo.id} (median reduction ${bundle.summary.median_reduction_pct}%, speedup ${bundle.summary.speedupRatio}x, verdict: ${bundle.summary.verdict}).`;
+    : bundleNoSemanticOracle
+      ? `UNVALIDATED (no_semantic_oracle): ${bundle.schedule.passes}-pass AB/BA comparison on ${bundle.caseInfo.id} — raw measurements retained for noise analysis only; all observations excluded because baseline and candidate share one execution fingerprint with no independent oracle.`
+      : `Order-balanced ${bundle.schedule.passes}-pass AB/BA comparison on ${bundle.caseInfo.id} (median reduction ${bundle.summary.median_reduction_pct}%, speedup ${bundle.summary.speedupRatio}x, verdict: ${bundle.summary.verdict}).`;
 
   const comparisonNote = eligibility.invalidated
     ? `Run invalidated (${eligibility.reason}: ${eligibility.harnessError ?? "artifact identity changed during run"}). Output validation fact: ${allMeasuredValidated ? "outputs matched expected digest" : "not all measured passes validated"}.`
-    : allMeasuredValidated
-      ? bundle.slice === "lean-zip"
-        ? `All measured passes verified byte-for-byte identical (sha256:${bundle.caseInfo.expectedOutputSha256.slice(0, 12)}) and checked with zlib.inflateRawSync.`
-        : `All measured passes verified byte-for-byte identical (sha256:${bundle.caseInfo.expectedOutputSha256.slice(0, 12)}).`
-      : "Not all measured passes were fully validated (see observation validation_scope / exclude_reason).";
+    : bundleNoSemanticOracle
+      ? `No semantic oracle (${bundle.verificationMode ?? "structure-only-unvalidated"}): baseline and candidate produced matching outputs (sha256:${bundle.caseInfo.expectedOutputSha256.slice(0, 12)}), establishing repeatability only; all measured observations excluded with no_semantic_oracle.`
+      : allMeasuredValidated
+        ? bundle.slice === "lean-zip"
+          ? `All measured passes verified byte-for-byte identical (sha256:${bundle.caseInfo.expectedOutputSha256.slice(0, 12)}) and checked with zlib.inflateRawSync.`
+          : `All measured passes verified byte-for-byte identical (sha256:${bundle.caseInfo.expectedOutputSha256.slice(0, 12)}).`
+        : "Not all measured passes were fully validated (see observation validation_scope / exclude_reason).";
 
   const comparisonDecision = eligibility.invalidated
     ? `Invalidated (${eligibility.reason}): observations excluded; do not use for performance decisions.`
-    : `Measured verdict (${bundle.summary.verdict}): ${bundle.summary.reason}. Leave final acceptance/rejection to investigator review.`;
+    : bundleNoSemanticOracle
+      ? "Unvalidated (no_semantic_oracle): directional verdict withheld; observations excluded from performance decisions."
+      : `Measured verdict (${bundle.summary.verdict}): ${bundle.summary.reason}. Leave final acceptance/rejection to investigator review.`;
 
   const manifest = {
     schema: "lean-profile-review-alpha",
@@ -314,7 +330,12 @@ export function buildSweepReviewManifest(bundle) {
       expected_exit_status: 0,
     });
 
-    const anchorConfig = configs.includes("native") ? "native" : configs[0];
+    const anchorConfig =
+      bundle.nativeAnchorLabel && configs.includes(bundle.nativeAnchorLabel)
+        ? bundle.nativeAnchorLabel
+        : configs.includes("native")
+          ? "native"
+          : (configs.find((c) => c.startsWith("native:")) ?? configs[0]);
     baselines.push({
       id: `base-${idx}`,
       title: `${caseId} (${anchorConfig})`,

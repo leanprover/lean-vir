@@ -59,7 +59,8 @@ const slicesRoot = dirname(fileURLToPath(import.meta.url));
  */
 export async function withHandles(specs, openFn, body) {
   const handles = [];
-  let primaryError = null;
+  let hasPrimaryError = false;
+  let primaryError;
   let result;
   try {
     for (const spec of specs) {
@@ -67,6 +68,7 @@ export async function withHandles(specs, openFn, body) {
     }
     result = await body(handles);
   } catch (error) {
+    hasPrimaryError = true;
     primaryError = error;
   } finally {
     const disposeErrors = [];
@@ -80,7 +82,7 @@ export async function withHandles(specs, openFn, body) {
         }
       }
     }
-    if (primaryError !== null) {
+    if (hasPrimaryError) {
       throw primaryError;
     }
     if (disposeErrors.length === 1) {
@@ -91,6 +93,12 @@ export async function withHandles(specs, openFn, body) {
     }
   }
   return result;
+}
+
+export function countDistinctImplementations(handles) {
+  return new Set(
+    handles.map((h) => h.identity.executionFingerprint ?? h.identity.identitySha256),
+  ).size;
 }
 
 function requireValue(argv, index, flag) {
@@ -145,7 +153,7 @@ export function parseCaseSpec(spec, slice = "lean-zip") {
   return { id: spec, kind, bytes, size: bytes, level };
 }
 
-function getSliceDriver(sliceId) {
+export function getSliceDriver(sliceId) {
   if (sliceId === "lean-zip") {
     return {
       id: "lean-zip",
@@ -665,12 +673,10 @@ async function runParity(opts) {
     opts.backends,
     (spec) => driver.openBackend(spec, opts),
     async (handles) => {
-      const distinctFingerprints = new Set(
-        handles.map((h) => h.identity.executionFingerprint ?? h.identity.identitySha256),
-      );
-      if (distinctFingerprints.size < 2) {
+      const distinctImplementations = countDistinctImplementations(handles);
+      if (distinctImplementations < 2) {
         throw new Error(
-          `parity requires at least 2 distinct backend implementations (got ${handles.length} labels resolving to ${distinctFingerprints.size} execution fingerprint); pass distinct backends or artifacts`,
+          `parity requires at least 2 distinct backend implementations (got ${handles.length} labels resolving to ${distinctImplementations} execution fingerprint); pass distinct backends or artifacts`,
         );
       }
 
@@ -719,7 +725,7 @@ async function runParity(opts) {
         slice: opts.slice,
         study: opts.study,
         passed: true,
-        distinctImplementations: distinctFingerprints.size,
+        distinctImplementations,
         casesChecked: results.length,
         host: hostInfo(),
         backends: handles.map((h) => h.identity),
@@ -766,9 +772,7 @@ async function runSweep(opts) {
     (spec) => driver.openBackend(spec, opts),
     async (handles) => {
       const outDir = await ensureFreshOutDir(opts.outDir);
-      const distinctImplementations = new Set(
-        handles.map((h) => h.identity.executionFingerprint ?? h.identity.identitySha256),
-      ).size;
+      const distinctImplementations = countDistinctImplementations(handles);
       const crossBackendParityChecked = distinctImplementations >= 2;
 
       const largestCase = cases.reduce((best, cur) => (cur.size > best.size ? cur : best), cases[0]);
@@ -978,7 +982,7 @@ async function runSweep(opts) {
   );
 }
 
-async function runCompare(opts) {
+export async function runCompare(opts, { driverOverride = null } = {}) {
   assert.ok(opts.outDir, "compare requires --out DIR");
   assert.ok(opts.baseline, "compare requires --baseline SPEC");
   assert.ok(opts.candidate, "compare requires --candidate SPEC");
@@ -987,27 +991,52 @@ async function runCompare(opts) {
     "--passes must be an even integer >= 2 for balanced AB/BA order (>= 6 required for a directional verdict)",
   );
 
-  const driver = getSliceDriver(opts.slice);
+  const driver = driverOverride ?? getSliceDriver(opts.slice);
   // Validate case BEFORE creating --out or opening handles.
   const c = driver.makeCaseFromSpec(opts.caseSpec);
 
-  await withHandles(
+  return await withHandles(
     [opts.baseline, opts.candidate],
     (spec) => driver.openBackend(spec, opts),
     async ([baseline, candidate]) => {
       const outDir = await ensureFreshOutDir(opts.outDir);
+      const distinctImplementations = countDistinctImplementations([baseline, candidate]);
+      const crossBackendParityChecked = distinctImplementations >= 2;
 
       // Warmup & initial semantic gate
       const baseWarm = await baseline.runSteadyCase(c, { warmup: opts.warmup, repeats: 1 });
       const candWarm = await candidate.runSteadyCase(c, { warmup: opts.warmup, repeats: 1 });
-      driver.verifyResult(baseWarm, c, `baseline ${c.id}`);
-      driver.verifyResult(candWarm, c, `candidate ${c.id}`);
+      const baseVer = driver.verifyResult(baseWarm, c, `baseline ${c.id}`);
+      const candVer = driver.verifyResult(candWarm, c, `candidate ${c.id}`);
       assert.deepEqual(
         candWarm.bytes,
         baseWarm.bytes,
         `semantic mismatch during warmup on ${c.id}: candidate differs from baseline`,
       );
       const expectedSha256 = sha256Bytes(baseWarm.bytes);
+      if (opts.expectedSha256) {
+        assert.equal(
+          expectedSha256,
+          opts.expectedSha256,
+          `warmup ${c.id}: output sha256 ${expectedSha256} != expected ${opts.expectedSha256}`,
+        );
+      }
+
+      const driverOracleChecked =
+        baseVer.semanticOracleChecked === true && candVer.semanticOracleChecked === true;
+      const independentOracleChecked = driverOracleChecked || Boolean(opts.expectedSha256);
+      const semanticOracleChecked = crossBackendParityChecked || independentOracleChecked;
+      const verificationMode = crossBackendParityChecked
+        ? opts.slice === "lean-zip"
+          ? "cross-backend-exact+inflate"
+          : "cross-backend-exact"
+        : opts.slice === "lean-zip"
+          ? "inflate-only"
+          : independentOracleChecked
+            ? driverOracleChecked
+              ? "golden-oracle"
+              : "expected-sha256-oracle"
+            : "structure-only-unvalidated";
 
       const runs = [];
       const baselinePassNs = [];
@@ -1030,6 +1059,7 @@ async function runCompare(opts) {
           assert.equal(outSha, expectedSha256, `parity drift on pass ${pass} (${role})`);
           const medNs = Math.round(median(steady.samplesNs));
           passResults[role] = medNs;
+          const repeatsValidated = steady.allRepeatsValidated === true || opts.repeats <= 1;
           runs.push({
             sequence,
             phase: "measured",
@@ -1042,7 +1072,9 @@ async function runCompare(opts) {
             repeats: opts.repeats,
             raw_samples_ns: steady.samplesNs,
             status: "ok",
-            validated: steady.allRepeatsValidated === true || opts.repeats <= 1,
+            validated: semanticOracleChecked && repeatsValidated,
+            semantic_oracle_checked: semanticOracleChecked,
+            verification_mode: verificationMode,
             all_repeats_validated: steady.allRepeatsValidated === true,
             validation_scope: steady.allRepeatsValidated === true ? "every-repeat" : "last-repeat-only",
             output_sha256: outSha,
@@ -1061,6 +1093,9 @@ async function runCompare(opts) {
         schema_version: "lean-vir.hillclimb-identity-check/v1",
         checked_post_run: true,
         drift_detected: driftDetected,
+        distinct_implementations: distinctImplementations,
+        semantic_oracle_checked: semanticOracleChecked,
+        verification_mode: verificationMode,
         baseline_identity_sha256: baseline.identity.identitySha256,
         candidate_identity_sha256: candidate.identity.identitySha256,
         baseline_verification: baseVerify,
@@ -1074,6 +1109,10 @@ async function runCompare(opts) {
       if (driftDetected) {
         summary.verdict = "inconclusive";
         summary.reason = "artifact identity drifted during run (see identity-check.json)";
+      } else if (!semanticOracleChecked) {
+        summary.verdict = "inconclusive";
+        summary.reason =
+          "no semantic oracle (single distinct implementation on generated case without golden trace or --expected-sha256); raw measurements retained for noise analysis only";
       }
 
       const bundle = {
@@ -1087,6 +1126,10 @@ async function runCompare(opts) {
           warmup: opts.warmup,
           repeatsPerPass: opts.repeats,
         },
+        distinctImplementations,
+        crossBackendParityChecked,
+        semanticOracleChecked,
+        verificationMode,
         host: hostInfo(),
         baseline: baseline.identity,
         candidate: candidate.identity,
@@ -1100,7 +1143,10 @@ async function runCompare(opts) {
       if (opts.ledgerPath) {
         const ledgerRecord = {
           id: opts.expId ?? `compare-${Date.now()}`,
-          status: driftDetected || summary.verdict === "inconclusive" ? "inconclusive" : "measuring",
+          status:
+            driftDetected || !semanticOracleChecked || summary.verdict === "inconclusive"
+              ? "inconclusive"
+              : "measuring",
           measured_verdict: summary.verdict,
           hypothesis: opts.hypothesis ?? `Compare ${candidate.label} against ${baseline.label} on ${c.id}`,
           mechanism: opts.mechanism ?? null,
@@ -1142,14 +1188,20 @@ async function runCompare(opts) {
           correctness: [
             {
               command: driver.correctnessLabel(c),
-              outcome: driftDetected ? "invalidated_drift" : "passed",
+              outcome: driftDetected
+                ? "invalidated_drift"
+                : !semanticOracleChecked
+                  ? "unvalidated_no_semantic_oracle"
+                  : "passed",
             },
           ],
           post_profile: opts.postProfile ?? null,
           remaining_hotspot: opts.remainingHotspot ?? null,
           decision: driftDetected
             ? "invalidated (artifact identity drifted during run)"
-            : `measured (${summary.verdict}): ${summary.reason} (investigator confirmation pending)`,
+            : !semanticOracleChecked
+              ? "unvalidated (no semantic oracle; raw measurements retained for noise analysis only)"
+              : `measured (${summary.verdict}): ${summary.reason} (investigator confirmation pending)`,
         };
         await appendExperimentLedger(opts.ledgerPath, ledgerRecord);
       }
@@ -1158,7 +1210,11 @@ async function runCompare(opts) {
         throw new Error(`artifact identity drift detected during comparison (see ${join(outDir, "identity-check.json")})`);
       }
 
-      console.log(JSON.stringify({ outDir, slice: opts.slice, case: c.id, summary }, null, 2));
+      const output = { outDir, slice: opts.slice, case: c.id, verificationMode, semanticOracleChecked, summary };
+      if (!driverOverride) {
+        console.log(JSON.stringify(output, null, 2));
+      }
+      return { ...output, bundle };
     },
   );
 }

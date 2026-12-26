@@ -27,7 +27,13 @@ import {
   throughputMiBps,
   twoSidedSignTestP,
 } from "../slices/lib/stats.mjs";
-import { parseCaseSpec, withHandles } from "../slices/hillclimb.mjs";
+import {
+  countDistinctImplementations,
+  getSliceDriver,
+  parseCaseSpec,
+  runCompare,
+  withHandles,
+} from "../slices/hillclimb.mjs";
 import {
   openLeanZipBackend,
   parseBackendSpec,
@@ -861,4 +867,306 @@ test("hillclimb RAII: withHandles disposes all handles in reverse order without 
     /primary-body-error/,
   );
   assert.deepEqual(disposed2, ["y", "x"]);
+
+  // Throwing null or undefined must reject (not fulfill) and still dispose handles
+  for (const falsyThrow of [null, undefined]) {
+    const disposedFalsy = [];
+    let caught = Symbol("not-caught");
+    try {
+      await withHandles(
+        ["first", "second"],
+        async (name) => ({
+          name,
+          async dispose() {
+            disposedFalsy.push(name);
+          },
+        }),
+        async () => {
+          throw falsyThrow;
+        },
+      );
+    } catch (err) {
+      caught = err;
+    }
+    assert.equal(caught, falsyThrow);
+    assert.deepEqual(disposedFalsy, ["second", "first"]);
+  }
+});
+
+test("lean-profile-interop: sweep baseline reference aligns with native override anchor", () => {
+  const { manifest } = buildSweepReviewManifest({
+    slice: "prettyM",
+    sizeUnit: "nodes",
+    scaleUnit: "leaves",
+    kind: "nested",
+    sizes: [32],
+    widths: [80],
+    warmup: 1,
+    repeats: 1,
+    crossBackendParityChecked: true,
+    nativeAnchorLabel: "native:/tmp/custom-pretty",
+    host: { hostname: "test", platform: "linux-x64", nodeVersion: "v24.0.0" },
+    backends: [{ label: "emscripten" }, { label: "native:/tmp/custom-pretty" }],
+    measurements: [
+      {
+        backend: "emscripten",
+        caseId: "nested-32@W80",
+        inputSize: 32,
+        nodeCount: 218,
+        requestBytes: 7042,
+        inputSha256: "aaaaaaaaaaaaaaaa",
+        width: 80,
+        outputSha256: "bbbbbbbbbbbbbbbb",
+        parityPassed: true,
+        verificationMode: "cross-backend-exact",
+        allRepeatsValidated: true,
+        samplesNs: [80000],
+      },
+      {
+        backend: "native:/tmp/custom-pretty",
+        caseId: "nested-32@W80",
+        inputSize: 32,
+        nodeCount: 218,
+        requestBytes: 7042,
+        inputSha256: "aaaaaaaaaaaaaaaa",
+        width: 80,
+        outputSha256: "bbbbbbbbbbbbbbbb",
+        parityPassed: true,
+        verificationMode: "cross-backend-exact",
+        allRepeatsValidated: true,
+        samplesNs: [40000],
+      },
+    ],
+  });
+  assert.equal(manifest.baselines[0].configuration, "native:/tmp/custom-pretty");
+});
+
+test("hillclimb compare: requires distinct implementation or oracle for prettyM semantic validation", async () => {
+  const realDriver = getSliceDriver("prettyM");
+  const syntheticTrace = { text: "ok", events: [{ kind: 0, text: "ok", value: "0" }] };
+  const syntheticBytes = canonicalTraceBytes(syntheticTrace, {
+    allowBigInt: false,
+    allowNumber: false,
+    allowString: true,
+  });
+  const canonicalVec = PRETTY_M_CANONICAL_VECTORS.find((v) => v.name === "styled-unicode-coverage");
+  assert.ok(canonicalVec);
+  const canonicalBytes = canonicalTraceBytes(canonicalVec.expectedTrace, {
+    allowBigInt: false,
+    allowNumber: false,
+    allowString: true,
+  });
+
+  function makeStubDriver(fingerprintsBySpec, nsBySpec) {
+    return {
+      ...realDriver,
+      async openBackend(spec) {
+        const fp = fingerprintsBySpec[spec];
+        const sampleNs = nsBySpec[spec] ?? 100000;
+        return {
+          id: spec.split(":")[0],
+          label: spec,
+          identity: {
+            backend: spec.split(":")[0],
+            label: spec,
+            kind: "stub",
+            executionFingerprint: fp,
+            identitySha256: `id-${spec}`,
+            timingBoundary: "stub steady call",
+          },
+          async runSteadyCase(c, { repeats }) {
+            const isCanonical = c.id === "styled-unicode-coverage";
+            const trace = isCanonical ? canonicalVec.expectedTrace : syntheticTrace;
+            const bytes = isCanonical ? canonicalBytes : syntheticBytes;
+            return {
+              trace,
+              bytes,
+              samplesNs: Array.from({ length: repeats }, () => sampleNs),
+              allRepeatsValidated: true,
+            };
+          },
+          async verifyIdentity() {
+            return { drifted: false };
+          },
+          async dispose() {},
+        };
+      },
+    };
+  }
+
+  assert.equal(
+    countDistinctImplementations([
+      { identity: { executionFingerprint: "fp-same", identitySha256: "id-a" } },
+      { identity: { executionFingerprint: "fp-same", identitySha256: "id-b" } },
+    ]),
+    1,
+  );
+  assert.equal(
+    countDistinctImplementations([
+      { identity: { executionFingerprint: "fp-a", identitySha256: "id-a" } },
+      { identity: { executionFingerprint: "fp-b", identitySha256: "id-b" } },
+    ]),
+    2,
+  );
+
+  const dir = await mkdtemp(join(tmpdir(), "hillclimb-compare-oracle-"));
+  try {
+    // 1. Negative control: aliased same-build labels on generated case without oracle
+    const negOut = join(dir, "neg-alias-generated");
+    const negLedger = join(dir, "neg-ledger.jsonl");
+    const negDriver = makeStubDriver(
+      { emscripten: "fp-emcc-same", "emscripten:/same/pkg": "fp-emcc-same" },
+      { emscripten: 200000, "emscripten:/same/pkg": 100000 },
+    );
+    await runCompare(
+      {
+        slice: "prettyM",
+        outDir: negOut,
+        baseline: "emscripten",
+        candidate: "emscripten:/same/pkg",
+        caseSpec: "nested-64@W80",
+        passes: 6,
+        warmup: 1,
+        repeats: 2,
+        ledgerPath: negLedger,
+        expId: "exp-neg",
+        hypothesis: "noise check",
+      },
+      { driverOverride: negDriver },
+    );
+    const negCmp = JSON.parse(await readFile(join(negOut, "compare.json"), "utf8"));
+    const negId = JSON.parse(await readFile(join(negOut, "identity-check.json"), "utf8"));
+    const negReview = JSON.parse(await readFile(join(negOut, "review-input.json"), "utf8"));
+    const negObs = (await readFile(join(negOut, "observations.jsonl"), "utf8"))
+      .trim()
+      .split("\n")
+      .map((l) => JSON.parse(l));
+    const negLedgerRow = JSON.parse((await readFile(negLedger, "utf8")).trim());
+
+    assert.equal(negCmp.distinctImplementations, 1);
+    assert.equal(negCmp.semanticOracleChecked, false);
+    assert.equal(negCmp.verificationMode, "structure-only-unvalidated");
+    assert.equal(negId.all_outputs_validated, false);
+    assert.equal(negCmp.summary.verdict, "inconclusive");
+    assert.match(negCmp.summary.reason, /no semantic oracle/);
+    assert.equal(negObs.length, 12);
+    for (const o of negObs) {
+      assert.ok(o.elapsed_ns > 0);
+      assert.equal(o.validated, false);
+      assert.equal(o.included, false);
+      assert.equal(o.exclude_reason, "no_semantic_oracle");
+      assert.equal(o.output_sha256, null);
+    }
+    assert.match(negReview.summary, /^UNVALIDATED \(no_semantic_oracle\)/);
+    assert.match(negReview.comparisons[0].decision, /no_semantic_oracle/);
+    assert.equal(negLedgerRow.status, "inconclusive");
+    assert.equal(negLedgerRow.correctness[0].outcome, "unvalidated_no_semantic_oracle");
+
+    // 2. Positive control: same-build canonical case (golden expectedTrace)
+    const canonOut = join(dir, "pos-same-canonical");
+    await runCompare(
+      {
+        slice: "prettyM",
+        outDir: canonOut,
+        baseline: "emscripten",
+        candidate: "emscripten:/same/pkg",
+        caseSpec: "styled-unicode-coverage",
+        passes: 2,
+        warmup: 1,
+        repeats: 2,
+      },
+      { driverOverride: negDriver },
+    );
+    const canonCmp = JSON.parse(await readFile(join(canonOut, "compare.json"), "utf8"));
+    const canonObs = (await readFile(join(canonOut, "observations.jsonl"), "utf8"))
+      .trim()
+      .split("\n")
+      .map((l) => JSON.parse(l));
+    assert.equal(canonCmp.distinctImplementations, 1);
+    assert.equal(canonCmp.semanticOracleChecked, true);
+    assert.equal(canonCmp.verificationMode, "golden-oracle");
+    assert.equal(canonCmp.identityCheck.all_outputs_validated, true);
+    assert.equal(canonObs.length, 4);
+    for (const o of canonObs) {
+      assert.equal(o.validated, true);
+      assert.equal(o.included, true);
+      assert.equal(o.exclude_reason, "");
+    }
+
+    // 3. Positive control: distinct implementations (FIR vs Emscripten) on generated case
+    const distOut = join(dir, "pos-distinct-generated");
+    const distLedger = join(dir, "dist-ledger.jsonl");
+    const distDriver = makeStubDriver(
+      { "fir-native": "fp-fir", emscripten: "fp-emcc" },
+      { "fir-native": 200000, emscripten: 100000 },
+    );
+    await runCompare(
+      {
+        slice: "prettyM",
+        outDir: distOut,
+        baseline: "fir-native",
+        candidate: "emscripten",
+        caseSpec: "nested-64@W80",
+        passes: 6,
+        warmup: 1,
+        repeats: 2,
+        ledgerPath: distLedger,
+        expId: "exp-dist",
+        hypothesis: "distinct backend compare",
+      },
+      { driverOverride: distDriver },
+    );
+    const distCmp = JSON.parse(await readFile(join(distOut, "compare.json"), "utf8"));
+    const distObs = (await readFile(join(distOut, "observations.jsonl"), "utf8"))
+      .trim()
+      .split("\n")
+      .map((l) => JSON.parse(l));
+    const distLedgerRow = JSON.parse((await readFile(distLedger, "utf8")).trim());
+    assert.equal(distCmp.distinctImplementations, 2);
+    assert.equal(distCmp.semanticOracleChecked, true);
+    assert.equal(distCmp.verificationMode, "cross-backend-exact");
+    assert.equal(distCmp.identityCheck.all_outputs_validated, true);
+    assert.equal(distCmp.summary.verdict, "faster");
+    assert.equal(distObs.length, 12);
+    for (const o of distObs) {
+      assert.equal(o.validated, true);
+      assert.equal(o.included, true);
+      assert.equal(o.exclude_reason, "");
+    }
+    assert.equal(distLedgerRow.correctness[0].outcome, "passed");
+
+    // 4. Positive control: same-build generated case with explicit --expected-sha256 oracle
+    const shaOut = join(dir, "pos-same-expected-sha");
+    const expectedSha = negCmp.caseInfo.expectedOutputSha256;
+    await runCompare(
+      {
+        slice: "prettyM",
+        outDir: shaOut,
+        baseline: "emscripten",
+        candidate: "emscripten:/same/pkg",
+        caseSpec: "nested-64@W80",
+        passes: 2,
+        warmup: 1,
+        repeats: 2,
+        expectedSha256: expectedSha,
+      },
+      { driverOverride: negDriver },
+    );
+    const shaCmp = JSON.parse(await readFile(join(shaOut, "compare.json"), "utf8"));
+    const shaObs = (await readFile(join(shaOut, "observations.jsonl"), "utf8"))
+      .trim()
+      .split("\n")
+      .map((l) => JSON.parse(l));
+    assert.equal(shaCmp.semanticOracleChecked, true);
+    assert.equal(shaCmp.verificationMode, "expected-sha256-oracle");
+    assert.equal(shaCmp.identityCheck.all_outputs_validated, true);
+    assert.equal(shaObs.length, 4);
+    for (const o of shaObs) {
+      assert.equal(o.validated, true);
+      assert.equal(o.included, true);
+      assert.equal(o.exclude_reason, "");
+    }
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });

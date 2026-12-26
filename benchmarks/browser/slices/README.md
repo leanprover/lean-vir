@@ -135,8 +135,13 @@ Subcommands:
   verifying exact output parity on every repeat/pass, and emitting
   `compare.json`, `identity-check.json`, `observations.jsonl`, and
   `review-input.json` (`lean-profile-review-alpha`, positive `paired_savings_ns`
-  = faster candidate) directly consumable by `build_review.py`. Pass `--ledger
-  PATH --id ID --hypothesis TEXT` to append an `experiment-record` JSONL entry.
+  = faster candidate) directly consumable by `build_review.py`. Same-build
+  comparisons (equal `executionFingerprint`) on generated `prettyM` cases
+  without a golden trace or `--expected-sha256` retain raw measurements for
+  noise analysis only, mark observations `validated: false` /
+  `exclude_reason: "no_semantic_oracle"`, and withhold any directional verdict.
+  Pass `--ledger PATH --id ID --hypothesis TEXT` to append an
+  `experiment-record` JSONL entry.
 - **`profile`**: strictly isolated diagnostic attribution (never mixed into
   headline timings):
   - Wasm backends (`vir`, `vir-fallback`, `vir-client-native`, `fir-native`,
