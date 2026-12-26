@@ -68,9 +68,64 @@ async function runShared(prepared) {
   return { value, status: program.status };
 }
 
+async function runPreparedRuntime(data) {
+  const { preparedRuntime, expectedRuntimeContentId, irPackageSet } = data;
+  const { prepareRuntime: prepareShared } = await import(
+    new URL("sdk/vir-runtime.js", self.location.href).href
+  );
+  globalThis.fetch = () => { throw new Error("prepared runtime worker fetched"); };
+  crypto.subtle.digest = () => { throw new Error("prepared runtime worker hashed"); };
+  WebAssembly.compile = () => { throw new Error("prepared runtime worker compiled Wasm"); };
+  WebAssembly.compileStreaming = WebAssembly.compile;
+  const instances = [];
+  const prepared = await prepareShared({
+    preparedRuntime,
+    expectedRuntimeContentId,
+    imports: (module, hostState) => {
+      instances.push({ module, hostState });
+      return createVirImports(module, {}, hostState);
+    },
+  });
+  const options = {
+    irPackageSet,
+    expectedExports: {
+      "Vir.Resources.Test.prettyScore": {
+        args: [],
+        result: { native: { type: { tag: "nat" } }, value: { tag: "bigint" } },
+        effect: "pure",
+      },
+    },
+  };
+  let first, second;
+  try {
+    first = await prepared.createProgram(options);
+    second = await prepared.createProgram(options);
+    const values = [
+      first.call("Vir.Resources.Test.prettyScore") === 6093n,
+      second.call("Vir.Resources.Test.prettyScore") === 6093n,
+    ];
+    const sameModule = instances[0].module === instances[1].module;
+    const separateMemories = instances[0].hostState.exports.memory !==
+      instances[1].hostState.exports.memory;
+    first.dispose();
+    const peerActive = second.status === "active";
+    values.push(second.call("Vir.Resources.Test.prettyScore") === 6093n);
+    second.dispose();
+    return {
+      values, sameModule, separateMemories, peerActive,
+      bothDisposed: first.status === "disposed" && second.status === "disposed",
+      receivedWasmBytes: Object.hasOwn(data, "wasmBytes"),
+    };
+  } finally {
+    first?.dispose(); second?.dispose();
+  }
+}
+
 self.onmessage = async ({ data }) => {
   try {
-    const result = await (data.prepared ? runShared(data.prepared) : run(data));
+    const result = await (data.preparedRuntime
+      ? runPreparedRuntime(data)
+      : data.prepared ? runShared(data.prepared) : run(data));
     self.postMessage({ ok: true, result });
   } catch (error) {
     self.postMessage({
