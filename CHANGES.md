@@ -12,8 +12,9 @@
    `promise.then(f, g)` semantics and exact live rejections (#407).
  - [infoview] Import `Vir.Infoview` and use `show_panel_widgets [local MyWidget.widget]`
    after `vir_proof_widget View`. Generated props now serve Wasm from the runtime
-   pack (#406). Set `wasmPath` explicitly to load a project file. Rename any
-   custom `widget` definition in the same namespace.
+   pack (#406, #414). Set `wasmPath` explicitly to load a project file. Rename any
+   custom `widget` definition in the same namespace. For widgets, replace
+   `import Vir.Infoview.Runtime` with `import Vir.Infoview`.
  - [js] Loop over a `Js.Array`, `Js.NodeList` or `DOMRectList` directly, with
    `for img in ← root.querySelectorAll "img" do ...`. As with `for...of`, the
    loop sees changes that its body makes to the list (#404).

@@ -68,8 +68,12 @@ updates reuse the component; configuration or package-byte changes remount it.
   `virRuntimePack` acquisition).
 - `Vir.Infoview.Client` and `Vir.Infoview.Panel` provide the browser bindings
   without building the widget shell.
-- Importing `Vir.Infoview` or `Vir.Infoview.Widget` acquires the matching
-  runtime pack and embeds its `infoviewWidget` JS bundle (no Node required).
+- `Vir.Infoview` provides the widget shell and the embedded runtime RPC.
+  Use `Vir.Infoview.Widget` alone for a shell with an explicit Wasm path.
+  Both imports acquire the matching pack and embed its `infoviewWidget` JS
+  bundle without Node. `Vir.Infoview.Runtime` alone supplies the RPC without
+  the shell. If you used that import for widgets, switch to `Vir.Infoview`.
+
   Inside `lean-vir`, build with `lake build VirInfoview` (for an unpublished
   revision, set `VIR_RUNTIME_PACK=build/upstream-probe/runtime.virres` after
   `npm run build:demo`). Restart the Lean server or reopen open files after

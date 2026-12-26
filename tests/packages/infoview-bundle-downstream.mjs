@@ -113,20 +113,19 @@ try {
       "#check Lean.Vir.Infoview.RpcSession.call",
       "#check Lean.Vir.Infoview.InteractiveGoals.goals",
     ]],
-    ["WidgetImports", [
-      "import Vir.Infoview.Widget",
-      '#eval IO.FS.writeBinFile "embedded-widget.js" Lean.Vir.Infoview.widget.javascript.toUTF8',
-    ]],
     ["RuntimeImports", [
       "import Vir.Infoview.Runtime",
       "#check Lean.Vir.Infoview.readRuntime",
-      "#check Lean.Vir.Infoview.widget",
+      "example : True := by",
+      "  fail_if_success have _ := Lean.Vir.Infoview.widget",
+      "  trivial",
     ]],
   ]) {
     writeFileSync(path.join(consumer, `${module}.lean`), lines.join("\n") + "\n");
   }
 
-  cpSync(path.join(repo, "tests/packages/InfoviewImports.lean"), path.join(consumer, "InfoviewImports.lean"));
+  for (const file of ["WidgetImports.lean", "InfoviewImports.lean"])
+    cpSync(path.join(repo, "tests/packages", file), path.join(consumer, file));
 
   function lakeBuild(targets, pack, failure) {
     const result = spawnSync(
@@ -161,7 +160,7 @@ try {
   function buildWithoutPack(targets) {
     assert.doesNotMatch(lakeBuild(targets, path.join(temporary, "not-present.virres")), /virRuntimePack/);
     assert.ok(!existsSync(staged));
-    assert.ok(!existsSync(path.join(leanArtifacts, "Widget.olean")));
+    assert.ok(!existsSync(path.join(leanArtifacts, "Shell.olean")));
   }
   buildWithoutPack([]);
   for (const module of ["Client", "Panel"]) {
@@ -186,13 +185,13 @@ try {
 
   const widget = Buffer.from('export default "widget π 🍃";\n');
   const selected = makePack("runtime", widget);
-  const compiledWidget = path.join(leanArtifacts, "Widget.olean");
+  const compiledShell = path.join(leanArtifacts, "Shell.olean");
   const embedded = path.join(consumer, "embedded-widget.js");
   lakeBuild(["WidgetImports"], selected);
   assert.deepEqual(readFileSync(staged), readFileSync(selected));
   assert.deepEqual(readFileSync(embedded), widget);
-  const compiledSize = statSync(compiledWidget).size;
-  assert.ok(compiledSize < 512 * 1024, `Widget.olean is ${compiledSize} bytes`);
+  const compiledSize = statSync(compiledShell).size;
+  assert.ok(compiledSize < 512 * 1024, `Shell.olean is ${compiledSize} bytes`);
 
   const carrier = path.join(leanArtifacts, "..", "Resources", "Runtime.olean");
   assert.ok(!existsSync(carrier), "the shell alone must not embed the full runtime");
@@ -212,7 +211,7 @@ try {
   assert.deepEqual(readFileSync(embedded), replacement);
   for (const checkout of [producer, consumer])
     assert.ok(!existsSync(path.join(checkout, "node_modules")));
-  console.log(`VIR downstream widget pack smoke ok (Widget.olean: ${compiledSize} bytes)`);
+  console.log(`VIR downstream widget pack smoke ok (Shell.olean: ${compiledSize} bytes)`);
 } finally {
   rmSync(temporary, { recursive: true, force: true });
 }

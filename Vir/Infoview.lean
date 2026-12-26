@@ -6,4 +6,11 @@ Author: Emilio J. Gallego Arias
 
 module
 
+public import Vir.Infoview.Assets
+public meta import Vir.Infoview.Assets
+public import Vir.Infoview.Package
+public meta import Vir.Infoview.Package
+public import Vir.Infoview.Client
+public import Vir.Infoview.Widget
+public meta import Vir.Infoview.Widget
 public import Vir.Infoview.Runtime
