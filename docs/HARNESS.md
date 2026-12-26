@@ -85,6 +85,13 @@ Keep `VIR_RUNTIME_PACK` exported in the same shell for `test:tutorials`,
 `check:package`, `build:demo-package`, and Infoview browser checks; unset it
 before switching revisions.
 
+`node tests/packages/infoview-bundle-downstream.mjs` builds
+[the downstream widget](../tests/packages/InfoviewImports.lean) with npm
+blocked and a synthetic pack. To check it in the editor, copy that file to
+a fresh Lake library that depends on VIR, build it with the matching runtime
+pack, and open the proof. The panel should display `Hello from Lean RPC`.
+For published revisions, leave `VIR_RUNTIME_PACK` unset to test acquisition.
+
 ## Smallest Useful Check
 
 Pick the narrowest check for your change ([package.json](../package.json) owns
@@ -201,8 +208,8 @@ CHROMIUM=/path/to/chromium npm run test:infoview:browser
 Runs harness unit tests plus real `lake serve` Chromium checks:
 - `tests/infoview/rpc-browser.mjs`: `RpcReferenceWidget` sessions, `WithRpcRef`,
   cancellation, and held stale replies.
-- `tests/infoview/rpc-shell-lifetime.mjs` builds `VirInfoviewRuntime` and checks
-  embedded runtime, project asset and package RPCs, UI unmount vs
+- `tests/infoview/rpc-shell-lifetime.mjs` builds `VirInfoview` and checks
+  generated panel modules, embedded runtime, project asset and package RPCs, UI unmount vs
   hard disposal, rapid-edit out-of-order replies, invalid-definition repair, and
   recovery on new RPC context.
 - Focused units/smoke: `node --test tests/infoview/rpc-browser-harness.test.mjs`

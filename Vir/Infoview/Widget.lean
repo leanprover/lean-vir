@@ -33,21 +33,24 @@ structure WidgetProps where
   setupHint : String := ""
   deriving Server.RpcEncodable
 
-namespace WidgetProps
+@[widget_module]
+def widget : Widget.Module where
+  javascript :=
+    include_vir_runtime_js "../../.vir-generated/VirResourceRuntime.virres" "infoviewWidget"
 
-/-- Default repo-local WASM path used by the live examples. -/
-def defaultWasmPath : String :=
-  "web/public/vir-upstream.wasm"
-
-/-- Default setup hint shown by the JavaScript shell when loading fails. -/
-def defaultSetupHint : String :=
-  "Run `npm run build:demo` to refresh the local runtime pack and web/public/vir-upstream.wasm. For an unpublished checkout, set VIR_RUNTIME_PACK to build/upstream-probe/runtime.virres before restarting the Lean server."
-
-end WidgetProps
+/-- A small Infoview module that supplies fixed, reference-free props to the
+shared shell. Lean sends empty props for a bare `show_panel_widgets` entry. -/
+def widgetModule (props : WidgetProps) : Widget.Module where
+  javascript :=
+    let config := ((Server.RpcEncodable.rpcEncode props).run' {}).compress
+    "import { createElement } from 'react';\n" ++
+    s!"import Shell from 'widget_module:hash,{widget.javascriptHash.val}';\n" ++
+    "const config = " ++ config ++ ";\n" ++
+    "export default props => createElement(Shell, { ...props, ...config });\n"
 
 /--
 Declare a panel widget and capture its package inputs at this command. Creates
-`createComponent`, `irPackage` and `widgetProps`. Later proof/context changes reuse
+`createComponent`, `irPackage`, `widgetProps` and `widget`. Later proof/context changes reuse
 the fingerprint; edits affecting this definition recompute it. Package bytes are
 emitted on demand by the server, using the retained inputs.
 -/
@@ -58,6 +61,7 @@ elab "vir_proof_widget " component:term : command => do
   let componentIdent := mkIdent `createComponent
   let irPackageIdent := mkIdent `irPackage
   let propsIdent := mkIdent `widgetProps
+  let widgetIdent := mkIdent `widget
   let root := ns ++ `createComponent
   let componentName : TSyntax `str := ⟨Syntax.mkStrLit root.toString⟩
   Lean.Elab.Command.elabCommand (← `(
@@ -73,13 +77,10 @@ elab "vir_proof_widget " component:term : command => do
       { entry := $componentName, fingerprint := $fingerprint }))
   Lean.Elab.Command.elabCommand (← `(
     def $propsIdent : Lean.Vir.Infoview.WidgetProps where
-      wasmPath := Lean.Vir.Infoview.WidgetProps.defaultWasmPath
-      irPackage := $irPackageIdent
-      setupHint := Lean.Vir.Infoview.WidgetProps.defaultSetupHint))
-
-@[widget_module]
-def widget : Widget.Module where
-  javascript :=
-    include_vir_runtime_js "../../.vir-generated/VirResourceRuntime.virres" "infoviewWidget"
+      irPackage := $irPackageIdent))
+  Lean.Elab.Command.elabCommand (← `(
+    @[widget_module]
+    def $widgetIdent : Lean.Widget.Module :=
+      Lean.Vir.Infoview.widgetModule $propsIdent))
 
 end Lean.Vir.Infoview

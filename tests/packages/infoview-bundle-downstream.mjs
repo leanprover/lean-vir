@@ -122,10 +122,11 @@ try {
       "#check Lean.Vir.Infoview.readRuntime",
       "#check Lean.Vir.Infoview.widget",
     ]],
-    ["InfoviewImports", ["import Vir.Infoview", "#check Lean.Vir.Infoview.widget"]],
   ]) {
     writeFileSync(path.join(consumer, `${module}.lean`), lines.join("\n") + "\n");
   }
+
+  cpSync(path.join(repo, "tests/packages/InfoviewImports.lean"), path.join(consumer, "InfoviewImports.lean"));
 
   function lakeBuild(targets, pack, failure) {
     const result = spawnSync(
@@ -187,16 +188,17 @@ try {
   const selected = makePack("runtime", widget);
   const compiledWidget = path.join(leanArtifacts, "Widget.olean");
   const embedded = path.join(consumer, "embedded-widget.js");
-  lakeBuild(["WidgetImports", "InfoviewImports", "@lean_vir/VirInfoview"], selected);
+  lakeBuild(["WidgetImports"], selected);
   assert.deepEqual(readFileSync(staged), readFileSync(selected));
   assert.deepEqual(readFileSync(embedded), widget);
   const compiledSize = statSync(compiledWidget).size;
   assert.ok(compiledSize < 512 * 1024, `Widget.olean is ${compiledSize} bytes`);
 
   const carrier = path.join(leanArtifacts, "..", "Resources", "Runtime.olean");
-  assert.ok(!existsSync(carrier), "ordinary widgets must not embed the full runtime");
-  lakeBuild(["RuntimeImports"], selected);
-  assert.ok(existsSync(carrier), "opt-in RPC builds the embedded runtime");
+  assert.ok(!existsSync(carrier), "the shell alone must not embed the full runtime");
+  lakeBuild(["InfoviewImports"], selected);
+  assert.ok(existsSync(carrier), "the umbrella provides the embedded runtime");
+  lakeBuild(["RuntimeImports", "@lean_vir/VirInfoview"], selected);
 
   lakeBuild(["WidgetImports"], makePack("old-runtime"), /missing role infoviewWidget/);
   lakeBuild(["WidgetImports"], makePack("wrong-type", widget, { mediaType: "text/plain" }),
