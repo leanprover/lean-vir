@@ -41,6 +41,9 @@
  - [js] Loop over a `Js.Array`, `Js.NodeList` or `DOMRectList` directly, with
    `for img in ← root.querySelectorAll "img" do ...`. As with `for...of`, the
    loop sees changes that its body makes to the list (#404).
+ - [compiler] `prepareWidgetPackage` now returns typed errors. Use
+   `error.diagnostics` for admission decisions and `error.report` for display.
+   Store callable contracts as `ExpectedSignature` and check them with `.matches` (#417).
  - [resources] Import `Vir.Resources.Members` to read ordered IR files with
    `Bundle.programMembers` and the runtime ID, descriptor and Wasm file with
    `Bundle.runtimePayload` directly from embedded bundles (#410).
