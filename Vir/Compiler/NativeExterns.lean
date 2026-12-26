@@ -1234,7 +1234,7 @@ def nativeExternSpecs : Array NativeExternSpec := #[
     "uset", "push", "emptyWithCapacity"] ++
   byteArrayCopySliceExternSpecs ++ byteArrayRuntimeFrontierExternSpecs ++ leanUiPrimitiveExternSpecs ++
   bignumExternNames.map (fun name => { name, generateBoxedWrapper := true }) ++
-  arrayCoalesceRCExternNames.map (fun name => { name, generateBoxedWrapper := false })
+  arrayCoalesceRCExternNames.map (fun name => { name, generateBoxedWrapper := true })
 
 def resolveNativeExterns (env : Environment) : Except String (Array NativeExtern) :=
   nativeExternSpecs.mapM (·.resolve env)
