@@ -194,8 +194,10 @@ lives in `slices/<id>/driver.mjs` with shared backend helpers in
     the Wasm export call inside `callRewound` (excluding `Nat` input encoding,
     UTF-8 SVG `String` decoding, and heap rewind).
   - `emscripten`: on `lean-zip`, `fir_lean_zip_c_compress` via
-    `process.hrtime.bigint()` (excluding JS `HEAPU8` copy and release); on
-    `prettyM`/`illuminate`, adapter `timings.executeMs` via relative `hrtime`
+    `process.hrtime.bigint()` (excludes JS `HEAPU8` copy and release; note
+    `fir_lean_zip_c_compress` is a bridge-inclusive Wasm call that still
+    allocates and `memcpy`s input/output `ByteArray`s in C around `deflateRaw`);
+    on `prettyM`/`illuminate`, adapter `timings.executeMs` via relative `hrtime`
     clock (excludes JS encode/decode; note FIR's current `prettyM` Emscripten
     bridge still performs in-Wasm Lean binary wire decode/encode around
     `prettyM`).

@@ -130,7 +130,7 @@ export function createLeanZipDriver() {
     timingBoundaryNote(crossBackend, timingPhase = "total") {
       const phaseNote =
         timingPhase === "execute"
-          ? "Timing boundary note (`--timing-phase execute`): `native` (`IO.monoNanosNow`), `vir-*` (`VirRuntime.callTimed` `vir_call_resolved_objects`), `fir-native` (`timings.executeMs`), and `emscripten` (`fir_lean_zip_c_compress`) time pure `deflateRaw` compute excluding JS<->Wasm `ByteArray` copy."
+          ? "Timing boundary note (`--timing-phase execute`): `native` (`IO.monoNanosNow`), `vir-*` (`VirRuntime.callTimed` `vir_call_resolved_objects`), and `fir-native` (`timings.executeMs`) time pure `deflateRaw` compute excluding JS<->Wasm `ByteArray` copy; `emscripten` (`fir_lean_zip_c_compress`) excludes JS `HEAPU8` copy/release but is a bridge-inclusive Wasm call that still includes C-bridge `ByteArray` allocation and `memcpy` around `deflateRaw`."
           : "Timing boundary note (`--timing-phase total`): `native` times pure `deflateRaw` in-process (`IO.monoNanosNow`), while Wasm backends (`emscripten`, `fir-native`, `vir-*`) include JS<->Wasm input/output `ByteArray` copy + call overhead. Use `--timing-phase execute` to isolate compute.";
       const oracleNote = crossBackend
         ? "All outputs passed cross-backend byte-exact parity and independent `zlib.inflateRawSync`."

@@ -1,30 +1,12 @@
-import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { performance } from "node:perf_hooks";
 import { pathToFileURL } from "node:url";
 
-function sha256(bytes) {
-  return createHash("sha256").update(bytes).digest("hex");
-}
-
-function verifyManifestArtifact(label, filePath, bytes, declared) {
-  if (!declared || typeof declared !== "object") return;
-  const expectedBytes = declared.byteLength ?? declared.bytes ?? null;
-  if (expectedBytes !== null && bytes.byteLength !== expectedBytes) {
-    throw new Error(
-      `Emscripten manifest mismatch for ${label} (${filePath}): declared ${expectedBytes} bytes, found ${bytes.byteLength} bytes`,
-    );
-  }
-  if (declared.sha256) {
-    const actualSha = sha256(bytes);
-    if (actualSha !== declared.sha256) {
-      throw new Error(
-        `Emscripten manifest mismatch for ${label} (${filePath}): declared sha256:${declared.sha256}, found sha256:${actualSha}`,
-      );
-    }
-  }
-}
+import {
+  inspectEmscriptenLeanZipPackage,
+  verifyManifestArtifact,
+} from "../../lib/backend-common.mjs";
 
 const REQUIRED_EXPORTS = Object.freeze([
   "fir_lean_zip_c_input_alloc",
@@ -41,12 +23,13 @@ const REQUIRED_EXPORTS = Object.freeze([
  */
 export async function loadEmscriptenLeanZipPackage(packageDir) {
   const dir = resolve(packageDir);
-  const manifestPath = join(dir, "lean-zip-emscripten.manifest.json");
-  const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
-  const wasmFile = manifest.artifacts?.wasm?.file ?? "lean-zip-emscripten.wasm";
-  const jsFile = manifest.artifacts?.module?.file ?? "lean-zip-emscripten.mjs";
-  const wasmPath = join(dir, wasmFile);
-  const jsPath = join(dir, jsFile);
+  const pkg = inspectEmscriptenLeanZipPackage(dir);
+  if (!pkg.valid) {
+    throw new Error(
+      `Emscripten lean-zip package at "${dir}" is missing required file(s): ${pkg.missing.join(", ")}`,
+    );
+  }
+  const { manifest, wasmPath, moduleJsPath: jsPath } = pkg;
 
   const t0 = performance.now();
   const [wasmBytes, jsBytes] = await Promise.all([
@@ -100,9 +83,9 @@ export async function loadEmscriptenLeanZipPackage(packageDir) {
         instance.HEAPU8.set(input, ptr);
       }
       const execStart = process.hrtime.bigint();
-      const marshalNs = Number(execStart - totalStart);
       const status = exports.fir_lean_zip_c_compress(input.byteLength, level);
       const decodeStart = process.hrtime.bigint();
+      const marshalNs = Number(execStart - totalStart);
       const executeNs = Number(decodeStart - execStart);
       if (status !== 0) {
         throw new Error(`fir_lean_zip_c_compress failed with status ${status}`);

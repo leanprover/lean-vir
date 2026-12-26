@@ -11,6 +11,7 @@ import {
   bytesEqual,
   createHrtimeMsClock,
   hashTrackedFiles,
+  inspectFirLeanZipPackage,
   makeIdentityVerifier,
   parseBackendSpecFor,
   registerJsTree,
@@ -207,6 +208,7 @@ async function createVirBackend(spec, cfg, { forProfile = false, timingPhase = "
         ? forProfile
           ? cfg.virClientNativeDevWasm ??
             (cfg.virClientNativeWasm &&
+            existsSync(cfg.virClientNativeWasm) &&
             existsSync(cfg.virClientNativeWasm.replace(/\.wasm$/, ".dev.wasm"))
               ? cfg.virClientNativeWasm.replace(/\.wasm$/, ".dev.wasm")
               : cfg.virClientNativeWasm)
@@ -214,7 +216,7 @@ async function createVirBackend(spec, cfg, { forProfile = false, timingPhase = "
         : forProfile
           ? cfg.virDevWasm ??
             (cfg.virWasm
-              ? existsSync(cfg.virWasm.replace(/\.wasm$/, ".dev.wasm"))
+              ? existsSync(cfg.virWasm) && existsSync(cfg.virWasm.replace(/\.wasm$/, ".dev.wasm"))
                 ? cfg.virWasm.replace(/\.wasm$/, ".dev.wasm")
                 : cfg.virWasm
               : join(virRoot, "web/public/vir-upstream.dev.wasm"))
@@ -431,23 +433,21 @@ async function createFirNativeBackend(spec, cfg, { timingPhase = "total" } = {})
       `fir-native: package directory not found at "${pkgDir}" (pass --fir-package DIR)`,
     );
   }
-  const wasmPath = join(pkgDir, "lean-zip-raw.wasm");
-  const descPath = join(pkgDir, "lean-zip-raw.wasm.json");
-  const sidecarPath = join(pkgDir, "lean-zip-raw.wasm.functions.json");
-  const rawAdapterPath = join(pkgDir, "lean-zip-raw-browser-adapter.mjs");
-  const byteArrayAdapterPath = join(pkgDir, "lean-zip-byte-array-browser-adapter.mjs");
-  for (const p of [wasmPath, descPath]) {
-    if (!existsSync(p)) throw new Error(`fir-native: missing required file ${p}`);
-  }
-  const useRawAdapter = existsSync(rawAdapterPath);
-  const adapterPath = useRawAdapter ? rawAdapterPath : byteArrayAdapterPath;
-  if (!existsSync(adapterPath)) {
+  const pkg = inspectFirLeanZipPackage(pkgDir);
+  if (!pkg.valid) {
     throw new Error(
-      `fir-native: missing adapter (expected ${rawAdapterPath} or ${byteArrayAdapterPath})`,
+      `fir-native: package at "${pkgDir}" is missing required file(s): ${pkg.missing.join(", ")}`,
     );
   }
-
-  const hasSidecar = existsSync(sidecarPath);
+  const {
+    wasmPath,
+    descPath,
+    sidecarPath,
+    byteArrayAdapterPath,
+    useRawAdapter,
+    adapterPath,
+    hasSidecar,
+  } = pkg;
   const tracked = {
     wasm: wasmPath,
     descriptor: descPath,
@@ -627,8 +627,8 @@ async function createEmscriptenBackend(spec, cfg, { forProfile = false, timingPh
 
   const timingBoundary =
     timingPhase === "execute"
-      ? "Emscripten execute phase (fir_lean_zip_c_compress via process.hrtime.bigint()): excludes JS HEAPU8 input/output copy and release"
-      : "Emscripten compressRaw call including JS<->Wasm ByteArray copy";
+      ? "Emscripten execute phase (fir_lean_zip_c_compress via process.hrtime.bigint()): excludes JS HEAPU8 input/output copy and release; note fir_lean_zip_c_compress is a bridge-inclusive Wasm call that still allocates and memcpy's input/output ByteArrays in C around deflateRaw"
+      : "Emscripten compressRaw call including JS<->Wasm ByteArray copy and C-bridge ByteArray allocation/memcpy";
   const executionFingerprint = sha256Json({
     kind: "lean-c-llvm-emscripten",
     wasmSha256: hashes.wasm.sha256,

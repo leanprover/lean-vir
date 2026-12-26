@@ -1746,7 +1746,7 @@ test("artifact discovery, check-env, and --render-review fail-closed contracts",
     await writeFile(join(virRoot, "web/public/vir-upstream.wasm"), new Uint8Array([0, 97, 115, 109]));
     await writeFile(join(virRoot, "web/src/vir-runtime-node.js"), "export async function createVirRuntime() {}\n");
 
-    // Populate prettyM artifacts under convention layout
+    // Populate complete prettyM artifacts under convention layout
     await mkdir(join(artifactsDir, "prettyM/vir-and-native/project/.lake/build/bin"), { recursive: true });
     await writeFile(
       join(artifactsDir, "prettyM/vir-and-native/project/.lake/build/bin/prettyMSliceBench"),
@@ -1754,9 +1754,21 @@ test("artifact discovery, check-env, and --render-review fail-closed contracts",
     );
     await writeFile(join(artifactsDir, "prettyM/vir-and-native/prettyM-vir.irpkg"), new Uint8Array([1, 2]));
     await mkdir(join(artifactsDir, "prettyM/emscripten-4371"), { recursive: true });
-    await writeFile(join(artifactsDir, "prettyM/emscripten-4371/prettyM.manifest.json"), "{}");
+    await writeFile(
+      join(artifactsDir, "prettyM/emscripten-4371/prettyM.manifest.json"),
+      JSON.stringify({ artifacts: { wasm: { file: "prettyM.wasm" }, module: { file: "prettyM.mjs" } } }),
+    );
+    await writeFile(join(artifactsDir, "prettyM/emscripten-4371/prettyM-emscripten-adapter.mjs"), "export {};\n");
+    await writeFile(join(artifactsDir, "prettyM/emscripten-4371/prettyM.wasm"), new Uint8Array([0, 97, 115, 109]));
+    await writeFile(join(artifactsDir, "prettyM/emscripten-4371/prettyM.mjs"), "export default () => {};\n");
+    // Incomplete auto candidate under artifactsDir/prettyM/fir must be skipped in favor of complete firRoot package
+    await mkdir(join(artifactsDir, "prettyM/fir"), { recursive: true });
+    await writeFile(join(artifactsDir, "prettyM/fir/prettyM.wasm"), new Uint8Array([0]));
     await mkdir(join(firRoot, ".deps/validation/slices-4371/prettyM/package"), { recursive: true });
     await writeFile(join(firRoot, ".deps/validation/slices-4371/prettyM/package/prettyM.wasm"), new Uint8Array([0]));
+    await writeFile(join(firRoot, ".deps/validation/slices-4371/prettyM/package/prettyM.wasm.json"), "{}");
+    await writeFile(join(firRoot, ".deps/validation/slices-4371/prettyM/package/BUILD.json"), "{}");
+    await writeFile(join(firRoot, ".deps/validation/slices-4371/prettyM/package/prettyM-browser-adapter.mjs"), "export {};\n");
     await mkdir(join(firRoot, "integration/wasm-runtime"), { recursive: true });
     await writeFile(join(firRoot, "integration/wasm-runtime/fir-wasm-runtime.mjs"), "export {};\n");
 
@@ -1770,13 +1782,130 @@ test("artifact discovery, check-env, and --render-review fail-closed contracts",
       /--fir-root directory does not exist/,
     );
 
-    // Discovery resolves all 4 prettyM backends and does NOT leak firRuntime to prettyM
+    // Discovery resolves all 4 prettyM backends (skipping incomplete auto candidate) and never leaks firRuntime
     const discovered = resolveSliceArtifacts("prettyM", { virRoot, artifactsDir, firRoot });
     assert.equal(discovered.report.backends.native.ready, true);
     assert.equal(discovered.report.backends.vir.ready, true);
     assert.equal(discovered.report.backends["fir-native"].ready, true);
+    assert.equal(
+      discovered.opts.firPackage,
+      join(firRoot, ".deps/validation/slices-4371/prettyM/package"),
+    );
     assert.equal(discovered.report.backends.emscripten.ready, true);
     assert.equal(discovered.opts.firRuntime, undefined);
+
+    // Explicit incomplete packages must NEVER report ready or substitute an auto candidate,
+    // and paired open*Backend calls must fail consistently.
+    const partialFirPrettyM = join(artifactsDir, "prettyM/fir");
+    await assert.rejects(
+      () =>
+        runCheckEnv(
+          { slice: "prettyM", virRoot, firRoot, firPackage: partialFirPrettyM, backends: ["fir-native"] },
+          { silent: true },
+        ),
+      /not ready: fir-native/,
+    );
+    const partialPrettyReport = resolveSliceArtifacts("prettyM", {
+      virRoot,
+      firRoot,
+      firPackage: partialFirPrettyM,
+    });
+    assert.equal(partialPrettyReport.opts.firPackage, partialFirPrettyM);
+    assert.deepEqual(partialPrettyReport.report.backends["fir-native"].missing, ["manifest", "build", "adapterJs"]);
+    await assert.rejects(
+      () => openPrettyMBackend("fir-native", partialPrettyReport.opts),
+      /missing required file\(s\): manifest, build, adapterJs/,
+    );
+
+    const partialFirLeanZip = join(dir, "partial-fir-leanzip");
+    await mkdir(partialFirLeanZip, { recursive: true });
+    await writeFile(join(partialFirLeanZip, "lean-zip-raw.wasm"), new Uint8Array([0]));
+    const partialLzReport = resolveSliceArtifacts("lean-zip", { virRoot, firPackage: partialFirLeanZip });
+    assert.equal(partialLzReport.report.backends["fir-native"].ready, false);
+    assert.deepEqual(partialLzReport.report.backends["fir-native"].missing, ["descriptor", "adapterJs"]);
+    await assert.rejects(
+      () => openLeanZipBackend("fir-native", partialLzReport.opts),
+      /missing required file\(s\): descriptor, adapterJs/,
+    );
+
+    const partialEmccLeanZip = join(dir, "partial-emcc-leanzip");
+    await mkdir(partialEmccLeanZip, { recursive: true });
+    await writeFile(join(partialEmccLeanZip, "lean-zip-emscripten.manifest.json"), "{}");
+    const partialEmccReport = resolveSliceArtifacts("lean-zip", { virRoot, emscriptenPackage: partialEmccLeanZip });
+    assert.equal(partialEmccReport.report.backends.emscripten.ready, false);
+    assert.deepEqual(partialEmccReport.report.backends.emscripten.missing, ["wasm", "moduleJs"]);
+    await assert.rejects(
+      () => openLeanZipBackend("emscripten", partialEmccReport.opts),
+      /missing required file\(s\): wasm, moduleJs/,
+    );
+
+    const partialFirIllum = join(dir, "partial-fir-illum");
+    await mkdir(partialFirIllum, { recursive: true });
+    await writeFile(join(partialFirIllum, "manifest.json"), JSON.stringify({ wasmFile: "custom.wasm" }));
+    await writeFile(join(partialFirIllum, "fir-wasm-runtime.mjs"), "export {};\n");
+    const partialIllumReport = resolveSliceArtifacts("illuminate", { virRoot, firPackage: partialFirIllum });
+    assert.equal(partialIllumReport.report.backends["fir-native"].ready, false);
+    assert.deepEqual(partialIllumReport.report.backends["fir-native"].missing, ["wasm"]);
+    await assert.rejects(
+      () => openIlluminateBackend("fir-native", partialIllumReport.opts),
+      /missing required file\(s\): wasm/,
+    );
+
+    // Explicit --vir-wasm must NEVER silently pull virRoot/web/public/vir-upstream.dev.wasm in profile mode
+    const profRoot = join(dir, "prof-vir-root");
+    await mkdir(join(profRoot, "web/public"), { recursive: true });
+    await mkdir(join(profRoot, "web/src"), { recursive: true });
+    await writeFile(join(profRoot, "web/public/vir-upstream.wasm"), new Uint8Array([1, 1, 1, 1]));
+    await writeFile(join(profRoot, "web/public/vir-upstream.dev.wasm"), new Uint8Array([2, 2, 2, 2]));
+    await writeFile(join(profRoot, "candidate.wasm"), new Uint8Array([3, 3, 3, 3]));
+    await writeFile(join(profRoot, "custom.dev.wasm"), new Uint8Array([4, 4, 4, 4]));
+    await writeFile(join(profRoot, "test.irpkg"), new Uint8Array([9, 9]));
+    await writeFile(
+      join(profRoot, "web/src/vir-runtime-node.js"),
+      `export async function createVirRuntime({ wasmBytes }) {
+        return {
+          loadedFirstByte: wasmBytes[0],
+          findManifestEntry: () => ({ entry: "VirSlicePrettyM.prettyFormatTraceRaw" }),
+          dispose: () => {},
+        };
+      }\n`,
+    );
+    const candResolved = resolveSliceArtifacts("prettyM", {
+      virRoot: profRoot,
+      virWasm: join(profRoot, "candidate.wasm"),
+      virIrpkg: join(profRoot, "test.irpkg"),
+    });
+    assert.equal(candResolved.opts.virDevWasm, undefined);
+    const candHandle = await openPrettyMBackend("vir", candResolved.opts, { forProfile: true });
+    assert.equal(candHandle.identity.wasmPath, join(profRoot, "candidate.wasm"));
+    await candHandle.dispose();
+
+    const missingCandResolved = resolveSliceArtifacts("prettyM", {
+      virRoot: profRoot,
+      virWasm: join(profRoot, "missing-candidate.wasm"),
+      virIrpkg: join(profRoot, "test.irpkg"),
+    });
+    assert.equal(missingCandResolved.opts.virDevWasm, undefined);
+    await assert.rejects(
+      () => openPrettyMBackend("vir", missingCandResolved.opts, { forProfile: true }),
+      /Wasm binary not found at .*missing-candidate\.wasm/,
+    );
+
+    const explicitDevResolved = resolveSliceArtifacts("prettyM", {
+      virRoot: profRoot,
+      virWasm: join(profRoot, "candidate.wasm"),
+      virDevWasm: join(profRoot, "custom.dev.wasm"),
+      virIrpkg: join(profRoot, "test.irpkg"),
+    });
+    const explicitDevHandle = await openPrettyMBackend("vir", explicitDevResolved.opts, { forProfile: true });
+    assert.equal(explicitDevHandle.identity.wasmPath, join(profRoot, "custom.dev.wasm"));
+    await explicitDevHandle.dispose();
+
+    // lean-zip execute boundary note must accurately report Emscripten's bridge-inclusive Wasm call
+    assert.match(
+      getSliceDriver("lean-zip").timingBoundaryNote(true, "execute"),
+      /bridge-inclusive.*memcpy/i,
+    );
 
     // Explicit missing --native-bin must NEVER silently fall back to discovered binary
     const explicitMissing = resolveSliceArtifacts("prettyM", {
@@ -1823,9 +1952,12 @@ test("artifact discovery, check-env, and --render-review fail-closed contracts",
     assert.equal(illumDisc.report.backends["fir-native"].ready, true);
     assert.equal(illumDisc.opts.firRuntime, join(firRoot, "integration/wasm-runtime/fir-wasm-runtime.mjs"));
 
-    // --render-review fails closed BEFORE creating --out when build_review.py is missing
+    // --render-review fails closed BEFORE creating --out when build_review.py is missing or a directory
     assert.throws(() => resolveBuildReviewScript(""), /--render-review requires/);
-    assert.throws(() => resolveBuildReviewScript(join(dir, "no-skill")), /missing build_review\.py/);
+    assert.throws(() => resolveBuildReviewScript(join(dir, "no-skill")), /missing regular file build_review\.py/);
+    const dirNamedScript = join(dir, "dir-script-skill");
+    await mkdir(join(dirNamedScript, "scripts/build_review.py"), { recursive: true });
+    assert.throws(() => resolveBuildReviewScript(dirNamedScript), /missing regular file build_review\.py/);
 
     const uncreatedOut = join(dir, "should-not-exist");
     const realDriver = getSliceDriver("prettyM");
@@ -1846,7 +1978,7 @@ test("artifact discovery, check-env, and --render-review fail-closed contracts",
           },
           { driverOverride: realDriver },
         ),
-      /missing build_review\.py/,
+      /missing regular file build_review\.py/,
     );
     assert.equal(existsSync(uncreatedOut), false);
 

@@ -3,6 +3,17 @@ import { existsSync, statSync } from "node:fs";
 import { appendFile, mkdir, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 
+function isRegularFile(filePath) {
+  if (typeof filePath !== "string" || filePath.trim() === "" || !existsSync(filePath)) {
+    return false;
+  }
+  try {
+    return statSync(filePath).isFile();
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Validate and locate `lean-profile-skill/scripts/build_review.py` before
  * running benchmarks so `--render-review` fails closed up front.
@@ -15,9 +26,9 @@ export function resolveBuildReviewScript(skillDir) {
   }
   const resolvedDir = resolve(skillDir);
   const scriptPath = join(resolvedDir, "scripts/build_review.py");
-  if (!existsSync(scriptPath)) {
+  if (!isRegularFile(scriptPath)) {
     throw new Error(
-      `--render-review: missing build_review.py at "${scriptPath}" (check --profile-skill-dir or LEAN_PROFILE_SKILL_DIR)`,
+      `--render-review: missing regular file build_review.py at "${scriptPath}" (check --profile-skill-dir or LEAN_PROFILE_SKILL_DIR)`,
     );
   }
   return { skillDir: resolvedDir, scriptPath };
@@ -38,8 +49,8 @@ export function renderReviewBundle({ manifestPath, outDir, skillDir, plots = fal
     stdio: ["ignore", "pipe", "pipe"],
   });
   const indexHtml = join(resolvedOut, "index.html");
-  if (!existsSync(indexHtml) || statSync(indexHtml).size === 0) {
-    throw new Error(`build_review.py did not produce non-empty ${indexHtml}`);
+  if (!isRegularFile(indexHtml) || statSync(indexHtml).size === 0) {
+    throw new Error(`build_review.py did not produce non-empty regular file ${indexHtml}`);
   }
   return {
     reviewDir: resolvedOut,

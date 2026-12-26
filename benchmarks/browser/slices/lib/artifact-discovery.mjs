@@ -1,23 +1,16 @@
-import { existsSync, statSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
-function isExistingFile(p) {
-  if (!p || !existsSync(p)) return false;
-  try {
-    return statSync(p).isFile();
-  } catch {
-    return false;
-  }
-}
-
-function isExistingDir(p) {
-  if (!p || !existsSync(p)) return false;
-  try {
-    return statSync(p).isDirectory();
-  } catch {
-    return false;
-  }
-}
+import {
+  inspectEmscriptenIlluminatePackage,
+  inspectEmscriptenLeanZipPackage,
+  inspectEmscriptenPrettyMPackage,
+  inspectFirIlluminatePackage,
+  inspectFirLeanZipPackage,
+  inspectFirPrettyMPackage,
+  isDirectory,
+  isRegularFile,
+} from "./backend-common.mjs";
 
 function assertOptionalDirExists(dirPath, flagName) {
   if (dirPath === null || dirPath === undefined) return null;
@@ -25,7 +18,7 @@ function assertOptionalDirExists(dirPath, flagName) {
   if (!existsSync(resolved)) {
     throw new Error(`${flagName} directory does not exist: "${resolved}"`);
   }
-  if (!isExistingDir(resolved)) {
+  if (!isDirectory(resolved)) {
     throw new Error(`${flagName} is not a directory: "${resolved}"`);
   }
   return resolved;
@@ -53,9 +46,56 @@ function resolveCandidate(explicitValue, candidates, predicate) {
   return { path: null, exists: false, source: "unresolved", checked };
 }
 
-function packageDirWithFile(dirPath, requiredFiles) {
-  if (!isExistingDir(dirPath)) return false;
-  return requiredFiles.some((f) => isExistingFile(join(dirPath, f)));
+/**
+ * Inspect an explicit or convention-discovered package directory using the
+ * exact mandatory-file inspector shared with the backend loaders.
+ *
+ * - Explicit packages are inspected directly and NEVER substituted.
+ * - Auto-discovered candidates are skipped unless ALL mandatory files exist.
+ */
+function resolvePackageCandidate(explicitValue, candidates, inspector) {
+  if (explicitValue !== null && explicitValue !== undefined) {
+    const info = inspector(explicitValue);
+    return {
+      path: info.pkgDir,
+      exists: info.valid,
+      source: "explicit",
+      roles: Object.fromEntries(
+        Object.entries(info.roles).map(([role, entry]) => [
+          role,
+          { path: entry.path, exists: entry.exists, source: "explicit" },
+        ]),
+      ),
+      missing: info.missing,
+    };
+  }
+  for (const c of candidates) {
+    if (!c || !c.path) continue;
+    const info = inspector(c.path);
+    if (info.valid) {
+      return {
+        path: info.pkgDir,
+        exists: true,
+        source: c.source,
+        roles: Object.fromEntries(
+          Object.entries(info.roles).map(([role, entry]) => [
+            role,
+            { path: entry.path, exists: entry.exists, source: c.source },
+          ]),
+        ),
+        missing: [],
+      };
+    }
+  }
+  return {
+    path: null,
+    exists: false,
+    source: "unresolved",
+    roles: {
+      packageDir: { path: null, exists: false, source: "unresolved" },
+    },
+    missing: ["packageDir"],
+  };
 }
 
 /**
@@ -71,27 +111,33 @@ export function resolveSliceArtifacts(slice, opts) {
   const firRoot = assertOptionalDirExists(opts.firRoot ?? null, "--fir-root");
   const projectDir = opts.projectDir ? resolve(opts.projectDir) : null;
 
+  const hasExplicitVirWasm = opts.virWasm !== null && opts.virWasm !== undefined;
   const virWasmRes = resolveCandidate(
     opts.virWasm ?? null,
     virRoot ? [{ path: join(virRoot, "web/public/vir-upstream.wasm"), source: "vir-root" }] : [],
-    isExistingFile,
+    isRegularFile,
   );
+
+  // Restrict automatic dev-wasm discovery strictly to the selected Wasm family:
+  // when `--vir-wasm` is explicit, NEVER fall back to `<virRoot>/web/public/vir-upstream.dev.wasm`
+  // (only check a sibling `.dev.wasm` of the explicit `--vir-wasm` when it exists).
   const virDevCandidates = [];
-  if (virWasmRes.path) {
-    virDevCandidates.push({
-      path: virWasmRes.path.replace(/\.wasm$/, ".dev.wasm"),
-      source: virWasmRes.source,
-    });
-  }
-  if (virRoot) {
+  if (hasExplicitVirWasm) {
+    if (virWasmRes.exists && virWasmRes.path) {
+      virDevCandidates.push({
+        path: virWasmRes.path.replace(/\.wasm$/, ".dev.wasm"),
+        source: "explicit-sibling",
+      });
+    }
+  } else if (virRoot) {
     virDevCandidates.push({
       path: join(virRoot, "web/public/vir-upstream.dev.wasm"),
       source: "vir-root",
     });
   }
-  const virDevWasmRes = resolveCandidate(opts.virDevWasm ?? null, virDevCandidates, isExistingFile);
+  const virDevWasmRes = resolveCandidate(opts.virDevWasm ?? null, virDevCandidates, isRegularFile);
   const virRuntimeJsPath = virRoot ? join(virRoot, "web/src/vir-runtime-node.js") : null;
-  const virRuntimeJsExists = isExistingFile(virRuntimeJsPath);
+  const virRuntimeJsExists = isRegularFile(virRuntimeJsPath);
 
   const skillDir = opts.profileSkillDir ?? process.env.LEAN_PROFILE_SKILL_DIR ?? null;
   const resolvedSkillDir = skillDir ? resolve(skillDir) : null;
@@ -101,12 +147,12 @@ export function resolveSliceArtifacts(slice, opts) {
     : null;
   const leanProfileSkill = {
     dir: resolvedSkillDir,
-    buildReviewPy: isExistingFile(buildReviewPy) ? buildReviewPy : null,
-    summarizeProfilePy: isExistingFile(summarizeProfilePy) ? summarizeProfilePy : null,
+    buildReviewPy: isRegularFile(buildReviewPy) ? buildReviewPy : null,
+    summarizeProfilePy: isRegularFile(summarizeProfilePy) ? summarizeProfilePy : null,
   };
 
   const nextOpts = { ...opts };
-  if (!nextOpts.virWasm && virWasmRes.exists) nextOpts.virWasm = virWasmRes.path;
+  if (!hasExplicitVirWasm && virWasmRes.exists) nextOpts.virWasm = virWasmRes.path;
   if (!nextOpts.virDevWasm && virDevWasmRes.exists) nextOpts.virDevWasm = virDevWasmRes.path;
 
   const backends = {};
@@ -139,7 +185,7 @@ export function resolveSliceArtifacts(slice, opts) {
             ]
           : []),
       ],
-      isExistingFile,
+      isRegularFile,
     );
     if (!nextOpts.nativeBin && nativeRes.exists) nextOpts.nativeBin = nativeRes.path;
 
@@ -153,17 +199,17 @@ export function resolveSliceArtifacts(slice, opts) {
             { path: join(artifactsDir, "lean-zip-slice.irpkg"), source: "artifacts-dir" },
           ]
         : [],
-      isExistingFile,
+      isRegularFile,
     );
     if (!nextOpts.virFallbackIrpkg && fallbackIrpkgRes.exists) {
       nextOpts.virFallbackIrpkg = fallbackIrpkgRes.path;
     }
     const probeRes = resolveCandidate(
       opts.virProbeIrpkg ?? null,
-      fallbackIrpkgRes.path
+      fallbackIrpkgRes.exists && fallbackIrpkgRes.path
         ? [{ path: join(dirname(fallbackIrpkgRes.path), "native-extern-probe.irpkg"), source: fallbackIrpkgRes.source }]
         : [],
-      isExistingFile,
+      isRegularFile,
     );
     if (!nextOpts.virProbeIrpkg && probeRes.exists) nextOpts.virProbeIrpkg = probeRes.path;
 
@@ -175,7 +221,7 @@ export function resolveSliceArtifacts(slice, opts) {
             { path: join(artifactsDir, "vir-client-native.wasm"), source: "artifacts-dir" },
           ]
         : [],
-      isExistingFile,
+      isRegularFile,
     );
     if (!nextOpts.virClientNativeWasm && cnWasmRes.exists) {
       nextOpts.virClientNativeWasm = cnWasmRes.path;
@@ -194,13 +240,13 @@ export function resolveSliceArtifacts(slice, opts) {
             },
           ]
         : [],
-      isExistingFile,
+      isRegularFile,
     );
     if (!nextOpts.virClientNativeIrpkg && cnIrpkgRes.exists) {
       nextOpts.virClientNativeIrpkg = cnIrpkgRes.path;
     }
 
-    const firRes = resolveCandidate(
+    const firRes = resolvePackageCandidate(
       opts.firPackage ?? null,
       [
         ...(artifactsDir
@@ -216,11 +262,11 @@ export function resolveSliceArtifacts(slice, opts) {
             ]
           : []),
       ],
-      (p) => packageDirWithFile(p, ["lean-zip-raw.wasm"]),
+      inspectFirLeanZipPackage,
     );
     if (!nextOpts.firPackage && firRes.exists) nextOpts.firPackage = firRes.path;
 
-    const emccRes = resolveCandidate(
+    const emccRes = resolvePackageCandidate(
       opts.emscriptenPackage ?? null,
       artifactsDir
         ? [
@@ -229,11 +275,15 @@ export function resolveSliceArtifacts(slice, opts) {
             { path: join(artifactsDir, "emscripten"), source: "artifacts-dir" },
           ]
         : [],
-      (p) => packageDirWithFile(p, ["lean-zip-emscripten.manifest.json"]),
+      inspectEmscriptenLeanZipPackage,
     );
     if (!nextOpts.emscriptenPackage && emccRes.exists) nextOpts.emscriptenPackage = emccRes.path;
 
-    backends.native = summarizeBackend("native", { binary: nativeRes }, "Pass --native-bin PATH or build via slices/lean-zip/run-vir-parity.mjs");
+    backends.native = summarizeBackend(
+      "native",
+      { binary: nativeRes },
+      "Pass --native-bin PATH or build via slices/lean-zip/run-vir-parity.mjs",
+    );
     backends["vir-fallback"] = summarizeBackend(
       "vir-fallback",
       {
@@ -255,12 +305,12 @@ export function resolveSliceArtifacts(slice, opts) {
     );
     backends["fir-native"] = summarizeBackend(
       "fir-native",
-      { packageDir: firRes },
-      "Pass --fir-package DIR or --fir-root PATH (containing lean-zip-raw.wasm)",
+      firRes.roles,
+      "Pass --fir-package DIR or --fir-root PATH (containing lean-zip-raw.wasm, lean-zip-raw.wasm.json, and browser adapter)",
     );
     backends.emscripten = summarizeBackend(
       "emscripten",
-      { packageDir: emccRes },
+      emccRes.roles,
       "Pass --emscripten-package DIR or build via slices/lean-zip/emscripten/build.mjs",
     );
   } else if (slice === "prettyM") {
@@ -287,7 +337,7 @@ export function resolveSliceArtifacts(slice, opts) {
             ]
           : []),
       ],
-      isExistingFile,
+      isRegularFile,
     );
     if (!nextOpts.nativeBin && nativeRes.exists) nextOpts.nativeBin = nativeRes.path;
 
@@ -300,11 +350,11 @@ export function resolveSliceArtifacts(slice, opts) {
             { path: join(artifactsDir, "prettyM-vir.irpkg"), source: "artifacts-dir" },
           ]
         : [],
-      isExistingFile,
+      isRegularFile,
     );
     if (!nextOpts.virIrpkg && virIrpkgRes.exists) nextOpts.virIrpkg = virIrpkgRes.path;
 
-    const firRes = resolveCandidate(
+    const firRes = resolvePackageCandidate(
       opts.firPackage ?? null,
       [
         ...(artifactsDir
@@ -320,11 +370,11 @@ export function resolveSliceArtifacts(slice, opts) {
             ]
           : []),
       ],
-      (p) => packageDirWithFile(p, ["prettyM.wasm"]),
+      inspectFirPrettyMPackage,
     );
     if (!nextOpts.firPackage && firRes.exists) nextOpts.firPackage = firRes.path;
 
-    const emccRes = resolveCandidate(
+    const emccRes = resolvePackageCandidate(
       opts.emscriptenPackage ?? null,
       artifactsDir
         ? [
@@ -333,11 +383,15 @@ export function resolveSliceArtifacts(slice, opts) {
             { path: join(artifactsDir, "emscripten"), source: "artifacts-dir" },
           ]
         : [],
-      (p) => packageDirWithFile(p, ["prettyM.manifest.json"]),
+      inspectEmscriptenPrettyMPackage,
     );
     if (!nextOpts.emscriptenPackage && emccRes.exists) nextOpts.emscriptenPackage = emccRes.path;
 
-    backends.native = summarizeBackend("native", { binary: nativeRes }, "Pass --native-bin PATH or build via slices/prettyM/run-vir-parity.mjs");
+    backends.native = summarizeBackend(
+      "native",
+      { binary: nativeRes },
+      "Pass --native-bin PATH or build via slices/prettyM/run-vir-parity.mjs",
+    );
     backends.vir = summarizeBackend(
       "vir",
       {
@@ -349,12 +403,12 @@ export function resolveSliceArtifacts(slice, opts) {
     );
     backends["fir-native"] = summarizeBackend(
       "fir-native",
-      { packageDir: firRes },
-      "Pass --fir-package DIR or --fir-root PATH (containing prettyM.wasm)",
+      firRes.roles,
+      "Pass --fir-package DIR or --fir-root PATH (containing prettyM.wasm, prettyM.wasm.json, BUILD.json, prettyM-browser-adapter.mjs)",
     );
     backends.emscripten = summarizeBackend(
       "emscripten",
-      { packageDir: emccRes },
+      emccRes.roles,
       "Pass --emscripten-package DIR or build via slices/prettyM/emscripten/build.mjs",
     );
   } else if (slice === "illuminate") {
@@ -381,7 +435,7 @@ export function resolveSliceArtifacts(slice, opts) {
             ]
           : []),
       ],
-      isExistingFile,
+      isRegularFile,
     );
     if (!nextOpts.nativeBin && nativeRes.exists) nextOpts.nativeBin = nativeRes.path;
 
@@ -394,11 +448,11 @@ export function resolveSliceArtifacts(slice, opts) {
             { path: join(artifactsDir, "illuminate-vir.irpkg"), source: "artifacts-dir" },
           ]
         : [],
-      isExistingFile,
+      isRegularFile,
     );
     if (!nextOpts.virIrpkg && virIrpkgRes.exists) nextOpts.virIrpkg = virIrpkgRes.path;
 
-    const firRes = resolveCandidate(
+    const firRes = resolvePackageCandidate(
       opts.firPackage ?? null,
       [
         ...(artifactsDir
@@ -414,13 +468,7 @@ export function resolveSliceArtifacts(slice, opts) {
             ]
           : []),
       ],
-      (p) =>
-        packageDirWithFile(p, [
-          "illuminate.wasm",
-          "illuminate.wasm.manifest.json",
-          "illuminate.wasm.json",
-          "manifest.json",
-        ]),
+      inspectFirIlluminatePackage,
     );
     if (!nextOpts.firPackage && firRes.exists) nextOpts.firPackage = firRes.path;
 
@@ -432,11 +480,11 @@ export function resolveSliceArtifacts(slice, opts) {
           ? [{ path: join(firRoot, "integration/wasm-runtime/fir-wasm-runtime.mjs"), source: "fir-root" }]
           : []),
       ],
-      isExistingFile,
+      isRegularFile,
     );
     if (!nextOpts.firRuntime && firRuntimeRes.exists) nextOpts.firRuntime = firRuntimeRes.path;
 
-    const emccRes = resolveCandidate(
+    const emccRes = resolvePackageCandidate(
       opts.emscriptenPackage ?? null,
       artifactsDir
         ? [
@@ -445,11 +493,15 @@ export function resolveSliceArtifacts(slice, opts) {
             { path: join(artifactsDir, "emscripten"), source: "artifacts-dir" },
           ]
         : [],
-      (p) => packageDirWithFile(p, ["illuminate.manifest.json"]),
+      inspectEmscriptenIlluminatePackage,
     );
     if (!nextOpts.emscriptenPackage && emccRes.exists) nextOpts.emscriptenPackage = emccRes.path;
 
-    backends.native = summarizeBackend("native", { binary: nativeRes }, "Pass --native-bin PATH or build via slices/illuminate/run-vir-parity.mjs");
+    backends.native = summarizeBackend(
+      "native",
+      { binary: nativeRes },
+      "Pass --native-bin PATH or build via slices/illuminate/run-vir-parity.mjs",
+    );
     backends.vir = summarizeBackend(
       "vir",
       {
@@ -461,13 +513,13 @@ export function resolveSliceArtifacts(slice, opts) {
     );
     backends["fir-native"] = summarizeBackend(
       "fir-native",
-      { packageDir: firRes, firRuntime: firRuntimeRes },
+      { ...firRes.roles, firRuntime: firRuntimeRes },
       "Pass --fir-package DIR and --fir-runtime PATH (or --fir-root PATH)",
     );
     backends.emscripten = summarizeBackend(
       "emscripten",
-      { packageDir: emccRes },
-      "Pass --emscripten-package DIR (containing illuminate.manifest.json)",
+      emccRes.roles,
+      "Pass --emscripten-package DIR (containing illuminate.manifest.json, adapter, wasm, and module js)",
     );
   }
 

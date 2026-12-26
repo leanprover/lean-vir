@@ -375,7 +375,7 @@ function printHelp() {
 Slices (--slice):
   lean-zip (default)  Backends: native | vir-fallback | vir-client-native | fir-native | emscripten
                       Cases: <repeated|random|structured>-<N[B|k|m]>@L<1..10> (default structured-16k@L6)
-                      Timing phases: --timing-phase total (default) | execute (isolates Wasm deflateRaw from ByteArray copy)
+                      Timing phases: --timing-phase total (default) | execute (pure deflateRaw on native/vir/fir-native; bridge-inclusive Wasm call on emscripten)
   prettyM             Backends: native | vir | fir-native | emscripten
                       Cases: <nested|fill|deep>-<N>@W<width> or canonical vector name (default nested-256@W80; deep <= 256)
                       Timing phases: --timing-phase total (default) | execute (isolates Wasm compute from JS marshaling)
