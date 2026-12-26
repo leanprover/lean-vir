@@ -904,11 +904,21 @@ example (_p : Js.Promise Js.String) (_el : Element) : True := by
 /-! `fetch` takes named options. Each argument accepts the JavaScript types TypeScript lists. -/
 
 example (text token : String) (signal : AbortSignal) : DomM (Js.Promise Js.Any) := do
-  let response ← fetch (← js#"/api/items") (method := ← js#"POST") (body := ← text.toJs)
-    (headers := ← Headers.create #[(← js#"Content-Type", ← js#"application/json"),
-      (← js#"Authorization", ← s!"Bearer {token}".toJs)]) (signal := signal)
+  let headers ← Headers.create
+  headers.append (← js#"Content-Type") (← js#"application/json")
+  headers.set (← js#"Authorization") (← s!"Bearer {token}".toJs)
+  let params ← URLSearchParams.create
+  params.append (← js#"q") (← js#"lean")
+  let response ← fetch (← js#"/api/items") (method := .post) (body := ← text.toJs)
+    (headers := headers) (signal := signal)
     (credentials := .include) (cache := .noStore)
   response.then fun r => r.json
+example (part : Js.String) (bytes : Js.Uint8Array) (blob : Blob) : DomM Blob := do
+  let _ ← Blob.create (← js#[part])
+  let _ ← Blob.create (← js#[bytes])
+  let _ ← Blob.create (← js#[])
+  let parts : Js.Array BlobPart ← js#[part, bytes, blob]
+  Blob.create parts (type := ← js#"application/octet-stream")
 example (url : URL) (body : Js.Uint8Array) (headers : Headers) : DomM (Js.Promise Response) :=
   fetch url (body := body) (headers := headers)
 example : DomM (Js.Promise Response) := do
@@ -919,25 +929,39 @@ example (url : URL) (send : Bool) (text : Js.String) (signal : Option AbortSigna
   fetch url (body := if send then some text else none) (signal := signal)
 example (root : Element) : DomM Unit := do
   let some form := Js.Nullable.toOption (← root.querySelector "form") | return
-  discard <| fetch (← js#"/upload") (method := ← js#"POST") (body := ← FormData.ofForm form)
+  discard <| fetch (← js#"/upload") (method := .post) (body := ← FormData.ofForm form)
 
 example (_url : URL) (_el : Element) (_text : Js.String) : True := by
-  have _ := fetch _url (method := _text) (body := _text)
-  fail_if_success have _ := fetch _url (metod := _text)
+  have _ := fetch _url (method := .post) (body := _text)
+  fail_if_success have _ := fetch _url (metod := .post)
+  fail_if_success have _ := fetch _url (method := _text)
+  fail_if_success have _ := fetch _url (method := .pach)
   fail_if_success have _ := fetch _url (body := _el)
   fail_if_success have _ := fetch _url (credentials := "include")
   fail_if_success have _ := fetch _url (cache := .noSotre)
   fail_if_success have _ := fetch _url (referrerPolicy := .never)
   trivial
 
--- Lean text, bytes and arrays are never copied to JavaScript implicitly.
-example (_url : URL) (_text : String) (_bytes : ByteArray) : True := by
+-- Lean text, bytes and arrays are never copied to JavaScript implicitly, and
+-- ordinary constructors take JavaScript values rather than Lean containers.
+example (_url : URL) (_text : String) (_bytes : ByteArray) (_jsText : Js.String) (_el : Element) : True := by
   fail_if_success have _ := fetch _text
   fail_if_success have _ := fetch _url (method := _text)
   fail_if_success have _ := fetch _url (body := _text)
   fail_if_success have _ := fetch _url (body := _bytes)
   fail_if_success have _ := fetch _url (headers := #[(_text, _text)])
+  fail_if_success have _ := fetch _url (headers := [(_text, _text)])
+  fail_if_success have _ := fetch _url (integrity := _text)
   fail_if_success have _ := fetch _url (referrer := _text)
+  fail_if_success have _ := Headers.create #[(_jsText, _jsText)]
+  fail_if_success have _ := URLSearchParams.create #[(_jsText, _jsText)]
+  fail_if_success have _ := Blob.create #[_jsText]
+  fail_if_success have _ : DomM Blob := do Blob.create (← js#[_text])
+  fail_if_success have _ := Blob.ofString _text (type := _text)
+  fail_if_success have _ := Blob.ofBytes _bytes (type := _text)
+  fail_if_success have _ : RequestTarget := ⟨Js.erase _el⟩
+  fail_if_success have _ : BlobPart := ⟨Js.erase _el⟩
+  fail_if_success have _ : BodyInit := ⟨Js.erase _el⟩
   trivial
 
 -- Form fields take a string or a `Blob`. Only a `Blob` can have a file name.
@@ -1139,13 +1163,31 @@ example : True := by
   fail_if_success have _ : RuntimeM Unit := throw (IO.userError "x")
   trivial
 
-/-! No coercion copies Lean data to JavaScript implicitly. The cost of such a copy grows with
-the value, so the caller must write the conversion. See "API changes" in `CONTRIBUTING.md`. -/
+/-! No coercion copies Lean data to JavaScript implicitly (Rule 1), and
+ordinary effectful constructors/operations in `Vir.Js`, `Vir.Browser`, and
+`Vir.React` take JavaScript types rather than Lean strings, byte arrays, or
+arrays unless their name states the conversion (Rule 2). See "API changes" in
+`CONTRIBUTING.md`. -/
 
 open Lean Meta in
-/-- The `Vir` coercions whose source is a Lean value that takes time to convert. -/
-meta def costlyCoercions : MetaM (Array Name) := do
-  let costly := #[``String, ``Substring.Raw, ``ByteArray, ``FloatArray, ``Array, ``List, ``Nat, ``Int, ``Json]
+/-- Whether a type is (or wraps via `Option`, `Prod`, `Sum`, or `Subtype`) a
+costly Lean type in `deny`, after head reduction (`whnfR`). -/
+meta partial def hasCostlyHead (deny : Array Name) (type : Expr) : MetaM Bool := do
+  let ty ← whnfR type
+  if deny.any ty.getAppFn.isConstOf then return true
+  if ty.isAppOfArity ``Option 1 then
+    return ← hasCostlyHead deny ty.appArg!
+  if ty.isAppOfArity ``Prod 2 || ty.isAppOfArity ``Sum 2 then
+    if ← hasCostlyHead deny ty.appFn!.appArg! then return true
+    return ← hasCostlyHead deny ty.appArg!
+  if ty.isAppOfArity ``Subtype 2 then
+    return ← hasCostlyHead deny ty.appFn!.appArg!
+  return false
+
+open Lean Meta in
+/-- Targeted regression check: `Vir.*` coercions imported here whose source type
+contains a costly Lean head in `deny`. -/
+meta def coercionsFrom (deny : Array Name) : MetaM (Array Name) := do
   let classes := #[``Coe, ``CoeOut, ``CoeTail, ``CoeHead, ``CoeDep, ``CoeOTC, ``CoeHTC, ``CoeHTCT, ``CoeT]
   let env ← getEnv
   let mut found := #[]
@@ -1155,11 +1197,80 @@ meta def costlyCoercions : MetaM (Array Name) := do
     let some info := env.find? name | continue
     let bad ← forallTelescopeReducing info.type fun _ type => do
       unless classes.any type.isAppOf do return false
-      return costly.any (type.getArg! 0).getAppFn.isConstOf
+      hasCostlyHead deny (type.getArg! 0)
     if bad then found := found.push name
   return found
 
+open Lean Meta in
+/-- Whether `s` begins with `prefixStr` followed by an uppercase ASCII letter
+(camelCase boundary, so `ofString` matches while `offset` does not). -/
+meta def hasCamelPrefix (s prefixStr : String) : Bool :=
+  match s.dropPrefix? prefixStr with
+  | some rest =>
+      match rest.front? with
+      | some c => c.isUpper
+      | none => false
+  | none => false
+
+open Lean Meta in
+/-- Whether a declaration name's last component explicitly states a Lean↔JS
+conversion (`of*`, `from*`, `toJs`, `decode*`, `encode*`). -/
+meta def hasExplicitConversionName (name : Name) : Bool :=
+  match name with
+  | .str _ s =>
+      hasCamelPrefix s "of" || hasCamelPrefix s "from" || s == "toJs" ||
+      s == "decode" || s == "decode?" || hasCamelPrefix s "decode" ||
+      s == "encode" || hasCamelPrefix s "encode"
+  | _ => false
+
+open Lean Meta in
+/-- Targeted regression check: public non-internal effectful declarations in
+`Vir.Js`, `Vir.Browser`, and `Vir.React` that take an explicit parameter whose
+head (or `Option`/`Prod`/`Sum`/`Subtype` payload) is in `deny`. -/
+meta def effectfulParamsFrom (deny : Array Name) (allowExplicitName : Bool := true) :
+    MetaM (Array Name) := do
+  let scopes := #[`Vir.Js, `Vir.Browser, `Vir.React]
+  let effects := #[``RuntimeM, ``DomM, ``React.ReactM]
+  let env ← getEnv
+  let mut found := #[]
+  for i in [:env.header.moduleNames.size] do
+    let modName := env.header.moduleNames[i]!
+    unless scopes.any (·.isPrefixOf modName) do continue
+    for name in env.header.moduleData[i]!.constNames do
+      if isPrivateName name || name.isInternal then continue
+      let parts := name.components
+      if parts.any fun c => c == `Internal || c == `Construction || c == `Testing then continue
+      if allowExplicitName && hasExplicitConversionName name then continue
+      let some info := env.find? name | continue
+      if info.isCtor || info.isInductive then continue
+      let bad ← forallTelescope info.type fun args ret => do
+        let ret ← whnfR ret
+        unless effects.any ret.isAppOf do return false
+        for arg in args do
+          let decl ← arg.fvarId!.getDecl
+          if !decl.binderInfo.isExplicit then continue
+          if ← hasCostlyHead deny decl.type then return true
+        return false
+      if bad then found := found.push name
+  return found
+
 run_meta do
-  let found ← costlyCoercions
+  -- Positive control (Rule 1): verify the scan detects wrap-only `Vir` coercions.
+  let wrapped ← coercionsFrom #[``Js.String]
+  if wrapped.isEmpty then
+    throwError "coercionsFrom positive control matched no Vir coercions from Js.String"
+  let costly := #[``String, ``Substring.Raw, ``ByteArray, ``FloatArray, ``Array, ``List, ``Nat, ``Int, ``Lean.Json]
+  let found ← coercionsFrom costly
   unless found.isEmpty do
-    throwError "these coercions convert Lean data implicitly: {found}"
+    throwError "these coercions convert Lean data implicitly (see CONTRIBUTING.md): {found}"
+  -- Positive control (Rule 2): verify camelCase naming and named-converter detection.
+  if hasExplicitConversionName `Lean.Vir.Browser.offsetWidth then
+    throwError "hasExplicitConversionName falsely exempted offsetWidth"
+  let explicitConverters ← effectfulParamsFrom #[``String, ``ByteArray, ``Array] (allowExplicitName := false)
+  for expected in #[``Blob.ofString, ``Blob.ofBytes, ``Js.Array.ofArray, ``Js.Uint8Array.ofBytes, ``Js.Object.Key.fromString] do
+    unless explicitConverters.contains expected do
+      throwError "effectfulParamsFrom positive control missed {expected}: {explicitConverters}"
+  let containerCostly := #[``String, ``Substring.Raw, ``ByteArray, ``FloatArray, ``Array, ``List, ``Lean.Json]
+  let badParams ← effectfulParamsFrom containerCostly (allowExplicitName := true)
+  unless badParams.isEmpty do
+    throwError "these effectful declarations take Lean strings/containers without an explicit conversion name (see CONTRIBUTING.md): {badParams}"
