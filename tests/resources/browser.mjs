@@ -611,7 +611,7 @@ try {
         const root = document.createElement('section');
         root.innerHTML = '<img><img skip><img>';
         document.body.append(root);
-        const values = [1, , 'x', root, 'after'];
+        const values = [1, , null, 'x', root, 'after'];
         const seen = [...run(root, root.childNodes, values)];
         root.remove();
         // Nodes differ between the two runs, so compare their places.
@@ -640,6 +640,41 @@ try {
       const listLoops = nativeLoops.includes('undefined') && JSON.parse(nativeLoops).slice(1).join() === '6,8' &&
         loops((...args) => call('loopLists', ...args)) === nativeLoops &&
         nativeDrain === 'b,u,q' && drain((...args) => call('drainList', ...args)) === nativeDrain;
+
+      const appRoot = document.createElement('main');
+      appRoot.innerHTML = '<p data-item-id="7" data-old="1"></p><input class="field">';
+      const [appItem, appField] = appRoot.children;
+      const cycle = {};
+      cycle.self = cycle;
+      const storageKey = 'vir-app-bindings';
+      localStorage.removeItem(storageKey);
+      const dateBefore = Date.now();
+      const [field, noField, items, wrongField, wrongList, opened, forcedOn, forcedOff, stillOff, itemId, inherited,
+        badEntry, emptyItem, savedItem, noJson, cyclic, removedItem, clock] =
+        call('appBindings', appRoot, storageKey, cycle);
+      const appBindings = field === appField && noField === null && items instanceof NodeList &&
+        items.length === 1 && items[0] === appItem && wrongField instanceof TypeError &&
+        wrongField.message === 'the matched element is not of type HTMLAnchorElement' && wrongList instanceof TypeError &&
+        appRoot.firstChild.outerHTML === '<i>first</i>' && appRoot.lastChild.outerHTML === '<i>last</i>' &&
+        [opened, forcedOn, forcedOff, stillOff].join() === 'true,true,false,false' &&
+        itemId === '7' && inherited === undefined && badEntry.name === 'SyntaxError' &&
+        appItem.outerHTML === '<p data-item-id="8" class="" data-new-name="x"></p>' &&
+        emptyItem === null && savedItem === JSON.stringify({ at: 'é', list: [storageKey] }) &&
+        noJson.message === 'JSON.stringify: the value has no JSON text' && cyclic instanceof TypeError && removedItem === null &&
+        localStorage.getItem(storageKey) === null && sessionStorage.getItem(storageKey) === storageKey &&
+        clock >= dateBefore && clock <= Date.now();
+      sessionStorage.removeItem(storageKey);
+
+      const eventChild = document.createElement('b');
+      appRoot.append(eventChild);
+      const bubbled = [], eventReports = [];
+      for (const name of ['vir-plain', 'vir-custom']) appRoot.addEventListener(name, event => bubbled.push(event));
+      call('customEvents', eventChild, cycle, value => { eventReports.push(value); });
+      const [plainEvent, customEvent] = bubbled;
+      const customEvents = eventReports.length === 6 && eventReports[0] === cycle &&
+        eventReports.slice(1, 5).map(String).join() === 'true,null,false,true' && eventReports[5] === customEvent &&
+        bubbled.length === 2 && plainEvent.constructor === Event && !plainEvent.cancelable && !plainEvent.composed &&
+        customEvent instanceof CustomEvent && customEvent.detail === null && customEvent.composed;
 
       const optionTarget = new EventTarget();
       const optionLog = [], optionReports = [];
@@ -769,7 +804,7 @@ try {
       catch (error) { signalRetained = error.name === 'AbortError'; }
       return {
         layout: layout.every((value, i) => value === nativeLayout[i]) && layout.length === nativeLayout.length,
-        dom, nativeAttributes, narrowInput, replacement, typedElements, typedQueries, listLoops, listenerOptions, typedListeners, listenerIdentity, nominalChild, nominalEvents, nominalGeometry,
+        dom, nativeAttributes, narrowInput, replacement, typedElements, typedQueries, appBindings, customEvents, listLoops, listenerOptions, typedListeners, listenerIdentity, nominalChild, nominalEvents, nominalGeometry,
         capture: captureTrace.join() === '1,2,2',
         resize: observed === parent && observedWidth === entry.contentRect.width &&
           observer instanceof ResizeObserver && notifications === delivered,
@@ -792,7 +827,7 @@ try {
   })()`);
   assert.deepEqual(browserBindings, {
     layout: true, dom: true, nativeAttributes: true, narrowInput: true,
-    replacement: true, typedElements: true, typedQueries: true, listLoops: true, listenerOptions: true, typedListeners: true, listenerIdentity: true,
+    replacement: true, typedElements: true, typedQueries: true, appBindings: true, customEvents: true, listLoops: true, listenerOptions: true, typedListeners: true, listenerIdentity: true,
     nominalChild: true, nominalEvents: true, nominalGeometry: true, capture: true,
     resize: true, url: true, fetch: true, nativeBodies: true, signalRetained: true,
   });

@@ -147,6 +147,7 @@ const castCases = `{
   "browser.svgElement.hasBrand": [[(w) => svg(w, "rect")], [(w) => w.document.createElement("div")]],
   "browser.svgGraphicsElement.hasBrand": [[(w) => svg(w, "rect")], [(w) => svg(w, "linearGradient")]],
   "browser.svgSvgElement.hasBrand": [[(w) => svg(w, "svg")], [(w) => svg(w, "rect")]],
+  "browser.customEvent.hasBrand": [[(w) => new w.CustomEvent("x")], [(w) => new w.Event("x")]],
   "browser.focusEvent.hasBrand": [[(w) => new w.FocusEvent("focus")], [(w) => new w.UIEvent("focus")]],
   "browser.keyboardEvent.hasBrand": [[(w) => new w.KeyboardEvent("keydown")], [(w) => new w.UIEvent("keydown")]],
   "browser.errorEvent.hasBrand": [[(w) => new w.ErrorEvent("error")], [(w) => new w.Event("error")]],
@@ -221,7 +222,7 @@ export async function smokeBrowserElementCasts(cdp) {
         frame.remove();
       }
     })()`);
-  assert.deepEqual(result, { casts: 25, checked: 2 * (30 + 27), propertyReads: 0 });
+  assert.deepEqual(result, { casts: 26, checked: 2 * (31 + 28), propertyReads: 0 });
 }
 
 // Every tag in the generated tables creates an element with the promised view.
@@ -257,6 +258,13 @@ const throwCases = `{
   "browser.domTokenList.add": ({ div }) => [div.classList, ""],
   "browser.domTokenList.remove": ({ div }) => [div.classList, "a b"],
   "browser.domTokenList.toggle": ({ div }) => [div.classList, ""],
+  "browser.domTokenList.toggleForce": ({ div }) => [div.classList, "a b", true],
+  "browser.element.insertAdjacentHTML": ({ div }) => [div, "beforebegin", "<b></b>"],
+  // An event that was never initialized fails the same check as one being dispatched.
+  "browser.eventTarget.dispatchEvent": () => [new EventTarget(), document.createEvent("Event")],
+  "browser.storage.setItem": () => [sessionStorage, "vir-quota", "x".repeat(6 * 1024 * 1024)],
+  "browser.window.getLocalStorage": sandboxedWindow,
+  "browser.window.getSessionStorage": sandboxedWindow,
   "browser.element.setPointerCapture": ({ div }) => [div, 12345],
   "browser.element.releasePointerCapture": ({ div }) => [div, 12345],
   "browser.history.pushState": ({ frame }) => [frame.history, () => {}, "", null],
@@ -308,6 +316,12 @@ export async function smokeBrowserDocumentedThrows(cdp) {
     (async () => {
       const documented = ${JSON.stringify(generation.throws)};
       const forwards = virGeneratedForwards.BROWSER_FORWARDS;
+      const sandboxedWindow = ({ frame }) => {
+        const inner = frame.document.createElement("iframe");
+        inner.sandbox = "allow-scripts";
+        frame.document.body.append(inner);
+        return [inner.contentWindow];
+      };
       const checkbox = () => Object.assign(document.createElement("input"), { type: "checkbox" });
       const cases = ${throwCases};
       const untested = Object.keys(documented).filter((target) => !(target in cases));

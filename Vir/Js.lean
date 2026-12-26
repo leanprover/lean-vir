@@ -237,6 +237,11 @@ the native check, and a success keeps the exact JavaScript value.
     [JsHandleView target] [Cast m target] : m (Option target) :=
   cast? (erase self)
 
+/-- Checks a value of unknown type, as in `(← event.getDetail).as? Js.String`. -/
+@[inline] def Any.as? (self : Any) (target : Type) [JsHandleView target] [Cast m target] :
+    m (Option target) :=
+  cast? self
+
 /-- Checked native primitive narrowing. Identity casts occur only after typeof. -/
 instance : Cast RuntimeM Lean.Vir.Js.String :=
   Cast.ofPredicate "string" String.isString
@@ -305,6 +310,15 @@ Undefined gives `none` without running the check.
 
 end UndefinedOr
 
+/-- Writes a JavaScript value as JSON text, as `JSON.stringify(value)` does. Throws a
+TypeError for a value that contains itself or a `BigInt`, or what a `toJSON` method throws.
+JavaScript returns `undefined` for `undefined`, a function or a symbol, although TypeScript
+promises a string. VIR throws an `Error` there. -/
+def JSON.stringify [JsHandleView α] (value : α) : RuntimeM Lean.Vir.Js.String := do
+  let some text ← (← Internal.stringify value).toOption
+    | throw (.new "JSON.stringify: the value has no JSON text")
+  return text
+
 /-- Loops until `entry` gives `none` for an index, as JavaScript's list iterators do. -/
 @[expose, inline] def Internal.forEntries [Monad m] (entry : Float → m (Option α)) (init : β)
     (body : α → β → m (ForInStep β)) : m β := do
@@ -327,7 +341,7 @@ Unlike in JavaScript, a custom `Symbol.iterator` is ignored. -/
     if index < (← Array.length array) then some <$> Array.get array index else return none
 
 /-- `for node in nodes do ...` is `for (const node of nodes)`. A live list can
-change during the loop, as in JavaScript. -/
+change during the loop, as in JavaScript. A custom `Symbol.iterator` is ignored. -/
 @[inline] instance [JsHandleView α] [Monad m] [MonadLiftT RuntimeM m] :
     ForIn m (Lean.Vir.Js.NodeList α) α where
   forIn nodes := Internal.forEntries fun index => liftM (m := RuntimeM) do

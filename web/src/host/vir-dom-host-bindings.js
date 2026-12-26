@@ -102,7 +102,7 @@ function observeResize(signal, elements, callback) {
 
 export const EVENT_BINDINGS = Object.freeze({
   ...browserForwards(
-    "browser.abortController", "browser.abortSignal", "browser.event", "browser.eventTarget",
+    "browser.abortController", "browser.abortSignal", "browser.customEvent", "browser.event", "browser.eventTarget",
     "browser.focusEvent", "browser.keyboardEvent", "browser.mouseEvent", "browser.pointerEvent",
     "browser.popStateEvent", "browser.uiEvent", "browser.wheelEvent",
   ),
@@ -128,7 +128,7 @@ export function createBrowserEventHostBindings() {
 
 export const ELEMENT_BINDINGS = Object.freeze({
   ...browserForwards(
-    "browser.cssStyleDeclaration", "browser.domException", "browser.domParser", "browser.element",
+    "browser.cssStyleDeclaration", "browser.domException", "browser.domParser", "browser.domStringMap", "browser.element",
     "browser.elementCSSInlineStyle", "browser.htmlAnchorElement", "browser.htmlDetailsElement",
     "browser.htmlDivElement", "browser.htmlFormElement", "browser.htmlImageElement", "browser.htmlVideoElement", "browser.svgImageElement",
     "browser.htmlElement", "browser.htmlOrSvgElement", "browser.node",
@@ -144,7 +144,7 @@ export function createBrowserElementHostBindings() {
 export const VIEWPORT_BINDINGS = Object.freeze({
   ...browserForwards(
     "browser.domRect", "browser.domRectList", "browser.history", "browser.location", "browser.performance",
-    "browser.resizeObserver", "browser.resizeObserverEntry", "browser.window",
+    "browser.resizeObserver", "browser.resizeObserverEntry", "browser.storage", "browser.window",
   ),
 });
 

@@ -71,14 +71,17 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   `HTMLCanvasElement`, as TypeScript's `HTMLElementTagNameMap` does. A tag
   without its own view gives `HTMLElement`, and an unknown tag gives `Element`.
   `querySelector`, `querySelectorAll` and `closest` type a bare tag name in the same
-  way, including SVG tags. Any other selector gives an `Element` to narrow with `as?`.
+  way, including SVG tags. For any other selector, name the
+  type: `doc.querySelector ".new-todo" (as := HTMLInputElement)` is TypeScript's
+  `querySelector<HTMLInputElement>(".new-todo")`. Without a name it gives an `Element`.
   `doc.createElementNS "http://www.w3.org/2000/svg" "image"` gives an
   `SVGImageElement`, and a name without its own view gives an `SVGElement`. To name
   the namespace, use `abbrev svgNS := "http://www.w3.org/2000/svg"`. With `def`, Lean
   does not see the literal and gives an `Element`.
   All of them take a Lean `String`, or a `Js.String` that you want to reuse.
-  A `Js.String` always gives an `Element`.
-  Loop over the matches with `for img in ← root.querySelectorAll "img" do ...`.
+  A `Js.String` gives an `Element` unless you name the type.
+  Loop over the matches with `for img in ← root.querySelectorAll "img" do ...`. `for` also
+  works on a `Js.Array` and on the `DOMRectList` from `getClientRects`.
   VIR checks the element, where TypeScript trusts the name. An element of another
   type throws a `TypeError`, for example when `querySelector "a"` finds an SVG
   link. Use `(← root.querySelector (← js#"a")).as? HTMLAnchorElement` to handle both.
@@ -135,8 +138,39 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   `EventListener.ofLean`. Then pass it to `addEventListenerHandle` and
   `removeEventListener` with the same target, event name and capture flag
   (default `false`). Native duplicate registration rules apply.
+- **Your own events:** Create a target with `EventTarget.create`, or use an element.
+  A `CustomEvent` carries a JavaScript value:
+  ```lean
+  let event ← CustomEvent.create (← js#"todo-added") (detail := Js.erase title)
+  discard <| target.dispatchEvent event
+  ```
+  Its listener takes an `Event`. Narrow it to read the value:
+  ```lean
+  target.addEventListener "todo-added" fun ev => do
+    let some ev ← ev.as? CustomEvent | return
+    let some title ← (← ev.getDetail).as? Js.String | return
+    render title
+  ```
+  `Event.create` makes a plain event, such as `Event.create (← js#"change") (bubbles := true)`.
+- **Classes, dataset and markup:** `classList.toggle name (force := isDone)` adds or
+  removes a class. `(← element.getDataset).get (← js#"itemId")` reads the `data-item-id`
+  attribute, and `set` and `delete` change it.
+  `list.insertAdjacentHTML .beforeend html` parses HTML, so escape any text that comes
+  from a user or a server.
+- **Storage:** `(← Window.current).getLocalStorage` and `getSessionStorage` hold strings.
+  `Js.JSON.stringify` and `Js.JSON.parse` convert JavaScript values:
+  ```lean
+  let storage ← (← Window.current).getLocalStorage
+  storage.setItem (← js#"todos") (← Js.JSON.stringify todos)
+  let some text := (← storage.getItem (← js#"todos")).toOption | return
+  ```
+  `setItem` throws a `QuotaExceededError` when the storage is full, and
+  `getLocalStorage` throws a `SecurityError` if the browser blocks storage.
+  `Js.JSON.stringify` throws an `Error` for `undefined` or a function, where
+  JavaScript returns `undefined`.
 - **Clock:** `(← Performance.current).now` gives the milliseconds since the page
-  started, for measuring durations.
+  started, for measuring durations. `Js.Date.now` gives the milliseconds since 1970, for
+  time stamps.
 - **Timers** take a callback and a delay in milliseconds. Keep the handle
   from `Timer.setTimeout action delay` or `Timer.setInterval action delay`
   and release it with `Timer.clearTimeout` or `Timer.clearInterval`. In a

@@ -294,6 +294,74 @@ public def drainList (root : @& Element) (live : Js.NodeList DOMNode) : DomM (Js
     discard <| root.removeChild node
   return seen
 
+/-- Gives the caught JavaScript error, or null. -/
+def thrownBy (action : DomM Unit) : DomM Js.Any := do
+  try action catch e => return ← e.toJs
+  return Js.erase (← (Js.Nullable.null : RuntimeM (Js.Nullable Js.Any)))
+
+/-- Uses each binding that a small app needs, and returns what it read. -/
+@[vir_export]
+public def appBindings (root : Element) (key : Js.String) (cycle : Js.Any) :
+    DomM (Js.Array Js.Any) := do
+  let seen : Js.Array Js.Any ← js#[]
+  let log (value : Js.Any) : DomM Unit := discard <| seen.push value
+  let logBool (value : Bool) : DomM Unit := do log (Js.erase (← JsValue.ofBool value))
+  -- Typed selectors keep the element, and check it.
+  log (Js.erase (← root.querySelector ".field" (as := HTMLInputElement)))
+  log (Js.erase (← root.querySelector (← js#".none") (as := HTMLInputElement)))
+  log (Js.erase (← root.querySelectorAll "[data-item-id]" (as := HTMLElement)))
+  log (← thrownBy do discard <| root.querySelector ".field" (as := HTMLAnchorElement))
+  log (← thrownBy do discard <| root.querySelectorAll "*" (as := HTMLInputElement))
+  -- Markup, classes and dataset entries.
+  root.insertAdjacentHTML .afterbegin (← js#"<i>first</i>")
+  root.insertAdjacentHTML .beforeend (← js#"<i>last</i>")
+  let some item := (← root.querySelector "p").toOption | return seen
+  let classes ← item.getClassList
+  logBool (← classes.toggle (← js#"open"))
+  logBool (← classes.toggle (← js#"open") (force := true))
+  logBool (← classes.toggle (← js#"open") (force := false))
+  logBool (← classes.toggle (← js#"done") (force := false))
+  let dataset ← item.getDataset
+  log (Js.erase (← dataset.get (← js#"itemId")))
+  log (Js.erase (← dataset.get (← js#"toString")))
+  dataset.set (← js#"itemId") (← js#"8")
+  dataset.set (← js#"newName") (← js#"x")
+  dataset.delete (← js#"old")
+  log (← thrownBy do dataset.set (← js#"item-id") key)
+  -- Storage and JSON.
+  let storage ← (← Window.current).getLocalStorage
+  log (Js.erase (← storage.getItem key))
+  storage.setItem key (← Js.JSON.stringify (← js%{"at" := js#"é", "list" := ← js#[key]}))
+  log (Js.erase (← storage.getItem key))
+  log (← thrownBy do discard <| Js.JSON.stringify (← (Js.UndefinedOr.undefined : RuntimeM (Js.UndefinedOr Js.Any))))
+  log (← thrownBy do discard <| Js.JSON.stringify cycle)
+  storage.removeItem key
+  log (Js.erase (← storage.getItem key))
+  let session ← (← Window.current).getSessionStorage
+  session.setItem key key
+  log (Js.erase (← JsValue.ofFloat (← Js.Date.now)))
+  return seen
+
+/-- Dispatches its own events, and reports what the listeners got. -/
+@[vir_export]
+public def customEvents (element : HTMLElement) (detail : Js.Any)
+    (report : @& Js.Function1 Js.Any Unit) : DomM Unit := do
+  let target ← EventTarget.create
+  target.addEventListener "todo-added" fun ev => do
+    let some ev ← ev.as? CustomEvent | return
+    report.callVoid (← ev.getDetail)
+    ev.preventDefault
+  let send (event : Event) : DomM Unit := do
+    report.callVoid (Js.erase (← JsValue.ofBool (← target.dispatchEvent event)))
+  send (← CustomEvent.create (← js#"todo-added") (detail := detail))
+  send (← CustomEvent.create (← js#"todo-added") (cancelable := true))
+  -- A plain event does not pass the cast.
+  send (← Event.create (← js#"todo-added"))
+  discard <| element.dispatchEvent (← Event.create (← js#"vir-plain") (bubbles := true))
+  let event ← CustomEvent.create (← js#"vir-custom") (bubbles := true) (composed := true)
+  discard <| element.dispatchEvent event
+  report.callVoid (Js.erase event)
+
 /-- Listens with each option. -/
 @[vir_export]
 public def listenOptions (target : @& EventTarget) (signal : AbortSignal)
