@@ -197,10 +197,18 @@ async function createNativeBackend(spec, cfg) {
   const tracked = { binary: binPath };
   const hashes = await hashTrackedFiles(tracked);
   const scratchDir = await mkdtemp(join(tmpdir(), "hillclimb-native-"));
+  const timingBoundary =
+    "in-process pure deflateRaw (IO.monoNanosNow); excludes process startup and file I/O";
+  const executionFingerprint = sha256Json({
+    kind: "native-lean-c",
+    binarySha256: hashes.binary.sha256,
+  });
   const identity = {
     backend: "native",
     label: spec.label,
     kind: "native-lean-c",
+    timingBoundary,
+    executionFingerprint,
     binaryPath: binPath,
     binarySha256: hashes.binary.sha256,
     binaryBytes: hashes.binary.bytes,
@@ -212,6 +220,7 @@ async function createNativeBackend(spec, cfg) {
     id: "native",
     label: spec.label,
     kind: "native",
+    timingBoundary,
     identity,
     verifyIdentity: makeIdentityVerifier(tracked, hashes),
     profileMode: "native",
@@ -405,10 +414,21 @@ async function createVirBackend(spec, cfg, { forProfile = false } = {}) {
     throw error;
   }
 
+  const timingBoundary =
+    `VIR ${spec.kind} runtime.call(deflateRaw) including JS<->Wasm ByteArray copy`;
+  const executionFingerprint = sha256Json({
+    kind: "vir-wasm32-wasip1",
+    exportName,
+    wasmSha256: hashes.wasm.sha256,
+    irpkgSha256: hashes.irpkg.sha256,
+    runtimeJsTreeSha256,
+  });
   const identity = {
     backend: spec.kind,
     label: spec.label,
     kind: "vir-wasm32-wasip1",
+    timingBoundary,
+    executionFingerprint,
     exportName,
     wasmPath,
     wasmSha256: hashes.wasm.sha256,
@@ -429,6 +449,7 @@ async function createVirBackend(spec, cfg, { forProfile = false } = {}) {
     label: spec.label,
     kind: "wasm",
     profileMode: "v8-cpu",
+    timingBoundary,
     sidecarPath: null,
     prepareMs,
     identity,
@@ -554,10 +575,21 @@ async function createFirNativeBackend(spec, cfg) {
   }
   const prepareMs = performance.now() - t0;
 
+  const timingBoundary =
+    "FIR resident Wasm deflateRaw call including JS<->Wasm ByteArray copy";
+  const executionFingerprint = sha256Json({
+    kind: "fir-resident-wasm",
+    entry: descriptor.entry,
+    wasmSha256: hashes.wasm.sha256,
+    descriptorSha256: hashes.descriptor.sha256,
+    packageJsTreeSha256,
+  });
   const identity = {
     backend: "fir-native",
     label: spec.label,
     kind: "fir-resident-wasm",
+    timingBoundary,
+    executionFingerprint,
     entry: descriptor.entry,
     packageDir: pkgDir,
     wasmPath,
@@ -579,6 +611,7 @@ async function createFirNativeBackend(spec, cfg) {
     label: spec.label,
     kind: "wasm",
     profileMode: "v8-cpu",
+    timingBoundary,
     sidecarPath: hasSidecar ? sidecarPath : null,
     prepareMs,
     identity,
@@ -638,10 +671,20 @@ async function createEmscriptenBackend(spec, cfg, { forProfile = false } = {}) {
   };
   const hashes = await hashTrackedFiles(tracked);
 
+  const timingBoundary =
+    "Emscripten compressRaw call including JS<->Wasm ByteArray copy";
+  const executionFingerprint = sha256Json({
+    kind: "lean-c-llvm-emscripten",
+    wasmSha256: hashes.wasm.sha256,
+    moduleJsSha256: hashes.moduleJs.sha256,
+    manifestSha256: hashes.manifest.sha256,
+  });
   const identity = {
     backend: "emscripten",
     label: spec.label,
     kind: "lean-c-llvm-emscripten",
+    timingBoundary,
+    executionFingerprint,
     packageDir: pkgDir,
     wasmPath: loaded.wasmPath,
     wasmSha256: hashes.wasm.sha256,
@@ -658,6 +701,7 @@ async function createEmscriptenBackend(spec, cfg, { forProfile = false } = {}) {
     label: spec.label,
     kind: "wasm",
     profileMode: "v8-cpu",
+    timingBoundary,
     sidecarPath: null,
     prepareMs: loaded.prepareMs,
     identity,

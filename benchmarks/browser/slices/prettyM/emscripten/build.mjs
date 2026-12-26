@@ -7,11 +7,12 @@
  */
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, realpathSync } from "node:fs";
+import { copyFileSync, existsSync, realpathSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { assertPathsNoOverlap, isEqualOrDescendant, resolveCanonicalPath } from "../../path-guard.mjs";
+import { ensureFreshOutDir } from "../../lib/lean-profile-interop.mjs";
+import { assertPathsNoOverlap } from "../../path-guard.mjs";
 
 function requireValue(argv, index, flag) {
   if (index >= argv.length) throw new Error(`missing value for ${flag}`);
@@ -44,14 +45,14 @@ function parseArgs(argv) {
   return opts;
 }
 
+/**
+ * Reject any overlap in either direction between `--out` and `--fir-root` or
+ * `--deps-root`, preventing builds from writing into any directory inside FIR
+ * (e.g. `docs/`, `integration/lcnf-c-wasm/`) or wrapping FIR/deps inside `--out`.
+ */
 export async function assertPrettyMEmscriptenPathsSafe({ outDir, firRoot, depsRoot = null }) {
-  const canonicalOut = await resolveCanonicalPath(outDir);
-  const canonicalFir = await resolveCanonicalPath(firRoot);
-  if (isEqualOrDescendant(canonicalFir, canonicalOut)) {
-    throw new Error(`--out (${canonicalOut}) must not contain --fir-root (${canonicalFir})`);
-  }
   const protectedPaths = [
-    { label: "FIR lcnf-c-wasm lane", path: join(firRoot, "integration/lcnf-c-wasm") },
+    { label: "--fir-root", path: firRoot },
     ...(depsRoot ? [{ label: "--deps-root", path: depsRoot }] : []),
   ];
   await assertPathsNoOverlap([{ label: "--out", path: outDir }], protectedPaths);
@@ -74,7 +75,7 @@ async function main() {
   }
 
   await assertPrettyMEmscriptenPathsSafe({ outDir, firRoot, depsRoot });
-  mkdirSync(outDir, { recursive: true });
+  await ensureFreshOutDir(outDir);
 
   execFileSync(
     "bash",

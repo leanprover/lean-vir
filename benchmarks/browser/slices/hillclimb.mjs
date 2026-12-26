@@ -4,7 +4,7 @@
  *
  * Subcommands:
  *   run      Single-backend driver for lean-profile-skill compare_commands.py / check_outputs.py
- *   parity   Verify exact byte-for-byte parity across >= 2 distinct backends
+ *   parity   Verify exact byte-for-byte parity across >= 2 distinct implementations
  *   sweep    Parametric scalability sweep (sizes/levels or sizes/widths) + scaling exponent alpha
  *   compare  Order-balanced AB/BA comparison + lean-profile-review-alpha bundle / ledger
  *   profile  Isolated diagnostic CPU profiling (V8 inspector or perf/samply)
@@ -19,6 +19,7 @@ import { fileURLToPath } from "node:url";
 import {
   appendExperimentLedger,
   ensureFreshOutDir,
+  evaluateRunEligibility,
   writeCompareBundle,
   writeSweepBundle,
 } from "./lib/lean-profile-interop.mjs";
@@ -49,6 +50,48 @@ import {
 } from "./prettyM/vectors.mjs";
 
 const slicesRoot = dirname(fileURLToPath(import.meta.url));
+
+/**
+ * Scoped RAII helper for acquiring and disposing 1..N backend handles.
+ * Disposes every acquired handle in reverse order even after partial
+ * acquisition failure or if an earlier disposer throws, and never allows a
+ * disposal error to mask a primary error from `body` or `openFn`.
+ */
+export async function withHandles(specs, openFn, body) {
+  const handles = [];
+  let primaryError = null;
+  let result;
+  try {
+    for (const spec of specs) {
+      handles.push(await openFn(spec));
+    }
+    result = await body(handles);
+  } catch (error) {
+    primaryError = error;
+  } finally {
+    const disposeErrors = [];
+    for (let i = handles.length - 1; i >= 0; i -= 1) {
+      const h = handles[i];
+      if (h && typeof h.dispose === "function") {
+        try {
+          await h.dispose();
+        } catch (disposeError) {
+          disposeErrors.push(disposeError);
+        }
+      }
+    }
+    if (primaryError !== null) {
+      throw primaryError;
+    }
+    if (disposeErrors.length === 1) {
+      throw disposeErrors[0];
+    }
+    if (disposeErrors.length > 1) {
+      throw new AggregateError(disposeErrors, "multiple backend disposal failures");
+    }
+  }
+  return result;
+}
 
 function requireValue(argv, index, flag) {
   if (index >= argv.length) throw new Error(`missing value for ${flag}`);
@@ -109,6 +152,7 @@ function getSliceDriver(sliceId) {
       sizeUnit: "bytes",
       scaleUnitForKind: () => "bytes",
       singleBackendVerificationLabel: "inflate-only",
+      profileOutputFilename: "verified-output.raw",
       throughputHeader: "MiB/s",
       paramHeader: "Level",
       formatParam: (p) => `L${p}`,
@@ -190,6 +234,7 @@ function getSliceDriver(sliceId) {
       },
       verifyResult(res, c, context) {
         verifyIndependentInflate(res.bytes, c.inputBytes, context);
+        return { semanticOracleChecked: true, structureChecked: true };
       },
       throughput(c, medianMs) {
         return throughputMiBps(c.bytes, medianMs);
@@ -197,7 +242,7 @@ function getSliceDriver(sliceId) {
       timingBoundaryNote(crossBackend) {
         return crossBackend
           ? "Timing boundary note: `native` times pure `deflateRaw` in-process (`IO.monoNanosNow`), while Wasm backends (`emscripten`, `fir-native`, `vir-*`) include JS<->Wasm input/output ByteArray copy + call overhead. All outputs passed cross-backend byte-exact parity and independent `zlib.inflateRawSync`."
-          : "Timing boundary note: single-backend sweep; outputs passed independent `zlib.inflateRawSync` only (cross-backend byte-exact parity requires >= 2 distinct backends). `native` times pure `deflateRaw` in-process (`IO.monoNanosNow`), while Wasm backends include JS<->Wasm copy + call overhead.";
+          : "Timing boundary note: single-implementation sweep; outputs passed independent `zlib.inflateRawSync` only (cross-backend byte-exact parity requires >= 2 distinct implementations). `native` times pure `deflateRaw` in-process (`IO.monoNanosNow`), while Wasm backends include JS<->Wasm copy + call overhead.";
       },
       correctnessLabel(c) {
         return `hillclimb compare --slice lean-zip --case ${c.id} (byte-exact + zlib.inflateRawSync)`;
@@ -221,7 +266,8 @@ function getSliceDriver(sliceId) {
       id: "prettyM",
       sizeUnit: "nodes",
       scaleUnitForKind: (kind) => (kind === "deep" ? "depth" : "leaves"),
-      singleBackendVerificationLabel: "self-check-only",
+      singleBackendVerificationLabel: "structure-only-unvalidated",
+      profileOutputFilename: "verified-output.json",
       throughputHeader: "Nodes/s",
       paramHeader: "Width",
       formatParam: (p) => `W${p}`,
@@ -262,39 +308,12 @@ function getSliceDriver(sliceId) {
       },
       async buildParityCases(studyName) {
         const slice = JSON.parse(await readFile(join(slicesRoot, "prettyM/slice.json"), "utf8"));
-        if (studyName === "quick" || studyName === "canonical") {
-          const names = slice.studies.quick;
-          return names.map((name) => {
-            const vec = PRETTY_M_CANONICAL_VECTORS.find((v) => v.name === name);
-            assert.ok(vec, `missing canonical prettyM vector: ${name}`);
-            const nodeCount = countFormatNodes(vec.request.format);
-            const requestJsonBytes = Buffer.from(JSON.stringify(vec.request), "utf8");
-            return {
-              id: vec.name,
-              kind: "canonical",
-              size: nodeCount,
-              bytes: requestJsonBytes.byteLength,
-              requestBytes: requestJsonBytes.byteLength,
-              nodeCount,
-              width: Number(vec.request.width),
-              param: Number(vec.request.width),
-              request: vec.request,
-              expectedTrace: vec.expectedTrace,
-              inputSha256: sha256Bytes(requestJsonBytes),
-            };
-          });
-        }
-        if (studyName === "suite" || studyName === "scale") {
-          const canonical = await this.buildParityCases("quick");
-          const parametric = [
-            "nested-64@W80",
-            "nested-256@W40",
-            "fill-128@W60",
-            "deep-64@W80",
-          ].map((spec) => this.makeCaseFromSpec(spec));
-          return [...canonical, ...parametric];
-        }
-        throw new Error(`unknown prettyM study: ${studyName} (expected quick|canonical|suite|scale)`);
+        const entries = slice.studies[studyName];
+        assert.ok(
+          Array.isArray(entries) && entries.length > 0,
+          `unknown prettyM study: ${studyName} (expected one of ${Object.keys(slice.studies).join("|")})`,
+        );
+        return entries.map((spec) => this.makeCaseFromSpec(spec));
       },
       buildSweepCases(opts) {
         const cases = [];
@@ -325,14 +344,24 @@ function getSliceDriver(sliceId) {
         return cases;
       },
       verifyResult(res, c, context) {
-        verifyPrettyMTraceStructure(res.trace, context);
+        verifyPrettyMTraceStructure(res.trace, context, {
+          allowBigInt: false,
+          allowNumber: false,
+          allowString: true,
+        });
         if (c.expectedTrace) {
           assert.deepEqual(
             res.bytes,
-            canonicalTraceBytes(c.expectedTrace),
+            canonicalTraceBytes(c.expectedTrace, {
+              allowBigInt: false,
+              allowNumber: false,
+              allowString: true,
+            }),
             `${context}: trace mismatch against canonical prettyM expectedTrace`,
           );
+          return { semanticOracleChecked: true, structureChecked: true };
         }
+        return { semanticOracleChecked: false, structureChecked: true };
       },
       throughput(c, medianMs) {
         if (!Number.isFinite(medianMs) || medianMs <= 0) return null;
@@ -340,8 +369,8 @@ function getSliceDriver(sliceId) {
       },
       timingBoundaryNote(crossBackend) {
         return crossBackend
-          ? "Timing boundary note: `native` parses the compact `Std.Format` request once outside the timer and measures pure `prettyFormatTraceRaw` (`IO.monoNanosNow`), while Wasm backends (`emscripten`, `fir-native`, `vir`) include JS<->Wasm `Std.Format` request encoding and styled trace decoding. All outputs passed exact cross-backend text + ordered style-event parity."
-          : "Timing boundary note: single-backend sweep; outputs passed trace structure self-check only (cross-backend exact text + style-event parity requires >= 2 distinct backends). `native` times pure `prettyFormatTraceRaw` (`IO.monoNanosNow`), while Wasm backends include JS<->Wasm marshaling.";
+          ? "Timing boundary note: `native` parses the compact `Std.Format` request once outside the timer and measures pure `prettyFormatTraceRaw` (`IO.monoNanosNow`), while Wasm backends (`emscripten`, `fir-native`, `vir`) include JS<->Wasm `Std.Format` request marshaling and trace decoding (canonicalization and VIR event reversal excluded from timer). Cross-route ratios measure end-to-end cost; use matched routes for compiler speedup claims. All outputs passed exact cross-backend text + ordered style-event parity."
+          : "Timing boundary note: single-implementation parametric `prettyM` sweep has NO semantic oracle; outputs passed structural carrier checks only (`validated: false`, excluded from review analysis). Use >= 2 distinct implementations (or a canonical corpus vector) for semantic validation.";
       },
       correctnessLabel(c) {
         return `hillclimb compare --slice prettyM --case ${c.id} (exact text + ordered style events)`;
@@ -507,8 +536,11 @@ function parseCli(argv) {
   opts.sizes =
     opts.sizes ??
     (driver.defaultSizesForKind ? driver.defaultSizesForKind(opts.kind) : driver.defaultSizes);
-  opts.levels = opts.levels ?? (opts.slice === "lean-zip" ? driver.defaultParams : [6]);
-  opts.widths = opts.widths ?? (opts.slice === "prettyM" ? driver.defaultParams : [80]);
+  if (opts.slice === "lean-zip") {
+    opts.levels = opts.levels ?? driver.defaultParams;
+  } else if (opts.slice === "prettyM") {
+    opts.widths = opts.widths ?? driver.defaultParams;
+  }
   return opts;
 }
 
@@ -530,12 +562,12 @@ function printHelp() {
 Slices (--slice):
   lean-zip (default)  Backends: native | vir-fallback | vir-client-native | fir-native | emscripten
                       Cases: <repeated|random|structured>-<N[B|k|m]>@L<1..10> (default structured-16k@L6)
-  prettyM             Backends: native | vir (alias vir-fallback) | fir-native | emscripten
-                      Cases: <nested|fill|deep>-<N>@W<width> or canonical vector name (default nested-256@W80)
+  prettyM             Backends: native | vir | fir-native | emscripten
+                      Cases: <nested|fill|deep>-<N>@W<width> or canonical vector name (default nested-256@W80; deep <= 256)
 
 Subcommands:
   run      [--slice S] --backend SPEC [--case SPEC] [--warmup 3] [--repeats 5] [--out-bytes FILE] [--stdout-bytes] [--expected-sha256 HEX]
-  parity   [--slice S] (--backends LIST | --backend SPEC ...) [--study quick|suite|scale] --out DIR
+  parity   [--slice S] (--backends LIST | --backend SPEC ...) [--study quick|suite] --out DIR
   sweep    [--slice S] (--backends LIST | --backend SPEC ...) [--kind K] [--sizes LIST] [--levels LIST | --widths LIST] [--warmup 3] [--warmup-ms 250] --out DIR
   compare  [--slice S] --baseline SPEC --candidate SPEC [--case SPEC] [--passes 6] [--repeats 5] --out DIR
   profile  [--slice S] --backend SPEC [--case SPEC] [--profile-rounds 20] [--profiler auto|v8|perf|samply] --out DIR
@@ -575,113 +607,128 @@ async function runSingle(opts) {
   assert.ok(opts.backend, "run requires --backend SPEC");
   const driver = getSliceDriver(opts.slice);
   const c = driver.makeCaseFromSpec(opts.caseSpec);
-  const handle = await driver.openBackend(opts.backend, opts);
-  try {
-    const steady = await handle.runSteadyCase(c, {
-      warmup: opts.warmup,
-      repeats: opts.repeats,
-    });
-    driver.verifyResult(steady, c, `${handle.label} ${c.id}`);
-    const outputSha256 = sha256Bytes(steady.bytes);
-    if (opts.expectedSha256) {
-      assert.equal(
-        outputSha256,
-        opts.expectedSha256,
-        `${handle.label} ${c.id}: output sha256 ${outputSha256} != expected ${opts.expectedSha256}`,
+  await withHandles(
+    [opts.backend],
+    (spec) => driver.openBackend(spec, opts),
+    async ([handle]) => {
+      const steady = await handle.runSteadyCase(c, {
+        warmup: opts.warmup,
+        repeats: opts.repeats,
+      });
+      const ver = driver.verifyResult(steady, c, `${handle.label} ${c.id}`);
+      const outputSha256 = sha256Bytes(steady.bytes);
+      let semanticOracleChecked = ver.semanticOracleChecked;
+      if (opts.expectedSha256) {
+        assert.equal(
+          outputSha256,
+          opts.expectedSha256,
+          `${handle.label} ${c.id}: output sha256 ${outputSha256} != expected ${opts.expectedSha256}`,
+        );
+        semanticOracleChecked = true;
+      }
+      if (opts.outBytesPath) {
+        await writeFile(opts.outBytesPath, steady.bytes, { flag: "wx" });
+      }
+      if (opts.stdoutBytes) {
+        process.stdout.write(steady.bytes);
+        return;
+      }
+      const samplesMs = steady.samplesNs.map((ns) => ns / 1e6);
+      console.log(
+        JSON.stringify({
+          slice: opts.slice,
+          backend: handle.label,
+          case: c.id,
+          inputSize: c.size,
+          ...(c.nodeCount !== undefined ? { nodeCount: c.nodeCount } : {}),
+          inputBytes: c.bytes,
+          outputBytes: steady.bytes.byteLength,
+          outputSha256,
+          semanticOracleChecked,
+          timingBoundary: handle.timingBoundary ?? null,
+          samplesNs: steady.samplesNs,
+          stats: summarizeSamplesMs(samplesMs),
+        }),
       );
-    }
-    if (opts.outBytesPath) {
-      await writeFile(opts.outBytesPath, steady.bytes);
-    }
-    if (opts.stdoutBytes) {
-      process.stdout.write(steady.bytes);
-      return;
-    }
-    const samplesMs = steady.samplesNs.map((ns) => ns / 1e6);
-    console.log(
-      JSON.stringify({
-        slice: opts.slice,
-        backend: handle.label,
-        case: c.id,
-        inputSize: c.size,
-        inputBytes: c.bytes,
-        outputBytes: steady.bytes.byteLength,
-        outputSha256,
-        samplesNs: steady.samplesNs,
-        stats: summarizeSamplesMs(samplesMs),
-      }),
-    );
-  } finally {
-    await handle.dispose();
-  }
+    },
+  );
 }
 
 async function runParity(opts) {
   assert.ok(opts.outDir, "parity requires --out DIR");
   assertDistinctBackendSpecs(opts.backends, { minCount: 2, command: "parity" });
   const driver = getSliceDriver(opts.slice);
-  const outDir = await ensureFreshOutDir(opts.outDir);
+  // Build & validate cases BEFORE creating --out or opening handles.
   const cases = await driver.buildParityCases(opts.study);
 
-  const handles = [];
-  try {
-    for (const spec of opts.backends) {
-      handles.push(await driver.openBackend(spec, opts));
-    }
-
-    const referenceByCase = new Map();
-    const results = [];
-    for (const c of cases) {
-      const perBackend = {};
-      for (const h of handles) {
-        const res = await h.runOnceCase(c);
-        driver.verifyResult(res, c, `${h.label} ${c.id}`);
-        const outSha = sha256Bytes(res.bytes);
-        if (!referenceByCase.has(c.id)) {
-          referenceByCase.set(c.id, { bytes: res.bytes, sha256: outSha, producer: h.label });
-        } else {
-          const ref = referenceByCase.get(c.id);
-          assert.deepEqual(
-            res.bytes,
-            ref.bytes,
-            `parity mismatch on ${c.id}: ${h.label} (${outSha}) != ${ref.producer} (${ref.sha256})`,
-          );
-        }
-        perBackend[h.label] = {
-          passed: true,
-          outputBytes: res.bytes.byteLength,
-          outputSha256: outSha,
-          firstCallMs: round(res.elapsedNs / 1e6, 3),
-        };
+  await withHandles(
+    opts.backends,
+    (spec) => driver.openBackend(spec, opts),
+    async (handles) => {
+      const distinctFingerprints = new Set(
+        handles.map((h) => h.identity.executionFingerprint ?? h.identity.identitySha256),
+      );
+      if (distinctFingerprints.size < 2) {
+        throw new Error(
+          `parity requires at least 2 distinct backend implementations (got ${handles.length} labels resolving to ${distinctFingerprints.size} execution fingerprint); pass distinct backends or artifacts`,
+        );
       }
-      results.push({
-        caseId: c.id,
-        inputSize: c.size,
-        inputBytes: c.bytes,
-        inputSha256: c.inputSha256,
-        ...(c.level !== undefined ? { level: c.level } : {}),
-        ...(c.width !== undefined ? { width: c.width } : {}),
-        expectedSha256: referenceByCase.get(c.id).sha256,
-        backends: perBackend,
-      });
-    }
 
-    const doc = {
-      schemaVersion: "lean-vir.hillclimb-parity/v1",
-      createdAt: new Date().toISOString(),
-      slice: opts.slice,
-      study: opts.study,
-      passed: true,
-      casesChecked: results.length,
-      host: hostInfo(),
-      backends: handles.map((h) => h.identity),
-      results,
-    };
-    await writeFile(join(outDir, "parity-result.json"), `${JSON.stringify(doc, null, 2)}\n`);
-    console.log(JSON.stringify(doc, null, 2));
-  } finally {
-    for (const h of handles) await h.dispose();
-  }
+      const outDir = await ensureFreshOutDir(opts.outDir);
+      const referenceByCase = new Map();
+      const results = [];
+      for (const c of cases) {
+        const perBackend = {};
+        for (const h of handles) {
+          const res = await h.runOnceCase(c);
+          driver.verifyResult(res, c, `${h.label} ${c.id}`);
+          const outSha = sha256Bytes(res.bytes);
+          if (!referenceByCase.has(c.id)) {
+            referenceByCase.set(c.id, { bytes: res.bytes, sha256: outSha, producer: h.label });
+          } else {
+            const ref = referenceByCase.get(c.id);
+            assert.deepEqual(
+              res.bytes,
+              ref.bytes,
+              `parity mismatch on ${c.id}: ${h.label} (${outSha}) != ${ref.producer} (${ref.sha256})`,
+            );
+          }
+          perBackend[h.label] = {
+            passed: true,
+            outputBytes: res.bytes.byteLength,
+            outputSha256: outSha,
+            firstCallMs: round(res.elapsedNs / 1e6, 3),
+          };
+        }
+        results.push({
+          caseId: c.id,
+          inputSize: c.size,
+          ...(c.nodeCount !== undefined ? { nodeCount: c.nodeCount } : {}),
+          inputBytes: c.bytes,
+          inputSha256: c.inputSha256,
+          ...(c.level !== undefined ? { level: c.level } : {}),
+          ...(c.width !== undefined ? { width: c.width } : {}),
+          expectedSha256: referenceByCase.get(c.id).sha256,
+          backends: perBackend,
+        });
+      }
+
+      const doc = {
+        schemaVersion: "lean-vir.hillclimb-parity/v1",
+        createdAt: new Date().toISOString(),
+        slice: opts.slice,
+        study: opts.study,
+        passed: true,
+        distinctImplementations: distinctFingerprints.size,
+        casesChecked: results.length,
+        host: hostInfo(),
+        backends: handles.map((h) => h.identity),
+        results,
+      };
+      await writeFile(join(outDir, "parity-result.json"), `${JSON.stringify(doc, null, 2)}\n`);
+      console.log(JSON.stringify(doc, null, 2));
+    },
+  );
 }
 
 async function warmupBackendOnLargest(handle, largestCase, { minCalls, targetMs, maxCalls = 200 }) {
@@ -711,185 +758,224 @@ async function runSweep(opts) {
       `sweep: duplicate values in ${driver.paramFlagName} (${params.join(",")}); pass unique values`,
     );
   }
-  const outDir = await ensureFreshOutDir(opts.outDir);
+  // Build & validate cases BEFORE creating --out or opening handles.
+  const cases = driver.buildSweepCases(opts);
 
-  const handles = [];
-  try {
-    for (const spec of opts.backends) {
-      handles.push(await driver.openBackend(spec, opts));
-    }
-    const crossBackendParityChecked = handles.length >= 2;
-    const cases = driver.buildSweepCases(opts);
+  await withHandles(
+    opts.backends,
+    (spec) => driver.openBackend(spec, opts),
+    async (handles) => {
+      const outDir = await ensureFreshOutDir(opts.outDir);
+      const distinctImplementations = new Set(
+        handles.map((h) => h.identity.executionFingerprint ?? h.identity.identitySha256),
+      ).size;
+      const crossBackendParityChecked = distinctImplementations >= 2;
 
-    // Warm up each backend on the largest case first to avoid cold JIT skewing small sizes.
-    const largestCase = cases.reduce((best, cur) => (cur.size > best.size ? cur : best), cases[0]);
-    const warmupSummary = {};
-    for (const h of handles) {
-      warmupSummary[h.label] = await warmupBackendOnLargest(h, largestCase, {
-        minCalls: opts.warmup,
-        targetMs: opts.warmupMs,
-      });
-    }
-
-    const measurements = [];
-    const referenceByCase = new Map();
-
-    for (const c of cases) {
+      const largestCase = cases.reduce((best, cur) => (cur.size > best.size ? cur : best), cases[0]);
+      const warmupSummary = {};
       for (const h of handles) {
-        const steady = await h.runSteadyCase(c, {
-          warmup: opts.warmup,
-          repeats: opts.repeats,
+        warmupSummary[h.label] = await warmupBackendOnLargest(h, largestCase, {
+          minCalls: opts.warmup,
+          targetMs: opts.warmupMs,
         });
-        driver.verifyResult(steady, c, `${h.label} ${c.id}`);
-        const outSha = sha256Bytes(steady.bytes);
-        if (!referenceByCase.has(c.id)) {
-          referenceByCase.set(c.id, { bytes: steady.bytes, sha256: outSha, producer: h.label });
-        } else {
-          const ref = referenceByCase.get(c.id);
-          assert.deepEqual(
-            steady.bytes,
-            ref.bytes,
-            `sweep parity mismatch on ${c.id}: ${h.label} != ${ref.producer}`,
-          );
-        }
-        const samplesMs = steady.samplesNs.map((ns) => ns / 1e6);
-        const stats = summarizeSamplesMs(samplesMs);
-        const tp = driver.throughput(c, stats.medianMs);
-        measurements.push({
-          backend: h.label,
-          backendKind: h.id,
-          caseId: c.id,
-          kind: c.kind,
-          inputSize: c.size,
-          ...(c.nodeCount !== undefined ? { nodeCount: c.nodeCount } : {}),
-          ...(c.requestBytes !== undefined
-            ? { requestBytes: c.requestBytes, inputBytes: c.requestBytes }
-            : { inputBytes: c.bytes }),
-          inputSha256: c.inputSha256,
-          ...(c.level !== undefined ? { level: c.level } : {}),
-          ...(c.width !== undefined ? { width: c.width } : {}),
-          param: c.param,
-          outputBytes: steady.bytes.byteLength,
-          outputSha256: outSha,
-          inflateVerified: opts.slice === "lean-zip",
-          selfVerified: true,
-          parityPassed: crossBackendParityChecked ? true : null,
-          verificationMode: crossBackendParityChecked
+      }
+
+      const measurements = [];
+      const referenceByCase = new Map();
+
+      for (const c of cases) {
+        for (const h of handles) {
+          const steady = await h.runSteadyCase(c, {
+            warmup: opts.warmup,
+            repeats: opts.repeats,
+          });
+          const ver = driver.verifyResult(steady, c, `${h.label} ${c.id}`);
+          const outSha = sha256Bytes(steady.bytes);
+          if (!referenceByCase.has(c.id)) {
+            referenceByCase.set(c.id, { bytes: steady.bytes, sha256: outSha, producer: h.label });
+          } else {
+            const ref = referenceByCase.get(c.id);
+            assert.deepEqual(
+              steady.bytes,
+              ref.bytes,
+              `sweep parity mismatch on ${c.id}: ${h.label} != ${ref.producer}`,
+            );
+          }
+          const samplesMs = steady.samplesNs.map((ns) => ns / 1e6);
+          const stats = summarizeSamplesMs(samplesMs);
+          const tp = driver.throughput(c, stats.medianMs);
+          const semanticOracleChecked = crossBackendParityChecked || ver.semanticOracleChecked;
+          const verificationMode = crossBackendParityChecked
             ? opts.slice === "lean-zip"
               ? "cross-backend-exact+inflate"
               : "cross-backend-exact"
-            : driver.singleBackendVerificationLabel,
-          allRepeatsValidated: steady.allRepeatsValidated === true,
-          validationScope: steady.allRepeatsValidated === true ? "every-repeat" : "last-repeat-only",
-          samplesNs: steady.samplesNs,
-          stats,
-          throughput: tp,
-          ...(opts.slice === "lean-zip" ? { throughputMiBps: tp } : { throughputNodesPerSec: tp }),
-        });
+            : opts.slice === "lean-zip"
+              ? "inflate-only"
+              : ver.semanticOracleChecked
+                ? "golden-oracle"
+                : "structure-only-unvalidated";
+          measurements.push({
+            backend: h.label,
+            backendKind: h.id,
+            caseId: c.id,
+            kind: c.kind,
+            inputSize: c.size,
+            ...(c.nodeCount !== undefined ? { nodeCount: c.nodeCount } : {}),
+            ...(c.requestBytes !== undefined
+              ? { requestBytes: c.requestBytes, inputBytes: c.requestBytes }
+              : { inputBytes: c.bytes }),
+            inputSha256: c.inputSha256,
+            ...(c.level !== undefined ? { level: c.level } : {}),
+            ...(c.width !== undefined ? { width: c.width } : {}),
+            param: c.param,
+            outputBytes: steady.bytes.byteLength,
+            outputSha256: outSha,
+            inflateVerified: opts.slice === "lean-zip",
+            structureChecked: ver.structureChecked,
+            semanticOracleChecked,
+            selfVerified: semanticOracleChecked,
+            parityPassed: crossBackendParityChecked ? true : null,
+            verificationMode,
+            allRepeatsValidated: steady.allRepeatsValidated === true,
+            validationScope: steady.allRepeatsValidated === true ? "every-repeat" : "last-repeat-only",
+            samplesNs: steady.samplesNs,
+            stats,
+            throughput: tp,
+            ...(opts.slice === "lean-zip" ? { throughputMiBps: tp } : { throughputNodesPerSec: tp }),
+          });
+        }
       }
-    }
 
-    const nativeMedianByCase = new Map();
-    for (const m of measurements) {
-      if (m.backendKind === "native") nativeMedianByCase.set(m.caseId, m.stats.medianMs);
-    }
-    for (const m of measurements) {
-      const nat = nativeMedianByCase.get(m.caseId);
-      m.ratioVsNative = nat && nat > 0 ? round(m.stats.medianMs / nat, 2) : null;
-    }
-
-    const scaling = [];
-    for (const h of handles) {
-      for (const param of params) {
-        const pts = measurements
-          .filter((m) => m.backend === h.label && m.param === param)
-          .map((m) => ({ bytes: m.nodeCount ?? m.inputSize, medianMs: m.stats.medianMs }));
-        scaling.push({
-          backend: h.label,
-          ...(opts.slice === "lean-zip" ? { level: param } : { width: param }),
-          param,
-          ...fitScalingExponent(pts),
-        });
+      // Anchor ratioVsNative on the literal "native" label if present, else first native backend.
+      const nativeAnchorLabel =
+        handles.find((h) => h.label === "native")?.label ??
+        handles.find((h) => h.id === "native")?.label ??
+        null;
+      const nativeMedianByCase = new Map();
+      if (nativeAnchorLabel) {
+        for (const m of measurements) {
+          if (m.backend === nativeAnchorLabel) nativeMedianByCase.set(m.caseId, m.stats.medianMs);
+        }
       }
-    }
+      for (const m of measurements) {
+        const nat = nativeMedianByCase.get(m.caseId);
+        m.ratioVsNative = nat && nat > 0 ? round(m.stats.medianMs / nat, 2) : null;
+      }
 
-    const backendVerifications = {};
-    for (const h of handles) {
-      backendVerifications[h.label] = await h.verifyIdentity();
-    }
-    const driftDetected = Object.values(backendVerifications).some((v) => v.drifted);
-    const identityCheck = {
-      schema_version: "lean-vir.hillclimb-identity-check/v1",
-      checked_post_run: true,
-      drift_detected: driftDetected,
-      backends: backendVerifications,
-      all_outputs_validated: measurements.every((m) =>
-        crossBackendParityChecked ? m.parityPassed === true : m.selfVerified === true,
-      ),
-      all_repeats_validated: measurements.every((m) => m.allRepeatsValidated === true),
-      harness_error: driftDetected ? "artifact identity drifted during sweep" : null,
-    };
+      const scaling = [];
+      for (const h of handles) {
+        for (const param of params) {
+          const pts = measurements
+            .filter((m) => m.backend === h.label && m.param === param)
+            .map((m) => ({ bytes: m.nodeCount ?? m.inputSize, medianMs: m.stats.medianMs }));
+          scaling.push({
+            backend: h.label,
+            ...(opts.slice === "lean-zip" ? { level: param } : { width: param }),
+            param,
+            ...fitScalingExponent(pts),
+          });
+        }
+      }
 
-    const boundaryNote = driver.timingBoundaryNote(crossBackendParityChecked);
-    const singleLabelUpper = driver.singleBackendVerificationLabel.toUpperCase();
-    const passLabel = opts.slice === "lean-zip" ? "PASS (exact+inflate)" : "PASS (exact)";
+      const backendVerifications = {};
+      for (const h of handles) {
+        backendVerifications[h.label] = await h.verifyIdentity();
+      }
+      const driftDetected = Object.values(backendVerifications).some((v) => v.drifted);
+      const identityCheck = {
+        schema_version: "lean-vir.hillclimb-identity-check/v1",
+        checked_post_run: true,
+        drift_detected: driftDetected,
+        backends: backendVerifications,
+        all_outputs_validated: measurements.every((m) => m.semanticOracleChecked === true),
+        all_repeats_validated: measurements.every((m) => m.allRepeatsValidated === true),
+        harness_error: driftDetected ? "artifact identity drifted during sweep" : null,
+      };
 
-    const bundle = {
-      schemaVersion: "lean-vir.hillclimb-sweep/v1",
-      createdAt: new Date().toISOString(),
-      slice: opts.slice,
-      sizeUnit: driver.sizeUnit,
-      scaleUnit: driver.scaleUnitForKind(opts.kind),
-      singleBackendVerificationLabel: driver.singleBackendVerificationLabel,
-      kind: opts.kind,
-      sizes: opts.sizes,
-      ...(opts.slice === "lean-zip" ? { levels: opts.levels } : { widths: opts.widths }),
-      warmup: opts.warmup,
-      warmupMs: opts.warmupMs,
-      warmupSummary,
-      repeats: opts.repeats,
-      crossBackendParityChecked,
-      host: hostInfo(),
-      backends: handles.map((h) => h.identity),
-      identityCheck,
-      measurements,
-      scaling,
-      boundaryNote,
-      note: "Single-machine parametric sweep; use `compare` (balanced AB/BA with >= 6 passes) for before/after landing decisions.",
-    };
+      const eligibility = evaluateRunEligibility({ identityCheck });
+      const boundaryNote = driver.timingBoundaryNote(crossBackendParityChecked);
+      const passLabel = opts.slice === "lean-zip" ? "PASS (exact+inflate)" : "PASS (exact)";
+      const verificationCell = (m) => {
+        if (eligibility.invalidated) return `INVALIDATED (${eligibility.reason})`;
+        if (m.parityPassed === true) return passLabel;
+        if (m.verificationMode === "inflate-only") return "INFLATE-ONLY";
+        if (m.verificationMode === "golden-oracle") return "PASS (golden-oracle)";
+        return "STRUCTURE-ONLY (UNVALIDATED)";
+      };
 
-    const mdLines = [
-      `# ${opts.slice} Parametric Scalability Sweep (${opts.kind})`,
-      "",
-      `> ${boundaryNote}`,
-      "",
-      `| Case | Backend | Median (ms) | IQR (ms) | ${driver.throughputHeader} | vs Native* | Verification |`,
-      "| --- | --- | ---: | ---: | ---: | ---: | --- |",
-      ...measurements.map(
-        (m) =>
-          `| \`${m.caseId}\` | \`${m.backend}\` | ${m.stats.medianMs} | ${m.stats.iqrMs} | ${m.throughput ?? "-"} | ${m.ratioVsNative ? `${m.ratioVsNative}×` : "-"} | ${m.parityPassed === true ? passLabel : singleLabelUpper} |`,
-      ),
-      "",
-      `## Empirical Scaling Exponents (\`time ~ ${driver.sizeUnit}^alpha\`)`,
-      "",
-      `| Backend | ${driver.paramHeader} | Points | Exponent alpha | Tail alpha | R^2 | Status |`,
-      "| --- | ---: | ---: | ---: | ---: | ---: | --- |",
-      ...scaling.map(
-        (s) =>
-          `| \`${s.backend}\` | ${driver.formatParam(s.param)} | ${s.points} | ${s.exponent ?? "withheld"} | ${s.tailExponent ?? "-"} | ${s.rSquared ?? "-"} | ${s.superlinearWarning === true ? "SUPERLINEAR (>1.30)" : s.superlinearWarning === "unknown" ? "unknown (low R^2)" : "ok"} |`,
-      ),
-      "",
-    ];
-    const markdown = mdLines.join("\n");
-    await writeSweepBundle(outDir, bundle, markdown, { allowExisting: true });
-    if (driftDetected) {
-      throw new Error(`artifact identity drifted during sweep (see ${join(outDir, "identity-check.json")})`);
-    }
-    console.log(markdown);
-    console.log(`Saved sweep bundle to ${outDir}`);
-  } finally {
-    for (const h of handles) await h.dispose();
-  }
+      const bundle = {
+        schemaVersion: "lean-vir.hillclimb-sweep/v1",
+        createdAt: new Date().toISOString(),
+        slice: opts.slice,
+        sizeUnit: driver.sizeUnit,
+        scaleUnit: driver.scaleUnitForKind(opts.kind),
+        singleBackendVerificationLabel: driver.singleBackendVerificationLabel,
+        kind: opts.kind,
+        sizes: opts.sizes,
+        ...(opts.slice === "lean-zip" ? { levels: opts.levels } : { widths: opts.widths }),
+        warmup: opts.warmup,
+        warmupMs: opts.warmupMs,
+        warmupSummary,
+        repeats: opts.repeats,
+        distinctImplementations,
+        crossBackendParityChecked,
+        nativeAnchorLabel,
+        host: hostInfo(),
+        backends: handles.map((h) => h.identity),
+        identityCheck,
+        measurements,
+        scaling: eligibility.invalidated
+          ? scaling.map((s) => ({
+              ...s,
+              exponent: null,
+              tailExponent: null,
+              unreliableFit: true,
+              superlinearWarning: "unknown",
+              note: `withheld (${eligibility.reason})`,
+            }))
+          : scaling,
+        boundaryNote,
+        note: "Single-machine parametric sweep; use `compare` (balanced AB/BA with >= 6 passes) for before/after landing decisions.",
+      };
+
+      const mdLines = [
+        `# ${opts.slice} Parametric Scalability Sweep (${opts.kind})`,
+        "",
+        ...(eligibility.invalidated
+          ? [
+              `> [!CAUTION]`,
+              `> **INVALIDATED (${eligibility.reason}):** ${eligibility.harnessError ?? "artifact identity drifted during run"}. All review observations are excluded and scaling exponents are withheld.`,
+              "",
+            ]
+          : []),
+        `> ${boundaryNote}`,
+        "",
+        `| Case | Backend | Median (ms) | IQR (ms) | ${driver.throughputHeader} | vs Native* | Verification |`,
+        "| --- | --- | ---: | ---: | ---: | ---: | --- |",
+        ...measurements.map(
+          (m) =>
+            `| \`${m.caseId}\` | \`${m.backend}\` | ${m.stats.medianMs} | ${m.stats.iqrMs} | ${m.throughput ?? "-"} | ${m.ratioVsNative ? `${m.ratioVsNative}×` : "-"} | ${verificationCell(m)} |`,
+        ),
+        "",
+        `## Empirical Scaling Exponents (\`time ~ ${driver.sizeUnit}^alpha\`)`,
+        "",
+        `| Backend | ${driver.paramHeader} | Points | Exponent alpha | Tail alpha | R^2 | Status |`,
+        "| --- | ---: | ---: | ---: | ---: | ---: | --- |",
+        ...bundle.scaling.map(
+          (s) =>
+            `| \`${s.backend}\` | ${driver.formatParam(s.param)} | ${s.points} | ${eligibility.invalidated ? "withheld (drift)" : (s.exponent ?? "withheld")} | ${eligibility.invalidated ? "-" : (s.tailExponent ?? "-")} | ${s.rSquared ?? "-"} | ${eligibility.invalidated ? "INVALIDATED (drift)" : s.superlinearWarning === true ? "SUPERLINEAR (>1.30)" : s.superlinearWarning === "unknown" ? "unknown (low R^2)" : "ok"} |`,
+        ),
+        "",
+      ];
+      const markdown = mdLines.join("\n");
+      await writeSweepBundle(outDir, bundle, markdown, { allowExisting: true });
+      if (driftDetected) {
+        throw new Error(`artifact identity drifted during sweep (see ${join(outDir, "identity-check.json")})`);
+      }
+      console.log(markdown);
+      console.log(`Saved sweep bundle to ${outDir}`);
+    },
+  );
 }
 
 async function runCompare(opts) {
@@ -902,285 +988,301 @@ async function runCompare(opts) {
   );
 
   const driver = getSliceDriver(opts.slice);
-  const outDir = await ensureFreshOutDir(opts.outDir);
+  // Validate case BEFORE creating --out or opening handles.
   const c = driver.makeCaseFromSpec(opts.caseSpec);
 
-  let baseline = null;
-  let candidate = null;
-  try {
-    baseline = await driver.openBackend(opts.baseline, opts);
-    candidate = await driver.openBackend(opts.candidate, opts);
+  await withHandles(
+    [opts.baseline, opts.candidate],
+    (spec) => driver.openBackend(spec, opts),
+    async ([baseline, candidate]) => {
+      const outDir = await ensureFreshOutDir(opts.outDir);
 
-    // Warmup & initial semantic gate
-    const baseWarm = await baseline.runSteadyCase(c, { warmup: opts.warmup, repeats: 1 });
-    const candWarm = await candidate.runSteadyCase(c, { warmup: opts.warmup, repeats: 1 });
-    driver.verifyResult(baseWarm, c, `baseline ${c.id}`);
-    driver.verifyResult(candWarm, c, `candidate ${c.id}`);
-    assert.deepEqual(
-      candWarm.bytes,
-      baseWarm.bytes,
-      `semantic mismatch during warmup on ${c.id}: candidate differs from baseline`,
-    );
-    const expectedSha256 = sha256Bytes(baseWarm.bytes);
+      // Warmup & initial semantic gate
+      const baseWarm = await baseline.runSteadyCase(c, { warmup: opts.warmup, repeats: 1 });
+      const candWarm = await candidate.runSteadyCase(c, { warmup: opts.warmup, repeats: 1 });
+      driver.verifyResult(baseWarm, c, `baseline ${c.id}`);
+      driver.verifyResult(candWarm, c, `candidate ${c.id}`);
+      assert.deepEqual(
+        candWarm.bytes,
+        baseWarm.bytes,
+        `semantic mismatch during warmup on ${c.id}: candidate differs from baseline`,
+      );
+      const expectedSha256 = sha256Bytes(baseWarm.bytes);
 
-    const runs = [];
-    const baselinePassNs = [];
-    const candidatePassNs = [];
-    let sequence = 0;
+      const runs = [];
+      const baselinePassNs = [];
+      const candidatePassNs = [];
+      let sequence = 0;
 
-    for (let pass = 1; pass <= opts.passes; pass += 1) {
-      const order = pass % 2 === 1 ? ["baseline", "candidate"] : ["candidate", "baseline"];
-      const passResults = {};
-      for (let slotIdx = 0; slotIdx < order.length; slotIdx += 1) {
-        const role = order[slotIdx];
-        const handle = role === "baseline" ? baseline : candidate;
-        sequence += 1;
-        const passWarmup = handle.id === "native" ? opts.warmup : 0;
-        const steady = await handle.runSteadyCase(c, {
-          warmup: passWarmup,
-          repeats: opts.repeats,
-        });
-        const outSha = sha256Bytes(steady.bytes);
-        assert.equal(outSha, expectedSha256, `parity drift on pass ${pass} (${role})`);
-        const medNs = Math.round(median(steady.samplesNs));
-        passResults[role] = medNs;
-        runs.push({
-          sequence,
-          phase: "measured",
-          pass,
-          slot: slotIdx === 0 ? "first" : "second",
-          order: pass % 2 === 1 ? "AB" : "BA",
-          label: role,
-          backend: handle.label,
-          elapsed_ns: medNs,
-          repeats: opts.repeats,
-          raw_samples_ns: steady.samplesNs,
-          status: "ok",
-          validated: steady.allRepeatsValidated === true || opts.repeats <= 1,
-          all_repeats_validated: steady.allRepeatsValidated === true,
-          validation_scope: steady.allRepeatsValidated === true ? "every-repeat" : "last-repeat-only",
-          output_sha256: outSha,
-        });
+      for (let pass = 1; pass <= opts.passes; pass += 1) {
+        const order = pass % 2 === 1 ? ["baseline", "candidate"] : ["candidate", "baseline"];
+        const passResults = {};
+        for (let slotIdx = 0; slotIdx < order.length; slotIdx += 1) {
+          const role = order[slotIdx];
+          const handle = role === "baseline" ? baseline : candidate;
+          sequence += 1;
+          const passWarmup = handle.id === "native" ? opts.warmup : 0;
+          const steady = await handle.runSteadyCase(c, {
+            warmup: passWarmup,
+            repeats: opts.repeats,
+          });
+          const outSha = sha256Bytes(steady.bytes);
+          assert.equal(outSha, expectedSha256, `parity drift on pass ${pass} (${role})`);
+          const medNs = Math.round(median(steady.samplesNs));
+          passResults[role] = medNs;
+          runs.push({
+            sequence,
+            phase: "measured",
+            pass,
+            slot: slotIdx === 0 ? "first" : "second",
+            order: pass % 2 === 1 ? "AB" : "BA",
+            label: role,
+            backend: handle.label,
+            elapsed_ns: medNs,
+            repeats: opts.repeats,
+            raw_samples_ns: steady.samplesNs,
+            status: "ok",
+            validated: steady.allRepeatsValidated === true || opts.repeats <= 1,
+            all_repeats_validated: steady.allRepeatsValidated === true,
+            validation_scope: steady.allRepeatsValidated === true ? "every-repeat" : "last-repeat-only",
+            output_sha256: outSha,
+          });
+        }
+        baselinePassNs.push(passResults.baseline);
+        candidatePassNs.push(passResults.candidate);
       }
-      baselinePassNs.push(passResults.baseline);
-      candidatePassNs.push(passResults.candidate);
-    }
 
-    const [baseVerify, candVerify] = await Promise.all([
-      baseline.verifyIdentity(),
-      candidate.verifyIdentity(),
-    ]);
-    const driftDetected = baseVerify.drifted || candVerify.drifted;
-    const identityCheck = {
-      schema_version: "lean-vir.hillclimb-identity-check/v1",
-      checked_post_run: true,
-      drift_detected: driftDetected,
-      baseline_identity_sha256: baseline.identity.identitySha256,
-      candidate_identity_sha256: candidate.identity.identitySha256,
-      baseline_verification: baseVerify,
-      candidate_verification: candVerify,
-      input_sha256: c.inputSha256,
-      all_outputs_validated: runs.every((r) => r.validated === true),
-      harness_error: driftDetected ? "artifact identity drifted during comparison" : null,
-    };
+      const [baseVerify, candVerify] = await Promise.all([
+        baseline.verifyIdentity(),
+        candidate.verifyIdentity(),
+      ]);
+      const driftDetected = baseVerify.drifted || candVerify.drifted;
+      const identityCheck = {
+        schema_version: "lean-vir.hillclimb-identity-check/v1",
+        checked_post_run: true,
+        drift_detected: driftDetected,
+        baseline_identity_sha256: baseline.identity.identitySha256,
+        candidate_identity_sha256: candidate.identity.identitySha256,
+        baseline_verification: baseVerify,
+        candidate_verification: candVerify,
+        input_sha256: c.inputSha256,
+        all_outputs_validated: runs.every((r) => r.validated === true),
+        harness_error: driftDetected ? "artifact identity drifted during comparison" : null,
+      };
 
-    const summary = summarizePairedComparison(baselinePassNs, candidatePassNs);
-    if (driftDetected) {
-      summary.verdict = "inconclusive";
-      summary.reason = "artifact identity drifted during run (see identity-check.json)";
-    }
+      const summary = summarizePairedComparison(baselinePassNs, candidatePassNs);
+      if (driftDetected) {
+        summary.verdict = "inconclusive";
+        summary.reason = "artifact identity drifted during run (see identity-check.json)";
+      }
 
-    const bundle = {
-      schemaVersion: "lean-vir.hillclimb-compare/v1",
-      createdAt: new Date().toISOString(),
-      slice: opts.slice,
-      caseInfo: driver.caseInfoSummary(c, expectedSha256),
-      schedule: {
-        order: "AB/BA",
-        passes: opts.passes,
-        warmup: opts.warmup,
-        repeatsPerPass: opts.repeats,
-      },
-      host: hostInfo(),
-      baseline: baseline.identity,
-      candidate: candidate.identity,
-      identityCheck,
-      summary,
-      runs,
-    };
-
-    await writeCompareBundle(outDir, bundle, { allowExisting: true });
-
-    if (opts.ledgerPath) {
-      const ledgerRecord = {
-        id: opts.expId ?? `compare-${Date.now()}`,
-        status: summary.verdict === "inconclusive" ? "inconclusive" : "measuring",
-        measured_verdict: summary.verdict,
-        hypothesis: opts.hypothesis ?? `Compare ${candidate.label} against ${baseline.label} on ${c.id}`,
-        mechanism: opts.mechanism ?? null,
-        representative_workload: { slice: opts.slice, case: c.id, repeatsPerPass: opts.repeats },
-        focused_workload: null,
+      const bundle = {
+        schemaVersion: "lean-vir.hillclimb-compare/v1",
+        createdAt: new Date().toISOString(),
+        slice: opts.slice,
+        caseInfo: driver.caseInfoSummary(c, expectedSha256),
+        schedule: {
+          order: "AB/BA",
+          passes: opts.passes,
+          warmup: opts.warmup,
+          repeatsPerPass: opts.repeats,
+        },
+        host: hostInfo(),
         baseline: baseline.identity,
         candidate: candidate.identity,
-        inputs: [{ id: c.id, size: c.size, sha256: c.inputSha256 }],
-        measurement: {
-          host: hostInfo().hostname,
-          node: process.version,
-          warmups: opts.warmup,
-          repetitions: opts.passes,
-          order: "AB/BA",
-        },
-        endpoint: { expected: `sha256:${expectedSha256}`, observed: `sha256:${expectedSha256}` },
-        attribution: opts.attribution ?? null,
-        results: {
-          raw: outDir,
-          review_manifest: join(outDir, "review-input.json"),
-          observations_jsonl: join(outDir, "observations.jsonl"),
-          paired_savings_ns: summary.paired_savings_ns,
-          summary: {
-            median_reduction_pct: summary.median_reduction_pct,
-            median_paired_reduction_pct: summary.median_paired_reduction_pct,
-            ci95_reduction_pct: summary.ci95_reduction_pct,
-            sign_test_p: summary.sign_test_p,
-            speedup_ratio: summary.speedupRatio,
-          },
-        },
-        correctness: [
-          {
-            command: driver.correctnessLabel(c),
-            outcome: "passed",
-          },
-        ],
-        post_profile: opts.postProfile ?? null,
-        remaining_hotspot: opts.remainingHotspot ?? null,
-        decision: `measured (${summary.verdict}): ${summary.reason} (investigator confirmation pending)`,
+        identityCheck,
+        summary,
+        runs,
       };
-      await appendExperimentLedger(opts.ledgerPath, ledgerRecord);
-    }
 
-    if (driftDetected) {
-      throw new Error(`artifact identity drift detected during comparison (see ${join(outDir, "identity-check.json")})`);
-    }
+      await writeCompareBundle(outDir, bundle, { allowExisting: true });
 
-    console.log(JSON.stringify({ outDir, slice: opts.slice, case: c.id, summary }, null, 2));
-  } finally {
-    if (baseline) await baseline.dispose();
-    if (candidate) await candidate.dispose();
-  }
+      if (opts.ledgerPath) {
+        const ledgerRecord = {
+          id: opts.expId ?? `compare-${Date.now()}`,
+          status: driftDetected || summary.verdict === "inconclusive" ? "inconclusive" : "measuring",
+          measured_verdict: summary.verdict,
+          hypothesis: opts.hypothesis ?? `Compare ${candidate.label} against ${baseline.label} on ${c.id}`,
+          mechanism: opts.mechanism ?? null,
+          representative_workload: { slice: opts.slice, case: c.id, repeatsPerPass: opts.repeats },
+          focused_workload: null,
+          baseline: baseline.identity,
+          candidate: candidate.identity,
+          inputs: [
+            {
+              id: c.id,
+              bytes: c.bytes,
+              size: c.size,
+              ...(c.nodeCount !== undefined ? { nodeCount: c.nodeCount } : {}),
+              sha256: c.inputSha256,
+            },
+          ],
+          measurement: {
+            host: hostInfo().hostname,
+            node: process.version,
+            warmups: opts.warmup,
+            repetitions: opts.passes,
+            order: "AB/BA",
+          },
+          endpoint: { expected: `sha256:${expectedSha256}`, observed: `sha256:${expectedSha256}` },
+          attribution: opts.attribution ?? null,
+          results: {
+            raw: outDir,
+            review_manifest: join(outDir, "review-input.json"),
+            observations_jsonl: join(outDir, "observations.jsonl"),
+            paired_savings_ns: summary.paired_savings_ns,
+            summary: {
+              median_reduction_pct: summary.median_reduction_pct,
+              median_paired_reduction_pct: summary.median_paired_reduction_pct,
+              ci95_reduction_pct: summary.ci95_reduction_pct,
+              sign_test_p: summary.sign_test_p,
+              speedup_ratio: summary.speedupRatio,
+            },
+          },
+          correctness: [
+            {
+              command: driver.correctnessLabel(c),
+              outcome: driftDetected ? "invalidated_drift" : "passed",
+            },
+          ],
+          post_profile: opts.postProfile ?? null,
+          remaining_hotspot: opts.remainingHotspot ?? null,
+          decision: driftDetected
+            ? "invalidated (artifact identity drifted during run)"
+            : `measured (${summary.verdict}): ${summary.reason} (investigator confirmation pending)`,
+        };
+        await appendExperimentLedger(opts.ledgerPath, ledgerRecord);
+      }
+
+      if (driftDetected) {
+        throw new Error(`artifact identity drift detected during comparison (see ${join(outDir, "identity-check.json")})`);
+      }
+
+      console.log(JSON.stringify({ outDir, slice: opts.slice, case: c.id, summary }, null, 2));
+    },
+  );
 }
 
 async function runProfile(opts) {
   assert.ok(opts.outDir, "profile requires --out DIR");
   assert.ok(opts.backend, "profile requires --backend SPEC");
   const driver = getSliceDriver(opts.slice);
-  const outDir = await ensureFreshOutDir(opts.outDir);
+  // Validate case BEFORE creating --out or opening handles.
   const c = driver.makeCaseFromSpec(opts.caseSpec);
 
-  const handle = await driver.openBackend(opts.backend, opts, { forProfile: true });
-  try {
-    const pre = await handle.runOnceCase(c);
-    driver.verifyResult(pre, c, `pre-profile ${handle.label} ${c.id}`);
-    const expectedSha256 = sha256Bytes(pre.bytes);
-
-    let capture;
-    if (handle.profileMode === "native") {
-      if (opts.profiler === "v8") {
+  await withHandles(
+    [opts.backend],
+    (spec) => driver.openBackend(spec, opts, { forProfile: true }),
+    async ([handle]) => {
+      if (handle.profileMode === "native" && opts.profiler === "v8") {
         throw new Error(
           `--profiler v8 is not compatible with native backend "${handle.label}"; use auto|perf|samply`,
         );
       }
-      const profiler = opts.profiler === "auto" ? "perf" : opts.profiler;
-      const outBytesPath = join(outDir, "verified-output.raw");
-      const cmd = await handle.prepareNativeProfileCase(c, {
-        warmup: opts.warmup,
-        repeats: opts.profileRounds,
-        outBytesPath,
-      });
-      capture = await captureNativeProfile({
-        outDir,
-        command: cmd.command,
-        args: cmd.args,
-        cwd: cmd.cwd,
-        profiler,
-      });
-      const postBytes = cmd.parseOutputFile
-        ? (await cmd.parseOutputFile(outBytesPath)).bytes
-        : new Uint8Array(await readFile(outBytesPath));
-      assert.equal(sha256Bytes(postBytes), expectedSha256, "post-profile native output sha256 mismatch");
-    } else {
-      if (opts.profiler === "perf" || opts.profiler === "samply") {
+      if (handle.profileMode !== "native" && (opts.profiler === "perf" || opts.profiler === "samply")) {
         throw new Error(
           `--profiler ${opts.profiler} is not compatible with Wasm backend "${handle.label}"; use auto|v8`,
         );
       }
-      await handle.runSteadyCase(c, { warmup: opts.warmup, repeats: 1 });
-      const preNormalizedRequest =
-        typeof handle.prepareProfileCase === "function" ? handle.prepareProfileCase(c) : null;
-      let lastRes = null;
-      capture = await captureV8CpuProfile({
-        outDir,
-        samplingIntervalUs: opts.samplingIntervalUs,
-        sidecarPath: handle.sidecarPath,
-        expectedWasmSha256: handle.identity.wasmSha256 ?? null,
-        expectedWasmBytes: handle.identity.wasmBytes ?? null,
-        runSteadyLoop: async () => {
-          for (let r = 0; r < opts.profileRounds; r += 1) {
-            lastRes = await handle.runOnceCase(c, {
-              skipCanonicalBytes: true,
-              preNormalizedRequest,
-            });
-          }
-          return { rounds: opts.profileRounds };
-        },
-      });
-      const lastBytes =
-        lastRes?.bytes instanceof Uint8Array
-          ? lastRes.bytes
-          : lastRes?.trace
-            ? canonicalTraceBytes(lastRes.trace)
-            : null;
-      assert.ok(lastBytes instanceof Uint8Array, "profile steady loop produced no output bytes");
-      const postSha = sha256Bytes(lastBytes);
-      assert.equal(postSha, expectedSha256, "post-profile output sha256 mismatch");
-      capture.steadyObservation.verifiedSha256 = postSha;
-    }
+      const outDir = await ensureFreshOutDir(opts.outDir);
+      const pre = await handle.runOnceCase(c);
+      const ver = driver.verifyResult(pre, c, `pre-profile ${handle.label} ${c.id}`);
+      const expectedSha256 = sha256Bytes(pre.bytes);
+      let semanticOracleChecked = ver.semanticOracleChecked;
+      if (opts.expectedSha256) {
+        assert.equal(expectedSha256, opts.expectedSha256, "pre-profile expected sha256 mismatch");
+        semanticOracleChecked = true;
+      }
 
-    const report = {
-      schemaVersion: "lean-vir.hillclimb-profile/v1",
-      createdAt: new Date().toISOString(),
-      diagnosticOnly: true,
-      note: "Diagnostic attribution capture only; do not use profiled elapsed times as headline performance evidence.",
-      slice: opts.slice,
-      caseInfo: {
-        ...driver.caseInfoSummary(c, null),
-        verifiedOutputSha256: expectedSha256,
-      },
-      rounds: opts.profileRounds,
-      host: hostInfo(),
-      backend: handle.identity,
-      capture,
-    };
-    await writeFile(join(outDir, "profile-summary.json"), `${JSON.stringify(report, null, 2)}\n`);
-    console.log(
-      JSON.stringify(
-        {
+      let capture;
+      if (handle.profileMode === "native") {
+        const profiler = opts.profiler === "auto" ? "perf" : opts.profiler;
+        const outBytesPath = join(outDir, driver.profileOutputFilename);
+        const cmd = await handle.prepareNativeProfileCase(c, {
+          warmup: opts.warmup,
+          repeats: opts.profileRounds,
+          outBytesPath,
+        });
+        capture = await captureNativeProfile({
           outDir,
-          slice: opts.slice,
-          backend: handle.label,
-          case: c.id,
-          profiler: capture.profiler,
-          quality: capture.summary?.quality ?? "native",
-          wasmSelfSamples: capture.summary?.wasmSelfSamples ?? null,
-          buckets: capture.summary?.buckets ?? null,
-          topSelf: (capture.summary?.topSelf ?? []).slice(0, 10),
+          command: cmd.command,
+          args: cmd.args,
+          cwd: cmd.cwd,
+          profiler,
+        });
+        const postBytes = cmd.parseOutputFile
+          ? (await cmd.parseOutputFile(outBytesPath)).bytes
+          : new Uint8Array(await readFile(outBytesPath));
+        assert.equal(sha256Bytes(postBytes), expectedSha256, "post-profile native output sha256 mismatch");
+      } else {
+        await handle.runSteadyCase(c, { warmup: opts.warmup, repeats: 1 });
+        const preNormalizedRequest =
+          typeof handle.prepareProfileCase === "function" ? handle.prepareProfileCase(c) : null;
+        let lastRes = null;
+        capture = await captureV8CpuProfile({
+          outDir,
+          samplingIntervalUs: opts.samplingIntervalUs,
+          sidecarPath: handle.sidecarPath,
+          expectedWasmSha256: handle.identity.wasmSha256 ?? null,
+          expectedWasmBytes: handle.identity.wasmBytes ?? null,
+          runSteadyLoop: async () => {
+            for (let r = 0; r < opts.profileRounds; r += 1) {
+              lastRes = await handle.runOnceCase(c, {
+                skipCanonicalBytes: true,
+                preNormalizedRequest,
+              });
+            }
+            return { rounds: opts.profileRounds };
+          },
+        });
+        const finalized =
+          typeof handle.finalizeProfileResult === "function"
+            ? handle.finalizeProfileResult(lastRes)
+            : lastRes;
+        const lastBytes = finalized?.bytes instanceof Uint8Array ? finalized.bytes : null;
+        assert.ok(lastBytes instanceof Uint8Array, "profile steady loop produced no output bytes");
+        const postSha = sha256Bytes(lastBytes);
+        assert.equal(postSha, expectedSha256, "post-profile output sha256 mismatch");
+        capture.steadyObservation.verifiedSha256 = postSha;
+      }
+
+      const report = {
+        schemaVersion: "lean-vir.hillclimb-profile/v1",
+        createdAt: new Date().toISOString(),
+        diagnosticOnly: true,
+        note: "Diagnostic attribution capture only; do not use profiled elapsed times as headline performance evidence.",
+        slice: opts.slice,
+        semanticOracleChecked,
+        caseInfo: {
+          ...driver.caseInfoSummary(c, null),
+          verifiedOutputSha256: expectedSha256,
         },
-        null,
-        2,
-      ),
-    );
-  } finally {
-    await handle.dispose();
-  }
+        rounds: opts.profileRounds,
+        host: hostInfo(),
+        backend: handle.identity,
+        capture,
+      };
+      await writeFile(join(outDir, "profile-summary.json"), `${JSON.stringify(report, null, 2)}\n`);
+      console.log(
+        JSON.stringify(
+          {
+            outDir,
+            slice: opts.slice,
+            backend: handle.label,
+            case: c.id,
+            profiler: capture.profiler,
+            semanticOracleChecked,
+            quality: capture.summary?.quality ?? "native",
+            wasmSelfSamples: capture.summary?.wasmSelfSamples ?? null,
+            buckets: capture.summary?.buckets ?? null,
+            topSelf: (capture.summary?.topSelf ?? []).slice(0, 10),
+          },
+          null,
+          2,
+        ),
+      );
+    },
+  );
 }
 
 async function main() {

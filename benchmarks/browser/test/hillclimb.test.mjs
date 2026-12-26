@@ -9,6 +9,7 @@ import {
   buildCompareReviewManifest,
   buildSweepReviewManifest,
   ensureFreshOutDir,
+  evaluateRunEligibility,
   safeDatasetId,
   writeCompareBundle,
 } from "../slices/lib/lean-profile-interop.mjs";
@@ -17,7 +18,7 @@ import {
   loadWasmFunctionSidecar,
   summarizeV8CpuProfile,
 } from "../slices/lib/profile-cpu.mjs";
-import { parsePerfReportStdio } from "../slices/lib/profile-native.mjs";
+import { parsePerfReportStdio, parsePerfSkillWeight } from "../slices/lib/profile-native.mjs";
 import {
   bootstrapMedianCI95,
   fitScalingExponent,
@@ -26,7 +27,7 @@ import {
   throughputMiBps,
   twoSidedSignTestP,
 } from "../slices/lib/stats.mjs";
-import { parseCaseSpec } from "../slices/hillclimb.mjs";
+import { parseCaseSpec, withHandles } from "../slices/hillclimb.mjs";
 import {
   openLeanZipBackend,
   parseBackendSpec,
@@ -41,6 +42,8 @@ import {
   canonicalTraceBytes,
   countFormatNodes,
   makePrettyMBenchmarkRequest,
+  normalizeTrace,
+  normalizeVirTrace,
   parsePrettyMCaseSpec,
   verifyPrettyMTraceStructure,
 } from "../slices/prettyM/vectors.mjs";
@@ -219,6 +222,10 @@ test("profile-native: parses perf report --stdio --no-children lines", () => {
   assert.equal(frames.length, 3);
   assert.equal(frames[0].name, "l_Zip_Native_Deflate_findMatch");
   assert.equal(frames[0].pct, 38.42);
+  assert.equal(parsePerfSkillWeight("perf script, weight 154: unknown leaf frames 0.0%"), 154);
+  assert.equal(parsePerfSkillWeight("perf script, weight 1,234: unknown leaf frames 0.0%"), 1234);
+  assert.equal(parsePerfSkillWeight("perf script, weight 1: unknown leaf frames 0.0%"), 1);
+  assert.equal(parsePerfSkillWeight("perf script, weight 1.5: invalid"), null);
 });
 
 test("lean-profile-interop: writes lean-profile-review-alpha without auto decision_status and preserves identityCheck", async () => {
@@ -593,7 +600,7 @@ test("prettyM slice: parametric generator, case specs, backend specs, and path g
     slice: "prettyM",
     sizeUnit: "nodes",
     scaleUnit: "leaves",
-    singleBackendVerificationLabel: "self-check-only",
+    singleBackendVerificationLabel: "structure-only-unvalidated",
     kind: "nested",
     sizes: [32],
     widths: [41],
@@ -613,20 +620,27 @@ test("prettyM slice: parametric generator, case specs, backend specs, and path g
         inputSha256: "aaaaaaaaaaaaaaaa",
         width: 41,
         outputSha256: "bbbbbbbbbbbbbbbb",
-        selfVerified: true,
+        selfVerified: false,
+        structureChecked: true,
+        semanticOracleChecked: false,
         parityPassed: null,
-        verificationMode: "self-check-only",
+        verificationMode: "structure-only-unvalidated",
         allRepeatsValidated: true,
         samplesNs: [40000],
       },
     ],
   });
   assert.match(prettySweep.manifest.summary, /across sizes \[32\] leaves/);
+  assert.match(prettySweep.manifest.summary, /structure-only-unvalidated/);
   assert.match(prettySweep.manifest.datasets[0].command, /--widths 41/);
   const prettyObs = JSON.parse([...prettySweep.files.values()][0].trim());
   assert.equal(prettyObs.workload_scale, 32);
   assert.equal(prettyObs.input_nodes, 218);
   assert.equal(prettyObs.input_bytes, 7042);
+  assert.equal(prettyObs.validated, false);
+  assert.equal(prettyObs.included, false);
+  assert.equal(prettyObs.exclude_reason, "no_semantic_oracle");
+  assert.equal(prettyObs.output_sha256, null);
 
   const parsedCanonical = parsePrettyMCaseSpec("styled-unicode-coverage");
   assert.equal(parsedCanonical.kind, "canonical");
@@ -639,6 +653,7 @@ test("prettyM slice: parametric generator, case specs, backend specs, and path g
     ["vir:/tmp/a.wasm,/tmp/a.irpkg", "fir-native"],
   );
   assert.equal(parsePrettyMBackendSpec("vir:/tmp/a.wasm,/tmp/a.irpkg").overrideIrpkgPath, "/tmp/a.irpkg");
+  assert.throws(() => parsePrettyMBackendSpec("vir-fallback"), /unknown prettyM backend/);
   await assert.rejects(() => openPrettyMBackend("fir-native", {}), /package directory is required/);
   await assert.rejects(() => openPrettyMBackend("emscripten", {}), /package directory is required/);
 
@@ -646,10 +661,19 @@ test("prettyM slice: parametric generator, case specs, backend specs, and path g
   try {
     const firRoot = join(dir, "fir");
     await mkdir(join(firRoot, "integration/lcnf-c-wasm"), { recursive: true });
+    await mkdir(join(firRoot, "docs"), { recursive: true });
     await assert.rejects(
       () =>
         assertPrettyMEmscriptenPathsSafe({
           outDir: join(firRoot, "integration/lcnf-c-wasm/out"),
+          firRoot,
+        }),
+      /must not equal or reside inside/,
+    );
+    await assert.rejects(
+      () =>
+        assertPrettyMEmscriptenPathsSafe({
+          outDir: join(firRoot, "docs/out"),
           firRoot,
         }),
       /must not equal or reside inside/,
@@ -670,4 +694,171 @@ test("prettyM slice: parametric generator, case specs, backend specs, and path g
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
+});
+
+test("prettyM trace carrier validation: rejects null/boolean/numeric/invalid-decimal mutations before coercion", () => {
+  const original = structuredClone(PRETTY_M_CANONICAL_VECTORS[0].expectedTrace);
+  const nullBoolMutant = structuredClone(original);
+  nullBoolMutant.events[2] = { kind: null, text: "α", value: false };
+  assert.throws(() => verifyPrettyMTraceStructure(nullBoolMutant, "mutant"), /invalid event\.kind carrier/);
+  assert.throws(() => canonicalTraceBytes(nullBoolMutant), /invalid event\.kind carrier/);
+
+  const boolValueMutant = structuredClone(original);
+  boolValueMutant.events[2] = { kind: 0, text: "α", value: false };
+  assert.throws(() => verifyPrettyMTraceStructure(boolValueMutant, "bool-val"), /invalid event\.value carrier/);
+
+  const numericTextMutant = structuredClone(original);
+  numericTextMutant.events[2] = { kind: 0, text: 42, value: "0" };
+  assert.throws(() => normalizeTrace(numericTextMutant), /event\.text must be a string/);
+
+  const badDecimalMutant = structuredClone(original);
+  badDecimalMutant.events[1] = { kind: 2, text: "", value: "07" };
+  assert.throws(() => normalizeTrace(badDecimalMutant), /canonical Nat decimal/);
+
+  const unsafeNumMutant = structuredClone(original);
+  unsafeNumMutant.events[1] = { kind: 2, text: "", value: Number.MAX_SAFE_INTEGER + 1 };
+  assert.throws(() => normalizeTrace(unsafeNumMutant), /safe non-negative integer/);
+
+  const badVirRaw = {
+    text: "α",
+    eventsRev: [{ kind: null, text: "α", value: false }],
+  };
+  assert.throws(() => normalizeVirTrace(badVirRaw), /invalid event\.kind carrier/);
+
+  // Valid large Nat (> 2^64) accepted in both canonical string and BigInt carriers
+  const bigNatStr = "340282366920938463463374607431768211455";
+  const bigStrTrace = normalizeTrace({
+    text: "ok",
+    events: [{ kind: 2, text: "", value: bigNatStr }],
+  });
+  assert.equal(bigStrTrace.events[0].value, bigNatStr);
+  const bigIntVir = normalizeVirTrace({
+    text: "ok",
+    eventsRev: [{ kind: 2n, text: "", value: BigInt(bigNatStr) }],
+  });
+  assert.equal(bigIntVir.events[0].value, bigNatStr);
+});
+
+test("lean-profile-interop: identity drift invalidates all compare and sweep observations and summaries", () => {
+  const driftedCompare = buildCompareReviewManifest({
+    slice: "prettyM",
+    caseInfo: {
+      id: "nested-32@W80",
+      size: 32,
+      nodeCount: 218,
+      requestBytes: 7042,
+      width: 80,
+      inputSha256: "aaaaaaaaaaaaaaaa",
+      expectedOutputSha256: "bbbbbbbbbbbbbbbb",
+    },
+    schedule: { order: "AB/BA", passes: 6, warmup: 2, repeatsPerPass: 3 },
+    host: { hostname: "test", platform: "linux-x64", nodeVersion: "v24.0.0" },
+    baseline: { backend: "fir-native", label: "fir-native", kind: "fir", identitySha256: "1111111111111111" },
+    candidate: { backend: "emscripten", label: "emscripten", kind: "emcc", identitySha256: "2222222222222222" },
+    identityCheck: {
+      checked_post_run: true,
+      drift_detected: true,
+      harness_error: "artifact identity drifted during comparison",
+    },
+    summary: { median_reduction_pct: 48, speedupRatio: 1.9, verdict: "inconclusive", reason: "drift" },
+    runs: [
+      { sequence: 1, phase: "measured", pass: 1, slot: "first", label: "baseline", backend: "fir-native", elapsed_ns: 2000, repeats: 3, all_repeats_validated: true, status: "ok", validated: true, output_sha256: "bbbb" },
+      { sequence: 2, phase: "measured", pass: 1, slot: "second", label: "candidate", backend: "emscripten", elapsed_ns: 1000, repeats: 3, all_repeats_validated: true, status: "ok", validated: true, output_sha256: "bbbb" },
+    ],
+  });
+  assert.equal(evaluateRunEligibility({ identityCheck: { drift_detected: true } }).invalidated, true);
+  assert.match(driftedCompare.manifest.summary, /^INVALIDATED \(artifact_identity_drift\)/);
+  assert.doesNotMatch(driftedCompare.manifest.comparisons[0].note, /^All measured passes verified/);
+  for (const obs of driftedCompare.observations) {
+    assert.equal(obs.validated, true);
+    assert.equal(obs.included, false);
+    assert.equal(obs.exclude_reason, "artifact_identity_drift");
+  }
+
+  const driftedSweep = buildSweepReviewManifest({
+    slice: "prettyM",
+    sizeUnit: "nodes",
+    scaleUnit: "leaves",
+    kind: "nested",
+    sizes: [32],
+    widths: [80],
+    warmup: 1,
+    repeats: 2,
+    crossBackendParityChecked: true,
+    host: { hostname: "test", platform: "linux-x64", nodeVersion: "v24.0.0" },
+    backends: [{ label: "native" }, { label: "fir-native" }],
+    identityCheck: {
+      checked_post_run: true,
+      drift_detected: true,
+      harness_error: "artifact identity drifted during sweep",
+    },
+    measurements: [
+      {
+        backend: "native",
+        caseId: "nested-32@W80",
+        inputSize: 32,
+        nodeCount: 218,
+        requestBytes: 7042,
+        inputSha256: "aaaaaaaaaaaaaaaa",
+        width: 80,
+        outputSha256: "bbbbbbbbbbbbbbbb",
+        parityPassed: true,
+        verificationMode: "cross-backend-exact",
+        allRepeatsValidated: true,
+        samplesNs: [40000, 41000],
+      },
+    ],
+  });
+  assert.match(driftedSweep.manifest.summary, /^INVALIDATED \(artifact_identity_drift\)/);
+  const sweepObs = [...driftedSweep.files.values()][0]
+    .trim()
+    .split("\n")
+    .map((l) => JSON.parse(l));
+  for (const obs of sweepObs) {
+    assert.equal(obs.validated, true);
+    assert.equal(obs.included, false);
+    assert.equal(obs.exclude_reason, "artifact_identity_drift");
+  }
+});
+
+test("hillclimb RAII: withHandles disposes all handles in reverse order without masking primary errors", async () => {
+  const disposed = [];
+  await assert.rejects(
+    () =>
+      withHandles(
+        ["a", "b", "c"],
+        async (name) => {
+          if (name === "c") throw new Error("open-c-failed");
+          return {
+            name,
+            async dispose() {
+              disposed.push(name);
+            },
+          };
+        },
+        async () => {},
+      ),
+    /open-c-failed/,
+  );
+  assert.deepEqual(disposed, ["b", "a"]);
+
+  const disposed2 = [];
+  await assert.rejects(
+    () =>
+      withHandles(
+        ["x", "y"],
+        async (name) => ({
+          name,
+          async dispose() {
+            disposed2.push(name);
+            if (name === "y") throw new Error("dispose-y-failed");
+          },
+        }),
+        async () => {
+          throw new Error("primary-body-error");
+        },
+      ),
+    /primary-body-error/,
+  );
+  assert.deepEqual(disposed2, ["y", "x"]);
 });

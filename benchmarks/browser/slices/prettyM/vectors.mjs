@@ -124,55 +124,117 @@ export function toVirStdFormat(node) {
   }
 }
 
-export function normalizeVirTrace(raw) {
-  assert.ok(raw && typeof raw === "object", "VIR trace result must be an object");
-  assert.equal(typeof raw.text, "string", "trace.text must be a string");
-  assert.ok(Array.isArray(raw.eventsRev), "trace.eventsRev must be an Array");
-  const events = [...raw.eventsRev].reverse().map((ev) => ({
-    kind: Number(ev.kind),
-    text: ev.text,
-    value: BigInt(ev.value).toString(),
-  }));
+function validateEventKind(raw, ctx, { allowBigInt = true } = {}) {
+  if (typeof raw === "number") {
+    assert.ok(
+      Number.isSafeInteger(raw) && raw >= 0 && raw <= 3,
+      `${ctx}: event.kind must be integer 0..3, got ${raw}`,
+    );
+    return raw;
+  }
+  if (allowBigInt && typeof raw === "bigint") {
+    assert.ok(raw >= 0n && raw <= 3n, `${ctx}: event.kind must be 0n..3n, got ${raw}n`);
+    return Number(raw);
+  }
+  throw new Error(`${ctx}: invalid event.kind carrier (${typeof raw})`);
+}
+
+function validateEventText(raw, ctx) {
+  if (typeof raw !== "string") {
+    throw new Error(`${ctx}: event.text must be a string, got ${typeof raw}`);
+  }
+  return raw;
+}
+
+function validateEventValue(
+  raw,
+  ctx,
+  { allowBigInt = true, allowNumber = true, allowString = false } = {},
+) {
+  if (allowBigInt && typeof raw === "bigint") {
+    assert.ok(raw >= 0n, `${ctx}: event.value must be non-negative, got ${raw}n`);
+    return raw.toString();
+  }
+  if (allowNumber && typeof raw === "number") {
+    assert.ok(
+      Number.isSafeInteger(raw) && raw >= 0,
+      `${ctx}: event.value must be a safe non-negative integer, got ${raw}`,
+    );
+    return BigInt(raw).toString();
+  }
+  if (allowString && typeof raw === "string") {
+    assert.ok(
+      CANONICAL_NAT_DECIMAL.test(raw),
+      `${ctx}: event.value must be a canonical Nat decimal string, got ${JSON.stringify(raw)}`,
+    );
+    return raw;
+  }
+  throw new Error(`${ctx}: invalid event.value carrier (${typeof raw})`);
+}
+
+function validateEventObject(ev, ctx, carrierOpts) {
+  assert.ok(ev && typeof ev === "object" && !Array.isArray(ev), `${ctx}: event must be an object`);
+  const kind = validateEventKind(ev.kind, ctx, carrierOpts);
+  const text = validateEventText(ev.text, ctx);
+  const value = validateEventValue(ev.value, ctx, carrierOpts);
+  if (kind === 0 && value !== "0") {
+    throw new Error(`${ctx}: output event (kind=0) must have value "0", got ${value}`);
+  }
+  if (kind !== 0 && text !== "") {
+    throw new Error(`${ctx}: numeric event (kind=${kind}) must have empty text`);
+  }
+  return { kind, text, value };
+}
+
+export function normalizeVirTrace(raw, context = "prettyM(vir)") {
+  assert.ok(raw && typeof raw === "object" && !Array.isArray(raw), `${context}: trace must be an object`);
+  assert.equal(typeof raw.text, "string", `${context}: trace.text must be a string`);
+  assert.ok(Array.isArray(raw.eventsRev), `${context}: trace.eventsRev must be an Array`);
+  const reversed = [...raw.eventsRev].reverse();
+  const events = reversed.map((ev, i) =>
+    validateEventObject(ev, `${context}.events[${i}]`, {
+      allowBigInt: true,
+      allowNumber: true,
+      allowString: false,
+    }),
+  );
   return { text: raw.text, events };
 }
 
-export function normalizeTrace(raw) {
-  assert.ok(raw && typeof raw === "object", "prettyM trace must be an object");
-  assert.equal(typeof raw.text, "string", "prettyM trace.text must be a string");
-  assert.ok(Array.isArray(raw.events), "prettyM trace.events must be an Array");
-  const events = raw.events.map((ev) => ({
-    kind: Number(ev.kind),
-    text: String(ev.text),
-    value: BigInt(ev.value).toString(),
-  }));
+export function normalizeTrace(
+  raw,
+  {
+    context = "prettyM",
+    allowBigInt = true,
+    allowNumber = true,
+    allowString = true,
+  } = {},
+) {
+  assert.ok(raw && typeof raw === "object" && !Array.isArray(raw), `${context}: trace must be an object`);
+  assert.equal(typeof raw.text, "string", `${context}: trace.text must be a string`);
+  assert.ok(Array.isArray(raw.events), `${context}: trace.events must be an Array`);
+  const events = raw.events.map((ev, i) =>
+    validateEventObject(ev, `${context}.events[${i}]`, {
+      allowBigInt,
+      allowNumber,
+      allowString,
+    }),
+  );
   return { text: raw.text, events };
 }
 
 /**
- * Deterministic UTF-8 byte serialization of a normalized `PrettyTrace`
+ * Deterministic UTF-8 byte serialization of a validated, normalized `PrettyTrace`
  * (`{ text, events }`) used for cross-backend byte-exact parity, SHA-256
  * digests, and `hillclimb run --stdout-bytes` / `--out-bytes`.
  */
-export function canonicalTraceBytes(trace) {
-  const norm = normalizeTrace(trace);
+export function canonicalTraceBytes(trace, opts = {}) {
+  const norm = normalizeTrace(trace, opts);
   return Buffer.from(JSON.stringify(norm), "utf8");
 }
 
-export function verifyPrettyMTraceStructure(trace, context = "prettyM") {
-  const norm = normalizeTrace(trace);
-  for (let i = 0; i < norm.events.length; i += 1) {
-    const ev = norm.events[i];
-    assert.ok(
-      Number.isInteger(ev.kind) && ev.kind >= 0 && ev.kind <= 3,
-      `${context}: event[${i}] invalid kind ${ev.kind}`,
-    );
-    assert.equal(typeof ev.text, "string", `${context}: event[${i}] text must be string`);
-    assert.ok(
-      CANONICAL_NAT_DECIMAL.test(ev.value),
-      `${context}: event[${i}] value must be canonical Nat decimal, got ${ev.value}`,
-    );
-  }
-  return norm;
+export function verifyPrettyMTraceStructure(trace, context = "prettyM", carrierOpts = {}) {
+  return normalizeTrace(trace, { context, ...carrierOpts });
 }
 
 export function countFormatNodes(node) {
