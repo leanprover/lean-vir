@@ -240,7 +240,11 @@ export function parseCli(argv) {
     else if (arg === "--expected-sha256") opts.expectedSha256 = requireValue(rest, ++i, arg);
     else if (arg === "--study") opts.study = requireValue(rest, ++i, arg);
     else if (arg === "--backends") {
-      opts.backends.push(...splitBackendSpecList(requireValue(rest, ++i, arg)));
+      const parsed = splitBackendSpecList(requireValue(rest, ++i, arg));
+      if (parsed.length === 0) {
+        throw new Error("--backends requires at least one backend name");
+      }
+      opts.backends.push(...parsed);
     } else if (arg === "--baseline") opts.baseline = requireValue(rest, ++i, arg);
     else if (arg === "--candidate") opts.candidate = requireValue(rest, ++i, arg);
     else if (arg === "--backend") {
@@ -426,7 +430,11 @@ function assertDistinctBackendSpecs(specs, { minCount = 1, command }) {
 export async function runCheckEnv(opts, { silent = false } = {}) {
   const { report } = resolveSliceArtifacts(opts.slice, opts);
   const known = Object.keys(report.backends);
+  const seenRequested = new Set();
   const requested = (opts.backends ?? []).map((spec) => {
+    if (typeof spec !== "string" || spec.trim() === "") {
+      throw new Error("check-env --backends requires non-empty backend names");
+    }
     if (spec.includes(":")) {
       throw new Error(
         `check-env --backends expects plain backend names without :path overrides (got "${spec}"); pass explicit artifact flags instead`,
@@ -437,6 +445,10 @@ export async function runCheckEnv(opts, { silent = false } = {}) {
         `check-env: unknown ${opts.slice} backend "${spec}"; expected ${known.join(", ")}`,
       );
     }
+    if (seenRequested.has(spec)) {
+      throw new Error(`check-env: duplicate backend "${spec}"; pass unique backend names`);
+    }
+    seenRequested.add(spec);
     return spec;
   });
   const missingBackends = requested.filter((k) => !report.backends[k].ready);

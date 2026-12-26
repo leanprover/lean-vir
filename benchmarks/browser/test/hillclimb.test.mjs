@@ -1772,7 +1772,7 @@ test("artifact discovery, check-env, and --render-review fail-closed contracts",
     await mkdir(join(firRoot, "integration/wasm-runtime"), { recursive: true });
     await writeFile(join(firRoot, "integration/wasm-runtime/fir-wasm-runtime.mjs"), "export {};\n");
 
-    // Explicit missing --artifacts-dir / --fir-root fail closed
+    // Explicit missing --artifacts-dir / --fir-root / --project-dir fail closed
     assert.throws(
       () => resolveSliceArtifacts("prettyM", { virRoot, artifactsDir: join(dir, "missing-artifacts") }),
       /--artifacts-dir directory does not exist/,
@@ -1780,6 +1780,22 @@ test("artifact discovery, check-env, and --render-review fail-closed contracts",
     assert.throws(
       () => resolveSliceArtifacts("prettyM", { virRoot, firRoot: join(dir, "missing-fir") }),
       /--fir-root directory does not exist/,
+    );
+    assert.throws(
+      () => resolveSliceArtifacts("prettyM", { virRoot, projectDir: join(dir, "missing-project") }),
+      /--project-dir directory does not exist/,
+    );
+    assert.throws(
+      () => parseCli(["check-env", "--backends", " , "]),
+      /--backends requires at least one backend name/,
+    );
+    await assert.rejects(
+      () => runCheckEnv({ slice: "prettyM", virRoot, backends: ["native", "native"] }, { silent: true }),
+      /duplicate backend "native"/,
+    );
+    await assert.rejects(
+      () => runCheckEnv({ slice: "prettyM", virRoot, backends: ["vir:/tmp/a.wasm"] }, { silent: true }),
+      /plain backend names without :path overrides/,
     );
 
     // Discovery resolves all 4 prettyM backends (skipping incomplete auto candidate) and never leaks firRuntime

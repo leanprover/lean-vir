@@ -109,7 +109,7 @@ export function resolveSliceArtifacts(slice, opts) {
   const virRoot = assertOptionalDirExists(opts.virRoot, "--vir-root");
   const artifactsDir = assertOptionalDirExists(opts.artifactsDir ?? null, "--artifacts-dir");
   const firRoot = assertOptionalDirExists(opts.firRoot ?? null, "--fir-root");
-  const projectDir = opts.projectDir ? resolve(opts.projectDir) : null;
+  const projectDir = assertOptionalDirExists(opts.projectDir ?? null, "--project-dir");
 
   const hasExplicitVirWasm = opts.virWasm !== null && opts.virWasm !== undefined;
   const virWasmRes = resolveCandidate(
@@ -120,10 +120,10 @@ export function resolveSliceArtifacts(slice, opts) {
 
   // Restrict automatic dev-wasm discovery strictly to the selected Wasm family:
   // when `--vir-wasm` is explicit, NEVER fall back to `<virRoot>/web/public/vir-upstream.dev.wasm`
-  // (only check a sibling `.dev.wasm` of the explicit `--vir-wasm` when it exists).
+  // (only check a sibling `.dev.wasm` of the explicit `--vir-wasm` when it exists and is not already `.dev.wasm`).
   const virDevCandidates = [];
   if (hasExplicitVirWasm) {
-    if (virWasmRes.exists && virWasmRes.path) {
+    if (virWasmRes.exists && virWasmRes.path && !virWasmRes.path.endsWith(".dev.wasm")) {
       virDevCandidates.push({
         path: virWasmRes.path.replace(/\.wasm$/, ".dev.wasm"),
         source: "explicit-sibling",
@@ -139,7 +139,12 @@ export function resolveSliceArtifacts(slice, opts) {
   const virRuntimeJsPath = virRoot ? join(virRoot, "web/src/vir-runtime-node.js") : null;
   const virRuntimeJsExists = isRegularFile(virRuntimeJsPath);
 
-  const skillDir = opts.profileSkillDir ?? process.env.LEAN_PROFILE_SKILL_DIR ?? null;
+  const envSkillDir =
+    typeof process.env.LEAN_PROFILE_SKILL_DIR === "string" &&
+    process.env.LEAN_PROFILE_SKILL_DIR.trim() !== ""
+      ? process.env.LEAN_PROFILE_SKILL_DIR.trim()
+      : null;
+  const skillDir = opts.profileSkillDir ?? envSkillDir;
   const resolvedSkillDir = skillDir ? resolve(skillDir) : null;
   const buildReviewPy = resolvedSkillDir ? join(resolvedSkillDir, "scripts/build_review.py") : null;
   const summarizeProfilePy = resolvedSkillDir
@@ -211,7 +216,10 @@ export function resolveSliceArtifacts(slice, opts) {
         : [],
       isRegularFile,
     );
-    if (!nextOpts.virProbeIrpkg && probeRes.exists) nextOpts.virProbeIrpkg = probeRes.path;
+    if (!nextOpts.virProbeIrpkg && probeRes.exists) {
+      nextOpts.virProbeIrpkg = probeRes.path;
+      nextOpts._discoveredVirProbeIrpkg = true;
+    }
 
     const cnWasmRes = resolveCandidate(
       opts.virClientNativeWasm ?? null,
@@ -475,14 +483,23 @@ export function resolveSliceArtifacts(slice, opts) {
     const firRuntimeRes = resolveCandidate(
       opts.firRuntime ?? null,
       [
-        ...(firRes.path ? [{ path: join(firRes.path, "fir-wasm-runtime.mjs"), source: firRes.source }] : []),
+        ...(firRes.path
+          ? [
+              { path: join(firRes.path, "fir-wasm-runtime.mjs"), source: firRes.source },
+              { path: resolve(firRes.path, "../../wasm-runtime/fir-wasm-runtime.mjs"), source: firRes.source },
+              { path: resolve(firRes.path, "../../../integration/wasm-runtime/fir-wasm-runtime.mjs"), source: firRes.source },
+            ]
+          : []),
         ...(firRoot
           ? [{ path: join(firRoot, "integration/wasm-runtime/fir-wasm-runtime.mjs"), source: "fir-root" }]
           : []),
       ],
       isRegularFile,
     );
-    if (!nextOpts.firRuntime && firRuntimeRes.exists) nextOpts.firRuntime = firRuntimeRes.path;
+    if (!nextOpts.firRuntime && firRuntimeRes.exists) {
+      nextOpts.firRuntime = firRuntimeRes.path;
+      nextOpts._discoveredFirRuntime = true;
+    }
 
     const emccRes = resolvePackageCandidate(
       opts.emscriptenPackage ?? null,

@@ -239,7 +239,7 @@ async function createVirBackend(spec, cfg, { forProfile = false, timingPhase = "
   }
 
   const probeIrpkgPath = !isClientNative
-    ? cfg.virProbeIrpkg
+    ? cfg.virProbeIrpkg && !(spec.overrideIrpkgPath && cfg._discoveredVirProbeIrpkg)
       ? resolve(cfg.virProbeIrpkg)
       : join(dirname(irpkgPath), "native-extern-probe.irpkg")
     : null;

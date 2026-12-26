@@ -423,7 +423,9 @@ async function createFirNativeBackend(spec, cfg, { timingPhase = "total" } = {})
   const { manifestPath, manifest, wasmPath, rtOpsPath, hasRtOps, sidecarPath, hasSidecar } = pkg;
 
   let runtimePath = null;
-  if (cfg.firRuntime !== undefined && cfg.firRuntime !== null) {
+  const hasExplicitFirRuntime =
+    cfg.firRuntime !== undefined && cfg.firRuntime !== null && !cfg._discoveredFirRuntime;
+  if (hasExplicitFirRuntime) {
     runtimePath = requireNonEmptyPath(
       cfg.firRuntime,
       "fir-native illuminate: --fir-runtime PATH must be a non-empty file path",
@@ -438,6 +440,7 @@ async function createFirNativeBackend(spec, cfg, { timingPhase = "total" } = {})
       join(pkgDir, "fir-wasm-runtime.mjs"),
       resolve(pkgDir, "../../wasm-runtime/fir-wasm-runtime.mjs"),
       resolve(pkgDir, "../../../integration/wasm-runtime/fir-wasm-runtime.mjs"),
+      ...(cfg.firRuntime ? [resolve(cfg.firRuntime)] : []),
     ];
     runtimePath = runtimeCandidates.find((p) => existsSync(p)) ?? null;
     if (!runtimePath) {
