@@ -91,7 +91,6 @@ private def packetDescriptor : Vir.Interface.StructureDescriptor := {
     throw <| IO.userError "typed expected signature accepted a different result"
   unless !expectedStringCall.matches { (actualStringCall "input") with effect := .runtime } do
     throw <| IO.userError "typed expected signature accepted a different effect"
-  let _ : Lean.Expr := Lean.toExpr expectedStringCall
 
 structure Carrier where
   type : Type
@@ -108,6 +107,20 @@ abbrev ProjectedPhantom := phantomCarrier.type
 example : Text = String := rfl
 
 def direct (x : String) : String := x
+
+-- Exercise the emitted expression in a real declaration, as a compiler
+-- client storing a typed contract for later admission would.
+local elab "expected_signature% " entry:ident : term => do
+  let info ← Lean.getConstInfo entry.getId
+  let .ok signature ← Vir.Interface.analyzeExportInterface info.type
+    | Lean.throwError "cannot classify {entry}"
+  return Lean.toExpr signature.toExpectedSignature
+
+private def embedded : Vir.Interface.ExpectedSignature :=
+  expected_signature% InterfaceReduction.direct
+
+#guard embedded == expectedStringCall
+
 @[vir_export] def projected (x : Text) : Text := x
 @[vir_export] def parameterized (x : (carrierOf String).type) : String := x
 
