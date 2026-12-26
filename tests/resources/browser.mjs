@@ -649,6 +649,7 @@ try {
       cycle.self = cycle;
       const storageKey = 'vir-app-bindings';
       localStorage.removeItem(storageKey);
+      sessionStorage.setItem('vir-app-existing', 'x');
       const dateBefore = Date.now();
       const [field, noField, items, wrongField, wrongList, field2, plainItems, opened, forcedOn, forcedOff, stillOff, itemId, inherited, ownEntry,
         badEntry, emptyItem, savedItem, undefinedJson, noJson, cyclic, exactNoJson, exactCyclic, removedItem,

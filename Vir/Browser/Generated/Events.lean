@@ -16,7 +16,7 @@ namespace Lean.Vir.Browser
 
 namespace CustomEvent
 
-/-- Specialization policy: Returns the exact value given to the constructor, or null if there was none. TypeScript takes its type from an unchecked type argument. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L11281). -/
+/-- Specialization policy: Returns the exact value given to the constructor, or null if it was missing or undefined. TypeScript takes its type from an unchecked type argument. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L11281). -/
 @[vir_js "browser.customEvent.getDetail"]
 opaque getDetail
     (event : @& CustomEvent) :
