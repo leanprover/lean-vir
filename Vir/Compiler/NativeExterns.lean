@@ -153,6 +153,10 @@ private def floatCoreExternSpecs : Array NativeExternSpec :=
   boxedExternSpecs `Float #["add", "beq", "decLt", "toModel"] ++
   boxedExternSpecs `Float32 #["decLe", "ofBits", "toModel"]
 
+/-- The `Float` conversions to integers that are not registered one by one below. -/
+private def floatToIntegerExternSpecs : Array NativeExternSpec :=
+  boxedExternSpecs `Float #["toISize", "toInt16", "toInt32", "toInt8", "toUInt16", "toUSize"]
+
 /--
 Binary64 conversions use VIR's boxed WASI providers. Lean exposes
 `Float.ofScientific` as Lean IR and exports `Float.ofNat` to C. Selecting the
@@ -1217,7 +1221,8 @@ def nativeExternSpecs : Array NativeExternSpec := #[
     name := mkPrivateNameCore `Lean.ConstMap `Lean.ImportedConsts.findConstEntryCachedImpl,
     generateBoxedWrapper := true
   }
-] ++ primitiveCompletionExternSpecs ++ floatCoreExternSpecs ++ floatConversionExternSpecs ++
+] ++ primitiveCompletionExternSpecs ++ floatCoreExternSpecs ++
+  floatToIntegerExternSpecs ++ floatConversionExternSpecs ++
   monoClockExternSpecs ++ floatFormattingExternSpecs ++ floatBasicCompletionExternSpecs ++
   floatGeometryMathExternSpecs ++ floatLogExternSpecs ++ floatMathCompletionExternSpecs ++
   stringByteAccessorExternSpecs ++

@@ -16,6 +16,11 @@
    `EventTarget.create`, `dispatchEvent` and `classList.toggle name
    (force := true)`. `Js.JSON.stringify` writes JSON, and `Js.Date.now` gives the
    time (#421).
+ - [js] Test an optional callback with `Js.Function.isFunction`, which is `false`
+   for a React prop such as `failed && onRetry` when there is no callback
+   (#409, #426).
+ - [runtime] Programs can convert a `Float` with `toUInt16`, `toInt8`, `toInt16`,
+   `toInt32`, `toUSize` and `toISize`. Before, packaging rejected them (#426).
  - [browser] Make requests with `fetch (← js#"/api") (method := .post)
    (body := ← text.toJs)`. HTTP methods (`RequestMethod`) and other fixed
    options are checked by Lean, native constructors stay close to JS
