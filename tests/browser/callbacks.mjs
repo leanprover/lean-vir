@@ -263,8 +263,8 @@ const throwCases = `{
   // An event that was never initialized fails the same check as one being dispatched.
   "browser.eventTarget.dispatchEvent": () => [new EventTarget(), document.createEvent("Event")],
   "browser.storage.setItem": () => [sessionStorage, "vir-quota", "x".repeat(6 * 1024 * 1024)],
-  "browser.window.getLocalStorage": sandboxedWindow,
-  "browser.window.getSessionStorage": sandboxedWindow,
+  "browser.window.getLocalStorage": inSandbox,
+  "browser.window.getSessionStorage": inSandbox,
   "browser.element.setPointerCapture": ({ div }) => [div, 12345],
   "browser.element.releasePointerCapture": ({ div }) => [div, 12345],
   "browser.history.pushState": ({ frame }) => [frame.history, () => {}, "", null],
@@ -312,16 +312,37 @@ export async function smokeBrowserDocumentedThrows(cdp) {
     fixtureServer.once("error", reject).listen(0, "127.0.0.1", resolve));
   const otherOrigin = `http://127.0.0.1:${fixtureServer.address().port}`;
   try {
+    const sandboxPage = `<!doctype html><script>${(await generatedForwardsBundle()).replaceAll("</", "<\\/")}
+      const names = {};
+      for (const target of ["browser.window.getScrollY", "browser.window.getLocalStorage", "browser.window.getSessionStorage"]) {
+        try { virGeneratedForwards.BROWSER_FORWARDS[target](window); names[target] = null; }
+        catch (error) { names[target] = error.name; }
+      }
+      parent.postMessage(names, "*");
+    </script>`;
     const result = await evaluate(cdp, `${await generatedForwardsBundle()}
     (async () => {
       const documented = ${JSON.stringify(generation.throws)};
       const forwards = virGeneratedForwards.BROWSER_FORWARDS;
-      const sandboxedWindow = ({ frame }) => {
-        const inner = frame.document.createElement("iframe");
-        inner.sandbox = "allow-scripts";
-        frame.document.body.append(inner);
-        return [inner.contentWindow];
-      };
+      // The sandboxed page itself must read its storage. From here, the browser
+      // rejects any property of its window, whichever one it is.
+      const inSandbox = () => { throw new Error("runs in the sandboxed frame"); };
+      const sandboxNames = await new Promise((resolve, reject) => {
+        const frame = document.createElement("iframe");
+        const finish = (settle, value) => {
+          clearTimeout(timeout);
+          removeEventListener("message", receive);
+          frame.remove();
+          settle(value);
+        };
+        const timeout = setTimeout(() => finish(reject, new Error("sandboxed frame timed out")), 10000);
+        const receive = event => { if (event.source === frame.contentWindow) finish(resolve, event.data); };
+        addEventListener("message", receive);
+        frame.sandbox = "allow-scripts";
+        frame.srcdoc = ${JSON.stringify(sandboxPage)};
+        document.body.append(frame);
+      });
+      if (sandboxNames["browser.window.getScrollY"] !== null) throw new Error("the sandboxed frame cannot read its own window");
       const checkbox = () => Object.assign(document.createElement("input"), { type: "checkbox" });
       const cases = ${throwCases};
       const untested = Object.keys(documented).filter((target) => !(target in cases));
@@ -341,10 +362,11 @@ export async function smokeBrowserDocumentedThrows(cdp) {
         const child = document.createElement("span");
         home.append(child);
         try {
-          const args = make({ div, child, frame: iframe.contentWindow,
+          const args = make === inSandbox ? [] : make({ div, child, frame: iframe.contentWindow,
             context: document.createElement("canvas").getContext("2d"), taintedCanvas });
           let name;
-          try { forwards[target](...args); } catch (error) { name = error?.name; }
+          if (make === inSandbox) name = sandboxNames[target];
+          else try { forwards[target](...args); } catch (error) { name = error?.name; }
           if (!documented[target].names.includes(name)) {
             throw new Error(target + " expected " + documented[target].names.join(", ") + ", got " + name);
           }

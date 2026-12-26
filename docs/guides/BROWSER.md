@@ -79,7 +79,7 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   the namespace, use `abbrev svgNS := "http://www.w3.org/2000/svg"`. With `def`, Lean
   does not see the literal and gives an `Element`.
   All of them take a Lean `String`, or a `Js.String` that you want to reuse.
-  A `Js.String` gives an `Element` unless you name the type.
+  A `Js.String` gives an `Element` unless you name the type. The type must be an element.
   Loop over the matches with `for img in ← root.querySelectorAll "img" do ...`. `for` also
   works on a `Js.Array` and on the `DOMRectList` from `getClientRects`.
   VIR checks the element, where TypeScript trusts the name. An element of another
@@ -141,7 +141,7 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
 - **Your own events:** Create a target with `EventTarget.create`, or use an element.
   A `CustomEvent` carries a JavaScript value:
   ```lean
-  let event ← CustomEvent.create (← js#"todo-added") (detail := Js.erase title)
+  let event ← CustomEvent.create (← js#"todo-added") (detail := title)
   discard <| target.dispatchEvent event
   ```
   Its listener takes an `Event`. Narrow it to read the value:
@@ -166,8 +166,8 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   ```
   `setItem` throws a `QuotaExceededError` when the storage is full, and
   `getLocalStorage` throws a `SecurityError` if the browser blocks storage.
-  `Js.JSON.stringify` throws an `Error` for `undefined` or a function, where
-  JavaScript returns `undefined`.
+  `Js.JSON.stringify` throws an `Error` for a value without JSON text, such as `undefined`
+  or a function. `Js.JSON.stringify?` returns `undefined` there, as JavaScript does.
 - **Clock:** `(← Performance.current).now` gives the milliseconds since the page
   started, for measuring durations. `Js.Date.now` gives the milliseconds since 1970, for
   time stamps.

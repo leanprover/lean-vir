@@ -135,6 +135,7 @@ export const ELEMENT_BINDINGS = Object.freeze({
     "browser.svgAnimatedRect", "browser.svgElement", "browser.svgGraphicsElement",
     "browser.svgRect", "browser.svgSvgElement",
   ),
+  "browser.domStringMap.get": (map, name) => Object.hasOwn(map, name) ? map[name] : undefined,
 });
 
 export function createBrowserElementHostBindings() {

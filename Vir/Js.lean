@@ -310,14 +310,21 @@ Undefined gives `none` without running the check.
 
 end UndefinedOr
 
-/-- Writes a JavaScript value as JSON text, as `JSON.stringify(value)` does. Throws a
-TypeError for a value that contains itself or a `BigInt`, or what a `toJSON` method throws.
-JavaScript returns `undefined` for `undefined`, a function or a symbol, although TypeScript
-promises a string. VIR throws an `Error` there. -/
+/-- The exact result of JavaScript's `JSON.stringify(value)`: the text, or `undefined` for a value
+that has none. See `JSON.stringify`. -/
+@[inline] def JSON.stringify? [JsHandleView α] (value : α) :
+    RuntimeM (Lean.Vir.Js.UndefinedOr Lean.Vir.Js.String) :=
+  Internal.stringify value
+
+/-- Writes a JavaScript value as JSON text, as `JSON.stringify(value)` does in TypeScript.
+JavaScript gives `undefined` instead of text for `undefined`, a function, a symbol, or an object
+whose `toJSON` gives one of these. Unlike JavaScript, VIR throws an `Error` there. Use
+`JSON.stringify?` for the exact JavaScript result. Both throw what JavaScript throws: a TypeError
+for a value that contains itself or a `BigInt`, or what a getter or a `toJSON` method throws. -/
 def JSON.stringify [JsHandleView α] (value : α) : RuntimeM Lean.Vir.Js.String := do
-  let some text ← (← Internal.stringify value).toOption
-    | throw (.new "JSON.stringify: the value has no JSON text")
-  return text
+  let text ← JSON.stringify? value
+  if ← text.isUndefined then throw (.new "JSON.stringify: the value has no JSON text")
+  return JsHandleView.unsafeCast text
 
 /-- Loops until `entry` gives `none` for an index, as JavaScript's list iterators do. -/
 @[expose, inline] def Internal.forEntries [Monad m] (entry : Float → m (Option α)) (init : β)

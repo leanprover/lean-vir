@@ -220,9 +220,20 @@ opaque getY
 
 end DOMRectReadOnly
 
+namespace DOMStringMap
+
+/-- Native protocol operation `browser.domStringMap.get`. -/
+@[vir_js "browser.domStringMap.get"]
+opaque get
+    (map : @& DOMStringMap)
+    (name : @& Lean.Vir.Js.String) :
+    DomM (Lean.Vir.Js.UndefinedOr Lean.Vir.Js.String)
+
+end DOMStringMap
+
 namespace DOMTokenList
 
-/-- Call policy: The selected one-token call passes the exact DOMTokenList receiver and token unchanged; additional variadic tokens remain an explicit coverage gap. Throws a SyntaxError DOMException for an empty token, or an InvalidCharacterError DOMException for a token with whitespace. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12165). -/
+/-- Call policy: The selected one-token call passes the exact DOMTokenList receiver and token unchanged; additional variadic tokens remain an explicit coverage gap. Throws a SyntaxError DOMException for an empty token, or an InvalidCharacterError DOMException for a token with ASCII whitespace. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12165). -/
 @[vir_js "browser.domTokenList.add"]
 opaque add
     (tokenList : @& DOMTokenList)
@@ -236,7 +247,7 @@ opaque contains
     (token : @& Lean.Vir.Js.String) :
     DomM (Bool)
 
-/-- Call policy: The selected one-token call passes the exact DOMTokenList receiver and token unchanged; additional variadic tokens remain an explicit coverage gap. Throws a SyntaxError DOMException for an empty token, or an InvalidCharacterError DOMException for a token with whitespace. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12183). -/
+/-- Call policy: The selected one-token call passes the exact DOMTokenList receiver and token unchanged; additional variadic tokens remain an explicit coverage gap. Throws a SyntaxError DOMException for an empty token, or an InvalidCharacterError DOMException for a token with ASCII whitespace. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12183). -/
 @[vir_js "browser.domTokenList.remove"]
 opaque remove
     (tokenList : @& DOMTokenList)
@@ -783,7 +794,7 @@ end HTMLVideoElement
 
 namespace Internal
 
-/-- Call policy: Omitting force selects DOMTokenList.toggle's standard toggle behavior without changing the receiver, token, or result. Leaves out the optional `force?: boolean`, so JavaScript applies its default. Throws a SyntaxError DOMException for an empty token, or an InvalidCharacterError DOMException for a token with whitespace. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12201). -/
+/-- Call policy: Omitting force selects DOMTokenList.toggle's standard toggle behavior without changing the receiver, token, or result. Leaves out the optional `force?: boolean`, so JavaScript applies its default. Throws a SyntaxError DOMException for an empty token, or an InvalidCharacterError DOMException for a token with ASCII whitespace. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12201). -/
 @[vir_js "browser.domTokenList.toggle"]
 opaque toggle
     (tokenList : @& DOMTokenList)
@@ -826,7 +837,7 @@ opaque closest
     (selectors : @& Lean.Vir.Js.String) :
     DomM (Lean.Vir.Js.Nullable (Element))
 
-/-- Native method `Element.insertAdjacentHTML`. Throws a NoModificationAllowedError DOMException for a position beside an element without a parent element, a SyntaxError DOMException for invalid markup in an XML document, or a TypeError when Trusted Types enforcement rejects the string. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13785). -/
+/-- Native method `Element.insertAdjacentHTML`. Throws a NoModificationAllowedError DOMException for a position beside an element that has no parent or is the root of a document, a SyntaxError DOMException for invalid markup in an XML document, or a TypeError when Trusted Types enforcement rejects the string. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13785). -/
 @[vir_js "browser.element.insertAdjacentHTML"]
 opaque insertAdjacentHTML
     (element : @& Element)
@@ -876,7 +887,7 @@ opaque insertBefore
     (before : @& Lean.Vir.Js.Nullable DOMNode) :
     DomM (DOMNode)
 
-/-- Native protocol operation `browser.domTokenList.toggleForce`. Throws a SyntaxError DOMException for an empty token, or an InvalidCharacterError DOMException for a token with whitespace. -/
+/-- Native protocol operation `browser.domTokenList.toggleForce`. Throws a SyntaxError DOMException for an empty token, or an InvalidCharacterError DOMException for a token with ASCII whitespace. -/
 @[vir_js "browser.domTokenList.toggleForce"]
 opaque toggleForce
     (tokenList : @& DOMTokenList)

@@ -642,28 +642,33 @@ try {
         nativeDrain === 'b,u,q' && drain((...args) => call('drainList', ...args)) === nativeDrain;
 
       const appRoot = document.createElement('main');
-      appRoot.innerHTML = '<p data-item-id="7" data-old="1"></p><input class="field">';
+      appRoot.innerHTML = '<p data-item-id="7" data-old="1"></p><input class="field">' +
+        '<div class="mixed"><input><b></b></div>';
       const [appItem, appField] = appRoot.children;
       const cycle = {};
       cycle.self = cycle;
       const storageKey = 'vir-app-bindings';
       localStorage.removeItem(storageKey);
       const dateBefore = Date.now();
-      const [field, noField, items, wrongField, wrongList, opened, forcedOn, forcedOff, stillOff, itemId, inherited,
-        badEntry, emptyItem, savedItem, noJson, cyclic, removedItem, clock] =
-        call('appBindings', appRoot, storageKey, cycle);
+      const [field, noField, items, wrongField, wrongList, field2, plainItems, opened, forcedOn, forcedOff, stillOff, itemId, inherited, ownEntry,
+        badEntry, emptyItem, savedItem, undefinedJson, noJson, cyclic, exactNoJson, exactCyclic, removedItem,
+        sessionLength, firstKey, secondKey, clock] =
+        call('appBindings', appRoot, storageKey, cycle, { toJSON: () => undefined });
       const appBindings = field === appField && noField === null && items instanceof NodeList &&
         items.length === 1 && items[0] === appItem && wrongField instanceof TypeError &&
-        wrongField.message === 'the matched element is not of type HTMLAnchorElement' && wrongList instanceof TypeError &&
+        wrongField.message === 'the ".field" element is not of type HTMLAnchorElement' && wrongList instanceof TypeError &&
+        field2 === appField && plainItems[0] === appItem &&
         appRoot.firstChild.outerHTML === '<i>first</i>' && appRoot.lastChild.outerHTML === '<i>last</i>' &&
         [opened, forcedOn, forcedOff, stillOff].join() === 'true,true,false,false' &&
-        itemId === '7' && inherited === undefined && badEntry.name === 'SyntaxError' &&
+        itemId === '7' && inherited === undefined && ownEntry === 'own' && badEntry.name === 'SyntaxError' &&
         appItem.outerHTML === '<p data-item-id="8" class="" data-new-name="x"></p>' &&
         emptyItem === null && savedItem === JSON.stringify({ at: 'é', list: [storageKey] }) &&
-        noJson.message === 'JSON.stringify: the value has no JSON text' && cyclic instanceof TypeError && removedItem === null &&
+        [undefinedJson, noJson].every(error => error.message === 'JSON.stringify: the value has no JSON text') &&
+        cyclic instanceof TypeError && exactNoJson === undefined && exactCyclic instanceof TypeError &&
+        sessionLength === 1 && firstKey === storageKey && secondKey === null && removedItem === null &&
         localStorage.getItem(storageKey) === null && sessionStorage.getItem(storageKey) === storageKey &&
         clock >= dateBefore && clock <= Date.now();
-      sessionStorage.removeItem(storageKey);
+      sessionStorage.clear();
 
       const eventChild = document.createElement('b');
       appRoot.append(eventChild);
@@ -672,7 +677,7 @@ try {
       call('customEvents', eventChild, cycle, value => { eventReports.push(value); });
       const [plainEvent, customEvent] = bubbled;
       const customEvents = eventReports.length === 6 && eventReports[0] === cycle &&
-        eventReports.slice(1, 5).map(String).join() === 'true,null,false,true' && eventReports[5] === customEvent &&
+        eventReports[1] === true && eventReports[2] === null && eventReports[3] === false && eventReports[4] === true && eventReports[5] === customEvent &&
         bubbled.length === 2 && plainEvent.constructor === Event && !plainEvent.cancelable && !plainEvent.composed &&
         customEvent instanceof CustomEvent && customEvent.detail === null && customEvent.composed;
 

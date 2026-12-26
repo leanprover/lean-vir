@@ -301,7 +301,7 @@ def thrownBy (action : DomM Unit) : DomM Js.Any := do
 
 /-- Uses each binding that a small app needs, and returns what it read. -/
 @[vir_export]
-public def appBindings (root : Element) (key : Js.String) (cycle : Js.Any) :
+public def appBindings (root : Element) (key : Js.String) (cycle noText : Js.Any) :
     DomM (Js.Array Js.Any) := do
   let seen : Js.Array Js.Any ← js#[]
   let log (value : Js.Any) : DomM Unit := discard <| seen.push value
@@ -311,7 +311,9 @@ public def appBindings (root : Element) (key : Js.String) (cycle : Js.Any) :
   log (Js.erase (← root.querySelector (← js#".none") (as := HTMLInputElement)))
   log (Js.erase (← root.querySelectorAll "[data-item-id]" (as := HTMLElement)))
   log (← thrownBy do discard <| root.querySelector ".field" (as := HTMLAnchorElement))
-  log (← thrownBy do discard <| root.querySelectorAll "*" (as := HTMLInputElement))
+  log (← thrownBy do discard <| root.querySelectorAll ".mixed *" (as := HTMLInputElement))
+  log (Js.erase (← root.querySelector (← js#".field") (as := HTMLInputElement)))
+  log (Js.erase (← root.querySelectorAll "p" (as := Element)))
   -- Markup, classes and dataset entries.
   root.insertAdjacentHTML .afterbegin (← js#"<i>first</i>")
   root.insertAdjacentHTML .beforeend (← js#"<i>last</i>")
@@ -324,6 +326,9 @@ public def appBindings (root : Element) (key : Js.String) (cycle : Js.Any) :
   let dataset ← item.getDataset
   log (Js.erase (← dataset.get (← js#"itemId")))
   log (Js.erase (← dataset.get (← js#"toString")))
+  dataset.set (← js#"toString") (← js#"own")
+  log (Js.erase (← dataset.get (← js#"toString")))
+  dataset.delete (← js#"toString")
   dataset.set (← js#"itemId") (← js#"8")
   dataset.set (← js#"newName") (← js#"x")
   dataset.delete (← js#"old")
@@ -334,11 +339,18 @@ public def appBindings (root : Element) (key : Js.String) (cycle : Js.Any) :
   storage.setItem key (← Js.JSON.stringify (← js%{"at" := js#"é", "list" := ← js#[key]}))
   log (Js.erase (← storage.getItem key))
   log (← thrownBy do discard <| Js.JSON.stringify (← (Js.UndefinedOr.undefined : RuntimeM (Js.UndefinedOr Js.Any))))
+  log (← thrownBy do discard <| Js.JSON.stringify noText)
   log (← thrownBy do discard <| Js.JSON.stringify cycle)
+  log (Js.erase (← Js.JSON.stringify? noText))
+  log (← thrownBy do discard <| Js.JSON.stringify? cycle)
   storage.removeItem key
   log (Js.erase (← storage.getItem key))
   let session ← (← Window.current).getSessionStorage
+  session.clear
   session.setItem key key
+  log (Js.erase (← JsValue.ofFloat (← session.getLength)))
+  log (Js.erase (← session.key 0))
+  log (Js.erase (← session.key 1))
   log (Js.erase (← JsValue.ofFloat (← Js.Date.now)))
   return seen
 

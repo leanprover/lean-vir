@@ -16,7 +16,7 @@ namespace Lean.Vir.Browser
 
 namespace CustomEvent
 
-/-- Specialization policy: Returns the exact value given to the constructor. TypeScript takes its type from an unchecked type argument. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L11281). -/
+/-- Specialization policy: Returns the exact value given to the constructor, or null if there was none. TypeScript takes its type from an unchecked type argument. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L11281). -/
 @[vir_js "browser.customEvent.getDetail"]
 opaque getDetail
     (event : @& CustomEvent) :
@@ -76,7 +76,7 @@ end Event
 
 namespace EventTarget
 
-/-- Native method `EventTarget.dispatchEvent`. Throws an InvalidStateError DOMException for an event that is already being dispatched. An error in a listener is reported and does not reach the caller. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L14386). -/
+/-- Native method `EventTarget.dispatchEvent`. Throws an InvalidStateError DOMException for an event that is already being dispatched or was never initialized. An error in a listener is reported and does not reach the caller. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L14386). -/
 @[vir_js "browser.eventTarget.dispatchEvent"]
 opaque dispatchEvent
     (eventTarget : @& EventTarget)
