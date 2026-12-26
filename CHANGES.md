@@ -1,6 +1,11 @@
 # unreleased
 ------------------------------
 
+ - [jsx] Use Lean's HTML grammar for `jsx%{...}`. Inline spaces now
+   produce text children, multiline text joins with spaces, and text and
+   quoted attributes decode character references. Escape literal ampersands
+   as `&amp;`, use `<br/>` for void elements, and pass exact text through
+   `{Html.text s}`. Bare attributes pass `true` (#197).
  - [ui] Import `Vir.UI` to share dismissal across DOM panels and React
    popups. With `UI.addDismissLayer doc signal ...`, Escape goes to the newest
    layer. An outside press or focus change can close several layers. Use
