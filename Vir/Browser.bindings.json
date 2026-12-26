@@ -517,7 +517,7 @@
       {"id": "browser.node.insertBefore", "group": "element", "target": "browser.node.insertBefore", "lean": "Lean.Vir.Browser.Internal.insertBefore", "marker": "vir_js", "reason": "Inserts the native node before the reference or at the end. The wrapper returns the original child view.", "upstreamRelation": {"kind": "upstream-adapter", "member": "Node.insertBefore", "semantics": "preserving"}, "access": {"kind": "method", "member": "insertBefore"}, "effect": {"id": "dom", "lean": "DomM"}, "arguments": [{"name": "parent", "type": {"lean": "DOMNode", "representation": "js-resource"}}, {"name": "child", "type": {"lean": "DOMNode", "representation": "js-resource"}}, {"name": "before", "type": {"lean": "Lean.Vir.Js.Nullable DOMNode", "representation": "js-resource"}}], "result": {"type": {"lean": "DOMNode", "representation": "js-resource"}}},
       {
         "id": "browser.event.addDismissLayer", "group": "event", "target": "browser.event.addDismissLayer",
-        "lean": "Lean.Vir.Browser.Internal.addDismissLayer", "marker": "vir_js",
+        "lean": "Lean.Vir.Browser.Internal.addDismissLayer", "marker": "vir_js", "visibility": "private",
         "activeEffect": "register",
         "reason": "Routes unhandled Escape to the latest active layer. Routes focusin and pointerdown from that layer down until one stays open. Returns an idempotent unregister function.",
         "upstreamRelation": {"kind": "vir-owned"},
@@ -944,7 +944,7 @@
       },
       {
         "id": "browser.abortSignal.observeResize", "group": "abort-controller", "target": "browser.abortSignal.observeResize",
-        "lean": "Lean.Vir.Browser.Internal.observeResizeUntilAbort", "marker": "vir_js",
+        "lean": "Lean.Vir.Browser.Internal.observeResizeUntilAbort", "marker": "vir_js", "visibility": "private",
         "reason": "Observe size changes in the first element’s window and disconnect on abort.",
         "upstreamRelation": {"kind": "vir-owned"}, "activeEffect": "register",
         "effect": {"id": "dom", "lean": "DomM"},
