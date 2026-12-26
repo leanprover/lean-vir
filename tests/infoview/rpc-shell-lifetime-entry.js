@@ -380,10 +380,9 @@ async function run() {
       ];
     }
 
-    // The first mount omits the path. The next uses the generated disk path.
+    const reads = method => calls.filter(call => call.params.method === "Lean.Vir.Infoview." + method);
     const first = await mount(a, config.a);
-    const embedded = calls.find(call => call.params.method === "Lean.Vir.Infoview.readRuntime");
-    check(embedded && !calls.some(call => call.params.method === "Lean.Vir.Infoview.readAsset"),
+    check(reads("readRuntime").length === 1 && reads("readAsset").length === 0,
       "an omitted path uses only the embedded runtime RPC");
     check(first.contexts.length > 0 && first.contexts.every((value) => value === inheritedContextValue),
       "Lean render inherits an arbitrary outer context without a shell bridge");
@@ -405,13 +404,18 @@ async function run() {
     );
 
     const previous = await mount(a, config.a, entry, baseDescriptor);
+    check(reads("readAsset").length === 1 && reads("readRuntime").length === 1,
+      "the generated disk path reads only the project asset");
     const refreshed = await pendingPair(
       previous,
       a,
       "configuration-replacement",
     );
     const alternate = await generatedProps(b, config.b, "Vir.Fixtures.AlternateLifetime.createComponent");
+    check(alternate.wasmPath === "", "Lean encodes the default wasmPath as an empty string");
     const current = await mount(b, config.b, alternate.irPackage.entry, alternate);
+    check(reads("readRuntime").length === 2 && reads("readAsset").length === 1,
+      "the Lean default uses only the embedded runtime RPC");
     check(
       previous.runtime !== current.runtime &&
         !previous.runtime.disposed &&
@@ -445,12 +449,6 @@ async function run() {
         (call) => call.params.method === "Lean.Vir.Infoview.buildIRPackage",
       ).length === 3,
       "all three packages came from actual server snapshots",
-    );
-    check(
-      calls.some(
-        (call) => call.params.method === "Lean.Vir.Infoview.readAsset",
-      ),
-      "actual server supplies Wasm asset",
     );
 
     const packageBytes = call => Uint8Array.from(atob(call.value.dataBase64),
@@ -841,7 +839,7 @@ async function run() {
       "shell UI cleanup unsubscribes without hard runtime disposal");
 
     return {
-      runtimeContentId: embedded.value.contentId,
+      runtimeContentId: reads("readRuntime")[0].value.contentId,
       generations: lifetimeStates.map((state) => ({
         label: state.label,
         events: state.events,

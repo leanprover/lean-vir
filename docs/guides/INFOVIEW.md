@@ -60,7 +60,9 @@ A downstream project can import `Vir.Infoview.Runtime` in place of
 `Vir.Infoview`. This opts into the `VirInfoviewRuntime` Lake library. It
 embeds the full runtime pack in the Lean server and registers
 `Lean.Vir.Infoview.readRuntime`. No Wasm file or manifest needs to be copied
-into the client project.
+into the client project. Import `Vir.Infoview.Runtime` in the file displaying
+the widget, or use `public import Vir.Infoview.Runtime` in a library module
+that the file imports.
 
 After `vir_proof_widget View` in the `MyWidget` namespace, use the generated
 `irPackage` and leave the path out of the props.

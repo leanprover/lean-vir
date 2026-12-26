@@ -254,18 +254,42 @@ function runtimeSession(reply = embedded) {
 const fromRuntime = await loadWasmModule(runtimeSession());
 assert.equal(await loadWasmModule(runtimeSession(), ""), fromRuntime);
 assert.equal(await loadWasmModule(assetSource(packedBytes), "same.wasm"), fromRuntime);
-await assert.rejects(loadWasmModule(runtimeSession(), false), /wasmPath/);
+for (const value of [false, null]) {
+  await assert.rejects(loadWasmModule(runtimeSession(), value), /wasmPath must be a string/);
+}
+const missingMethod = new Error("method not found");
+const attemptedMethods = [];
+await assert.rejects(loadWasmModule({
+  async call(method) {
+    attemptedMethods.push(method);
+    throw missingMethod;
+  },
+}), {
+  cause: missingMethod,
+  message: /readRuntime failed.*Import Vir\.Infoview\.Runtime and restart the Lean server, or set wasmPath/,
+});
+assert.deepEqual(attemptedMethods, ["Lean.Vir.Infoview.readRuntime"]);
 await assert.rejects(loadWasmModule(runtimeSession({ ...embedded, contentId: "0".repeat(64) })),
   /CONTENT_ID_MISMATCH/);
 const damaged = Buffer.from(packedBytes);
 damaged[damaged.length - 1] ^= 1;
 await assert.rejects(loadWasmModule(runtimeSession({ ...embedded, wasmBase64: damaged.toString("base64") })),
   /resource integrity mismatch/, "cached modules must not mask corrupt replies");
-const incompatible = structuredClone(pack.descriptor);
-incompatible.compatibility.virVersion++;
-await assert.rejects(loadWasmModule(runtimeSession({
-  ...embedded, descriptor: incompatible, contentId: await descriptorContentId(incompatible),
-})), /unsupported resource runtime compatibility/);
+async function rejectManifest(change, expected) {
+  const descriptor = structuredClone(pack.descriptor);
+  change(descriptor);
+  await assert.rejects(loadWasmModule(runtimeSession({
+    ...embedded, descriptor, contentId: await descriptorContentId(descriptor),
+  })), expected);
+}
+await rejectManifest(d => { d.compatibility.virVersion++; }, /unsupported resource runtime compatibility/);
+await rejectManifest(d => {
+  d.kind = "program";
+  d.fileEntries = [{ role: "programSet", path: wasmFile }];
+}, /Expected VIR runtime bundle/);
+await rejectManifest(d => {
+  d.files.find(file => file.path === wasmFile).mediaType = "text/plain";
+}, /Expected VIR Wasm payload/);
 
 function wasmReturning(value) {
   return Uint8Array.of(

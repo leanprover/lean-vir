@@ -507,14 +507,26 @@ export async function loadRuntimeService({ rpcSession, config, previous = null }
 
 async function loadWasmSource(rpcSession, path) {
   if (path !== undefined && path !== "") {
-    const bytes = await loadAssetBytes(rpcSession, requiredString(path, "wasmPath"));
+    if (typeof path !== "string") {
+      throw new Error("VIR widget wasmPath must be a string. Omit it to use the embedded runtime.");
+    }
+    const bytes = await loadAssetBytes(rpcSession, path);
     return { bytes, digest: await sha256Hex(bytes) };
   }
 
   // The imported Lean module selects the pack. Check the reply before cache
   // lookup, even when this page has already compiled the advertised digest.
-  const { contentId, descriptor, wasmBase64 } =
-    await rpcSession.call("Lean.Vir.Infoview.readRuntime", {});
+  let reply;
+  try {
+    reply = await rpcSession.call("Lean.Vir.Infoview.readRuntime", {});
+  } catch (cause) {
+    throw new Error(
+      "VIR widget has no wasmPath and Lean.Vir.Infoview.readRuntime failed. " +
+      "Import Vir.Infoview.Runtime and restart the Lean server, or set wasmPath.",
+      { cause },
+    );
+  }
+  const { contentId, descriptor, wasmBase64 } = reply;
   const { descriptor: manifest } = await validateEnvelope({ contentId, descriptor });
   if (manifest.kind !== "runtime") throw new Error("Expected VIR runtime bundle");
   assertResourceCompatibility(manifest.compatibility);
