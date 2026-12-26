@@ -112,7 +112,7 @@ export function createBrowserHostBindings({
     ...PASSIVE_BROWSER_HOST_BINDINGS,
     "browser.abortSignal.setup": createAbortableSetup(lifecycle),
     ...createTimerHostBindings(lifecycle),
-    ...createDismissHostBindings(),
+    ...createDismissHostBindings(lifecycle),
     ...createBrowserAnimationHostBindings(lifecycle),
     ...createInfoviewHostBindings({
       useClientNotificationEffect: infoviewUseClientNotificationEffect,

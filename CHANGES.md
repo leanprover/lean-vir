@@ -1,6 +1,15 @@
 # unreleased
 ------------------------------
 
+ - [ui] Import `Vir.UI` to share dismissal across DOM panels and React
+   popups. With `UI.addDismissLayer doc signal ...`, Escape goes to the newest
+   layer. An outside press or focus change can close several layers. Use
+   `UI.DismissReason` to distinguish these cases (#413).
+ - [ui] Import `Vir.UI.React` and change the prefix from `React.Hooks` to
+   `UI.React` for `useDismiss`, `useFloating`, `useRovingFocus`, `useLeanRef`
+   and `useBrowserLayoutEffect`. The ordinary React hooks keep their names.
+   For geometry tracking use `UI.observeGeometry anchor popup update signal`
+   from `Vir.UI`.
  - [browser] Make requests with `fetch (← js#"/api") (method := .post)
    (body := ← text.toJs)`. HTTP methods (`RequestMethod`) and other fixed
    options are checked by Lean, native constructors stay close to JS
@@ -69,7 +78,7 @@
  - [runtime] Convert values faster between JavaScript and Lean. String
    arguments are no longer checked for valid UTF-8 a second time, and array
    and `Lean.Json` results are built with plain assignment (#388).
- - [react] Add `Hooks.useLeanRef` to persist a mutable Lean `RuntimeRef` across
+ - [react] Add `UI.React.useLeanRef` to persist a mutable Lean `RuntimeRef` across
    renders, Strict Mode replay, and `<Suspense>` hide/reveal without manual
    `useRef`/`JSL` boilerplate, and document layout vs. passive effect lifetimes
    under `<Suspense>` (#378).
@@ -78,15 +87,15 @@
    runtime disposal (#360).
  - [infoview] Forward a component's `throw null` to the surrounding React
    error boundary without retrying the failed child unnecessarily (#383).
- - [react] Pass a Lean `do` block to `Hooks.useEffect` or
-   `Hooks.useBrowserLayoutEffect`. Return a cleanup action or `none`.
+ - [react] Pass a Lean `do` block to `React.Hooks.useEffect` or
+   `UI.React.useBrowserLayoutEffect`. Return a cleanup action or `none`.
    For cancellation, pass `fun signal => do ...` and use the signal with
    listeners, geometry tracking or requests (#361). Use `deps#[target, handler]`
    to build a native dependency array for effects, `useMemo` and `useCallback`.
-   Use `open Lean.Vir.React` and qualified hook names in place of selective
-   imports of the two overloaded effects. The browser demo now mounts
+   Use `open Lean.Vir` for qualified hook names and `open scoped Lean.Vir.React`
+   for `deps#[...]`. The browser demo now mounts
    `ReactTamagotchi.View` and unmounts its root before disposing VIR.
- - [react] `Hooks.useFloating` cancels pending pointer leave and disconnects
+ - [react] `UI.React.useFloating` cancels pending pointer leave and disconnects
    observers when Suspense hides the owner. It reconnects on reveal even
    when React reuses a memoized popup.
  - [browser] Use `signal.subscribe source fun value => ...` for native sources
@@ -96,7 +105,8 @@
    has already aborted (#361).
  - [infoview] Clear hover timers on hide or unmount and disconnect popups
    even if the host retires first (#361). Replace `HoverDom.observe` with
-   `anchor.observeGeometry` and `HoverDom.rect` with `element.getBoundingClientRect`.
+   `UI.observeGeometry` from `Vir.UI` and `HoverDom.rect` with
+   `element.getBoundingClientRect`.
  - [browser] Listen with a Lean function whose argument is typed by the event
    name, as in `input.addEventListener "keydown" fun ev => ...`. An event that does
    not have the promised type throws a `TypeError`, and the listener does not
