@@ -826,6 +826,9 @@ example (documentSignal layoutSignal : AbortSignal) (pending : Js.Promise Js.Str
   let _ ← Js.Promise.thenVoidWithRejection pending
     (← Js.Function.unlessAborted signal onReply)
     (← Js.Function.unlessAborted signal onError)
+  let _ ← DomM.onSettled pending (fun _ => pure ()) (fun _ => pure ())
+  let _ ← DomM.onSettled pending (signal := signal) (fun _ => pure ()) (fun _ => pure ())
+  let _ ← DomM.onSettled pending (fun _ => pure ()) (fun _ => pure ()) (signal := signal)
   AbortSignal.aborted signal
 
 /-! `then` and `catch` take Lean callbacks in any VIR effect and follow returned promises. -/

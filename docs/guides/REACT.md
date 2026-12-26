@@ -446,9 +446,11 @@ Js.Promise.thenVoidWithRejection handled
 
 Passing `onError` alongside `onReply` in a single `then` catches only input
 Promise rejections (appropriate when only transport failure should trigger the
-error path, such as clipboard writes). After abort, a guarded callback drops its
-Lean reference and returns `undefined` (fulfilling a skipped rejection branch).
-Pass the `AbortSignal` to the transport separately to request cancellation.
+error path, such as clipboard writes); `Browser.DomM.onSettled` accepts
+`(signal := signal)` for that single-`then` pattern directly. After abort, a
+guarded callback drops its Lean reference and returns `undefined` (fulfilling a
+skipped rejection branch). Pass the `AbortSignal` to the transport separately to
+request cancellation.
 
 - **React timing:** A new view can commit before passive cleanup runs. Tag
   results with an immutable request identity and reject mismatches inside pure
