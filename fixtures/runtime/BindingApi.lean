@@ -1306,3 +1306,28 @@ run_meta do
   let badParams ← effectfulParamsFrom containerCostly (allowExplicitName := true)
   unless badParams.isEmpty do
     throwError "these effectful declarations take Lean strings/containers without an explicit conversion name (see CONTRIBUTING.md): {badParams}"
+
+-- Worker, channel, port and event bindings are available from `Vir.Browser`.
+example (url : Js.String) (worker : Worker) (message : Js.Any)
+    (transfer : TransferList) (channel : MessageChannel) (port : MessagePort)
+    (event : Event) : DomM Unit := do
+  let _ ← Worker.createModule url
+  Worker.postMessage worker message
+  Worker.postMessageWithTransfer worker message transfer
+  Worker.terminate worker
+  let _ ← MessageChannel.getPort1 channel
+  let _ ← MessageChannel.getPort2 channel
+  MessagePort.start port
+  MessagePort.close port
+  match ← event.as? ErrorEvent with
+  | none => pure ()
+  | some error => discard <| ErrorEvent.getMessage error
+
+example (event : MessageEvent) : DomM Js.Any := MessageEvent.getData event
+
+-- Native views do not convert to other worker interfaces.
+example (worker : Worker) (port : MessagePort) (event : MessageEvent) : True := by
+  fail_if_success have : MessagePort := worker
+  fail_if_success have : Worker := port
+  fail_if_success have : DomM Unit := MessageEvent.getData event
+  trivial
