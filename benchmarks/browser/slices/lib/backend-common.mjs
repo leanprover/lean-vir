@@ -94,21 +94,39 @@ export function inspectFirLeanZipPackage(rawPkgDir) {
   );
 }
 
+function resolveManifestRelativePath(pkgDir, rawValue, defaultFilename) {
+  if (rawValue === undefined || rawValue === null) {
+    return { ok: true, path: join(pkgDir, defaultFilename) };
+  }
+  if (typeof rawValue !== "string" || rawValue.trim() === "") {
+    return { ok: false, path: null };
+  }
+  return { ok: true, path: join(pkgDir, rawValue) };
+}
+
 export function inspectEmscriptenLeanZipPackage(rawPkgDir) {
   const pkgDir = resolve(rawPkgDir);
   const manifestPath = join(pkgDir, "lean-zip-emscripten.manifest.json");
   const manifestRead = readJsonObjectSync(manifestPath);
   const manifest = manifestRead.value;
-  const wasmPath = join(pkgDir, manifest?.artifacts?.wasm?.file ?? "lean-zip-emscripten.wasm");
-  const moduleJsPath = join(pkgDir, manifest?.artifacts?.module?.file ?? "lean-zip-emscripten.mjs");
+  const wasmRel = resolveManifestRelativePath(
+    pkgDir,
+    manifest?.artifacts?.wasm?.file,
+    "lean-zip-emscripten.wasm",
+  );
+  const jsRel = resolveManifestRelativePath(
+    pkgDir,
+    manifest?.artifacts?.module?.file,
+    "lean-zip-emscripten.mjs",
+  );
   return buildPackageInspection(
     pkgDir,
     {
-      manifest: { path: manifestPath, exists: manifestRead.ok },
-      wasm: { path: wasmPath, exists: isRegularFile(wasmPath) },
-      moduleJs: { path: moduleJsPath, exists: isRegularFile(moduleJsPath) },
+      manifest: { path: manifestPath, exists: manifestRead.ok && wasmRel.ok && jsRel.ok },
+      wasm: { path: wasmRel.path, exists: wasmRel.ok && isRegularFile(wasmRel.path) },
+      moduleJs: { path: jsRel.path, exists: jsRel.ok && isRegularFile(jsRel.path) },
     },
-    { manifestPath, manifest, wasmPath, moduleJsPath },
+    { manifestPath, manifest, wasmPath: wasmRel.path, moduleJsPath: jsRel.path },
   );
 }
 
@@ -138,17 +156,17 @@ export function inspectEmscriptenPrettyMPackage(rawPkgDir) {
   const adapterPath = join(pkgDir, "prettyM-emscripten-adapter.mjs");
   const manifestRead = readJsonObjectSync(manifestPath);
   const manifest = manifestRead.value;
-  const wasmPath = join(pkgDir, manifest?.artifacts?.wasm?.file ?? "prettyM.wasm");
-  const moduleJsPath = join(pkgDir, manifest?.artifacts?.module?.file ?? "prettyM.mjs");
+  const wasmRel = resolveManifestRelativePath(pkgDir, manifest?.artifacts?.wasm?.file, "prettyM.wasm");
+  const jsRel = resolveManifestRelativePath(pkgDir, manifest?.artifacts?.module?.file, "prettyM.mjs");
   return buildPackageInspection(
     pkgDir,
     {
-      manifest: { path: manifestPath, exists: manifestRead.ok },
+      manifest: { path: manifestPath, exists: manifestRead.ok && wasmRel.ok && jsRel.ok },
       adapterJs: { path: adapterPath, exists: isRegularFile(adapterPath) },
-      wasm: { path: wasmPath, exists: isRegularFile(wasmPath) },
-      moduleJs: { path: moduleJsPath, exists: isRegularFile(moduleJsPath) },
+      wasm: { path: wasmRel.path, exists: wasmRel.ok && isRegularFile(wasmRel.path) },
+      moduleJs: { path: jsRel.path, exists: jsRel.ok && isRegularFile(jsRel.path) },
     },
-    { manifestPath, manifest, adapterPath, wasmPath, moduleJsPath },
+    { manifestPath, manifest, adapterPath, wasmPath: wasmRel.path, moduleJsPath: jsRel.path },
   );
 }
 
@@ -162,12 +180,14 @@ export function inspectFirIlluminatePackage(rawPkgDir) {
   const manifestPath = manifestCandidates.find((p) => isRegularFile(p)) ?? null;
   const manifestRead = manifestPath ? readJsonObjectSync(manifestPath) : { ok: true, value: {} };
   const manifest = manifestRead.value ?? {};
-  const wasmPath = join(pkgDir, manifest.wasmFile ?? manifest.wasm ?? "illuminate.wasm");
-  const rtOpsPath = `${wasmPath}.rt-ops.json`;
-  const sidecarPath = `${wasmPath}.functions.json`;
+  const rawWasmFile = manifest.wasmFile !== undefined ? manifest.wasmFile : manifest.wasm;
+  const wasmRel = resolveManifestRelativePath(pkgDir, rawWasmFile, "illuminate.wasm");
+  const wasmPath = wasmRel.path;
+  const rtOpsPath = wasmPath ? `${wasmPath}.rt-ops.json` : null;
+  const sidecarPath = wasmPath ? `${wasmPath}.functions.json` : null;
   const checks = {
-    ...(manifestPath ? { manifest: { path: manifestPath, exists: manifestRead.ok } } : {}),
-    wasm: { path: wasmPath, exists: isRegularFile(wasmPath) },
+    ...(manifestPath ? { manifest: { path: manifestPath, exists: manifestRead.ok && wasmRel.ok } } : {}),
+    wasm: { path: wasmPath, exists: wasmRel.ok && isRegularFile(wasmPath) },
   };
   return buildPackageInspection(pkgDir, checks, {
     manifestPath,
@@ -186,17 +206,17 @@ export function inspectEmscriptenIlluminatePackage(rawPkgDir) {
   const adapterPath = join(pkgDir, "illuminate-emscripten-adapter.mjs");
   const manifestRead = readJsonObjectSync(manifestPath);
   const manifest = manifestRead.value;
-  const wasmPath = join(pkgDir, manifest?.artifacts?.wasm?.file ?? "illuminate.wasm");
-  const moduleJsPath = join(pkgDir, manifest?.artifacts?.module?.file ?? "illuminate.mjs");
+  const wasmRel = resolveManifestRelativePath(pkgDir, manifest?.artifacts?.wasm?.file, "illuminate.wasm");
+  const jsRel = resolveManifestRelativePath(pkgDir, manifest?.artifacts?.module?.file, "illuminate.mjs");
   return buildPackageInspection(
     pkgDir,
     {
-      manifest: { path: manifestPath, exists: manifestRead.ok },
+      manifest: { path: manifestPath, exists: manifestRead.ok && wasmRel.ok && jsRel.ok },
       adapterJs: { path: adapterPath, exists: isRegularFile(adapterPath) },
-      wasm: { path: wasmPath, exists: isRegularFile(wasmPath) },
-      moduleJs: { path: moduleJsPath, exists: isRegularFile(moduleJsPath) },
+      wasm: { path: wasmRel.path, exists: wasmRel.ok && isRegularFile(wasmRel.path) },
+      moduleJs: { path: jsRel.path, exists: jsRel.ok && isRegularFile(jsRel.path) },
     },
-    { manifestPath, manifest, adapterPath, wasmPath, moduleJsPath },
+    { manifestPath, manifest, adapterPath, wasmPath: wasmRel.path, moduleJsPath: jsRel.path },
   );
 }
 

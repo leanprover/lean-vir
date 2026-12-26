@@ -460,42 +460,88 @@ export function resolveSliceArtifacts(slice, opts) {
     );
     if (!nextOpts.virIrpkg && virIrpkgRes.exists) nextOpts.virIrpkg = virIrpkgRes.path;
 
-    const firRes = resolvePackageCandidate(
-      opts.firPackage ?? null,
-      [
-        ...(artifactsDir
-          ? [
-              { path: join(artifactsDir, "illuminate/fir"), source: "artifacts-dir" },
-              { path: join(artifactsDir, "illuminate/fir-package"), source: "artifacts-dir" },
-            ]
-          : []),
-        ...(firRoot
-          ? [
-              { path: join(firRoot, ".deps/examples-build/illuminate"), source: "fir-root" },
-              { path: join(firRoot, ".deps/validation/slices-4371/illuminate/package"), source: "fir-root" },
-            ]
-          : []),
-      ],
-      inspectFirIlluminatePackage,
-    );
-    if (!nextOpts.firPackage && firRes.exists) nextOpts.firPackage = firRes.path;
+    const resolveIllumRuntimeForPkg = (pkgPath, pkgSource) =>
+      resolveCandidate(
+        opts.firRuntime ?? null,
+        [
+          ...(pkgPath
+            ? [
+                { path: join(pkgPath, "fir-wasm-runtime.mjs"), source: pkgSource },
+                { path: resolve(pkgPath, "../../wasm-runtime/fir-wasm-runtime.mjs"), source: pkgSource },
+                {
+                  path: resolve(pkgPath, "../../../integration/wasm-runtime/fir-wasm-runtime.mjs"),
+                  source: pkgSource,
+                },
+              ]
+            : []),
+          ...(firRoot
+            ? [{ path: join(firRoot, "integration/wasm-runtime/fir-wasm-runtime.mjs"), source: "fir-root" }]
+            : []),
+        ],
+        isRegularFile,
+      );
 
-    const firRuntimeRes = resolveCandidate(
-      opts.firRuntime ?? null,
-      [
-        ...(firRes.path
-          ? [
-              { path: join(firRes.path, "fir-wasm-runtime.mjs"), source: firRes.source },
-              { path: resolve(firRes.path, "../../wasm-runtime/fir-wasm-runtime.mjs"), source: firRes.source },
-              { path: resolve(firRes.path, "../../../integration/wasm-runtime/fir-wasm-runtime.mjs"), source: firRes.source },
-            ]
-          : []),
-        ...(firRoot
-          ? [{ path: join(firRoot, "integration/wasm-runtime/fir-wasm-runtime.mjs"), source: "fir-root" }]
-          : []),
-      ],
-      isRegularFile,
-    );
+    const firCandidates = [
+      ...(artifactsDir
+        ? [
+            { path: join(artifactsDir, "illuminate/fir"), source: "artifacts-dir" },
+            { path: join(artifactsDir, "illuminate/fir-package"), source: "artifacts-dir" },
+          ]
+        : []),
+      ...(firRoot
+        ? [
+            { path: join(firRoot, ".deps/examples-build/illuminate"), source: "fir-root" },
+            { path: join(firRoot, ".deps/validation/slices-4371/illuminate/package"), source: "fir-root" },
+          ]
+        : []),
+    ];
+
+    let firRes;
+    let firRuntimeRes;
+    if (opts.firPackage !== null && opts.firPackage !== undefined) {
+      firRes = resolvePackageCandidate(opts.firPackage, [], inspectFirIlluminatePackage);
+      firRuntimeRes = resolveIllumRuntimeForPkg(firRes.path, "explicit");
+    } else {
+      // Auto-discover the first candidate that satisfies BOTH the package AND a resolvable fir-wasm-runtime.mjs,
+      // falling back to a package-only match only for diagnostic reporting if no complete pair exists.
+      let firstPkgOnly = null;
+      let matchedPair = null;
+      for (const c of firCandidates) {
+        const info = inspectFirIlluminatePackage(c.path);
+        if (!info.valid) continue;
+        const pkgEntry = {
+          path: info.pkgDir,
+          exists: true,
+          source: c.source,
+          roles: Object.fromEntries(
+            Object.entries(info.roles).map(([role, entry]) => [
+              role,
+              { path: entry.path, exists: entry.exists, source: c.source },
+            ]),
+          ),
+          missing: [],
+        };
+        const rtEntry = resolveIllumRuntimeForPkg(info.pkgDir, c.source);
+        if (rtEntry.exists) {
+          matchedPair = { firRes: pkgEntry, firRuntimeRes: rtEntry };
+          break;
+        }
+        if (!firstPkgOnly) {
+          firstPkgOnly = { firRes: pkgEntry, firRuntimeRes: rtEntry };
+        }
+      }
+      if (matchedPair) {
+        firRes = matchedPair.firRes;
+        firRuntimeRes = matchedPair.firRuntimeRes;
+      } else if (firstPkgOnly) {
+        firRes = firstPkgOnly.firRes;
+        firRuntimeRes = firstPkgOnly.firRuntimeRes;
+      } else {
+        firRes = resolvePackageCandidate(null, [], inspectFirIlluminatePackage);
+        firRuntimeRes = resolveIllumRuntimeForPkg(null, "unresolved");
+      }
+    }
+    if (!nextOpts.firPackage && firRes.exists) nextOpts.firPackage = firRes.path;
     if (!nextOpts.firRuntime && firRuntimeRes.exists) {
       nextOpts.firRuntime = firRuntimeRes.path;
       nextOpts._discoveredFirRuntime = true;

@@ -1968,6 +1968,36 @@ test("artifact discovery, check-env, and --render-review fail-closed contracts",
     assert.equal(illumDisc.report.backends["fir-native"].ready, true);
     assert.equal(illumDisc.opts.firRuntime, join(firRoot, "integration/wasm-runtime/fir-wasm-runtime.mjs"));
 
+    // illuminate auto-discovery pairs (package, firRuntime) so wasm-only fir/ does not shadow complete fir-package/,
+    // and malformed object-valued manifest.wasm does not crash check-env.
+    const illumArts = join(dir, "illum-arts");
+    await mkdir(join(illumArts, "illuminate/fir"), { recursive: true });
+    await writeFile(join(illumArts, "illuminate/fir/illuminate.wasm"), new Uint8Array([0]));
+    await writeFile(join(illumArts, "illuminate/fir/manifest.json"), JSON.stringify({ wasm: { nested: true } }));
+    await mkdir(join(illumArts, "illuminate/fir-package"), { recursive: true });
+    await writeFile(join(illumArts, "illuminate/fir-package/illuminate.wasm"), new Uint8Array([0]));
+    await writeFile(join(illumArts, "illuminate/fir-package/fir-wasm-runtime.mjs"), "export {};\n");
+    const pairedIllum = await runCheckEnv(
+      { slice: "illuminate", virRoot, artifactsDir: illumArts, backends: ["fir-native"] },
+      { silent: true },
+    );
+    assert.equal(pairedIllum.allRequestedReady, true);
+    assert.equal(
+      pairedIllum.backends["fir-native"].resolved.packageDir.path,
+      join(illumArts, "illuminate/fir-package"),
+    );
+    // Even with a valid manifest and no runtime in fir/, fir/ does not shadow fir-package/
+    await writeFile(join(illumArts, "illuminate/fir/manifest.json"), JSON.stringify({ wasm: "illuminate.wasm" }));
+    const pairedIllum2 = await runCheckEnv(
+      { slice: "illuminate", virRoot, artifactsDir: illumArts, backends: ["fir-native"] },
+      { silent: true },
+    );
+    assert.equal(pairedIllum2.allRequestedReady, true);
+    assert.equal(
+      pairedIllum2.backends["fir-native"].resolved.packageDir.path,
+      join(illumArts, "illuminate/fir-package"),
+    );
+
     // --render-review fails closed BEFORE creating --out when build_review.py is missing or a directory
     assert.throws(() => resolveBuildReviewScript(""), /--render-review requires/);
     assert.throws(() => resolveBuildReviewScript(join(dir, "no-skill")), /missing regular file build_review\.py/);
