@@ -45,6 +45,19 @@ Top-level `Float`, `Float32`, `UInt64`, and compiler-erased single-field
 wrappers over them automatically use generated `_boxed` declarations.
 Constructor fields stored in spill chains are rejected at package generation.
 
+## Checking UTF-16 conversion
+
+For the JavaScript string `"\uD800\uD800\uDC00"`, a `Js.String` handle preserves
+all three code units. A copy into Lean `String` replaces only the first surrogate
+with U+FFFD because the last two form a valid pair. The native `Lean.Json` codec
+rejects the input.
+
+[lean262](https://github.com/formal-js/lean262/blob/c602ec6c36a189d5cc63a0dcea79be8392fbb7e7/Ecma262/Text.lean)
+provides an optional ECMAScript reference for offline tests. Build an
+`Ecma262.JSString` from the original code units so that `Ecma262.UTF16.wellFormed`
+and `Ecma262.UTF16.toWellFormed` see any unpaired surrogates. DOM behavior and
+VIR's JS/Wasm bridge still need integration tests.
+
 ## Binary arrays and worker transfer
 
 - **Safe Wasm-memory snapshots on input:** When lowering `ByteArray` or
