@@ -45,18 +45,19 @@ Top-level `Float`, `Float32`, `UInt64`, and compiler-erased single-field
 wrappers over them automatically use generated `_boxed` declarations.
 Constructor fields stored in spill chains are rejected at package generation.
 
-## Checking UTF-16 conversion
+## Unpaired surrogates in JavaScript strings
 
-For the JavaScript string `"\uD800\uD800\uDC00"`, a `Js.String` handle preserves
-all three code units. A copy into Lean `String` replaces only the first surrogate
-with U+FFFD because the last two form a valid pair. The native `Lean.Json` codec
-rejects the input.
+JavaScript strings can contain unpaired UTF-16 surrogates. If you pass
+`"a\uD800b"` to a Lean function, the parameter type determines what happens.
 
-[lean262](https://github.com/formal-js/lean262/blob/c602ec6c36a189d5cc63a0dcea79be8392fbb7e7/Ecma262/Text.lean)
-provides an optional ECMAScript reference for offline tests. Build an
-`Ecma262.JSString` from the original code units so that `Ecma262.UTF16.wellFormed`
-and `Ecma262.UTF16.toWellFormed` see any unpaired surrogates. DOM behavior and
-VIR's JS/Wasm bridge still need integration tests.
+- `Js.String` preserves the original JavaScript string.
+- `String` replaces the unpaired surrogate with U+FFFD, giving `"a\uFFFDb"`.
+- `Lean.Json` rejects the string before the function runs.
+
+[lean262](https://github.com/formal-js/lean262) models ECMAScript in Lean.
+Its [UTF-16 functions](https://github.com/formal-js/lean262/blob/c602ec6c36a189d5cc63a0dcea79be8392fbb7e7/Ecma262/Text.lean)
+give an independent way to check which surrogates VIR should replace.
+The model does not cover the DOM or VIR's JS/Wasm bridge.
 
 ## Binary arrays and worker transfer
 
