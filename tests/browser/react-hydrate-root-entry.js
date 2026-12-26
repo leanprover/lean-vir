@@ -150,8 +150,8 @@ export async function checkHydrateRoot(wasmBytes, packageBytes, htmlAlpha, htmlB
       }
     }
 
-    // 3. Retiring the program before a queued recoverable error microtask runs
-    //    must block callback entry into Lean.
+    // 3. Disposing the program during pending hydration detaches the handler and
+    //    unmounts the root without entering Lean.
     const retiredRuntime = await hydrateRuntime(wasmBytes, packageBytes);
     const retiredContainer = document.createElement("div");
     host.append(retiredContainer);

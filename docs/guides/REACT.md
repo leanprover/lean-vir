@@ -142,12 +142,18 @@ React `Node`). Native panel props and ordinary components need no `WithData`.
 `Root.create` / `Root.createWithPrefix` wrap `ReactDOMClient.createRoot`, and
 `Root.hydrate` wraps `ReactDOMClient.hydrateRoot` with optional
 `identifierPrefix` and `onRecoverableError : Lean.Vir.Error → DomM Unit`
-(preserving the original JavaScript error value via `error.toJs` and guarding
-against callback entry after program retirement). All three register the root
-for runtime teardown (with rollback on publication failure).
-Retain and reuse the returned root for updates. `Root.unmount` invokes the
-native unmount before removing registration so a failed unmount remains eligible
-for runtime cleanup ([active resources](../reference/HOST_BINDINGS.md#active-resources)).
+(preserving the original JavaScript error value via `error.toJs`, omitting
+React's `errorInfo`, and suppressing callback entry once the callback or
+lifecycle retires). All three register the root for runtime teardown (with
+rollback on publication failure; rollback or disposal calls `root.unmount()`,
+which clears server-rendered markup). Calling `Root.hydrate` requires a host
+whose `react-dom/client` exports `hydrateRoot` (existing hosts without
+`hydrateRoot` keep working when hydration is unused), and unmounting a root
+before hydration completes can deliver React's early-update error to
+`onRecoverableError`. Retain and reuse the returned root for updates.
+`Root.unmount` invokes the native unmount before removing registration so a
+failed unmount remains eligible for runtime cleanup
+([active resources](../reference/HOST_BINDINGS.md#active-resources)).
 
 ### Closing a program
 

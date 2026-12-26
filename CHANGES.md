@@ -5,7 +5,7 @@
    per-root `identifierPrefix` and an optional guarded `onRecoverableError`
    callback that preserves the original JavaScript error value and skips entry
    after program retirement. Existing hosts that do not expose `hydrateRoot`
-   keep working when hydration is unused.
+   keep working when hydration is unused (#408).
  - [browser] `DomM.onSettled promise onFulfilled onRejected (signal := signal)`
    skips both callbacks once the signal aborts or the runtime is disposed,
    fulfilling the returned promise with `undefined` while keeping

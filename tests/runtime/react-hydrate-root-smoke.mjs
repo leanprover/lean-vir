@@ -96,8 +96,11 @@ end ReactHydrateRoot
     assert.ok(htmlAlpha.includes("alpha-"), `expected alpha- prefix in SSR HTML: ${htmlAlpha}`);
     assert.ok(htmlBeta.includes("beta-"), `expected beta- prefix in SSR HTML: ${htmlBeta}`);
   } finally {
-    ssrLifecycle.dispose();
-    ssrRuntime.dispose();
+    try {
+      ssrLifecycle.dispose();
+    } finally {
+      ssrRuntime.dispose();
+    }
   }
 
   chromium = await launchChromium();

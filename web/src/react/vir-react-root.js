@@ -4,7 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
-import { callbackRetired, registerHostCallRollback } from "../host-boundary.js";
+import { registerHostCallRollback } from "../host-boundary.js";
 
 export function createReactRootHostBindings(lifecycle, createRoot, hydrateRoot = null) {
   function releaseRoot(root) {
@@ -12,9 +12,15 @@ export function createReactRootHostBindings(lifecycle, createRoot, hydrateRoot =
     lifecycle.removeDisposable(root);
   }
 
-  function registerRoot(root) {
-    lifecycle.addDisposable(root, () => root.unmount());
-    registerHostCallRollback(() => releaseRoot(root));
+  function registerRoot(root, onRelease = null) {
+    lifecycle.addDisposable(root, () => {
+      onRelease?.();
+      root.unmount();
+    });
+    registerHostCallRollback(() => {
+      onRelease?.();
+      releaseRoot(root);
+    });
     return root;
   }
 
@@ -22,17 +28,10 @@ export function createReactRootHostBindings(lifecycle, createRoot, hydrateRoot =
     if (typeof callback !== "function") {
       throw new TypeError("onRecoverableError must be a function");
     }
-    lifecycle.requireActive();
-    let active = callback;
-    const dispatch = (error) => {
-      if (!active || lifecycle.phase !== "active") return;
-      if (callbackRetired(active)) {
-        active = null;
-        return;
-      }
-      if (active && lifecycle.phase === "active") active(error);
-    };
-    dispatch.detach = () => { active = null; };
+    const guarded = lifecycle.guard(callback);
+    // Drop React's second errorInfo argument while preserving exact error identity.
+    const dispatch = (error) => guarded(error);
+    dispatch.detach = guarded.detach;
     return dispatch;
   }
 
@@ -73,20 +72,7 @@ export function createReactRootHostBindings(lifecycle, createRoot, hydrateRoot =
         guardedError?.detach();
         throw error;
       }
-      try {
-        lifecycle.addDisposable(root, () => {
-          guardedError?.detach();
-          root.unmount();
-        });
-        registerHostCallRollback(() => {
-          guardedError?.detach();
-          releaseRoot(root);
-        });
-      } catch (error) {
-        guardedError?.detach();
-        throw error;
-      }
-      return root;
+      return registerRoot(root, guardedError ? () => guardedError.detach() : null);
     };
   }
 
