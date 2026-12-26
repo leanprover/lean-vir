@@ -44,8 +44,8 @@ current_commit_subject() {
 validate_title() {
   local value="$1"
   local tool_prefix_re='^\[[^]]+\]'
-  local scoped_re='^[A-Za-z]+\([^)]+\):'
-  local valid_re='^(feat|fix|docs|perf|refactor|test|chore|ci|build|revert): [^[:space:]]'
+  local scoped_re='^[A-Za-z]+\([^)]+\)!?:'
+  local valid_re='^[a-z]+: [^[:space:]]'
   local trailing_space_re='[[:space:]]$'
 
   if [[ "$value" == *$'\n'* || "$value" == *$'\r'* ]]; then
@@ -61,7 +61,7 @@ validate_title() {
     exit 2
   fi
   if [[ ! "$value" =~ $valid_re ]] || [[ "$value" =~ $trailing_space_re ]]; then
-    echo "PR title must use '<type>: <summary>' with type in {feat,fix,docs,perf,refactor,test,chore,ci,build,revert}: $value" >&2
+    echo "PR title must use lowercase '<type>: <summary>' (see CONTRIBUTING.md): $value" >&2
     exit 2
   fi
   if [ "${#value}" -gt 72 ]; then
@@ -79,6 +79,20 @@ validate_summary() {
   fi
   if [[ ! "$value" =~ $summary_re ]]; then
     echo '--summary must start with "This PR "' >&2
+    exit 2
+  fi
+}
+
+validate_change() {
+  local value="$1"
+  local non_space_re='[^[:space:]]'
+
+  if [[ "$value" == *$'\n'* || "$value" == *$'\r'* ]]; then
+    echo "--change must be a single bullet line without newlines" >&2
+    exit 2
+  fi
+  if [[ ! "$value" =~ $non_space_re ]]; then
+    echo "--change must not be empty" >&2
     exit 2
   fi
 }
@@ -168,6 +182,11 @@ fi
 validate_title "$title"
 if [ "$summary_set" = true ]; then
   validate_summary "$summary"
+fi
+if [ "${#changes[@]}" -gt 0 ]; then
+  for item in "${changes[@]}"; do
+    validate_change "$item"
+  done
 fi
 
 branch="$(current_branch)"
