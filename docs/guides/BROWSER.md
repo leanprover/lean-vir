@@ -144,6 +144,21 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   ties the signal to React cleanup and provider disposal. Standalone mounts can
   use `Browser.AbortSignal.setup`. Combine signals with `AbortSignal.any` and
   [guard queued callbacks](REACT.md#cancellation).
+- **Dismiss layers:** `doc.addDismissLayer signal fun reason => ...` registers
+  a layer on the document's shared dismiss stack (the same per-document stack
+  used by `React.useDismiss` and portals, so modals, panels, and popovers
+  compose without duplicate document listeners or DOM attribute probing).
+  Unhandled, non-repeat, non-composing `Escape` events go only to the topmost
+  active layer through `onEscape` (default `fun _ => pure true`); `focusin` and
+  `pointerdown` events walk from the topmost layer downward through `onOutside`
+  (default `fun _ => pure false`) until a layer stays open. Keep `onEscape` and
+  `onOutside` as decision predicates: returning `true` removes the layer
+  synchronously before invoking `onDismiss` with `DismissReason.escape event`
+  or `DismissReason.outside event` (at most once, skipped if `signal` aborted
+  or `DismissLayer.remove` ran during the predicate), while synchronous
+  `focusin` triggered during `Escape` focus restoration is ignored by the
+  stack. Call `layer.remove` or abort `signal` to unregister early without
+  invoking `onDismiss`; an already aborted `signal` skips registration cleanly.
 - **Requests:** `fetch` takes its options by name:
   ```lean
   let headers ← Headers.create

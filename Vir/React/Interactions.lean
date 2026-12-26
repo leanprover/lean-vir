@@ -195,28 +195,22 @@ def useDismiss (anchor popup : Ref (Js.Nullable Element)) (active : Bool)
     Ref.Internal.resetOnDispose latest signal (← Js.Nullable.null)
     Ref.Internal.resetOnDispose pressedPopup signal (← Js.Nullable.null)
     if let some state := pressState then Ref.Internal.resetOnDispose state signal (← JsValue.ofBool false)
-    -- A single outside click can produce both pointerdown and focusin.
-    let registration ← RuntimeRef.new (none : Option (Js.Function0 Unit))
-    let close : DomM Unit := do
-      let some unregister ← registration.get | return
-      registration.set none
-      -- Retire before calling user code. The document can now check the
-      -- parent for the same outside press even if React defers the update.
-      Js.Function.call0Void unregister
+    let doc ← Document.current
+    let onDismiss (reason : DismissReason) : DomM Unit := do
+      match reason with
+      | .escape event =>
+        let claim ← JsValue.toBool (← Ref.get consume)
+        if claim then event.preventDefault
+        if let some focused := Js.Nullable.toOption (← doc.getActiveElement) then
+          let inside ← containsTarget popup focused
+          if !claim && (inside || (← containsTarget anchor focused)) then event.preventDefault
+          if inside then
+            if let some origin := Js.Nullable.toOption (← Ref.get anchor) then
+              if let some html ← origin.as? HTMLElement then html.focus
+      | .outside _ => pure ()
       clearPress
       if let some action := Js.Nullable.toOption (← Ref.get latest) then
         Js.Function.call0Void action
-    let doc ← Document.current
-    let escape ← EventListener.ofLean fun event => do
-      let claim ← JsValue.toBool (← Ref.get consume)
-      if claim then event.preventDefault
-      if let some focused := Js.Nullable.toOption (← doc.getActiveElement) then
-        let inside ← containsTarget popup focused
-        if !claim && (inside || (← containsTarget anchor focused)) then event.preventDefault
-        if inside then
-          if let some origin := Js.Nullable.toOption (← Ref.get anchor) then
-            if let some html ← origin.as? HTMLElement then html.focus
-      close
     -- Focus can move to a containing dialog before :hover is updated.
     let press (event : Event) : DomM Unit := do
       let some target ← (← event.getTarget).as? Element | clearPress; return
@@ -227,19 +221,18 @@ def useDismiss (anchor popup : Ref (Js.Nullable Element)) (active : Bool)
       if let some state := pressState then
         Ref.set state (← JsValue.ofBool inside)
     let release (_ : Event) : DomM Unit := clearPress
-    let outside ← EventListener.ofLean fun event => do
-      let some target ← (← event.getTarget).as? Element | return
-      if (← containsTarget anchor target) || (← containsTarget popup target) then return
+    let onOutside (event : Event) : DomM Bool := do
+      let some target ← (← event.getTarget).as? Element | return false
+      if (← containsTarget anchor target) || (← containsTarget popup target) then return false
       -- A press on selectable text can focus a surrounding dialog or the page.
       if let some surface := Js.Nullable.toOption (← Ref.get popup) then
         if let some pressed := Js.Nullable.toOption (← Ref.get pressedPopup) then
           if ← Js.strictEqual pressed surface then
-            if ← DOMNode.contains target surface then return
+            if ← DOMNode.contains target surface then return false
             if let some origin := Js.Nullable.toOption (← Ref.get anchor) then
-              if ← DOMNode.contains target origin then return
-      close
-    let unregister ← Browser.Internal.addDismissLayer signal doc escape outside
-    registration.set (some unregister)
+              if ← DOMNode.contains target origin then return false
+      return true
+    discard <| doc.addDismissLayer signal onDismiss (onOutside := onOutside)
     doc.addEventListener "pointerdown" press (capture := true) (signal := signal)
     doc.addEventListener "pointerup" release (capture := true) (signal := signal)
     doc.addEventListener "pointercancel" release (capture := true) (signal := signal)

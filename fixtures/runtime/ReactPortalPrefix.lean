@@ -51,6 +51,13 @@ open scoped Lean.Vir.Js
     (pressState := some pressState)
   Hooks.useFloating anchor popup active dismiss (pointerOpened := pointerOpened)
 
+@[vir_export] def addEscapeDismissLayer
+    (signal : Browser.AbortSignal) (close : Js.Function0 Unit) :
+    Browser.DomM (Js.Function0 Unit) := do
+  let doc ← Browser.Document.current
+  let layer ← doc.addDismissLayer signal fun _ => Js.Function.call0Void close
+  Browser.DomM.domAction layer.remove
+
 /-- The native source can send its first value before returning unsubscribe. -/
 @[vir_export] def useSubscription (source : Subscribe Js.Object)
     (report : Js.Function1 Js.Object Unit) : ReactM Unit := do
