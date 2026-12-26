@@ -31,9 +31,14 @@ import {
   countDistinctImplementations,
   getSliceDriver,
   parseCaseSpec,
+  parseCli,
   runCompare,
   withHandles,
 } from "../slices/hillclimb.mjs";
+import {
+  createHrtimeMsClock,
+  summarizePhaseTimings,
+} from "../slices/lib/backend-common.mjs";
 import {
   openLeanZipBackend,
   parseBackendSpec,
@@ -1166,7 +1171,171 @@ test("hillclimb compare: requires distinct implementation or oracle for prettyM 
       assert.equal(o.included, true);
       assert.equal(o.exclude_reason, "");
     }
+
+    // 5. Phase-split execute compare propagates timingPhase and phaseBreakdown
+    const execOut = join(dir, "pos-execute-phase");
+    const execDriver = {
+      ...realDriver,
+      async openBackend(spec, opts) {
+        assert.equal(opts.timingPhase, "execute");
+        const isCand = spec === "emscripten";
+        return {
+          id: spec,
+          label: spec,
+          identity: {
+            backend: spec,
+            label: spec,
+            kind: "stub",
+            timingPhase: opts.timingPhase,
+            executionFingerprint: isCand ? "fp-emcc" : "fp-fir",
+            identitySha256: `id-${spec}-exec`,
+            timingBoundary: `${spec} execute-only`,
+          },
+          async runSteadyCase(_c, { repeats }) {
+            return {
+              trace: syntheticTrace,
+              bytes: syntheticBytes,
+              samplesNs: Array.from({ length: repeats }, () => (isCand ? 50000 : 100000)),
+              phaseTimings: {
+                marshalMs: isCand ? 2.0 : 3.0,
+                executeMs: isCand ? 0.05 : 0.1,
+                decodeMs: isCand ? 0.5 : 1.0,
+                totalMs: isCand ? 2.55 : 4.1,
+              },
+              allRepeatsValidated: true,
+            };
+          },
+          async verifyIdentity() {
+            return { drifted: false };
+          },
+          async dispose() {},
+        };
+      },
+    };
+    await runCompare(
+      {
+        slice: "prettyM",
+        timingPhase: "execute",
+        outDir: execOut,
+        baseline: "fir-native",
+        candidate: "emscripten",
+        caseSpec: "nested-64@W80",
+        passes: 2,
+        warmup: 1,
+        repeats: 2,
+      },
+      { driverOverride: execDriver },
+    );
+    const execCmp = JSON.parse(await readFile(join(execOut, "compare.json"), "utf8"));
+    const execReview = JSON.parse(await readFile(join(execOut, "review-input.json"), "utf8"));
+    assert.equal(execCmp.timingPhase, "execute");
+    assert.equal(execCmp.identityCheck.timing_phase, "execute");
+    assert.equal(execCmp.phaseBreakdown.baseline.executeMs, 0.1);
+    assert.equal(execCmp.phaseBreakdown.candidate.executeMs, 0.05);
+    assert.match(execReview.datasets[0].cohort, /timing_phase=execute/);
+    assert.match(execReview.datasets[0].command, /--timing-phase execute/);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
+});
+
+test("cli parsing and backend-common: --timing-phase validation, clock precision, and phase summaries", () => {
+  const prettyExec = parseCli([
+    "sweep",
+    "--slice",
+    "prettyM",
+    "--timing-phase",
+    "execute",
+    "--backends",
+    "native,vir",
+    "--out",
+    "/tmp/out",
+  ]);
+  assert.equal(prettyExec.timingPhase, "execute");
+
+  assert.throws(
+    () =>
+      parseCli([
+        "sweep",
+        "--slice",
+        "lean-zip",
+        "--timing-phase",
+        "execute",
+        "--backends",
+        "native",
+        "--out",
+        "/tmp/out",
+      ]),
+    /--timing-phase "execute" is not supported for --slice lean-zip/,
+  );
+  assert.throws(
+    () =>
+      parseCli([
+        "profile",
+        "--slice",
+        "prettyM",
+        "--timing-phase",
+        "execute",
+        "--backend",
+        "vir",
+        "--out",
+        "/tmp/out",
+      ]),
+    /--timing-phase execute is not valid for profile/,
+  );
+  assert.throws(
+    () => parseCli(["run", "--slice", "prettyM", "--timing-phase", "bogus", "--backend", "vir"]),
+    /not supported/,
+  );
+
+  const clock = createHrtimeMsClock();
+  const t0 = clock();
+  const t1 = clock();
+  assert.ok(Number.isFinite(t0) && t0 >= 0);
+  assert.ok(Number.isFinite(t1) && t1 >= t0);
+
+  const summary = summarizePhaseTimings([
+    { marshalMs: 1.0, executeMs: 0.4, decodeMs: 0.6, totalMs: 2.0 },
+    { marshalMs: 3.0, executeMs: 0.2, decodeMs: 0.8, totalMs: 4.0 },
+    { marshalMs: 2.0, executeMs: 0.3, decodeMs: 0.7, totalMs: 3.0 },
+  ]);
+  assert.deepEqual(summary, {
+    marshalMs: 2,
+    executeMs: 0.3,
+    decodeMs: 0.7,
+    totalMs: 3,
+  });
+
+  const sweepExec = buildSweepReviewManifest({
+    slice: "prettyM",
+    timingPhase: "execute",
+    sizeUnit: "nodes",
+    scaleUnit: "leaves",
+    kind: "nested",
+    sizes: [32],
+    widths: [80],
+    warmup: 1,
+    repeats: 1,
+    crossBackendParityChecked: true,
+    host: { hostname: "test", platform: "linux-x64", nodeVersion: "v24.0.0" },
+    backends: [{ label: "native" }, { label: "vir" }],
+    measurements: [
+      {
+        backend: "native",
+        caseId: "nested-32@W80",
+        inputSize: 32,
+        nodeCount: 218,
+        requestBytes: 7042,
+        inputSha256: "aaaaaaaaaaaaaaaa",
+        width: 80,
+        outputSha256: "bbbbbbbbbbbbbbbb",
+        parityPassed: true,
+        verificationMode: "cross-backend-exact",
+        allRepeatsValidated: true,
+        samplesNs: [40000],
+      },
+    ],
+  });
+  assert.match(sweepExec.manifest.datasets[0].cohort, /timing_phase=execute/);
+  assert.match(sweepExec.manifest.datasets[0].command, /--timing-phase execute/);
 });

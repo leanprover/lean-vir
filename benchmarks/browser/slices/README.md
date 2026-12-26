@@ -104,7 +104,7 @@ For iterative runtime optimization across **`lean-zip`** (default) and
 | Slice (`--slice`) | Supported backends | Default case / study | Parametric knobs & units | Output & verification |
 | --- | --- | --- | --- | --- |
 | `lean-zip` (default) | `native`, `vir-fallback`, `vir-client-native`, `fir-native`, `emscripten` | `structured-16k@L6` / `--study suite` | `--kind repeated\|random\|structured`, `--sizes` (bytes), `--levels 1..10`; `MiB/s` & `time ~ bytes^alpha` | Raw DEFLATE bytes; cross-backend byte-exact parity + independent `zlib.inflateRawSync` (`inflate-only` for single-implementation sweeps) |
-| `prettyM` | `native`, `vir`, `fir-native`, `emscripten` | `nested-256@W80` / `--study quick` (`suite` adds 4 parametric cases) | `--kind nested\|fill\|deep` (`deep` capped at depth `256`, default sizes `16,32,64,128`), `--sizes` (leaves/depth), `--widths`; `Nodes/s` & `time ~ nodes^alpha` over actual AST node count (`input_nodes`), with `workload_scale` and UTF-8 JSON `input_bytes` reported separately | Canonical UTF-8 JSON `PrettyTrace` (`{"text":...,"events":[...]}`); strict pre-coercion event carrier checks + exact cross-backend parity (canonical corpus vectors check golden `expectedTrace`; single-implementation parametric runs without an oracle are marked `STRUCTURE-ONLY (UNVALIDATED)` and excluded from review analysis) |
+| `prettyM` | `native`, `vir`, `fir-native`, `emscripten` | `nested-256@W80` / `--study quick` (`suite` adds 4 parametric cases) | `--kind nested\|fill\|deep` (`deep` capped at depth `256`, default sizes `16,32,64,128`), `--sizes` (leaves/depth), `--widths`, `--timing-phase total\|execute`; `Nodes/s` & `time ~ nodes^alpha` over actual AST node count (`input_nodes`), with `workload_scale` and UTF-8 JSON `input_bytes` reported separately | Canonical UTF-8 JSON `PrettyTrace` (`{"text":...,"events":[...]}`); strict pre-coercion event carrier checks + exact cross-backend parity (canonical corpus vectors check golden `expectedTrace`; single-implementation parametric runs without an oracle are marked `STRUCTURE-ONLY (UNVALIDATED)` and excluded from review analysis) |
 
 Subcommands:
 
@@ -157,13 +157,28 @@ Subcommands:
     `summarize_profile.py` when `LEAN_PROFILE_SKILL_DIR` is set and call-graph
     stacks were recorded (and staying self-only otherwise).
 
-**Timing boundaries:** `native` measures pure Lean compute in-process via
-`IO.monoNanosNow` (excluding process startup and input parsing/I/O), whereas
-Wasm backends measure JS-to-Wasm marshaling plus Wasm execution (with harness
-canonicalization and VIR event-list reversal excluded from the timer). Per-route
-boundaries are recorded in `identity.timingBoundary` and `review-input.json`.
-Cross-route ratios answer end-to-end questions; use matched-route AB/BA
-`compare` for compiler speedup claims.
+**Timing boundaries and `--timing-phase`:** Per-route boundaries are recorded
+in `identity.timingBoundary` and `review-input.json`, and slice-specific logic
+lives in `slices/<id>/driver.mjs` with shared backend helpers in
+`slices/lib/backend-common.mjs`:
+
+- **`--timing-phase total` (default):** `native` measures pure Lean compute
+  in-process via `IO.monoNanosNow` (excluding process startup and input
+  parsing/I/O), whereas Wasm backends measure JS-to-Wasm marshaling plus Wasm
+  execution (with harness canonicalization and VIR event-list reversal excluded
+  from the timer). On `prettyM`, per-phase medians (`marshalMs`, `executeMs`,
+  `decodeMs`, `totalMs`) are also recorded in `run`, `sweep.json`/`sweep.md`,
+  and `compare.json`.
+- **`--timing-phase execute` (`prettyM` `run`, `sweep`, `compare`):** isolates
+  compute from JS marshaling for compiler hill-climbing:
+  - `native`: pure `prettyFormatTraceRaw` (`IO.monoNanosNow`).
+  - `vir`: `VirRuntime.callTimed` `executeMs` (`vir_call_resolved_objects` —
+    pure Wasm IR interpreter execution of `prettyFormatTraceRaw`).
+  - `fir-native`: `adapter.execute(prepared)` via `process.hrtime.bigint()`
+    (pure Wasm `prettyFormatTraceRaw`, excluding `prepare`/`decode`).
+  - `emscripten`: `fir_lcnf_c_pretty_render` via relative `hrtime` adapter clock
+    (excludes JS wire encode/decode; note FIR's current Emscripten bridge still
+    performs in-Wasm Lean binary wire decode/encode around `prettyM`).
 
 Backend specs accept `<backend>` or `<backend>:/path/to/artifact-or-package`
 (or paired VIR overrides `<vir-backend>:/path/a.wasm,/path/a.irpkg`, or

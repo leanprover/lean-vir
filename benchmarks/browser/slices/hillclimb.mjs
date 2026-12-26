@@ -17,6 +17,11 @@ import { performance } from "node:perf_hooks";
 import { fileURLToPath } from "node:url";
 
 import {
+  sha256,
+  splitBackendSpecList,
+  summarizePhaseTimings,
+} from "./lib/backend-common.mjs";
+import {
   appendExperimentLedger,
   ensureFreshOutDir,
   evaluateRunEligibility,
@@ -31,25 +36,17 @@ import {
   round,
   summarizePairedComparison,
   summarizeSamplesMs,
-  throughputMiBps,
 } from "./lib/stats.mjs";
-import { openLeanZipBackend, splitBackendSpecList } from "./lean-zip/backends/index.mjs";
-import {
-  makeBenchmarkInput,
-  sha256Bytes,
-  verifyIndependentInflate,
-} from "./lean-zip/vectors.mjs";
-import { openPrettyMBackend } from "./prettyM/backends/index.mjs";
-import {
-  CANONICAL_VECTORS as PRETTY_M_CANONICAL_VECTORS,
-  canonicalTraceBytes,
-  countFormatNodes,
-  makePrettyMBenchmarkRequest,
-  parsePrettyMCaseSpec,
-  verifyPrettyMTraceStructure,
-} from "./prettyM/vectors.mjs";
+import { createLeanZipDriver, parseLeanZipCaseSpec } from "./lean-zip/driver.mjs";
+import { createPrettyMDriver } from "./prettyM/driver.mjs";
+import { parsePrettyMCaseSpec } from "./prettyM/vectors.mjs";
 
 const slicesRoot = dirname(fileURLToPath(import.meta.url));
+
+const SLICE_DRIVER_FACTORIES = Object.freeze({
+  "lean-zip": createLeanZipDriver,
+  prettyM: createPrettyMDriver,
+});
 
 /**
  * Scoped RAII helper for acquiring and disposing 1..N backend handles.
@@ -137,272 +134,20 @@ export function parseCaseSpec(spec, slice = "lean-zip") {
   if (slice === "prettyM") {
     return parsePrettyMCaseSpec(spec);
   }
-  const match = spec.match(/^(repeated|random|structured)-(\d+)([bBkKmM]?)@L(\d+)$/);
-  if (!match) {
-    throw new Error(
-      `invalid --case "${spec}"; expected "<repeated|random|structured>-<N[B|k|m]>@L<1..10>" (e.g. structured-16k@L6 or structured-256B@L1)`,
-    );
-  }
-  const kind = match[1];
-  const base = Number(match[2]);
-  const unit = match[3].toLowerCase();
-  const mult = unit === "k" ? 1024 : unit === "m" ? 1024 * 1024 : 1;
-  const bytes = base * mult;
-  const level = Number(match[4]);
-  if (level < 1 || level > 10) throw new Error(`invalid level ${level} in "${spec}"`);
-  return { id: spec, kind, bytes, size: bytes, level };
+  return parseLeanZipCaseSpec(spec);
 }
 
 export function getSliceDriver(sliceId) {
-  if (sliceId === "lean-zip") {
-    return {
-      id: "lean-zip",
-      sizeUnit: "bytes",
-      scaleUnitForKind: () => "bytes",
-      singleBackendVerificationLabel: "inflate-only",
-      profileOutputFilename: "verified-output.raw",
-      throughputHeader: "MiB/s",
-      paramHeader: "Level",
-      formatParam: (p) => `L${p}`,
-      defaultCase: "structured-16k@L6",
-      defaultKind: "structured",
-      defaultStudy: "suite",
-      validKinds: ["repeated", "random", "structured"],
-      defaultSizes: [1024, 4096, 16384, 65536],
-      defaultParams: [6],
-      getParams: (opts) => opts.levels,
-      paramFlagName: "--levels",
-      async openBackend(spec, opts, extra) {
-        const raw = await openLeanZipBackend(spec, opts, extra);
-        return {
-          ...raw,
-          runOnceCase: (c) => raw.runOnce(c.inputBytes, c.level),
-          runSteadyCase: (c, o) => raw.runSteady(c.inputBytes, c.level, o),
-          prepareNativeProfileCase: (c, o) =>
-            raw.prepareNativeProfileCommand(c.inputBytes, c.level, o),
-        };
-      },
-      makeCaseFromSpec(spec) {
-        const c = parseCaseSpec(spec, "lean-zip");
-        const inputBytes = makeBenchmarkInput(c.kind, c.bytes);
-        return {
-          ...c,
-          param: c.level,
-          inputBytes,
-          inputSha256: sha256Bytes(inputBytes),
-        };
-      },
-      async buildParityCases(studyName) {
-        const slice = JSON.parse(await readFile(join(slicesRoot, "lean-zip/slice.json"), "utf8"));
-        const study = slice.studies[studyName];
-        assert.ok(Array.isArray(study) && study.length > 0, `unknown lean-zip study: ${studyName}`);
-        const cases = [];
-        for (const s of study) {
-          const inputBytes = makeBenchmarkInput(s.kind, s.bytes);
-          const inputSha256 = sha256Bytes(inputBytes);
-          for (const level of s.levels) {
-            cases.push({
-              id: `${s.id}@L${level}`,
-              kind: s.kind,
-              bytes: s.bytes,
-              size: s.bytes,
-              level,
-              param: level,
-              inputBytes,
-              inputSha256,
-            });
-          }
-        }
-        return cases;
-      },
-      buildSweepCases(opts) {
-        const cases = [];
-        const seenCaseIds = new Set();
-        for (const bytes of opts.sizes) {
-          const inputBytes = makeBenchmarkInput(opts.kind, bytes);
-          const inputSha256 = sha256Bytes(inputBytes);
-          const labelBytes = bytes >= 1024 && bytes % 1024 === 0 ? `${bytes / 1024}k` : `${bytes}B`;
-          for (const level of opts.levels) {
-            const id = `${opts.kind}-${labelBytes}@L${level}`;
-            if (seenCaseIds.has(id)) throw new Error(`sweep: duplicate case ID "${id}"`);
-            seenCaseIds.add(id);
-            cases.push({
-              id,
-              kind: opts.kind,
-              bytes,
-              size: bytes,
-              level,
-              param: level,
-              inputBytes,
-              inputSha256,
-            });
-          }
-        }
-        return cases;
-      },
-      verifyResult(res, c, context) {
-        verifyIndependentInflate(res.bytes, c.inputBytes, context);
-        return { semanticOracleChecked: true, structureChecked: true };
-      },
-      throughput(c, medianMs) {
-        return throughputMiBps(c.bytes, medianMs);
-      },
-      timingBoundaryNote(crossBackend) {
-        return crossBackend
-          ? "Timing boundary note: `native` times pure `deflateRaw` in-process (`IO.monoNanosNow`), while Wasm backends (`emscripten`, `fir-native`, `vir-*`) include JS<->Wasm input/output ByteArray copy + call overhead. All outputs passed cross-backend byte-exact parity and independent `zlib.inflateRawSync`."
-          : "Timing boundary note: single-implementation sweep; outputs passed independent `zlib.inflateRawSync` only (cross-backend byte-exact parity requires >= 2 distinct implementations). `native` times pure `deflateRaw` in-process (`IO.monoNanosNow`), while Wasm backends include JS<->Wasm copy + call overhead.";
-      },
-      correctnessLabel(c) {
-        return `hillclimb compare --slice lean-zip --case ${c.id} (byte-exact + zlib.inflateRawSync)`;
-      },
-      caseInfoSummary(c, expectedSha256) {
-        return {
-          id: c.id,
-          kind: c.kind,
-          bytes: c.bytes,
-          size: c.size,
-          level: c.level,
-          inputSha256: c.inputSha256,
-          ...(expectedSha256 ? { expectedOutputSha256: expectedSha256 } : {}),
-        };
-      },
-    };
+  const factory = SLICE_DRIVER_FACTORIES[sliceId];
+  if (!factory) {
+    throw new Error(
+      `unsupported --slice "${sliceId}"; expected ${Object.keys(SLICE_DRIVER_FACTORIES).join("|")}`,
+    );
   }
-
-  if (sliceId === "prettyM") {
-    return {
-      id: "prettyM",
-      sizeUnit: "nodes",
-      scaleUnitForKind: (kind) => (kind === "deep" ? "depth" : "leaves"),
-      singleBackendVerificationLabel: "structure-only-unvalidated",
-      profileOutputFilename: "verified-output.json",
-      throughputHeader: "Nodes/s",
-      paramHeader: "Width",
-      formatParam: (p) => `W${p}`,
-      defaultCase: "nested-256@W80",
-      defaultKind: "nested",
-      defaultStudy: "quick",
-      validKinds: ["nested", "fill", "deep"],
-      defaultSizes: [32, 128, 512, 2048],
-      defaultSizesForKind: (kind) => (kind === "deep" ? [16, 32, 64, 128] : [32, 128, 512, 2048]),
-      defaultParams: [80],
-      getParams: (opts) => opts.widths,
-      paramFlagName: "--widths",
-      async openBackend(spec, opts, extra) {
-        const raw = await openPrettyMBackend(spec, opts, extra);
-        return {
-          ...raw,
-          prepareProfileCase: (c) =>
-            typeof raw.prepareRequest === "function" ? raw.prepareRequest(c.request) : null,
-          runOnceCase: (c, o) => raw.runOnce(c.request, o),
-          runSteadyCase: (c, o) => raw.runSteady(c.request, o),
-          prepareNativeProfileCase: (c, o) =>
-            raw.prepareNativeProfileCommand(c.request, o),
-        };
-      },
-      makeCaseFromSpec(spec) {
-        const c = parsePrettyMCaseSpec(spec);
-        const requestJsonBytes = Buffer.from(JSON.stringify(c.request), "utf8");
-        const inputSha256 = sha256Bytes(requestJsonBytes);
-        const nodeCount = countFormatNodes(c.request.format);
-        return {
-          ...c,
-          param: c.width,
-          bytes: requestJsonBytes.byteLength,
-          requestBytes: requestJsonBytes.byteLength,
-          nodeCount,
-          inputSha256,
-        };
-      },
-      async buildParityCases(studyName) {
-        const slice = JSON.parse(await readFile(join(slicesRoot, "prettyM/slice.json"), "utf8"));
-        const entries = slice.studies[studyName];
-        assert.ok(
-          Array.isArray(entries) && entries.length > 0,
-          `unknown prettyM study: ${studyName} (expected one of ${Object.keys(slice.studies).join("|")})`,
-        );
-        return entries.map((spec) => this.makeCaseFromSpec(spec));
-      },
-      buildSweepCases(opts) {
-        const cases = [];
-        const seenCaseIds = new Set();
-        for (const scale of opts.sizes) {
-          for (const width of opts.widths) {
-            const id = `${opts.kind}-${scale}@W${width}`;
-            if (seenCaseIds.has(id)) throw new Error(`sweep: duplicate case ID "${id}"`);
-            seenCaseIds.add(id);
-            const request = makePrettyMBenchmarkRequest(opts.kind, scale, width);
-            const nodeCount = countFormatNodes(request.format);
-            const requestJsonBytes = Buffer.from(JSON.stringify(request), "utf8");
-            cases.push({
-              id,
-              kind: opts.kind,
-              size: scale,
-              bytes: requestJsonBytes.byteLength,
-              requestBytes: requestJsonBytes.byteLength,
-              nodeCount,
-              width,
-              param: width,
-              request,
-              expectedTrace: null,
-              inputSha256: sha256Bytes(requestJsonBytes),
-            });
-          }
-        }
-        return cases;
-      },
-      verifyResult(res, c, context) {
-        verifyPrettyMTraceStructure(res.trace, context, {
-          allowBigInt: false,
-          allowNumber: false,
-          allowString: true,
-        });
-        if (c.expectedTrace) {
-          assert.deepEqual(
-            res.bytes,
-            canonicalTraceBytes(c.expectedTrace, {
-              allowBigInt: false,
-              allowNumber: false,
-              allowString: true,
-            }),
-            `${context}: trace mismatch against canonical prettyM expectedTrace`,
-          );
-          return { semanticOracleChecked: true, structureChecked: true };
-        }
-        return { semanticOracleChecked: false, structureChecked: true };
-      },
-      throughput(c, medianMs) {
-        if (!Number.isFinite(medianMs) || medianMs <= 0) return null;
-        return round(c.nodeCount / (medianMs / 1000), 1);
-      },
-      timingBoundaryNote(crossBackend) {
-        return crossBackend
-          ? "Timing boundary note: `native` parses the compact `Std.Format` request once outside the timer and measures pure `prettyFormatTraceRaw` (`IO.monoNanosNow`), while Wasm backends (`emscripten`, `fir-native`, `vir`) include JS<->Wasm `Std.Format` request marshaling and trace decoding (canonicalization and VIR event reversal excluded from timer). Cross-route ratios measure end-to-end cost; use matched routes for compiler speedup claims. All outputs passed exact cross-backend text + ordered style-event parity."
-          : "Timing boundary note: single-implementation parametric `prettyM` sweep has NO semantic oracle; outputs passed structural carrier checks only (`validated: false`, excluded from review analysis). Use >= 2 distinct implementations (or a canonical corpus vector) for semantic validation.";
-      },
-      correctnessLabel(c) {
-        return `hillclimb compare --slice prettyM --case ${c.id} (exact text + ordered style events)`;
-      },
-      caseInfoSummary(c, expectedSha256) {
-        return {
-          id: c.id,
-          kind: c.kind,
-          size: c.size,
-          nodeCount: c.nodeCount,
-          requestBytes: c.requestBytes,
-          bytes: c.requestBytes,
-          width: c.width,
-          inputSha256: c.inputSha256,
-          ...(expectedSha256 ? { expectedOutputSha256: expectedSha256 } : {}),
-        };
-      },
-    };
-  }
-
-  throw new Error(`unsupported --slice "${sliceId}"; expected lean-zip|prettyM`);
+  return factory();
 }
 
-function parseCli(argv) {
+export function parseCli(argv) {
   const [subcommand, ...rest] = argv;
   if (!subcommand || ["-h", "--help"].includes(subcommand)) {
     return { help: true };
@@ -413,6 +158,7 @@ function parseCli(argv) {
   const opts = {
     subcommand,
     slice: "lean-zip",
+    timingPhase: "total",
     outDir: null,
     outBytesPath: null,
     stdoutBytes: false,
@@ -462,6 +208,7 @@ function parseCli(argv) {
   for (let i = 0; i < rest.length; i += 1) {
     const arg = rest[i];
     if (arg === "--slice") opts.slice = requireValue(rest, ++i, arg);
+    else if (arg === "--timing-phase") opts.timingPhase = requireValue(rest, ++i, arg);
     else if (arg === "--out") opts.outDir = requireValue(rest, ++i, arg);
     else if (arg === "--out-bytes") opts.outBytesPath = resolve(requireValue(rest, ++i, arg));
     else if (arg === "--stdout-bytes") opts.stdoutBytes = true;
@@ -527,6 +274,17 @@ function parseCli(argv) {
   }
 
   const driver = getSliceDriver(opts.slice);
+  const supportedPhases = driver.supportedTimingPhases ?? ["total"];
+  if (!supportedPhases.includes(opts.timingPhase)) {
+    throw new Error(
+      `--timing-phase "${opts.timingPhase}" is not supported for --slice ${opts.slice}; expected ${supportedPhases.join("|")}`,
+    );
+  }
+  if (subcommand === "profile" && opts.timingPhase !== "total") {
+    throw new Error(
+      `--timing-phase ${opts.timingPhase} is not valid for profile (CPU profiling captures full call stacks and separates js_host vs wasm_* buckets automatically)`,
+    );
+  }
   if (opts.slice === "prettyM" && opts.levels !== null) {
     throw new Error("--levels/--level is not valid for --slice prettyM; use --widths/--width");
   }
@@ -572,12 +330,13 @@ Slices (--slice):
                       Cases: <repeated|random|structured>-<N[B|k|m]>@L<1..10> (default structured-16k@L6)
   prettyM             Backends: native | vir | fir-native | emscripten
                       Cases: <nested|fill|deep>-<N>@W<width> or canonical vector name (default nested-256@W80; deep <= 256)
+                      Timing phases: --timing-phase total (default) | execute (isolates Wasm compute from JS marshaling)
 
 Subcommands:
-  run      [--slice S] --backend SPEC [--case SPEC] [--warmup 3] [--repeats 5] [--out-bytes FILE] [--stdout-bytes] [--expected-sha256 HEX]
+  run      [--slice S] [--timing-phase total|execute] --backend SPEC [--case SPEC] [--warmup 3] [--repeats 5] [--out-bytes FILE] [--stdout-bytes] [--expected-sha256 HEX]
   parity   [--slice S] (--backends LIST | --backend SPEC ...) [--study quick|suite] --out DIR
-  sweep    [--slice S] (--backends LIST | --backend SPEC ...) [--kind K] [--sizes LIST] [--levels LIST | --widths LIST] [--warmup 3] [--warmup-ms 250] --out DIR
-  compare  [--slice S] --baseline SPEC --candidate SPEC [--case SPEC] [--passes 6] [--repeats 5] --out DIR
+  sweep    [--slice S] [--timing-phase total|execute] (--backends LIST | --backend SPEC ...) [--kind K] [--sizes LIST] [--levels LIST | --widths LIST] [--warmup 3] [--warmup-ms 250] --out DIR
+  compare  [--slice S] [--timing-phase total|execute] --baseline SPEC --candidate SPEC [--case SPEC] [--passes 6] [--repeats 5] [--expected-sha256 HEX] --out DIR
   profile  [--slice S] --backend SPEC [--case SPEC] [--profile-rounds 20] [--profiler auto|v8|perf|samply] --out DIR
 
 Backend specs:
@@ -624,7 +383,7 @@ async function runSingle(opts) {
         repeats: opts.repeats,
       });
       const ver = driver.verifyResult(steady, c, `${handle.label} ${c.id}`);
-      const outputSha256 = sha256Bytes(steady.bytes);
+      const outputSha256 = sha256(steady.bytes);
       let semanticOracleChecked = ver.semanticOracleChecked;
       if (opts.expectedSha256) {
         assert.equal(
@@ -645,6 +404,7 @@ async function runSingle(opts) {
       console.log(
         JSON.stringify({
           slice: opts.slice,
+          timingPhase: opts.timingPhase,
           backend: handle.label,
           case: c.id,
           inputSize: c.size,
@@ -654,6 +414,7 @@ async function runSingle(opts) {
           outputSha256,
           semanticOracleChecked,
           timingBoundary: handle.timingBoundary ?? null,
+          ...(steady.phaseTimings ? { phaseTimings: steady.phaseTimings } : {}),
           samplesNs: steady.samplesNs,
           stats: summarizeSamplesMs(samplesMs),
         }),
@@ -688,7 +449,7 @@ async function runParity(opts) {
         for (const h of handles) {
           const res = await h.runOnceCase(c);
           driver.verifyResult(res, c, `${h.label} ${c.id}`);
-          const outSha = sha256Bytes(res.bytes);
+          const outSha = sha256(res.bytes);
           if (!referenceByCase.has(c.id)) {
             referenceByCase.set(c.id, { bytes: res.bytes, sha256: outSha, producer: h.label });
           } else {
@@ -794,7 +555,7 @@ async function runSweep(opts) {
             repeats: opts.repeats,
           });
           const ver = driver.verifyResult(steady, c, `${h.label} ${c.id}`);
-          const outSha = sha256Bytes(steady.bytes);
+          const outSha = sha256(steady.bytes);
           if (!referenceByCase.has(c.id)) {
             referenceByCase.set(c.id, { bytes: steady.bytes, sha256: outSha, producer: h.label });
           } else {
@@ -842,6 +603,7 @@ async function runSweep(opts) {
             verificationMode,
             allRepeatsValidated: steady.allRepeatsValidated === true,
             validationScope: steady.allRepeatsValidated === true ? "every-repeat" : "last-repeat-only",
+            ...(steady.phaseTimings ? { phaseTimings: steady.phaseTimings } : {}),
             samplesNs: steady.samplesNs,
             stats,
             throughput: tp,
@@ -897,7 +659,7 @@ async function runSweep(opts) {
       };
 
       const eligibility = evaluateRunEligibility({ identityCheck });
-      const boundaryNote = driver.timingBoundaryNote(crossBackendParityChecked);
+      const boundaryNote = driver.timingBoundaryNote(crossBackendParityChecked, opts.timingPhase);
       const passLabel = opts.slice === "lean-zip" ? "PASS (exact+inflate)" : "PASS (exact)";
       const verificationCell = (m) => {
         if (eligibility.invalidated) return `INVALIDATED (${eligibility.reason})`;
@@ -911,6 +673,7 @@ async function runSweep(opts) {
         schemaVersion: "lean-vir.hillclimb-sweep/v1",
         createdAt: new Date().toISOString(),
         slice: opts.slice,
+        timingPhase: opts.timingPhase,
         sizeUnit: driver.sizeUnit,
         scaleUnit: driver.scaleUnitForKind(opts.kind),
         singleBackendVerificationLabel: driver.singleBackendVerificationLabel,
@@ -942,8 +705,24 @@ async function runSweep(opts) {
         note: "Single-machine parametric sweep; use `compare` (balanced AB/BA with >= 6 passes) for before/after landing decisions.",
       };
 
+      const hasPhaseTimings = measurements.some((m) => Boolean(m.phaseTimings));
+      const phaseSection = hasPhaseTimings
+        ? [
+            "## Phase Breakdown (medians, ms)",
+            "",
+            "| Case | Backend | Marshal (ms) | Execute (ms) | Decode (ms) | Total (ms) |",
+            "| --- | --- | ---: | ---: | ---: | ---: |",
+            ...measurements.map((m) => {
+              const p = m.phaseTimings;
+              return `| \`${m.caseId}\` | \`${m.backend}\` | ${p?.marshalMs ?? "-"} | ${p?.executeMs ?? "-"} | ${p?.decodeMs ?? "-"} | ${p?.totalMs ?? "-"} |`;
+            }),
+            "",
+          ]
+        : [];
+
+      const phaseHeading = opts.timingPhase === "total" ? "" : `, phase=${opts.timingPhase}`;
       const mdLines = [
-        `# ${opts.slice} Parametric Scalability Sweep (${opts.kind})`,
+        `# ${opts.slice} Parametric Scalability Sweep (${opts.kind}${phaseHeading})`,
         "",
         ...(eligibility.invalidated
           ? [
@@ -961,6 +740,7 @@ async function runSweep(opts) {
             `| \`${m.caseId}\` | \`${m.backend}\` | ${m.stats.medianMs} | ${m.stats.iqrMs} | ${m.throughput ?? "-"} | ${m.ratioVsNative ? `${m.ratioVsNative}×` : "-"} | ${verificationCell(m)} |`,
         ),
         "",
+        ...phaseSection,
         `## Empirical Scaling Exponents (\`time ~ ${driver.sizeUnit}^alpha\`)`,
         "",
         `| Backend | ${driver.paramHeader} | Points | Exponent alpha | Tail alpha | R^2 | Status |`,
@@ -991,13 +771,14 @@ export async function runCompare(opts, { driverOverride = null } = {}) {
     "--passes must be an even integer >= 2 for balanced AB/BA order (>= 6 required for a directional verdict)",
   );
 
+  const timingPhase = opts.timingPhase ?? "total";
   const driver = driverOverride ?? getSliceDriver(opts.slice);
   // Validate case BEFORE creating --out or opening handles.
   const c = driver.makeCaseFromSpec(opts.caseSpec);
 
   return await withHandles(
     [opts.baseline, opts.candidate],
-    (spec) => driver.openBackend(spec, opts),
+    (spec) => driver.openBackend(spec, { ...opts, timingPhase }),
     async ([baseline, candidate]) => {
       const outDir = await ensureFreshOutDir(opts.outDir);
       const distinctImplementations = countDistinctImplementations([baseline, candidate]);
@@ -1013,7 +794,7 @@ export async function runCompare(opts, { driverOverride = null } = {}) {
         baseWarm.bytes,
         `semantic mismatch during warmup on ${c.id}: candidate differs from baseline`,
       );
-      const expectedSha256 = sha256Bytes(baseWarm.bytes);
+      const expectedSha256 = sha256(baseWarm.bytes);
       if (opts.expectedSha256) {
         assert.equal(
           expectedSha256,
@@ -1041,6 +822,8 @@ export async function runCompare(opts, { driverOverride = null } = {}) {
       const runs = [];
       const baselinePassNs = [];
       const candidatePassNs = [];
+      const baselinePhaseSamples = [];
+      const candidatePhaseSamples = [];
       let sequence = 0;
 
       for (let pass = 1; pass <= opts.passes; pass += 1) {
@@ -1055,10 +838,15 @@ export async function runCompare(opts, { driverOverride = null } = {}) {
             warmup: passWarmup,
             repeats: opts.repeats,
           });
-          const outSha = sha256Bytes(steady.bytes);
+          const outSha = sha256(steady.bytes);
           assert.equal(outSha, expectedSha256, `parity drift on pass ${pass} (${role})`);
           const medNs = Math.round(median(steady.samplesNs));
           passResults[role] = medNs;
+          if (steady.phaseTimings) {
+            (role === "baseline" ? baselinePhaseSamples : candidatePhaseSamples).push(
+              steady.phaseTimings,
+            );
+          }
           const repeatsValidated = steady.allRepeatsValidated === true || opts.repeats <= 1;
           runs.push({
             sequence,
@@ -1071,6 +859,7 @@ export async function runCompare(opts, { driverOverride = null } = {}) {
             elapsed_ns: medNs,
             repeats: opts.repeats,
             raw_samples_ns: steady.samplesNs,
+            ...(steady.phaseTimings ? { phase_timings: steady.phaseTimings } : {}),
             status: "ok",
             validated: semanticOracleChecked && repeatsValidated,
             semantic_oracle_checked: semanticOracleChecked,
@@ -1096,6 +885,7 @@ export async function runCompare(opts, { driverOverride = null } = {}) {
         distinct_implementations: distinctImplementations,
         semantic_oracle_checked: semanticOracleChecked,
         verification_mode: verificationMode,
+        timing_phase: timingPhase,
         baseline_identity_sha256: baseline.identity.identitySha256,
         candidate_identity_sha256: candidate.identity.identitySha256,
         baseline_verification: baseVerify,
@@ -1115,10 +905,19 @@ export async function runCompare(opts, { driverOverride = null } = {}) {
           "no semantic oracle (single distinct implementation on generated case without golden trace or --expected-sha256); raw measurements retained for noise analysis only";
       }
 
+      const phaseBreakdown =
+        baselinePhaseSamples.length > 0 || candidatePhaseSamples.length > 0
+          ? {
+              baseline: summarizePhaseTimings(baselinePhaseSamples),
+              candidate: summarizePhaseTimings(candidatePhaseSamples),
+            }
+          : null;
+
       const bundle = {
         schemaVersion: "lean-vir.hillclimb-compare/v1",
         createdAt: new Date().toISOString(),
         slice: opts.slice,
+        timingPhase,
         caseInfo: driver.caseInfoSummary(c, expectedSha256),
         schedule: {
           order: "AB/BA",
@@ -1130,6 +929,7 @@ export async function runCompare(opts, { driverOverride = null } = {}) {
         crossBackendParityChecked,
         semanticOracleChecked,
         verificationMode,
+        ...(phaseBreakdown ? { phaseBreakdown } : {}),
         host: hostInfo(),
         baseline: baseline.identity,
         candidate: candidate.identity,
@@ -1150,7 +950,12 @@ export async function runCompare(opts, { driverOverride = null } = {}) {
           measured_verdict: summary.verdict,
           hypothesis: opts.hypothesis ?? `Compare ${candidate.label} against ${baseline.label} on ${c.id}`,
           mechanism: opts.mechanism ?? null,
-          representative_workload: { slice: opts.slice, case: c.id, repeatsPerPass: opts.repeats },
+          representative_workload: {
+            slice: opts.slice,
+            timingPhase,
+            case: c.id,
+            repeatsPerPass: opts.repeats,
+          },
           focused_workload: null,
           baseline: baseline.identity,
           candidate: candidate.identity,
@@ -1169,6 +974,7 @@ export async function runCompare(opts, { driverOverride = null } = {}) {
             warmups: opts.warmup,
             repetitions: opts.passes,
             order: "AB/BA",
+            timing_phase: timingPhase,
           },
           endpoint: { expected: `sha256:${expectedSha256}`, observed: `sha256:${expectedSha256}` },
           attribution: opts.attribution ?? null,
@@ -1210,7 +1016,16 @@ export async function runCompare(opts, { driverOverride = null } = {}) {
         throw new Error(`artifact identity drift detected during comparison (see ${join(outDir, "identity-check.json")})`);
       }
 
-      const output = { outDir, slice: opts.slice, case: c.id, verificationMode, semanticOracleChecked, summary };
+      const output = {
+        outDir,
+        slice: opts.slice,
+        timingPhase,
+        case: c.id,
+        verificationMode,
+        semanticOracleChecked,
+        ...(phaseBreakdown ? { phaseBreakdown } : {}),
+        summary,
+      };
       if (!driverOverride) {
         console.log(JSON.stringify(output, null, 2));
       }
@@ -1243,7 +1058,7 @@ async function runProfile(opts) {
       const outDir = await ensureFreshOutDir(opts.outDir);
       const pre = await handle.runOnceCase(c);
       const ver = driver.verifyResult(pre, c, `pre-profile ${handle.label} ${c.id}`);
-      const expectedSha256 = sha256Bytes(pre.bytes);
+      const expectedSha256 = sha256(pre.bytes);
       let semanticOracleChecked = ver.semanticOracleChecked;
       if (opts.expectedSha256) {
         assert.equal(expectedSha256, opts.expectedSha256, "pre-profile expected sha256 mismatch");
@@ -1269,7 +1084,7 @@ async function runProfile(opts) {
         const postBytes = cmd.parseOutputFile
           ? (await cmd.parseOutputFile(outBytesPath)).bytes
           : new Uint8Array(await readFile(outBytesPath));
-        assert.equal(sha256Bytes(postBytes), expectedSha256, "post-profile native output sha256 mismatch");
+        assert.equal(sha256(postBytes), expectedSha256, "post-profile native output sha256 mismatch");
       } else {
         await handle.runSteadyCase(c, { warmup: opts.warmup, repeats: 1 });
         const preNormalizedRequest =
@@ -1297,7 +1112,7 @@ async function runProfile(opts) {
             : lastRes;
         const lastBytes = finalized?.bytes instanceof Uint8Array ? finalized.bytes : null;
         assert.ok(lastBytes instanceof Uint8Array, "profile steady loop produced no output bytes");
-        const postSha = sha256Bytes(lastBytes);
+        const postSha = sha256(lastBytes);
         assert.equal(postSha, expectedSha256, "post-profile output sha256 mismatch");
         capture.steadyObservation.verifiedSha256 = postSha;
       }

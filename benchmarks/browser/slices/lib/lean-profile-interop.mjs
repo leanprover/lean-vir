@@ -169,9 +169,12 @@ export function buildCompareReviewManifest(bundle, { samplesFile = "observations
       ? "Unvalidated (no_semantic_oracle): directional verdict withheld; observations excluded from performance decisions."
       : `Measured verdict (${bundle.summary.verdict}): ${bundle.summary.reason}. Leave final acceptance/rejection to investigator review.`;
 
+  const timingPhase = bundle.timingPhase ?? "total";
+  const phaseFlag = timingPhase !== "total" ? ` --timing-phase ${timingPhase}` : "";
+  const phaseCohort = timingPhase !== "total" ? `; timing_phase=${timingPhase}` : "";
   const manifest = {
     schema: "lean-profile-review-alpha",
-    title: `${bundle.slice} AB/BA comparison (${bundle.caseInfo.id}): ${controlConfig} vs ${candidateConfig}`,
+    title: `${bundle.slice} AB/BA comparison (${bundle.caseInfo.id}${timingPhase !== "total" ? `, ${timingPhase}` : ""}): ${controlConfig} vs ${candidateConfig}`,
     summary: summaryText,
     datasets: [
       {
@@ -181,9 +184,9 @@ export function buildCompareReviewManifest(bundle, { samplesFile = "observations
         samples: samplesFile,
         format: "jsonl",
         boundary: routeBoundaryText,
-        cohort: `slice=${bundle.slice}; case=${bundle.caseInfo.id}; ${bundle.caseInfo.nodeCount !== undefined ? `scale=${bundle.caseInfo.size}; nodes=${bundle.caseInfo.nodeCount}; request_bytes=${bundle.caseInfo.requestBytes}; width=${bundle.caseInfo.width}` : `input_bytes=${bundle.caseInfo.bytes}; level=${bundle.caseInfo.level}`}; warmups=${bundle.schedule.warmup}`,
+        cohort: `slice=${bundle.slice}; case=${bundle.caseInfo.id}${phaseCohort}; ${bundle.caseInfo.nodeCount !== undefined ? `scale=${bundle.caseInfo.size}; nodes=${bundle.caseInfo.nodeCount}; request_bytes=${bundle.caseInfo.requestBytes}; width=${bundle.caseInfo.width}` : `input_bytes=${bundle.caseInfo.bytes}; level=${bundle.caseInfo.level}`}; warmups=${bundle.schedule.warmup}`,
         identity: `host=${bundle.host.hostname} (${bundle.host.platform}, node ${bundle.host.nodeVersion}); baseline=${bundle.baseline.identitySha256.slice(0, 12)}; candidate=${bundle.candidate.identitySha256.slice(0, 12)}; input=${bundle.caseInfo.inputSha256.slice(0, 12)}`,
-        command: `hillclimb compare --slice ${bundle.slice} --baseline ${bundle.baseline.label} --candidate ${bundle.candidate.label} --case ${bundle.caseInfo.id} --passes ${bundle.schedule.passes} --repeats ${bundle.schedule.repeatsPerPass}`,
+        command: `hillclimb compare --slice ${bundle.slice}${phaseFlag} --baseline ${bundle.baseline.label} --candidate ${bundle.candidate.label} --case ${bundle.caseInfo.id} --passes ${bundle.schedule.passes} --repeats ${bundle.schedule.repeatsPerPass}`,
         expected_exit_status: 0,
       },
     ],
@@ -309,6 +312,9 @@ export function buildSweepReviewManifest(bundle) {
       : bundle.widths
         ? ` --widths ${bundle.widths.join(",")}`
         : "";
+    const timingPhase = bundle.timingPhase ?? "total";
+    const phaseFlag = timingPhase !== "total" ? ` --timing-phase ${timingPhase}` : "";
+    const phaseCohort = timingPhase !== "total" ? `; timing_phase=${timingPhase}` : "";
     const verificationBoundary =
       bundle.crossBackendParityChecked === false
         ? `${singleModeLabel}; single distinct implementation`
@@ -324,9 +330,9 @@ export function buildSweepReviewManifest(bundle) {
       boundary: routeBoundaries
         ? `${verificationBoundary}; per-route boundaries: ${routeBoundaries}`
         : `in-process steady-state call duration after warmup (${verificationBoundary})`,
-      cohort: `slice=${bundle.slice}; kind=${bundle.kind}; scale=${firstRow.inputSize ?? firstRow.inputBytes}; ${firstRow.nodeCount !== undefined ? `nodes=${firstRow.nodeCount}; request_bytes=${firstRow.requestBytes}` : `bytes=${firstRow.inputBytes}`}; param=${paramLabel}; warmup=${bundle.warmup}; repeats=${bundle.repeats}`,
+      cohort: `slice=${bundle.slice}; kind=${bundle.kind}${phaseCohort}; scale=${firstRow.inputSize ?? firstRow.inputBytes}; ${firstRow.nodeCount !== undefined ? `nodes=${firstRow.nodeCount}; request_bytes=${firstRow.requestBytes}` : `bytes=${firstRow.inputBytes}`}; param=${paramLabel}; warmup=${bundle.warmup}; repeats=${bundle.repeats}`,
       identity: `host=${bundle.host.hostname} (${bundle.host.platform}, node ${bundle.host.nodeVersion}); input=${firstRow.inputSha256.slice(0, 12)}`,
-      command: `hillclimb sweep --slice ${bundle.slice} --backends ${configs.join(",")} --kind ${bundle.kind} --sizes ${bundle.sizes.join(",")}${paramFlag}`,
+      command: `hillclimb sweep --slice ${bundle.slice}${phaseFlag} --backends ${configs.join(",")} --kind ${bundle.kind} --sizes ${bundle.sizes.join(",")}${paramFlag}`,
       expected_exit_status: 0,
     });
 
