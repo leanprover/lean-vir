@@ -93,6 +93,8 @@ export async function checkLeanWorkers(cdp) {
           plain, moved: [...new Uint8Array(moved.pixels)],
           portDetached: source.byteLength === 0,
           typedPort: channel.capture.last === moved,
+          errorMessage: call('workerErrorMessage', new ErrorEvent('error', {message: 'tile failed'})),
+          plainError: call('workerErrorMessage', new Event('error')),
           duplicateTransferError,
           duplicateBufferAttached: duplicateBuffer.byteLength === 8,
         };
@@ -121,6 +123,7 @@ export async function checkLeanWorkers(cdp) {
     accepted: [2, 4], completed: [2, 1, 4], detached: [0, 0, 0], stopped: true, typed: true,
     pixels: expectedPixels, restarted: expectedPixels, plain: "plain-message", moved: [1, 3, 5, 7],
     portDetached: true, typedPort: true,
+    errorMessage: "tile failed", plainError: null,
     duplicateTransferError: true, duplicateBufferAttached: true,
   });
 }

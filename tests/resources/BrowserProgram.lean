@@ -102,6 +102,11 @@ public def Vir.Resources.Test.closePort (port : @& MessagePort) : DomM Unit :=
   MessagePort.close port
 
 @[vir_export]
+public def Vir.Resources.Test.workerErrorMessage (event : @& Event) : DomM (Js.Nullable Js.String) := do
+  let some error ← event.as? ErrorEvent | Js.Nullable.null
+  return Js.Nullable.ofJs (← ErrorEvent.getMessage error)
+
+@[vir_export]
 public def Vir.Resources.Test.postDuplicateTransfer (port : @& MessagePort)
     (buffer : @& Js.ArrayBuffer) : DomM Unit := do
   let transfer : TransferList ← js#[Js.erase buffer, Js.erase buffer]

@@ -34,7 +34,7 @@ def stopTileWorker (worker : Worker) : DomM Unit :=
 Use the native `addEventListener` API for worker events. The generated event
 map gives `message` and `messageerror` callbacks a `MessageEvent`. Inside an
 effect callback that receives a native `signal`, pass it to each listener so
-the browser removes both registrations when that effect ends:
+the browser removes both registrations when that effect ends.
 
 ```lean
 worker.addEventListener "message" (signal := signal) fun (event : MessageEvent) => do
@@ -45,34 +45,27 @@ worker.addEventListener "messageerror" (signal := signal) fun (event : MessageEv
   reportUnclonableMessage event
 ```
 
-The caller owns each worker and port. Listener cancellation removes that
-listener; it does not terminate a worker or close a port. Call
-`Worker.terminate worker` when work should stop immediately, and
-`MessagePort.close port` when a channel endpoint is no longer needed. Worker
-termination does not run Lean cleanup in that worker.
+The caller owns each worker and port. Aborting a listener's signal removes
+the listener. Call `MessagePort.close port` to close a channel endpoint.
+Call `Worker.terminate worker` for a hard stop. Termination discards pending
+work and skips cleanup in that worker. Start a new worker to resume.
 
-The native `error` event reports script loading and worker failures. Its
-general event view can be narrowed with `event.as? ErrorEvent` before calling
-`ErrorEvent.getMessage`. `MessagePort` uses the same event API;
-call `MessagePort.start port` after registering listeners, as in JavaScript.
+The native `error` event reports script loading and worker failures. Narrow
+its event with `event.as? ErrorEvent` before calling `ErrorEvent.getMessage`.
+On a `MessagePort`, call `MessagePort.start port` after registering listeners.
 
-The application owns message freshness. Give each render a generation or job
-ID, ignore results whose ID is no longer current, and call `Worker.terminate`
-for a hard stop. Termination discards work without running Lean cleanup in
-that worker, so use it for work whose result is no longer needed; restart by
-making a fresh worker and posting a new job.
+Give each render a generation or job ID and ignore results from older jobs.
 
-When using `prepareProgramAssets`, `PreparedProgramAssets.share()` creates a
-one-shot `MessagePort` carrying the prepared program to a worker. This is the
-worker handoff described in
-[resource lifetime](../reference/RESOURCE_LIFETIME.md#owned-programs-from-in-memory-bytes)
-and introduced with the prepared-runtime sharing API in
-[#415](https://github.com/leanprover/lean-vir/pull/415). Transfer that port in
-the worker-start message's transfer list, then have the worker call
-`createProgram({ prepared: port })`. Each worker gets an independent program
-instance and host state. Reuse the prepared assets to create another port for a
-restart. See [resource lifecycle](../reference/RESOURCE_LIFETIME.md) for
-ownership and cancellation details.
+## Sharing prepared work
+
+- To send a prepared program, use `PreparedProgramAssets.share()` to create a
+  one-shot `MessagePort`. Include the port in the message and transfer list.
+  The worker calls `createProgram({ prepared: port })`. Create a fresh port
+  from the same assets for each restart.
+- To share only the compiled runtime, send a [`PreparedRuntime.share()`
+  snapshot](../reference/RESOURCE_LIFETIME.md#share-verified-runtime-preparation-with-workers)
+  in the message. The worker checks the expected runtime ID and supplies
+  its own IR package set. Each program has independent state.
 
 The browser resource test exercises a Lean-generated Mandelbrot RGBA tile
 inside a worker, transfers the returned pixel buffer, filters an older job,
