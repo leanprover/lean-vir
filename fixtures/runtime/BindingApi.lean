@@ -476,6 +476,16 @@ example :
     } : React.ReactM React.Node) =
     jsx%{<span>hello   world</span>} := rfl
 
+-- The parser leaves the whitespace following an interpolation for the text run.
+example (a b : Js.String) :
+    (jsx%{<span>{a} {b} c</span>} : React.ReactM React.Node) =
+    jsx%{<span>{a}&#32;{b}&#32;c</span>} := rfl
+
+-- A quoted attribute is still a Lean string literal before reference decoding.
+example :
+    (jsx%{<span className="a\nb"/>} : React.ReactM React.Node) =
+    jsx%{<span className="a&#10;b"/>} := rfl
+
 example :
     (jsx%{<input disabled/>} : React.ReactM React.Node) =
     jsx%{<input disabled={(← JsValue.ofBool true)}/>} := rfl
@@ -505,6 +515,8 @@ example (_text : Js.String) : True := by
   fail_if_success have _ : React.ReactM React.Node := jsx%{<div __proto__="x"/>}
   fail_if_success have _ : React.ReactM React.Node := jsx%{<span title="a &bogus;"/>}
   fail_if_success have _ : React.ReactM React.Node := jsx%{<span>a &bogus;</span>}
+  fail_if_success have _ : React.ReactM React.Node := jsx%{<span>a & b</span>}
+  fail_if_success have _ : React.ReactM React.Node := jsx%{<span>a &</span>}
   fail_if_success have _ : React.ReactM React.Node := jsx%{<My-Component/>}
   trivial
 

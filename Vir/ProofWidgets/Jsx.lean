@@ -293,7 +293,7 @@ elab_rules : term
 -- TextCommentsView.getText collapses spaces. Until upstream offers a whitespace
 -- policy, use its text tokens and decoder. Gaps around line breaks disappear,
 -- surviving lines join with one space, and references are always literal data.
-private meta partial def jsxText (run : Lean.Html.Syntax.TextCommentsView) : CoreM String := do
+private meta def jsxText (run : Lean.Html.Syntax.TextCommentsView) : CoreM String := do
   let mut out := ""
   let mut gap := ""
   let mut afterBreak := false
