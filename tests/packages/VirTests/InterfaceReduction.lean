@@ -12,6 +12,7 @@ public import Vir.React.Types
 public meta import Vir.Attributes
 public meta import Vir.Compiler.HostValidation
 public meta import Vir.Compiler.Interface.Encode
+public meta import Vir.Compiler.Interface.ToExpr
 -- Policy controls intentionally inspect private traversal without exporting it.
 meta import all Vir.Compiler.Interface.Classify.Core
 meta import Vir.Compiler.Interface.Classify.Reduce
@@ -19,6 +20,78 @@ meta import Vir.Compiler.Interface.Classify.Reduce
 public section
 
 namespace InterfaceReduction
+
+private def expectedStringCall : Vir.Interface.ExpectedSignature := {
+  args := #[.string]
+  result := .string
+  effect := .pure
+}
+
+private def actualStringCall (argName : String) : Vir.Interface.ClassifiedSignature := {
+  args := #[{ name := argName, type := .string }]
+  result := .string
+  effect := .pure
+}
+
+private def callbackContract (argumentName : String) : Vir.Interface.InterfaceType :=
+  .function #[{ name := argumentName, type := .string }] (.string) .pure
+
+private def packetDescriptor : Vir.Interface.StructureDescriptor := {
+  constructorName := `InterfaceReduction.Packet.mk
+  trivialField? := none
+  storage := { objectFieldCount := 1, usizeFieldCount := 0, scalarByteSize := 0 }
+  fields := #[{
+    name := "value"
+    type := .string
+    layout := .object 0
+    isSubobject := false
+  }]
+}
+
+-- Expected exports are compared as typed value contracts. Lean parameter names
+-- are documentation details and must not change the JavaScript call contract.
+#eval show IO Unit from do
+  unless expectedStringCall.matches (actualStringCall "input") do
+    throw <| IO.userError "typed expected signature rejected its matching export"
+  unless expectedStringCall.matches (actualStringCall "value") do
+    throw <| IO.userError "typed expected signature compared Lean binder names"
+  let expectedCallback : Vir.Interface.ExpectedSignature := {
+    args := #[callbackContract "left"]
+    result := .unit
+    effect := .pure
+  }
+  let actualCallback : Vir.Interface.ClassifiedSignature := {
+    args := #[{ name := "callback", type := callbackContract "renamed" }]
+    result := .unit
+    effect := .pure
+    erasedPrefixArgs := 2
+  }
+  unless expectedCallback.matches actualCallback do
+    throw <| IO.userError "typed expected signature compared nested labels, callback names, or erased slots"
+  let expectedPacket : Vir.Interface.ExpectedSignature := {
+    args := #[.structure `InterfaceReduction.Packet "Packet" packetDescriptor]
+    result := .unit
+    effect := .pure
+  }
+  let actualPacket : Vir.Interface.ClassifiedSignature := {
+    args := #[{
+      name := "packet"
+      type := .structure `InterfaceReduction.Packet "display label changed" packetDescriptor
+    }]
+    result := .unit
+    effect := .pure
+  }
+  unless expectedPacket.matches actualPacket do
+    throw <| IO.userError "typed expected signature compared omitted structure display labels"
+  unless !(expectedStringCall.matches {
+      args := #[{ name := "input", type := .string }]
+      result := .nat
+      effect := .pure
+    }) do
+    throw <| IO.userError "typed expected signature accepted a different result"
+  unless !expectedStringCall.matches { (actualStringCall "input") with effect := .runtime } do
+    throw <| IO.userError "typed expected signature accepted a different effect"
+  let _ : Lean.Expr := Lean.toExpr expectedStringCall
 
 structure Carrier where
   type : Type

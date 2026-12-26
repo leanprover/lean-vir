@@ -83,6 +83,11 @@ public unsafe def main : IO Unit := do
 
   let unknown := collectName {} `Lean.unknownNative #[`Root, `Lean.unknownNative] {}
   expect "unregistered native remains missing" (unknown.missingExterns.size == 1)
+  match (packageBlockingDiagnostics unknown manifest).toList with
+  | [.missingNativeExtern dependency] =>
+      expect "blocking diagnostic keeps native declaration identity" <|
+        dependency.name == `Lean.unknownNative
+  | _ => throw <| IO.userError "native resolution: structured missing-native blocker was not retained"
   let [unregistered] := unknown.missingExterns.toList
     | throw <| IO.userError "native resolution: unregistered dependency count"
   expect "unselected dependency has no synthetic resolution attempts"
