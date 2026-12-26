@@ -1150,16 +1150,8 @@ try {
   })()`);
   assert.deepEqual(preparedRuntimeWorkers, {
     compileCalls: 1,
-    results: [
-      {
-        values: [true, true, true], sameModule: true, separateMemories: true,
-        peerActive: true, bothDisposed: true, receivedWasmBytes: false,
-      },
-      {
-        values: [true, true, true], sameModule: true, separateMemories: true,
-        peerActive: true, bothDisposed: true, receivedWasmBytes: false,
-      },
-    ],
+    // Both workers must match the independent byte-based preparation above.
+    results: [ownedWorker, ownedWorker],
   });
   const preparedRuntimeRequests = requests.slice(preparedRuntimeStart);
   for (const suffix of ["/runtime/bundle.json", "/runtime/runtime.wasm"])
