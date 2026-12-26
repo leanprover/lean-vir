@@ -9,12 +9,29 @@ import all Vir.Browser.Types
 import all Vir.Js.Types
 import all Vir.React.Types
 public import Vir.ProofWidgets.Jsx
+public import Vir.UI.React
 public meta import Lean.Elab.Command
 import Vir
+import BindingImports
 
 open Lean.Vir
 open Lean.Vir.Browser
 open scoped Lean.Vir.Js
+
+-- Importing the extensions must not add VIR policies to the binding namespaces.
+example : True := by
+  fail_if_success have _ := @React.Hooks.useDismiss
+  fail_if_success have _ := @React.Hooks.useFloating
+  fail_if_success have _ := @React.Hooks.useRovingFocus
+  fail_if_success have _ := @React.Hooks.useLeanRef
+  fail_if_success have _ := @React.Hooks.useBrowserLayoutEffect
+  fail_if_success have _ := @React.Hooks.Native.useBrowserLayoutEffect
+  fail_if_success have _ := @React.Hooks.Internal.useBrowserLayoutEffect
+  fail_if_success have _ := @Browser.Internal.addDismissLayer
+  fail_if_success have _ := @Browser.Internal.observeResizeUntilAbort
+  fail_if_success have _ := @Document.addDismissLayer
+  fail_if_success have _ := @Element.observeGeometry
+  trivial
 
 -- JSX literals need no Jsx scope and can be the final do-block action.
 example (label : Js.String) : React.ReactM React.Node := do
@@ -151,7 +168,7 @@ example (_void : Js.Function0 Unit) (_unary : Js.Function1 Js.String Js.String)
 example : React.ReactM React.Node := do
   let values : Js.Array React.Node ← Js.Array.empty
   let state ← React.Hooks.useState (React.Initial.ofValue values)
-  let count ← React.Hooks.useLeanRef (0 : Nat)
+  let count ← UI.React.useLeanRef (0 : Nat)
   React.Hooks.useEffect do
     count.modify (· + 1)
     return none
@@ -587,7 +604,7 @@ example (setup : React.EffectCallback) (target : EventTarget) (tick : Js.Functio
   let flag ← JsValue.ofBool active
   let deps ← deps#[target, tick, flag, js#"key", (js#!"active={flag}")]
   React.Hooks.useEffect setup (.ofJs deps)
-  React.Hooks.useBrowserLayoutEffect setup (.ofJs (← deps#[]))
+  UI.React.useBrowserLayoutEffect setup (.ofJs (← deps#[]))
   let _ ← React.Hooks.useMemo tick deps
   let _ ← React.Hooks.useCallback tick deps
   pure ()
@@ -618,15 +635,15 @@ example (tick : Js.Function0 Unit) (native : React.EffectCallback)
   React.Hooks.useEffect (deps := ← deps#[tick]) do
     let id ← Timer.setInterval tick.callVoid 1000
     return Timer.clearInterval id
-  React.Hooks.useBrowserLayoutEffect do
+  UI.React.useBrowserLayoutEffect do
     tick.callVoid
     return none
   React.Hooks.useEffect fun signal => do
     unless ← signal.aborted do tick.callVoid
-  Lean.Vir.React.Hooks.useBrowserLayoutEffect fun signal => do
+  Lean.Vir.UI.React.useBrowserLayoutEffect fun signal => do
     if ← signal.aborted then return
     tick.callVoid
-  React.Hooks.useBrowserLayoutEffect native xs
+  UI.React.useBrowserLayoutEffect native xs
   Lean.Vir.React.Hooks.useEffect native xs
 
 example (setup : AbortSignal → DomM Unit) (xs : React.DependencyList) : React.ReactM Unit :=
@@ -840,9 +857,9 @@ example (documentSignal layoutSignal : AbortSignal) (pending : Js.Promise Js.Str
   AbortSignal.aborted signal
 
 example (doc : Document) (signal : AbortSignal) (panel : Element) : DomM Unit := do
-  let escOnly ← doc.addDismissLayer signal fun _ => pure ()
+  let escOnly ← UI.addDismissLayer doc signal fun _ => pure ()
   escOnly.remove
-  let popover ← doc.addDismissLayer signal (fun
+  let popover ← UI.addDismissLayer doc signal (fun
       | .escape event => event.preventDefault
       | .outside _ => pure ())
     (onOutside := fun event => do
@@ -851,7 +868,7 @@ example (doc : Document) (signal : AbortSignal) (panel : Element) : DomM Unit :=
   popover.remove
 
 example : True := by
-  fail_if_success have _ : DismissLayer := ⟨pure ()⟩
+  fail_if_success have _ : UI.DismissLayer := ⟨pure ()⟩
   trivial
 
 /-! `then` and `catch` take Lean callbacks in any VIR effect and follow returned promises. -/

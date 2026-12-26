@@ -1,7 +1,7 @@
 /- Copyright (c) 2026 Lean FRO LLC. Released under Apache 2.0. -/
 module
 
-public import Vir.Browser
+public import Vir.UI
 public meta import Vir.Attributes
 
 public section
@@ -122,7 +122,7 @@ inductive LocationWrite where
 @[vir_export] def addEscapeLayer (signal : AbortSignal) (preventDefault : Bool)
     (allowEscape : Bool) (onDismiss : Js.Function1 Js.String Unit) : DomM (Js.Function0 Unit) := do
   let doc ← Document.current
-  let layer ← doc.addDismissLayer signal (fun
+  let layer ← UI.addDismissLayer doc signal (fun
       | .escape event => do
         if preventDefault then event.preventDefault
         onDismiss.callVoid (← js#"escape")
@@ -134,7 +134,7 @@ inductive LocationWrite where
     (focusTarget : Js.Nullable HTMLElement)
     (onDismiss : Js.Function1 Js.String Unit) : DomM (Js.Function0 Unit) := do
   let doc ← Document.current
-  let layer ← doc.addDismissLayer signal (fun
+  let layer ← UI.addDismissLayer doc signal (fun
       | .escape _ => do
         if let some target := Js.Nullable.toOption focusTarget then target.focus
         onDismiss.callVoid (← js#"escape")
@@ -147,7 +147,7 @@ inductive LocationWrite where
 @[vir_export] def addAbortDuringLayer (controller : AbortController) (onEscapeTrigger : Bool)
     (onDismiss : Js.Function0 Unit) : DomM (Js.Function0 Unit) := do
   let doc ← Document.current
-  let layer ← doc.addDismissLayer (← controller.getSignal) (fun _ => onDismiss.callVoid)
+  let layer ← UI.addDismissLayer doc (← controller.getSignal) (fun _ => onDismiss.callVoid)
     (onEscape := fun _ => do
       if onEscapeTrigger then controller.abort
       return onEscapeTrigger)
@@ -159,8 +159,8 @@ inductive LocationWrite where
 @[vir_export] def addSelfRemoveLayer (signal : AbortSignal) (onEscapeTrigger : Bool)
     (onDismiss : Js.Function0 Unit) : DomM (Js.Function0 Unit) := do
   let doc ← Document.current
-  let handleRef ← RuntimeRef.new (none : Option DismissLayer)
-  let layer ← doc.addDismissLayer signal (fun _ => onDismiss.callVoid)
+  let handleRef ← RuntimeRef.new (none : Option UI.DismissLayer)
+  let layer ← UI.addDismissLayer doc signal (fun _ => onDismiss.callVoid)
     (onEscape := fun _ => do
       if onEscapeTrigger then
         if let some h ← handleRef.get then h.remove
@@ -177,7 +177,7 @@ inductive LocationWrite where
     (onDismiss : Js.Function1 Js.String Unit) : DomM (Js.Function0 Unit) := do
   let doc ← Document.current
   let shouldThrow ← RuntimeRef.new true
-  let layer ← doc.addDismissLayer signal (fun
+  let layer ← UI.addDismissLayer doc signal (fun
       | .escape _ => do
         if let some target := Js.Nullable.toOption focusTarget then target.focus
         if !throwInPredicate && (← shouldThrow.get) then

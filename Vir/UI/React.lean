@@ -1,13 +1,70 @@
 /- Copyright (c) 2026 Lean FRO LLC. Released under Apache 2.0 license. -/
 module
 
-public import Vir.React.Core
+public import Vir.React
+public import Vir.UI
+-- Reuse the private binding and callback conversions without exposing them
+-- through the ordinary React import.
+import all Vir.React.Generated
+import all Vir.React.Core
+
+/-! VIR hooks composed from React bindings and the shared DOM helpers in `Vir.UI`. -/
 
 public section
 
-namespace Lean.Vir.React.Hooks
-open Browser
+namespace Lean.Vir.UI.React
+open Lean.Vir.Browser Lean.Vir.React Lean.Vir.React.Hooks
 open scoped Lean.Vir.Js
+
+/-- Persist a mutable Lean `RuntimeRef` across renders of one mounted React
+component instance. The cell keeps its identity across
+re-renders, Strict Mode replay, and `<Suspense>` hide/reveal. Read and write
+the ref inside event handlers or effects. Use
+`Hooks.useState` for values that affect rendered output. -/
+def useLeanRef {α : Type} (initial : α) : ReactM (Lean.Vir.RuntimeRef α) := do
+  let box ← Hooks.useRef
+    (← Lean.Vir.Js.Nullable.null (α := Lean.Vir.JSL (Lean.Vir.RuntimeRef α)))
+  match Lean.Vir.Js.Nullable.toOption (← Ref.get box) with
+  | some handle => Lean.Vir.LeanRef.fromJSL handle
+  | none =>
+      let cell ← Lean.Vir.RuntimeRef.new initial
+      Ref.set box (Lean.Vir.Js.Nullable.ofJs (← Lean.Vir.LeanRef.toJSL cell))
+      return cell
+
+-- Inlining this wrapper into a client would reference a private host import.
+/-- Forward the exact setup and dependency array to the browser-aware effect. -/
+@[noinline] def Native.useBrowserLayoutEffect (setup : EffectCallback)
+    (deps : Js.UndefinedOr DependencyList) : ReactM Unit :=
+  Hooks.Native.useBrowserLayoutEffect setup deps
+
+namespace Cleanup
+
+/-- Like `useEffect` with a returned Lean cleanup, before paint in a browser
+and as a passive effect without a document. -/
+def useBrowserLayoutEffect (setup : Browser.DomM (Option (Browser.DomM Unit)))
+    (deps : Option DependencyList := none) : ReactM Unit := do
+  UI.React.Native.useBrowserLayoutEffect (← Hooks.Cleanup.toCallback setup)
+    (← Hooks.effectDeps deps)
+
+end Cleanup
+
+namespace Dom
+
+/-- Run Lean DOM work before paint, falling back to a passive effect without a document.
+Use `UI.React.useBrowserLayoutEffect (deps := ← deps#[target]) fun signal => do ...`.
+Omit `deps` for every commit. Use `deps#[]` for no reactive inputs.
+Cleanup, failed setup and host disposal abort the signal as in `Hooks.useEffect`.
+A native `EffectCallback` takes an explicit `Js.UndefinedOr DependencyList`. -/
+def useBrowserLayoutEffect (setup : Browser.AbortSignal → Browser.DomM Unit)
+    (deps : Option DependencyList := none) : ReactM Unit := do
+  UI.React.Native.useBrowserLayoutEffect (← EffectCallback.ofLean setup)
+    (← Hooks.effectDeps deps)
+
+end Dom
+
+export Lean.Vir.UI.React.Native (useBrowserLayoutEffect)
+export Dom (useBrowserLayoutEffect)
+export Cleanup (useBrowserLayoutEffect)
 
 -- The owner chooses the lifetime. Read nodes after all sibling refs commit,
 -- even when a stable ref points at a replacement node.
@@ -232,7 +289,7 @@ def useDismiss (anchor popup : Ref (Js.Nullable Element)) (active : Bool)
             if let some origin := Js.Nullable.toOption (← Ref.get anchor) then
               if ← DOMNode.contains target origin then return false
       return true
-    discard <| doc.addDismissLayer signal onDismiss (onOutside := onOutside)
+    discard <| UI.addDismissLayer doc signal onDismiss (onOutside := onOutside)
     doc.addEventListener "pointerdown" press (capture := true) (signal := signal)
     doc.addEventListener "pointerup" release (capture := true) (signal := signal)
     doc.addEventListener "pointercancel" release (capture := true) (signal := signal)
@@ -300,7 +357,7 @@ private def attachFloating (signal : AbortSignal) (dispose : Js.Function0 Unit)
   style.setProperty (← js#"overflow") (Js.Nullable.ofJs (← js#"auto"))
   let position := place origin surface style maxHeight
   position
-  origin.observeGeometry surface position signal
+  UI.observeGeometry origin surface position signal
   let leaveAction ← RuntimeRef.new onLeave
   let pointer ← RuntimeRef.new pointerOpened
   let pending ← RuntimeRef.new (none : Option Timeout)
@@ -386,4 +443,4 @@ def useFloating (anchor popup : Ref (Js.Nullable Element)) (active : Bool)
         let live ← attachFloating signal dispose a b (← inlineStyle.getStyle) pointerOpened onLeave
         slot.set (some live)
 
-end Lean.Vir.React.Hooks
+end Lean.Vir.UI.React

@@ -210,7 +210,7 @@ async function checkNavigation(runtime) {
   const action = call("makeAction", () => { actions++; });
   check(action() === undefined && actions === 1, "DOM zero-argument action");
 
-  // Public Document.addDismissLayer: nested Escape, outside press/focusin,
+  // Public UI.addDismissLayer: nested Escape, outside press/focusin,
   // synchronous unregister, veto, preventDefault, remove, and abort edges.
   const dispatchEscape = (opts = {}) => {
     const ev = new KeyboardEvent("keydown", { key: "Escape", cancelable: true, bubbles: true, ...opts });
