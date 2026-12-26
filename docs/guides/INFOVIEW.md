@@ -135,7 +135,9 @@ def widget : Lean.Widget.Module where
 [Owned programs from in-memory bytes](../reference/RESOURCE_LIFETIME.md#owned-programs-from-in-memory-bytes),
 with the same checks, cancellation and host defaults. You supply the Wasm and
 its envelope, and you dispose the programs you create: they do not depend on the
-displayed widget. Each prepared runtime still reads and compiles its own Wasm.
+displayed widget. A worker can reuse the compiled module by adopting a
+[shared snapshot](../reference/RESOURCE_LIFETIME.md#share-verified-runtime-preparation-with-workers)
+with its own expected runtime content ID.
 The module also exports `LeanError`, `LeanArgumentError` and
 `ProgramCreationError`. A Web Worker cannot import widget modules, so its script
 still needs its own copy of the SDK. Treat other named exports as internal.
