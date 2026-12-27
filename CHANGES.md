@@ -8,6 +8,13 @@
    `isCurrent : DomM Bool` predicate, routes ordinary synchronous setup throws
    to `onSetupError` only while current, and keeps passive cleanup and fatal
    runtime retirement safe.
+ - [ui] Isolate subtree render errors with `UI.React.errorBoundary` and read
+   the enclosing boundary's per-mount `AbortSignal` via
+   `UI.React.useBoundarySignal` (or `useBoundarySignal()` from
+   `lean-vir/react-host-bindings` in native JavaScript React children). Supports
+   failure-scoped `retry`, `Object.is` `resetKey` resets, guarded `onError`,
+   fatal runtime retirement rethrow, and an optional `staticFallback`
+   SSR/hydration gate.
  - [jsx] Use Lean's HTML grammar for `jsx%{...}`. Inline spaces now
    produce text children, multiline text joins with spaces, and text and
    quoted attributes decode character references. Escape literal ampersands
