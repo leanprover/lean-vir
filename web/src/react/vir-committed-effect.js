@@ -4,16 +4,10 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
-import * as React from "react";
 import { callbackRetired, hostContext } from "../host-boundary.js";
 import { collectCleanupError, throwCollectedErrors } from "../runtime/cleanup.js";
 
-// A server has no insertion phase. Select once so hook order stays fixed.
-const useBrowserInsertionEffect = typeof document === "undefined"
-  ? () => {}
-  : React.useInsertionEffect;
-
-export function createCommittedEffectHostBindings(lifecycle) {
+export function createCommittedEffectHostBindings(lifecycle, React) {
   return {
     "react.useCommittedEffectIsCurrent": (predicate) => Boolean(predicate()),
     "react.useCommittedEffect": (setup, deps, externalSignal, onSetupError) => {
@@ -25,8 +19,9 @@ export function createCommittedEffectHostBindings(lifecycle) {
 
       // Insertion phase: pure JS ref identity only (never enters Wasm or aborts).
       // Survives hidden <Suspense> trees and retires before any new layout effect
-      // can deliver a stale reply on replacement or unmount.
-      useBrowserInsertionEffect(() => {
+      // can deliver a stale reply on replacement or unmount. React 19 SSR treats
+      // useInsertionEffect as a silent noop.
+      React.useInsertionEffect(() => {
         committed.current = token;
         return () => {
           if (committed.current === token) committed.current = null;
@@ -37,7 +32,13 @@ export function createCommittedEffectHostBindings(lifecycle) {
       // StrictMode replays invoke a new setup closure with its own `live` flag
       // and controller, so an earlier setup can never become current again.
       React.useEffect(() => {
-        if (lifecycle.phase !== "active" || callbackRetired(setup)) return undefined;
+        if (
+          lifecycle.phase !== "active" ||
+          lifecycle.signal?.aborted ||
+          callbackRetired(setup)
+        ) {
+          return undefined;
+        }
         if (externalSignal?.aborted) return undefined;
 
         let live = true;
@@ -55,6 +56,7 @@ export function createCommittedEffectHostBindings(lifecycle) {
           committed.current === token &&
           !signal.aborted &&
           lifecycle.phase === "active" &&
+          !lifecycle.signal?.aborted &&
           !callbackRetired(setup);
 
         const cleanup = () => {
@@ -70,12 +72,31 @@ export function createCommittedEffectHostBindings(lifecycle) {
         };
 
         lifecycle.addDisposable(cleanup, cleanup);
+        // Dispose resourcesFor(signal) promptly if an external or lifecycle
+        // signal aborts while the component remains mounted.
+        const parentSources = [];
+        if (lifecycle.signal) parentSources.push(lifecycle.signal);
+        if (externalSignal) parentSources.push(externalSignal);
+        if (parentSources.length > 0) {
+          AbortSignal.any(parentSources).addEventListener("abort", cleanup, {
+            once: true,
+            signal: controller.signal,
+          });
+        }
+
         try {
           setup(signal, isCurrent);
+          if (signal.aborted) {
+            cleanup();
+            return undefined;
+          }
           return cleanup;
         } catch (error) {
           // Fatal runtime retirement must never be turned into a recoverable error.
-          const fatal = lifecycle.phase !== "active" || callbackRetired(setup);
+          const fatal =
+            lifecycle.phase !== "active" ||
+            Boolean(lifecycle.signal?.aborted) ||
+            callbackRetired(setup);
           const wasCurrent = !fatal && isCurrent();
           let cleanupError;
           let hasCleanupError = false;
@@ -85,6 +106,15 @@ export function createCommittedEffectHostBindings(lifecycle) {
             cleanupError = err;
             hasCleanupError = true;
           }
+          const stillReportable =
+            wasCurrent &&
+            committed.current === token &&
+            !externalSignal?.aborted &&
+            !lifecycle.signal?.aborted &&
+            lifecycle.phase === "active" &&
+            !callbackRetired(setup) &&
+            onSetupError !== undefined &&
+            !callbackRetired(onSetupError);
           if (fatal || onSetupError === undefined) {
             if (hasCleanupError) {
               throw new AggregateError(
@@ -94,7 +124,7 @@ export function createCommittedEffectHostBindings(lifecycle) {
             }
             throw error;
           }
-          if (wasCurrent && lifecycle.phase === "active" && !callbackRetired(onSetupError)) {
+          if (stillReportable) {
             if (hasCleanupError) {
               try {
                 onSetupError(error);

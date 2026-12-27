@@ -6,47 +6,17 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import * as React from "react";
 import { renderToString } from "react-dom/server";
-import { build } from "esbuild";
 
-import { createHostLifecycle, resourcesFor } from "../../web/src/host/vir-active-host-bindings.js";
+import {
+  createHostLifecycle,
+  HostLifecycle,
+  resourcesFor,
+} from "../../web/src/host/vir-active-host-bindings.js";
 import { createBrowserEventHostBindings } from "../../web/src/host/vir-dom-host-bindings.js";
 import { VIR_CALLBACK_RETIRED } from "../../web/src/host-boundary.js";
 import { createCommittedEffectHostBindings } from "../../web/src/react/vir-committed-effect.js";
 
 const unlessAborted = createBrowserEventHostBindings()["browser.abortSignal.unlessAborted"];
-
-// Bundle vir-committed-effect.js with a controllable React hook driver so tests
-// can observe exact insertion -> layout -> passive, StrictMode replay, Suspense
-// hide/reveal, and unmount ordering in Node without a browser.
-const bundled = await build({
-  entryPoints: [new URL("../../web/src/react/vir-committed-effect.js", import.meta.url).pathname],
-  write: false,
-  bundle: true,
-  format: "esm",
-  plugins: [{
-    name: "committed-effect-hook-driver",
-    setup(builder) {
-      builder.onResolve({ filter: /^react$/ }, ({ path }) => ({ path, namespace: "driver" }));
-      builder.onLoad({ filter: /.*/, namespace: "driver" }, () => ({
-        contents: `export const useRef = (...a) => globalThis.__virCommittedEffectReact.useRef(...a);
-          export const useMemo = (...a) => globalThis.__virCommittedEffectReact.useMemo(...a);
-          export const useInsertionEffect = (...a) => globalThis.__virCommittedEffectReact.useInsertionEffect(...a);
-          export const useEffect = (...a) => globalThis.__virCommittedEffectReact.useEffect(...a);`,
-      }));
-    },
-  }],
-});
-
-// Provide a minimal document sentinel before importing the bundled browser build
-// so module initialization selects React.useInsertionEffect.
-const hadDocument = Object.hasOwn(globalThis, "document");
-const previousDocument = globalThis.document;
-if (!hadDocument) globalThis.document = {};
-const driverMod = await import(
-  `data:text/javascript;base64,${Buffer.from(bundled.outputFiles[0].text).toString("base64")}`
-);
-if (!hadDocument) delete globalThis.document;
-else globalThis.document = previousDocument;
 
 function createHookDriver() {
   const slots = [];
@@ -78,7 +48,7 @@ function createHookDriver() {
     });
   }
 
-  globalThis.__virCommittedEffectReact = {
+  const react = {
     useRef(initial) {
       const i = cursor++;
       if (i === slots.length) slots.push({ current: initial });
@@ -100,6 +70,7 @@ function createHookDriver() {
   };
 
   return {
+    react,
     render(fn) {
       cursor = 0;
       pendingInsertion = [];
@@ -117,7 +88,7 @@ function createHookDriver() {
       this.commitPassive();
     },
     strictReplay() {
-      // Simulate React 19 StrictMode unmount/remount of passive (and insertion) effects.
+      // Simulate React 19 StrictMode unmount/remount of passive and insertion effects.
       for (const entry of mountedPassive.values()) {
         entry.cleanup?.();
         entry.cleanup = undefined;
@@ -157,7 +128,7 @@ function retireable(fn) {
 
 test("SSR renderToString runs no effects and acquires no lifecycle resources", () => {
   const lifecycle = createHostLifecycle();
-  const bindings = createCommittedEffectHostBindings(lifecycle);
+  const bindings = createCommittedEffectHostBindings(lifecycle, React);
   let setups = 0;
   function Component() {
     bindings["react.useCommittedEffect"](() => { setups++; }, [], undefined, undefined);
@@ -173,7 +144,7 @@ test("SSR renderToString runs no effects and acquires no lifecycle resources", (
 test("replacement/unmount retires identity in insertion phase before new layout effects, even with identical selection", () => {
   const driver = createHookDriver();
   const lifecycle = createHostLifecycle();
-  const bindings = driverMod.createCommittedEffectHostBindings(lifecycle);
+  const bindings = createCommittedEffectHostBindings(lifecycle, driver.react);
   const isCurrentCall = bindings["react.useCommittedEffectIsCurrent"];
 
   const selection = { id: "same-selection" };
@@ -193,11 +164,6 @@ test("replacement/unmount retires identity in insertion phase before new layout 
     );
   });
   driver.commitAll();
-  assert.equal(isCurrentCall(capturedPredicate), true);
-  assert.equal(capturedSignal.aborted, false);
-
-  // Simulate <Suspense> hide: layout effects disconnect, insertion & passive stay mounted.
-  // Identity stays current and signal stays un-aborted.
   assert.equal(isCurrentCall(capturedPredicate), true);
   assert.equal(capturedSignal.aborted, false);
 
@@ -221,7 +187,7 @@ test("replacement/unmount retires identity in insertion phase before new layout 
 test("StrictMode replay never makes an earlier setup current again", () => {
   const driver = createHookDriver();
   const lifecycle = createHostLifecycle();
-  const bindings = driverMod.createCommittedEffectHostBindings(lifecycle);
+  const bindings = createCommittedEffectHostBindings(lifecycle, driver.react);
   const isCurrentCall = bindings["react.useCommittedEffectIsCurrent"];
 
   const attempts = [];
@@ -258,10 +224,10 @@ test("StrictMode replay never makes an earlier setup current again", () => {
   lifecycle.dispose();
 });
 
-test("external signal pre-abort skips setup, mid-flight abort retires immediately, and toggling signal keeps deps length fixed", () => {
+test("external signal pre-abort skips setup, mid-flight abort disposes resourcesFor immediately, and toggling signal keeps deps length fixed", () => {
   const driver = createHookDriver();
   const lifecycle = createHostLifecycle();
-  const bindings = driverMod.createCommittedEffectHostBindings(lifecycle);
+  const bindings = createCommittedEffectHostBindings(lifecycle, driver.react);
   const isCurrentCall = bindings["react.useCommittedEffectIsCurrent"];
 
   const abortedExternal = new AbortController();
@@ -295,9 +261,14 @@ test("external signal pre-abort skips setup, mid-flight abort retires immediatel
   assert.equal(isCurrentCall(active.predicate), true);
 
   const liveExternal = new AbortController();
+  const disposed = [];
   driver.render(() => {
     bindings["react.useCommittedEffect"](
-      (signal, predicate) => { setups++; active = { signal, predicate }; },
+      (signal, predicate) => {
+        setups++;
+        active = { signal, predicate };
+        resourcesFor(signal).defer(() => disposed.push("resource"));
+      },
       ["k1"],
       liveExternal.signal,
       undefined,
@@ -306,10 +277,15 @@ test("external signal pre-abort skips setup, mid-flight abort retires immediatel
   driver.commitAll();
   assert.equal(setups, 2);
   assert.equal(isCurrentCall(active.predicate), true);
+  assert.equal(lifecycle.debugResourceCounts().active, 1);
 
+  // Aborting externalSignal while mounted must immediately dispose resourcesFor(signal)
+  // and remove the lifecycle disposable without waiting for unmount or deps change.
   liveExternal.abort("stop-now");
   assert.equal(active.signal.aborted, true);
   assert.equal(isCurrentCall(active.predicate), false);
+  assert.deepEqual(disposed, ["resource"]);
+  assert.equal(lifecycle.debugResourceCounts().active, 0);
 
   driver.unmountInsertion();
   driver.unmountPassive();
@@ -317,10 +293,122 @@ test("external signal pre-abort skips setup, mid-flight abort retires immediatel
   lifecycle.dispose();
 });
 
+test("external signal aborting synchronously inside setup without throwing cleans up immediately", () => {
+  const driver = createHookDriver();
+  const lifecycle = createHostLifecycle();
+  const bindings = createCommittedEffectHostBindings(lifecycle, driver.react);
+
+  const ext = new AbortController();
+  const disposed = [];
+  let capturedPredicate = null;
+  driver.render(() => {
+    bindings["react.useCommittedEffect"](
+      (signal, predicate) => {
+        capturedPredicate = predicate;
+        resourcesFor(signal).defer(() => disposed.push("sync-abort"));
+        ext.abort("cancelled-sync");
+      },
+      ["sync"],
+      ext.signal,
+      undefined,
+    );
+  });
+  driver.commitAll();
+  assert.deepEqual(disposed, ["sync-abort"]);
+  assert.equal(bindings["react.useCommittedEffectIsCurrent"](capturedPredicate), false);
+  assert.equal(lifecycle.debugResourceCounts().active, 0);
+  lifecycle.dispose();
+});
+
+test("pre-aborted lifecycle.signal skips setup cleanly", () => {
+  const driver = createHookDriver();
+  const parent = new AbortController();
+  parent.abort("parent-dead");
+  const lifecycle = new HostLifecycle(parent.signal);
+  const bindings = createCommittedEffectHostBindings(lifecycle, driver.react);
+
+  let setups = 0;
+  driver.render(() => {
+    bindings["react.useCommittedEffect"](() => { setups++; }, ["k"], undefined, undefined);
+  });
+  driver.commitAll();
+  assert.equal(setups, 0);
+  assert.equal(lifecycle.debugResourceCounts().active, 0);
+});
+
+test("deps === undefined re-runs every commit, while unchanged deps keep current attempt with fresh setup closure", () => {
+  const driver = createHookDriver();
+  const lifecycle = createHostLifecycle();
+  const bindings = createCommittedEffectHostBindings(lifecycle, driver.react);
+  const isCurrentCall = bindings["react.useCommittedEffectIsCurrent"];
+
+  // deps === undefined -> runs on every render/commit, retiring prior attempt.
+  const runs = [];
+  driver.render(() => {
+    bindings["react.useCommittedEffect"](
+      (signal, pred) => runs.push({ signal, pred }),
+      undefined,
+      undefined,
+      undefined,
+    );
+  });
+  driver.commitAll();
+  assert.equal(runs.length, 1);
+  assert.equal(isCurrentCall(runs[0].pred), true);
+
+  driver.render(() => {
+    bindings["react.useCommittedEffect"](
+      (signal, pred) => runs.push({ signal, pred }),
+      undefined,
+      undefined,
+      undefined,
+    );
+  });
+  driver.commitAll();
+  assert.equal(runs.length, 2);
+  assert.equal(runs[0].signal.aborted, true);
+  assert.equal(isCurrentCall(runs[0].pred), false);
+  assert.equal(isCurrentCall(runs[1].pred), true);
+
+  // Unchanged deps with a brand new setup closure keeps attempt #1 alive without re-running.
+  const driver2 = createHookDriver();
+  const bindings2 = createCommittedEffectHostBindings(lifecycle, driver2.react);
+  let captured = null;
+  let count = 0;
+  driver2.render(() => {
+    bindings2["react.useCommittedEffect"](
+      (signal, pred) => { count++; captured = { signal, pred }; },
+      ["stable"],
+      undefined,
+      undefined,
+    );
+  });
+  driver2.commitAll();
+  assert.equal(count, 1);
+
+  driver2.render(() => {
+    bindings2["react.useCommittedEffect"](
+      () => { count++; },
+      ["stable"],
+      undefined,
+      undefined,
+    );
+  });
+  driver2.commitAll();
+  assert.equal(count, 1);
+  assert.equal(bindings2["react.useCommittedEffectIsCurrent"](captured.pred), true);
+
+  driver.unmountInsertion();
+  driver.unmountPassive();
+  driver2.unmountInsertion();
+  driver2.unmountPassive();
+  lifecycle.dispose();
+});
+
 test("both promise branches are guarded before Lean entry via per-setup signal", async () => {
   const driver = createHookDriver();
   const lifecycle = createHostLifecycle();
-  const bindings = driverMod.createCommittedEffectHostBindings(lifecycle);
+  const bindings = createCommittedEffectHostBindings(lifecycle, driver.react);
 
   const okGate = Promise.withResolvers();
   const errGate = Promise.withResolvers();
@@ -355,10 +443,10 @@ test("both promise branches are guarded before Lean entry via per-setup signal",
   lifecycle.dispose();
 });
 
-test("ordinary synchronous setup throws reach onSetupError only while current; fatal retirement propagates", () => {
+test("ordinary synchronous setup throws reach onSetupError only while current; cleanup errors and fatal retirement propagate", () => {
   const driver = createHookDriver();
   const lifecycle = createHostLifecycle();
-  const bindings = driverMod.createCommittedEffectHostBindings(lifecycle);
+  const bindings = createCommittedEffectHostBindings(lifecycle, driver.react);
 
   // 1. Ordinary throw while current: partial resources released, onSetupError called with exact error.
   const ordinary = new Error("ordinary-setup-failure");
@@ -394,7 +482,47 @@ test("ordinary synchronous setup throws reach onSetupError only while current; f
   driver.commitAll();
   assert.deepEqual(reported2, [], "stale setup error must not call onSetupError");
 
-  // 3. Ordinary throw without onSetupError rethrows exact error.
+  // 3. Cleanup aborting externalSignal during setup failure suppresses onSetupError.
+  const ext3 = new AbortController();
+  const reported3 = [];
+  driver.render(() => {
+    bindings["react.useCommittedEffect"](
+      (signal) => {
+        resourcesFor(signal).defer(() => ext3.abort("aborted-in-cleanup"));
+        throw new Error("boom-before-cleanup-abort");
+      },
+      ["c2b"],
+      ext3.signal,
+      (err) => reported3.push(err),
+    );
+  });
+  driver.commitAll();
+  assert.deepEqual(reported3, [], "post-cleanup recheck must skip onSetupError");
+
+  // 4. Cleanup error + onSetupError throw produces AggregateError preserving both.
+  const cleanupErr = new Error("cleanup-boom");
+  const handlerErr = new Error("handler-boom");
+  driver.render(() => {
+    bindings["react.useCommittedEffect"](
+      (signal) => {
+        resourcesFor(signal).defer(() => { throw cleanupErr; });
+        throw new Error("setup-boom");
+      },
+      ["c2c"],
+      undefined,
+      () => { throw handlerErr; },
+    );
+  });
+  driver.commitInsertion();
+  assert.throws(
+    () => driver.commitPassive(),
+    (err) =>
+      err instanceof AggregateError &&
+      err.errors[0] === handlerErr &&
+      err.errors[1] === cleanupErr,
+  );
+
+  // 5. Ordinary throw without onSetupError rethrows exact error.
   const uncaught = new Error("no-handler");
   driver.render(() => {
     bindings["react.useCommittedEffect"](() => { throw uncaught; }, ["c3"], undefined, undefined);
@@ -402,7 +530,7 @@ test("ordinary synchronous setup throws reach onSetupError only while current; f
   driver.commitInsertion();
   assert.throws(() => driver.commitPassive(), (err) => err === uncaught);
 
-  // 4. Fatal runtime retirement during setup NEVER calls onSetupError and propagates the error.
+  // 6. Fatal runtime retirement during setup NEVER calls onSetupError and propagates the error.
   const fatal = new WebAssembly.RuntimeError("wasm trap");
   const fatalReported = [];
   const fatalSetup = retireable(() => {
@@ -417,7 +545,7 @@ test("ordinary synchronous setup throws reach onSetupError only while current; f
   assert.throws(() => driver.commitPassive(), (err) => err === fatal);
   assert.deepEqual(fatalReported, [], "fatal runtime retirement must never be turned into a recoverable error");
 
-  // 5. Passive cleanup after runtime disposal stays safe and idempotent.
+  // 7. Passive cleanup after runtime disposal stays safe and idempotent.
   const liveSetup = retireable(() => {});
   driver.render(() => {
     bindings["react.useCommittedEffect"](liveSetup, ["c5"], undefined, undefined);
