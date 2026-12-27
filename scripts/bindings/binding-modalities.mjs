@@ -1418,6 +1418,8 @@ export function buildGeneratedOperations(config, generation, descriptorsByRoot) 
       if (["method", "get", "brand"].includes(protocol.access?.kind) && args[0].optional !== undefined) {
         throw new Error(`${protocol.id} cannot have an optional receiver`);
       }
+    } else if (protocol.hostTargets !== undefined) {
+      throw new Error(`${protocol.id} names host targets without optional parameters`);
     }
     if (protocol.access !== undefined) validateProtocolAccess(protocol, args);
     const resultType = overriddenType(

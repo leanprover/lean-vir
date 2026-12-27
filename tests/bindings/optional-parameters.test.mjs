@@ -104,6 +104,9 @@ test("a browser configuration cannot make a call that JavaScript would misread",
   };
   assert.throws(build("browser.messageEvent.getData", (protocol) => { protocol.arguments[0].optional = true; }),
     /cannot have an optional receiver/u);
+  assert.throws(build("browser.timer.setTimeout", (protocol) => {
+    protocol.hostTargets = ["browser.timer.setTimeout", "browser.timer.setInterval"];
+  }), /names host targets without optional parameters/u);
   // `setTimeout` has a hand-written provider, so only the whole-library check sees it.
   assert.throws(build("browser.timer.setTimeout", (protocol) => {
     protocol.arguments.at(-1).optional = true;

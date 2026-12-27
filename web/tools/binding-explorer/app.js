@@ -918,8 +918,21 @@ function symbolMatchesReferenceFilters(group, symbol) {
 
 function modalityText(argument) {
   const mode = argument.modalities;
+  if (argument.publicType !== undefined) {
+    return argument.name + ": " + argument.publicType + " · optional, passed only when given";
+  }
   return argument.name + ": " + argument.type + " · " +
     [mode.representation, mode.passing, mode.retention].join(" / ");
+}
+
+// One line for each host call of a function with optional parameters.
+function hostCallTexts(operation) {
+  const targets = operation.hostTargets ?? [];
+  const required = operation.arguments.length - targets.length + 1;
+  return targets.map((target, count) => "host call: " + target + "(" + [
+    ...(operation.receiver.kind === "argument" ? [operation.receiver.argument] : []),
+    ...operation.arguments.slice(0, required + count),
+  ].map((argument) => argument.name).join(", ") + ")");
 }
 
 function renderOperationPolicy(operation) {
@@ -941,7 +954,7 @@ function renderOperationPolicy(operation) {
     '</span><span aria-hidden="true">→</span><span>' +
     escapeHtml(operation.lean.declaration) + '</span></div><ul><li>' +
     [receiver, ...arguments_, "result: " + operation.result.lean + " · " +
-      [result.representation, result.ownership].join(" / ")]
+      [result.representation, result.ownership].join(" / "), ...hostCallTexts(operation)]
       .map(escapeHtml).join("</li><li>") + "</li></ul>" +
     (signature === undefined ? "" : '<p class="policy-source">Signature: <code>' +
       escapeHtml(String(signature.selection)) + "</code> · " +
