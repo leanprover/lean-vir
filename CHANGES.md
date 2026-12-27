@@ -1,6 +1,9 @@
 # unreleased
 ------------------------------
 
+ - [js] Under `open scoped Lean.Vir.Js`, pass any JavaScript value where `Js.Any`
+   is expected: `port.postMessage payload` needs no `Js.erase`. Lean values still
+   need an explicit conversion (#432).
  - [browser] Pass optional JavaScript parameters as optional Lean arguments, as
    in `ctx.fill .evenodd`, `canvas.toDataURL type (quality := some 0.8)` and
    `controller.abort (reason := why)`. Replace `postMessageWithTransfer` with
