@@ -83,6 +83,10 @@ export function decodeBase64Bytes(base64, label = "base64") {
 }
 
 export async function loadAssetBytes(rpcSession, path, signal) {
+  if (typeof path !== "string" || path.length === 0) {
+    throw new TypeError("VIR asset path must be a non-empty string");
+  }
+  signal?.throwIfAborted();
   const response = await rpcSession.call("Lean.Vir.Infoview.readAsset", { path }, { abortSignal: signal });
   signal?.throwIfAborted();
   if (response?.path !== path) {

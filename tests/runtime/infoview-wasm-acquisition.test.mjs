@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { getEventListeners } from "node:events";
 import test from "node:test";
 
-import { acquireRuntimeWasm, loadWasmModule } from "../../web/app/vir-infoview-wasm.js";
+import { acquireRuntimeWasm, loadAssetBytes, loadWasmModule } from "../../web/app/vir-infoview-wasm.js";
 import { prepareRuntime } from "../../web/src/vir-runtime.js";
 import { descriptorContentId, sha256Hex } from "../../web/src/resources/descriptor.js";
 import { VIR_COMPATIBILITY_VERSION } from "../../web/src/runtime/versions.js";
@@ -95,6 +95,45 @@ test("acquireRuntimeWasm validates options fail-closed", async () => {
     acquireRuntimeWasm({ rpcSession: session, signal: {} }),
     /AbortSignal/,
   );
+});
+
+test("a synchronous transport throw releases the pin and listener before retry", async () => {
+  const pack = await makeEmbeddedReply(wasmReturning(30));
+  const error = new Error("session closed");
+  let calls = 0;
+  const rpc = {
+    call() {
+      if (++calls === 1) throw error;
+      return pack;
+    },
+  };
+  const { signal } = new AbortController();
+  await assert.rejects(pinned(rpc, pack, signal), { cause: error });
+  assert.equal(getEventListeners(signal, "abort").length, 0);
+  const retry = await acquireRuntimeWasm({
+    rpcSession: rpc, wasmPath: "", expectedRuntimeContentId: pack.contentId, signal,
+  });
+  assert.equal(calls, 2);
+  assert.deepEqual(retry.wasmBytes, pack.wasmBytes);
+});
+
+test("a matching pin still requires a compatible runtime with a Wasm payload", async () => {
+  const pack = await makeEmbeddedReply(wasmReturning(11));
+  const program = structuredClone(pack.descriptor);
+  program.kind = "program";
+  program.fileEntries = [{ role: "programSet", path: program.files[0].path }];
+  const incompatible = structuredClone(pack.descriptor);
+  incompatible.compatibility.virVersion++;
+  const wrongMedia = structuredClone(pack.descriptor);
+  wrongMedia.files.find(file => file.path === "vir-upstream.wasm").mediaType = "application/json";
+  for (const [descriptor, expected] of [
+    [program, /Expected VIR runtime bundle/],
+    [incompatible, /unsupported resource runtime compatibility/],
+    [wrongMedia, /Expected VIR Wasm payload/],
+  ]) {
+    const reply = { ...pack, descriptor, contentId: await descriptorContentId(descriptor) };
+    await assert.rejects(pinned({ call: () => reply }, reply), expected);
+  }
 });
 
 test("each failed pinned read releases its listener and admits a fresh retry", async () => {
@@ -190,6 +229,21 @@ for (const path of ["", "widget.wasm"]) {
   });
 }
 
+test("loadAssetBytes rejects invalid paths and prior cancellation before dispatch", async () => {
+  let calls = 0;
+  const rpc = {
+    call(_method, { path }) {
+      calls++;
+      return { path, dataBase64: "AQ==" };
+    },
+  };
+  for (const path of [undefined, null, "", 42]) {
+    await assert.rejects(loadAssetBytes(rpc, path), TypeError);
+  }
+  await assert.rejects(loadAssetBytes(rpc, "app.wasm", AbortSignal.abort()), { name: "AbortError" });
+  assert.equal(calls, 0);
+});
+
 test("assets require a matching path and an independent manifest to prepare", async () => {
   const pack = await makeEmbeddedReply(wasmReturning(3));
   const wasmPath = "app.wasm";
@@ -242,7 +296,7 @@ test("only concurrent peers with the same session and pin share, with independen
   await assert.rejects(again, /content ID mismatch/);
 });
 
-test("one pinned consumer can cancel, the last aborts the RPC, and a late failure spares the retry", async () => {
+test("a pinned retry rejoins a live peer after one caller cancels", async () => {
   const pack = await makeEmbeddedReply(wasmReturning(9));
   const rpc = heldSession();
   const a = new AbortController();
@@ -252,24 +306,37 @@ test("one pinned consumer can cancel, the last aborts the RPC, and a late failur
   a.abort("stop");
   await assert.rejects(first, { name: "AbortError", cause: "stop" });
   assert.equal(rpc.calls[0].abortSignal.aborted, false);
+  const rejoined = pinned(rpc, pack, new AbortController().signal);
+  assert.equal(rpc.calls.length, 1);
   rpc.calls[0].resolve(pack);
   assert.equal((await peer).contentId, pack.contentId);
+  assert.equal((await rejoined).contentId, pack.contentId);
   assert.equal(getEventListeners(b.signal, "abort").length, 0);
   await assert.rejects(pinned(rpc, pack, a.signal), { name: "AbortError" });
   assert.equal(rpc.calls.length, 1);
+});
 
-  const c = new AbortController();
-  const retired = [pinned(rpc, pack, b.signal), pinned(rpc, pack, c.signal)];
+test("a retry inside the last abort handler survives a late transport failure", async () => {
+  const pack = await makeEmbeddedReply(wasmReturning(12));
+  const rpc = heldSession();
+  const a = new AbortController();
+  const b = new AbortController();
+  const retired = [pinned(rpc, pack, a.signal), pinned(rpc, pack, b.signal)];
+  const original = rpc.calls[0];
+  let retry;
+  original.abortSignal.addEventListener("abort", () => {
+    retry = pinned(rpc, pack);
+  }, { once: true });
+  a.abort();
+  assert.equal(original.abortSignal.aborted, false);
   b.abort();
-  assert.equal(rpc.calls[1].abortSignal.aborted, false);
-  c.abort();
-  assert.equal(rpc.calls[1].abortSignal.aborted, true);
-  const retry = pinned(rpc, pack);
-  rpc.calls[1].reject(new Error("late"));
+  assert.equal(original.abortSignal.aborted, true);
+  assert.equal(rpc.calls.length, 2, "the cancelled request must be forgotten before dispatching abort");
+  original.reject(new Error("late"));
   for (const promise of retired) await assert.rejects(promise, { name: "AbortError" });
   const joined = pinned(rpc, pack);
-  assert.equal(rpc.calls.length, 3);
-  rpc.calls[2].resolve(pack);
+  assert.equal(rpc.calls.length, 2);
+  rpc.calls[1].resolve(pack);
   await Promise.all([retry, joined]);
 });
 

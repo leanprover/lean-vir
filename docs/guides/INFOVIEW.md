@@ -149,9 +149,13 @@ async function openRuntime(rpcSession, props, build, signal) {
   explicit content ID share one request. Unpinned and asset reads always start
   fresh, including during a refresh. The helper retains no completed bytes.
   Keep a prepared runtime to open several programs.
-- **Cancellation.** Pass an optional `AbortSignal`. Cancellation rejects the
-  caller with `AbortError` and signals the transport when the last consumer
-  leaves. Peers can finish even if the initiating caller cancels.
+- **Cancellation and retries.** Each caller sets its own deadline by passing
+  an `AbortSignal`, for example `AbortSignal.timeout(10_000)` for ten seconds.
+  Cancellation rejects that caller with `AbortError`. A retry with a fresh
+  signal, the same session and the same pin rejoins the pending request if
+  another caller is still waiting. When the last caller cancels, the helper
+  signals the transport and the next retry starts a new request immediately.
+  A caller that omits the signal can keep a stalled request open indefinitely.
 
 Mark `__VIR_WIDGET__` as external in your bundler, and let Lean fill in the
 module that the Infoview already loads:
