@@ -462,7 +462,7 @@ before this boundary exists. The recovery and static renderers each run in a
 separate function component. Follow the Rules of Hooks in each, and return a
 distinct component when switching between layouts with different hooks.
 
-- **Shared `AbortSignal`:** Read the enclosing boundary's signal in Lean with
+- **Read the shared signal** in Lean with
   `UI.React.useBoundarySignal : ReactM (Option Browser.AbortSignal)` or from
   native JavaScript React children with `useBoundarySignal()` exported by
   `lean-vir/react-host-bindings`. Both observe the exact same signal (`none` /
@@ -476,22 +476,40 @@ distinct component when switching between layouts with different hooks.
   passive cleanup left, so native abort listeners run in the next microtask.
   For queued Lean work use `DomM.onSettled` with the signal. A native check
   of `signal.aborted` alone misses the interval before abort.
-- **Failure-scoped `retry`:** Calling `retry` resets the boundary only if the
-  caught failure is still current; a stale `retry` from an earlier failure
-  cannot clear a newer failure.
-- **`onError`:** Optional `Lean.Vir.Error → Js.String → Browser.DomM Unit`
+- **Retry** resets the boundary only while the same failure is current. A
+  stale `retry` cannot clear a newer failure.
+- **`onError`** is an optional handler of type `Lean.Vir.Error → Js.String → Browser.DomM Unit`
   receiving the thrown value (preserving exact JS identity via `err.toJs`) and
   React's `componentStack` after the boundary signal aborts. Ordinary
   exceptions thrown by `onError` are logged without crashing the fallback UI.
-- **Optional SSR/hydration gate (`staticFallback`):** Omit `staticFallback`
+- **For SSR and hydration**, omit `staticFallback`
   (`none`) to render `children` directly on both server and client. Pass
   `some renderStatic` (including an empty node such as
   `Node.ofJs <$> Js.UndefinedOr.undefined (α := React.Node)`) to render `renderStatic` during SSR
   and React 19 hydration (including deferred `<Suspense>` hydration) before
   switching to `children` on the client.
-- **Fatal runtime retirement:** A Wasm trap or disposed host lifecycle is never
-  converted into a recoverable fallback; `onError` is skipped and the original
-  error is rethrown during render so an outer host boundary can handle it.
+- **Fatal runtime errors** bypass recovery. If a Wasm trap retires the runtime
+  or the host lifecycle has ended, the boundary skips `onError` and rethrows
+  the original error to the outer host.
+
+Native React children need **one cleanup per effect**. Strict Mode can run
+setup twice with the same boundary signal. Using only that signal leaves
+both tasks live. For a task that accepts an abort signal, combine the two
+lifetimes inside the effect.
+
+```js
+const parent = useBoundarySignal();
+React.useEffect(() => {
+  const local = new AbortController();
+  const signal = parent ? AbortSignal.any([parent, local.signal]) : local.signal;
+  if (!signal.aborted) startTask(signal);
+  return () => local.abort();
+}, [parent, startTask]);
+```
+
+This cancels the task when React cleans up the effect. Code that needs to
+reject a reply during replacement layout must also check attempt identity
+at publication time. In Lean, use the `isCurrent` predicate above.
 
 ### Layout vs. passive effects under Suspense
 
