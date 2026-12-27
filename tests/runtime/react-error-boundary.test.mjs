@@ -15,6 +15,7 @@ import {
   HostLifecycle,
   resourcesFor,
 } from "../../web/src/host/vir-active-host-bindings.js";
+import { createBrowserEventHostBindings } from "../../web/src/host/vir-dom-host-bindings.js";
 import { VIR_CALLBACK_RETIRED } from "../../web/src/host-boundary.js";
 import {
   createErrorBoundaryHostBindings,
@@ -151,7 +152,7 @@ const { createRoot, hydrateRoot } = await import("react-dom/client");
 const { flushSync } = await import("react-dom");
 
 async function settlePassive() {
-  // Let React schedule & flush passive effects and our unmount microtask.
+  // Let React schedule and flush passive effects.
   await new Promise((resolve) => setTimeout(resolve, 25));
 }
 
@@ -406,6 +407,111 @@ test("real React 19 Suspense hide/reveal keeps boundary signal live without Abor
   flushSync(() => root.unmount());
 });
 
+test("Activity reconnects committed effects with a live boundary signal", async () => {
+  const lifecycle = createHostLifecycle();
+  const bindings = createBrowserReactHostBindings(lifecycle);
+  const root = createRoot(domDoc.createElement("div"));
+  const attempts = [];
+  function Child() {
+    const parent = useBoundarySignal();
+    bindings["react.useCommittedEffect"]((signal, isCurrent) => {
+      attempts.push({ parent, signal, isCurrent });
+    }, [], parent);
+    return null;
+  }
+  const render = mode => flushSync(() => root.render(React.createElement(
+    React.Activity, { mode },
+    bindings["react.node.errorBoundary"](React.createElement(Child), () => null),
+  )));
+  render("visible");
+  assert.equal(attempts.length, 1);
+  render("hidden");
+  await settlePassive();
+  assert.equal(attempts[0].isCurrent(), false);
+  assert.equal(attempts[0].signal.aborted, true);
+  assert.equal(attempts[0].parent.aborted, false);
+  render("visible");
+  assert.equal(attempts.length, 2);
+  assert.equal(attempts[1].parent, attempts[0].parent);
+  assert.equal(attempts[1].isCurrent(), true);
+  root.unmount();
+  assert.equal(attempts[1].parent.aborted, true);
+  assert.equal(lifecycle.debugResourceCounts().active, 0);
+  lifecycle.dispose();
+});
+
+test("replacement layout cannot deliver to the previous boundary before passive cleanup", () => {
+  const lifecycle = createHostLifecycle();
+  const bindings = createBrowserReactHostBindings(lifecycle);
+  const guard = createBrowserEventHostBindings()["browser.abortSignal.unlessAborted"];
+  const root = createRoot(domDoc.createElement("div"));
+  let deliver;
+  const events = [];
+  function Child() {
+    const signal = useBoundarySignal();
+    React.useEffect(() => {
+      deliver = guard(signal, () => events.push("stale"));
+      resourcesFor(signal).defer(() => events.push("release"));
+    }, [signal]);
+    return null;
+  }
+  function Replacement() {
+    React.useLayoutEffect(() => {
+      events.push("layout");
+      deliver();
+    }, []);
+    return null;
+  }
+  flushSync(() => root.render(bindings["react.node.errorBoundary"](React.createElement(Child), () => null)));
+  flushSync(() => root.render(React.createElement(Replacement)));
+  assert.deepEqual(events, ["layout", "release"]);
+  root.unmount();
+  lifecycle.dispose();
+});
+
+for (const mode of ["visible", "Suspense", "Activity"]) {
+  test(`boundary deletion (${mode}) blocks already queued delivery`, async () => {
+    const lifecycle = createHostLifecycle();
+    const bindings = createBrowserReactHostBindings(lifecycle);
+    const guard = createBrowserEventHostBindings()["browser.abortSignal.unlessAborted"];
+    const root = createRoot(domDoc.createElement("div"));
+    const pending = new Promise(() => {});
+    let signal;
+    function Child({ hide }) {
+      signal = useBoundarySignal();
+      if (hide && mode === "Suspense") throw pending;
+      return React.createElement("span");
+    }
+    function render(hide) {
+      const tree = bindings["react.node.errorBoundary"](
+        React.createElement(Child, { hide }), () => null,
+      );
+      flushSync(() => root.render(mode === "Activity"
+        ? React.createElement(React.Activity, { mode: hide ? "hidden" : "visible" }, tree)
+        : React.createElement(React.Suspense, { fallback: null }, tree)));
+    }
+    render(false);
+    const committed = signal;
+    let releases = 0;
+    resourcesFor(committed).defer(() => releases++);
+    if (mode !== "visible") render(true);
+    await settlePassive();
+    assert.equal(committed.aborted, false);
+    let deliveries = 0;
+    const deliver = guard(committed, () => deliveries++);
+    const reply = Promise.resolve().then(deliver);
+    root.unmount();
+    deliver();
+    if (mode !== "Activity") assert.equal(committed.aborted, true);
+    await reply;
+    assert.equal(deliveries, 0);
+    assert.equal(committed.aborted, true);
+    assert.equal(releases, 1);
+    assert.equal(lifecycle.debugResourceCounts().active, 0);
+    lifecycle.dispose();
+  });
+}
+
 test("real React 19 simultaneous resetKey change + child throw catches error on first pass without swallowing or leaking", async () => {
   await withMutedConsoleError(async () => {
     const lifecycle = createHostLifecycle();
@@ -519,6 +625,7 @@ test("real React 19 catches Error, null, and undefined verbatim, aborts before o
       return bindings["react.node.errorBoundary"](
         React.createElement(Child),
         (err, retry) => {
+          React.useId(); // Recovery has its own function component.
           caught.push(err);
           latestRetry = retry;
           return React.createElement("span", null, `fallback:${String(err)}`);
@@ -829,6 +936,7 @@ test("real React 19 SSR + hydrateRoot: none skips gate, explicit empty staticFal
       undefined,
       undefined,
       () => {
+        React.useId(); // Must not change the gate's hook order on hydration.
         staticCalls++;
         return undefined;
       },

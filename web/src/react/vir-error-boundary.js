@@ -5,6 +5,7 @@ Author: Emilio J. Gallego Arias
 */
 
 import { callbackRetired, hostContext } from "../host-boundary.js";
+import { retireSignal } from "../host/vir-active-host-bindings.js";
 import { collectCleanupError, throwCollectedErrors } from "../runtime/cleanup.js";
 
 // Share one React context across duplicate SDK copies in the same realm so both
@@ -65,7 +66,14 @@ function createSignalState(lifecycle) {
 
 export function createErrorBoundaryHostBindings(lifecycle, React) {
   const BoundarySignalContext = getBoundarySignalContext(React);
-  const activeOwners = new WeakMap();
+
+  function Recovery({ fallback, value, retry }) {
+    return fallback(value, retry);
+  }
+
+  function StaticFallback({ render }) {
+    return render();
+  }
 
   function HydrationGate({ staticFallback, children }) {
     const hydrated = React.useSyncExternalStore(
@@ -73,25 +81,34 @@ export function createErrorBoundaryHostBindings(lifecycle, React) {
       getClientSnapshot,
       getServerSnapshot,
     );
-    return hydrated ? children : staticFallback();
+    return hydrated ? children : React.createElement(StaticFallback, { render: staticFallback });
   }
 
-  // Passive unmount owner: unlike class componentWillUnmount (layout phase),
-  // passive effects do NOT clean up on <Suspense> hide, and deferring unmount
-  // release by one microtask lets React 19 StrictMode's synchronous
-  // disconnectPassiveEffect -> reappearLayoutEffects -> reconnectPassiveEffects
-  // replay keep the committed signal live for children without AbortError.
+  // Insertion identifies a committed generation. Layout disconnects on
+  // Suspense and both layout and passive effects disconnect on Activity
+  // hide or Strict Mode replay. Neither disconnect ends the generation.
   function BoundarySignalOwner({ controller, signal, release, children }) {
-    React.useEffect(() => {
-      activeOwners.set(controller, (activeOwners.get(controller) ?? 0) + 1);
+    const mounted = React.useRef(null);
+    const connected = React.useRef(null);
+    React.useInsertionEffect(() => {
+      mounted.current = controller;
       return () => {
-        const next = (activeOwners.get(controller) ?? 1) - 1;
-        activeOwners.set(controller, next);
-        queueMicrotask(() => {
-          if ((activeOwners.get(controller) ?? 0) === 0) {
-            release(controller, signal);
-          }
-        });
+        mounted.current = null;
+        // Close delivery before replacement layout effects. Abort listeners
+        // can schedule updates, so let passive cleanup run them. A hidden
+        // Activity has already disconnected its passive effects.
+        if (signal.aborted) return;
+        retireSignal(signal);
+        if (connected.current !== controller) {
+          queueMicrotask(() => release(controller, signal));
+        }
+      };
+    }, [controller, signal, release]);
+    React.useEffect(() => {
+      connected.current = controller;
+      return () => {
+        connected.current = null;
+        if (mounted.current !== controller) release(controller, signal);
       };
     }, [controller, signal, release]);
     return children;
@@ -103,6 +120,7 @@ export function createErrorBoundaryHostBindings(lifecycle, React) {
       this._unmounted = false;
       this._attached = new WeakSet();
       this._releaseSignal = (controller, signal) => {
+        if (controller.signal.aborted) return;
         this._attached.delete(controller);
         lifecycle.removeDisposable(controller);
         abortSignalState(controller, signal);
@@ -235,7 +253,11 @@ export function createErrorBoundaryHostBindings(lifecycle, React) {
               : null,
           );
         };
-        return this.props.fallback(failure.value, retry);
+        return React.createElement(Recovery, {
+          fallback: this.props.fallback,
+          value: failure.value,
+          retry,
+        });
       }
 
       const content = this.props.staticFallback !== undefined

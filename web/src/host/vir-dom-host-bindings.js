@@ -20,29 +20,32 @@ function makeGuard(signal) {
   return function guarded(argument) {
     // An earlier abort listener can reenter before our listener runs.
     if (signal.aborted) return;
-    const callbacks = signalCallbacks.get(signal);
-    const callback = callbacks?.get(guarded);
+    const entry = signalCallbacks.get(signal);
+    if (entry?.group.phase !== "active") return;
+    const { callbacks, group } = entry;
+    const callback = callbacks.get(guarded);
     if (callback === undefined) return;
     if (callbackRetired(callback)) callbacks.delete(guarded);
     // Inspecting a callable proxy above may itself trigger abort.
-    else if (!signal.aborted) callback(argument);
+    else if (!signal.aborted && group.phase === "active") callback(argument);
   };
 }
 
 function unlessAborted(signal, callback) {
   const guarded = makeGuard(signal);
   if (signal.aborted) return guarded;
-  let callbacks = signalCallbacks.get(signal);
-  if (callbacks === undefined) {
-    callbacks = new WeakMap();
+  let entry = signalCallbacks.get(signal);
+  if (entry === undefined) {
+    const group = resourcesFor(signal);
+    entry = { group, callbacks: new WeakMap() };
     // Use the owner's cleanup path even when an earlier listener stops
     // propagation. Individual guards are independent of host call rollback.
-    resourcesFor(signal).addDisposable(callbacks, () => signalCallbacks.delete(signal));
-    signalCallbacks.set(signal, callbacks);
+    group.addDisposable(entry, () => signalCallbacks.delete(signal));
+    signalCallbacks.set(signal, entry);
   }
   // The wrapper is a weak key. A failed conversion cannot retain it, and
   // an unrelated host transaction must not revoke a published guard.
-  callbacks.set(guarded, callback);
+  entry.callbacks.set(guarded, callback);
   return guarded;
 }
 

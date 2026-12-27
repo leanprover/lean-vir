@@ -109,9 +109,10 @@ fatal runtime retirement is never converted into a recoverable error. -/
 /-- Read the `Browser.AbortSignal` of the nearest enclosing
 `UI.React.errorBoundary`, or `none` when called outside a boundary. The signal
 aborts synchronously when the enclosing boundary catches an error, rotates
-`resetKey`, or when the owning host lifecycle disposes, and aborts after
-passive unmount while staying live across `<Suspense>` hide/reveal and
-`<React.StrictMode>` replays. Native JavaScript React children calling
+`resetKey`, or when the owning host lifecycle disposes. Removal closes VIR
+delivery guards during commit and aborts during passive cleanup (in the next
+microtask for an already-hidden Activity). The signal survives Strict Mode
+replay and Suspense or Activity hide/reveal. Native JavaScript React children calling
 `useBoundarySignal()` from `lean-vir/react-host-bindings` observe the exact
 same signal. -/
 @[noinline] def useBoundarySignal : ReactM (Option Browser.AbortSignal) := do
@@ -147,6 +148,10 @@ same signal. -/
 `Browser.AbortSignal` (readable via `UI.React.useBoundarySignal` and from
 native JavaScript React children via `useBoundarySignal` in
 `lean-vir/react-host-bindings`).
+
+The boundary catches descendant failures. Constructing `children` eagerly in
+the parent is outside its protection. Both fallback renderers run as separate
+function components and follow React's Rules of Hooks.
 
 - `fallback`: renders recovery UI with the caught `Lean.Vir.Error` (preserving
   exact JavaScript identity via `error.toJs`, including non-`Error` values such

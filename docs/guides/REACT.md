@@ -443,6 +443,7 @@ failure-scoped retry, `Object.is` `resetKey` rotation, a per-mount
 
 ```lean
 import Vir.UI.React
+import Vir.ProofWidgets.Jsx
 
 open Lean.Vir Lean.Vir.React
 
@@ -455,14 +456,26 @@ def viewWithBoundary (content : React.Node) (pageKey : Js.Any) : ReactM React.No
       jsx%{<div role="alert"><button onClick={onRetry}>Retry</button></div>}
 ```
 
+React catches failures in descendants. Build a child component if its render
+can throw. Work that the parent performs while constructing `content` runs
+before this boundary exists. The recovery and static renderers each run in a
+separate function component. Follow the Rules of Hooks in each, and return a
+distinct component when switching between layouts with different hooks.
+
 - **Shared `AbortSignal`:** Read the enclosing boundary's signal in Lean with
   `UI.React.useBoundarySignal : ReactM (Option Browser.AbortSignal)` or from
   native JavaScript React children with `useBoundarySignal()` exported by
   `lean-vir/react-host-bindings`. Both observe the exact same signal (`none` /
-  `null` outside a boundary). Catching an error, rotating `resetKey`, or
-  disposing the host lifecycle aborts it synchronously; unmounting aborts it
-  after passive unmount while keeping the signal live across `<Suspense>`
-  hide/reveal and `<React.StrictMode>` effect replays.
+  `null` outside a boundary). Strict Mode replay, Suspense and Activity
+  hide/reveal preserve the signal. Pass it to `UI.React.useCommittedEffect`
+  to stop an individual request on Activity hide and restart it on reveal.
+- **Removal and replacement** close VIR delivery guards on the boundary signal
+  during commit, before replacement layout effects. A caught error, committed
+  key change or host disposal aborts the signal synchronously. Ordinary
+  removal aborts during passive cleanup. An already-hidden Activity has no
+  passive cleanup left, so native abort listeners run in the next microtask.
+  For queued Lean work use `DomM.onSettled` with the signal. A native check
+  of `signal.aborted` alone misses the interval before abort.
 - **Failure-scoped `retry`:** Calling `retry` resets the boundary only if the
   caught failure is still current; a stale `retry` from an earlier failure
   cannot clear a newer failure.
@@ -526,6 +539,12 @@ def usePreviewRequest (selection : Js.Any) (selectionSignal : AbortSignal)
         (signal := some signal)
 ```
 
+Include every input that changes the request in `deps`. A re-render of the
+same instance with unchanged dependencies and external signal keeps its
+attempt. Check `isCurrent` where a result is published, including inside
+a delayed state updater. A reply can be stale before passive cleanup aborts
+the signal.
+
 - **Insertion-phase identity, passive abort:** VIR tracks the committed attempt
   token in a native `React.useInsertionEffect` ref (never entering Wasm or
   aborting during insertion) and starts/aborts the per-setup `AbortSignal` in
@@ -560,7 +579,7 @@ provided by the opt-in `Vir.UI` modules.
 | `useRef` | `React.Hooks.useRef`, `Ref.get`, `Ref.set` |
 | `useEffect` | `React.Hooks.useEffect` |
 | `useLayoutEffect` | No direct binding. `UI.React.useBrowserLayoutEffect` uses it in browsers and falls back to `useEffect` without a document. |
-| `useInsertionEffect` | No direct binding. `UI.React.useCommittedEffect` uses it internally (pure JS ref identity only) paired with a passive per-setup `AbortSignal`. |
+| `useInsertionEffect` | No direct binding. `UI.React.useCommittedEffect` uses it internally (pure JS ref identity only) paired with a passive per-setup `AbortSignal`. Error boundaries use it to close delivery before cleanup. |
 | `useMemo` / `useCallback` | `React.Hooks.useMemo`, `React.Hooks.useCallback` (preserves `Js.Function0`–`Function3` via `Js.Function.Shape`) |
 | `useContext` | `React.Hooks.useContext` (consumer only; context creation/provider bindings omitted) |
 | `useId` | `React.Hooks.useId : ReactM Js.String` (accessibility IDs only; use stable data IDs for list keys and `Root.createWithPrefix` for multi-root isolation) |

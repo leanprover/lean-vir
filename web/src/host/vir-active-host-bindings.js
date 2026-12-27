@@ -31,6 +31,15 @@ export function resourcesFor(signal) {
   return group;
 }
 
+// Block new acquisitions and guarded deliveries in a React commit phase
+// that cannot run user code. The owner must still abort and drain the group.
+export function retireSignal(signal) {
+  const groups = hostContext().signalResources;
+  const group = groups.get(signal) ?? new HostLifecycle(signal);
+  if (group.phase === "active") group.phase = "retiring";
+  groups.set(signal, group);
+}
+
 export class HostLifecycle {
   constructor(signal) {
     this.signal = signal;
