@@ -1226,6 +1226,15 @@ example (input : HTMLInputElement) (win : Window) (target : EventTarget) (signal
   input.addEventListenerHandle "click" listener
   input.removeEventListener "click" listener
 
+/-- A helper of your own, as in docs/guides/BROWSER.md. -/
+def onEach {σ event : Type} (elements : Array HTMLElement) (name : σ) [EventName name event]
+    (listener : event → DomM Unit) : DomM Unit := do
+  for element in elements do element.addEventListener name listener
+
+example (buttons : Array HTMLElement) (general : Event → DomM Unit) : DomM Unit := do
+  onEach buttons "keydown" fun ev => do discard <| ev.getKey
+  onEach buttons "my-event" general
+
 example (_target : EventTarget) (_key : KeyboardEvent → DomM Unit) (_pointer : PointerEvent → DomM Unit)
     (_listener : EventListener) : True := by
   fail_if_success have _ : DomM Unit := _target.addEventListener "click" _key
