@@ -435,6 +435,50 @@ across re-renders, Strict Mode replay, and `<Suspense>` hide/reveal (initially
 suspended render attempts that React discards before committing may reallocate
 cleanly), and starts fresh if the component unmounts and remounts.
 
+### Error boundaries and shared boundary signal (`UI.React.errorBoundary`)
+
+Use `UI.React.errorBoundary` to catch subtree render errors with recovery UI,
+failure-scoped retry, `Object.is` `resetKey` rotation, a per-mount
+`Browser.AbortSignal`, and an optional SSR/hydration gate:
+
+```lean
+import Vir.UI.React
+
+open Lean.Vir Lean.Vir.React
+
+def viewWithBoundary (content : React.Node) (pageKey : Js.Any) : ReactM React.Node :=
+  UI.React.errorBoundary content
+    (resetKey := some pageKey)
+    (staticFallback := some (React.Node.ofJs <$> Js.UndefinedOr.undefined (α := React.Node)))
+    fun err retry => do
+      let onRetry ← Js.Function.ofLeanVoid fun (_ : SyntheticEvent) => retry.toRuntime
+      let msg ← err.toJs
+      jsx%{<div role="alert"><button onClick={onRetry}>Retry</button></div>}
+```
+
+- **Shared `AbortSignal`:** Read the enclosing boundary's signal in Lean with
+  `UI.React.useBoundarySignal : ReactM (Option Browser.AbortSignal)` or from
+  native JavaScript React children with `useBoundarySignal()` exported by
+  `lean-vir/react-host-bindings`. Both observe the exact same signal (`none` /
+  `null` outside a boundary). Catching an error, rotating `resetKey`,
+  unmounting, or disposing the host lifecycle aborts it synchronously.
+- **Failure-scoped `retry`:** Calling `retry` resets the boundary only if the
+  caught failure is still current; a stale `retry` from an earlier failure
+  cannot clear a newer failure.
+- **`onError`:** Optional `Lean.Vir.Error → Js.String → Browser.DomM Unit`
+  receiving the thrown value (preserving exact JS identity via `err.toJs`) and
+  React's `componentStack` after the boundary signal aborts. Ordinary
+  exceptions thrown by `onError` are logged without crashing the fallback UI.
+- **Optional SSR/hydration gate (`staticFallback`):** Omit `staticFallback`
+  (`none`) to render `children` directly on both server and client. Pass
+  `some renderStatic` (including an empty node such as
+  `Node.ofJs <$> Js.UndefinedOr.undefined (α := React.Node)`) to render `renderStatic` during SSR
+  and React 19 hydration (including deferred `<Suspense>` hydration) before
+  switching to `children` on the client.
+- **Fatal runtime retirement:** A Wasm trap or disposed host lifecycle is never
+  converted into a recoverable fallback; `onError` is skipped and the original
+  error is rethrown during render so an outer host boundary can handle it.
+
 ### Layout vs. passive effects under Suspense
 
 In React 19, hiding a subtree under `<Suspense>` tears down **layout effects**

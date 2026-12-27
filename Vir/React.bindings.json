@@ -286,6 +286,15 @@
         "result": { "type": { "lean": "Bool", "representation": "immediate" } }
       },
       {
+        "id": "react.hooks.use-boundary-signal", "group": "hooks", "target": "react.useBoundarySignal",
+        "lean": "Lean.Vir.React.Hooks.Native.useBoundarySignal", "marker": "vir_js", "visibility": "private",
+        "reason": "Read the current AbortSignal from the realm-shared VIR error boundary context, or null outside a boundary. Import `Vir.UI.React` and use `UI.React.useBoundarySignal`.",
+        "upstreamRelation": { "kind": "vir-owned" },
+        "effect": { "id": "react", "lean": "Lean.Vir.React.ReactM" },
+        "arguments": [],
+        "result": { "type": { "lean": "Lean.Vir.Js.Nullable Lean.Vir.Browser.AbortSignal", "representation": "js-resource" } }
+      },
+      {
         "id": "react.hooks.use-reducer", "group": "hooks", "target": "react.useReducer",
         "lean": "Lean.Vir.React.Hooks.useReducer", "marker": "vir_js",
         "reason": "Passes the caller's native reducer and initial value unchanged to React.useReducer and returns React's exact result array.",
@@ -423,6 +432,21 @@
         "arguments": [
           { "name": "props", "type": { "lean": "Lean.Vir.React.Props", "representation": "js-resource" } },
           { "name": "children", "type": { "lean": "Lean.Vir.Js.Array α", "representation": "js-resource" } }
+        ],
+        "result": { "type": { "lean": "Lean.Vir.React.Node", "representation": "js-resource" } }
+      },
+      {
+        "id": "react.node.error-boundary", "group": "nodes", "target": "react.node.errorBoundary",
+        "lean": "Lean.Vir.React.Node.Internal.errorBoundary", "marker": "vir_js", "visibility": "private",
+        "reason": "Create a React error boundary element providing a per-mount AbortSignal, failure-scoped retry, Object.is resetKey rotation, fatal-retirement rethrow, and optional SSR/hydration gate. Import `Vir.UI.React` and use `UI.React.errorBoundary`.",
+        "upstreamRelation": { "kind": "vir-owned" }, "activeEffect": "register",
+        "effect": { "id": "react", "lean": "Lean.Vir.React.ReactM" },
+        "arguments": [
+          { "name": "children", "type": { "lean": "Lean.Vir.React.Node", "representation": "js-resource" } },
+          { "name": "fallback", "type": { "lean": "Lean.Vir.Js.Function2 Lean.Vir.Js.Any (Lean.Vir.Js.Function0 Unit) Lean.Vir.React.Node", "representation": "js-resource" } },
+          { "name": "resetKey", "type": { "lean": "Lean.Vir.Js.UndefinedOr Lean.Vir.Js.Any", "representation": "js-resource" } },
+          { "name": "onError", "type": { "lean": "Lean.Vir.Js.UndefinedOr (Lean.Vir.Js.Function2 Lean.Vir.Js.Any Lean.Vir.Js.String Unit)", "representation": "js-resource" } },
+          { "name": "staticFallback", "type": { "lean": "Lean.Vir.Js.UndefinedOr (Lean.Vir.Js.Function0 Lean.Vir.React.Node)", "representation": "js-resource" } }
         ],
         "result": { "type": { "lean": "Lean.Vir.React.Node", "representation": "js-resource" } }
       }

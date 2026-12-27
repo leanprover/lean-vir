@@ -11,6 +11,10 @@ import { methodBindings, propertyGetters, propertySetters } from "./host/vir-js-
 import * as ReactDOMClient from "./vir-react-dom-client.js";
 import { createCommittedEffectHostBindings } from "./react/vir-committed-effect.js";
 import { createReactRootHostBindings } from "./react/vir-react-root.js";
+import {
+  createErrorBoundaryHostBindings,
+  useBoundarySignalFor,
+} from "./react/vir-error-boundary.js";
 
 // A server has no layout phase. Select once so hook order stays fixed.
 const useBrowserLayoutEffect = typeof document === "undefined"
@@ -64,10 +68,15 @@ const REACT_BINDINGS = Object.freeze({
   },
 });
 
+export function useBoundarySignal() {
+  return useBoundarySignalFor(React);
+}
+
 export function createBrowserReactHostBindings(lifecycle) {
   return {
     ...createReactRootHostBindings(lifecycle, ReactDOMClient.createRoot, ReactDOMClient.hydrateRoot),
     ...createCommittedEffectHostBindings(lifecycle, React),
+    ...createErrorBoundaryHostBindings(lifecycle, React),
     ...REACT_BINDINGS,
   };
 }

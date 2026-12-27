@@ -9,3 +9,6 @@ import type { HostBindings } from "./vir-runtime.js";
 
 /** React 19 bindings. Pass this function as `reactHostBindings`. */
 export declare function createBrowserReactHostBindings(lifecycle: HostLifecycle): HostBindings;
+
+/** Current `AbortSignal` of the nearest enclosing `UI.React.errorBoundary`, or `null` outside one. */
+export declare function useBoundarySignal(): AbortSignal | null;

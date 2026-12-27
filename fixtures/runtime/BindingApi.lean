@@ -1520,3 +1520,27 @@ example (worker : Worker) (port : MessagePort) (event : MessageEvent) : True := 
   fail_if_success have : Worker := port
   fail_if_success have : DomM Unit := MessageEvent.getData event
   trivial
+
+-- Error boundary and shared boundary signal live in `Vir.UI.React`; private
+-- protocol targets remain inaccessible to clients.
+example : React.ReactM (Option AbortSignal) := UI.React.useBoundarySignal
+
+example (child : React.Node) (key : Js.Any)
+    (fallback : Lean.Vir.Error → DomM Unit → React.ReactM React.Node)
+    (onError : Lean.Vir.Error → Js.String → DomM Unit)
+    (staticFallback : React.ReactM React.Node) : React.ReactM React.Node :=
+  UI.React.errorBoundary child fallback
+    (resetKey := some key)
+    (onError := some onError)
+    (staticFallback := some staticFallback)
+
+example (text : Js.String)
+    (fallback : Lean.Vir.Error → DomM Unit → React.ReactM React.Node) :
+    React.ReactM React.Node :=
+  UI.React.errorBoundary text fallback
+    (staticFallback := some (React.Node.ofJs <$> Js.UndefinedOr.undefined (α := React.Node)))
+
+example : True := by
+  fail_if_success have _ := React.Node.Internal.errorBoundary
+  fail_if_success have _ := React.Hooks.Native.useBoundarySignal
+  trivial
