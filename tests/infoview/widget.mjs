@@ -431,7 +431,7 @@ const acquired = await acquireRuntimeWasm({
 });
 assert.equal(acquired.source, "runtime");
 assert.equal(acquired.contentId, pack.contentId);
-assert.deepEqual(acquired.wasmBytes, packedBytes);
+assert.equal(Buffer.compare(acquired.wasmBytes, packedBytes), 0);
 const preparation = {
   wasmBytes: acquired.wasmBytes,
   runtimeManifest: acquired.runtimeManifest,

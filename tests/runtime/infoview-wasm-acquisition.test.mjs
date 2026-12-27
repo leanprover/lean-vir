@@ -179,9 +179,10 @@ test("acquireRuntimeWasm embedded default verifies, deduplicates, isolates buffe
   assert.deepEqual(second.wasmBytes, pack.wasmBytes);
   assert.equal(second.runtimeManifest.descriptor.logicalId, pack.descriptor.logicalId);
 
-  // Sequential pinned call on the same session reuses the verified pack without a second RPC.
+  // Sequential pinned call on the same session (including wasmPath: "") reuses the verified pack.
   const cached = await acquireRuntimeWasm({
     rpcSession,
+    wasmPath: "",
     expectedRuntimeContentId: pack.contentId,
   });
   assert.equal(calls, 1, "pinned repeat on same session avoids repeated readRuntime RPC");
@@ -250,12 +251,50 @@ test("acquireRuntimeWasm handles same-session content ID changes cleanly", async
   );
   assert.equal(calls, 3);
 
+  // Even after a mismatch rejection for pack1, verified pack2 remains cached for pack2 callers,
+  // while another pack1 caller misses and re-queries.
+  const stillPack2 = await acquireRuntimeWasm({ rpcSession, expectedRuntimeContentId: pack2.contentId });
+  assert.equal(stillPack2.contentId, pack2.contentId);
+  assert.equal(calls, 3);
+
   // Switching directly from cached pack2 to a pinned request for pack1 after server switches back.
   active = pack1;
   const backTo1 = await acquireRuntimeWasm({ rpcSession, expectedRuntimeContentId: pack1.contentId });
   assert.equal(backTo1.contentId, pack1.contentId);
   assert.deepEqual(backTo1.wasmBytes, pack1.wasmBytes);
   assert.equal(calls, 4);
+
+  // A readAsset error must NOT evict the embedded cache, whereas a readRuntime error MUST evict it.
+  let failEmbedded = false;
+  let postSuccessCalls = 0;
+  const evictSession = {
+    async call(method, params) {
+      if (method === "Lean.Vir.Infoview.readAsset") {
+        throw new Error(`asset failed: ${params.path}`);
+      }
+      postSuccessCalls += 1;
+      if (failEmbedded) throw new Error("session reset");
+      return {
+        contentId: pack1.contentId,
+        descriptor: pack1.descriptor,
+        wasmBase64: pack1.wasmBase64,
+      };
+    },
+  };
+  await acquireRuntimeWasm({ rpcSession: evictSession, expectedRuntimeContentId: pack1.contentId });
+  assert.equal(postSuccessCalls, 1);
+  await assert.rejects(acquireRuntimeWasm({ rpcSession: evictSession, wasmPath: "broken.wasm" }), /asset failed/);
+  await acquireRuntimeWasm({ rpcSession: evictSession, expectedRuntimeContentId: pack1.contentId });
+  assert.equal(postSuccessCalls, 1, "readAsset failure must not evict verified embedded cache");
+  failEmbedded = true;
+  await assert.rejects(acquireRuntimeWasm({ rpcSession: evictSession }), /readRuntime failed/);
+  assert.equal(postSuccessCalls, 2);
+  await assert.rejects(
+    acquireRuntimeWasm({ rpcSession: evictSession, expectedRuntimeContentId: pack1.contentId }),
+    /readRuntime failed/,
+    "embedded readRuntime failure evicts prior session cache so next pinned call re-queries",
+  );
+  assert.equal(postSuccessCalls, 3);
 
   // Concurrent mixed expectations share one RPC: matching peer succeeds, mismatched rejects.
   active = pack2;
@@ -505,18 +544,40 @@ test("acquireRuntimeWasm cancels one consumer while a peer continues, and aborts
   const recovered = await retry;
   assert.equal(recovered.contentId, packNext.contentId);
   assert.deepEqual(recovered.wasmBytes, packNext.wasmBytes);
+
+  // Cancelling a flight neither evicts an existing cached pack nor allows a late resolution to overwrite it.
+  const acStale = new AbortController();
+  const staleUnpinned = acquireRuntimeWasm({ rpcSession, signal: acStale.signal });
+  assert.equal(rpcSignals.length, 4);
+  acStale.abort("never-mind");
+  await assert.rejects(staleUnpinned, (error) => error.name === "AbortError");
+  assert.equal(rpcSignals[3]?.aborted, true);
+  gates[3].resolve({
+    contentId: pack.contentId,
+    descriptor: pack.descriptor,
+    wasmBase64: pack.wasmBase64,
+  });
+  await Promise.resolve();
+  const stillNext = await acquireRuntimeWasm({
+    rpcSession,
+    expectedRuntimeContentId: packNext.contentId,
+  });
+  assert.equal(stillNext.contentId, packNext.contentId);
+  assert.equal(rpcSignals.length, 4, "cancelled flight late resolution must not overwrite or evict cached packNext");
 });
 
 test("acquireRuntimeWasm explicit wasmPath cancels one peer without cancelling another", async () => {
   const bytes = wasmReturning(61);
   const path = "worker-model.wasm";
-  let capturedSignal = null;
-  const gate = Promise.withResolvers();
+  const signals = [];
+  const gates = [];
   const rpcSession = {
     call(method, params, options) {
       assert.equal(method, "Lean.Vir.Infoview.readAsset");
       assert.deepEqual(params, { path });
-      capturedSignal = options?.abortSignal;
+      signals.push(options?.abortSignal);
+      const gate = Promise.withResolvers();
+      gates.push(gate);
       return gate.promise;
     },
   };
@@ -526,8 +587,16 @@ test("acquireRuntimeWasm explicit wasmPath cancels one peer without cancelling a
   const c2 = acquireRuntimeWasm({ rpcSession, wasmPath: path });
   ac1.abort("drop-c1");
   await assert.rejects(c1, (error) => error.name === "AbortError" && error.cause === "drop-c1");
-  assert.equal(capturedSignal?.aborted, false);
-  gate.resolve({ path, dataBase64: Buffer.from(bytes).toString("base64") });
+  assert.equal(signals[0]?.aborted, false);
+  gates[0].resolve({ path, dataBase64: Buffer.from(bytes).toString("base64") });
   const res = await c2;
   assert.deepEqual(res.wasmBytes, bytes);
+
+  // Cancelling all consumers on explicit wasmPath aborts readAsset's abortSignal.
+  const acAll = new AbortController();
+  const cAll = acquireRuntimeWasm({ rpcSession, wasmPath: path, signal: acAll.signal });
+  acAll.abort("stop-all-asset");
+  await assert.rejects(cAll, (error) => error.name === "AbortError" && error.cause === "stop-all-asset");
+  assert.equal(signals[1]?.aborted, true);
+  gates[1].reject(new Error("aborted asset"));
 });
