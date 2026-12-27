@@ -1,6 +1,13 @@
 # unreleased
 ------------------------------
 
+ - [ui] Use `UI.React.useCommittedEffect` from `Vir.UI.React` for async effects
+   that must survive `<Suspense>` hide/reveal while retiring attempt identity
+   in React's insertion phase before replacement layout effects can observe a
+   stale reply. Each setup receives a per-setup `AbortSignal` and an escaping
+   `isCurrent : DomM Bool` predicate, routes ordinary synchronous setup throws
+   to `onSetupError` only while current, and keeps passive cleanup and fatal
+   runtime retirement safe.
  - [jsx] Use Lean's HTML grammar for `jsx%{...}`. Inline spaces now
    produce text children, multiline text joins with spaces, and text and
    quoted attributes decode character references. Escape literal ampersands

@@ -66,6 +66,46 @@ export Lean.Vir.UI.React.Native (useBrowserLayoutEffect)
 export Dom (useBrowserLayoutEffect)
 export Cleanup (useBrowserLayoutEffect)
 
+/-- Run an async-capable Lean DOM effect whose committed attempt identity is
+tracked in React's insertion phase (native ref-only) while setup and abort run
+passively.
+
+Hidden `<Suspense>` trees keep their attempt alive and can deliver replies when
+revealed; replacement or unmount retires attempt identity during
+`useInsertionEffect` before any new layout effect can deliver an old reply,
+even when `deps` or an external `signal` stay identical.
+
+Each setup invocation receives:
+- `attemptSignal`: a fresh per-setup `Browser.AbortSignal` linked to the
+  optional external `signal` (aborted passively on cleanup, setup failure, or
+  runtime disposal; pass it to `DomM.onSettled` to guard both promise branches
+  before Lean entry), and
+- `isCurrent : Browser.DomM Bool`: a predicate safe to escape into async
+  callbacks and queued React state updaters; it returns `false` once the
+  attempt is replaced, unmounted, cleaned up, or aborted (StrictMode replays
+  can never make an earlier setup current again).
+
+Ordinary synchronous exceptions thrown by `setup` invoke `onSetupError` (when
+provided) only while the attempt is still current and the runtime is healthy;
+fatal runtime retirement is never converted into a recoverable error. -/
+@[noinline] def useCommittedEffect
+    (setup : Browser.AbortSignal → Browser.DomM Bool → Browser.DomM Unit)
+    (deps : Option DependencyList := none)
+    (signal : Option Browser.AbortSignal := none)
+    (onSetupError : Option (Lean.Vir.Error → Browser.DomM Unit) := none) :
+    ReactM Unit := do
+  let setupCb ← Js.Function.ofLean2Void fun attemptSignal checkCurrent =>
+    (setup attemptSignal (Hooks.Native.committedAttemptIsCurrent checkCurrent)).toRuntime
+  let depsArg ← Hooks.effectDeps deps
+  let signalArg ← match signal with
+    | none => Js.UndefinedOr.undefined
+    | some s => pure (.ofJs s)
+  let errorArg ← match onSetupError with
+    | none => Js.UndefinedOr.undefined
+    | some handler =>
+        pure (.ofJs (← Js.Function.ofLeanVoid fun err => (handler (.js err)).toRuntime))
+  Hooks.Native.useCommittedEffect setupCb depsArg signalArg errorArg
+
 -- The owner chooses the lifetime. Read nodes after all sibling refs commit,
 -- even when a stable ref points at a replacement node.
 private def useAttachment {α : Type}

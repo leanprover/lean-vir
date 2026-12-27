@@ -293,6 +293,41 @@ private opaque useBrowserLayoutEffect
     (deps : @& Lean.Vir.Js.UndefinedOr Lean.Vir.React.DependencyList) :
     Lean.Vir.React.ReactM Unit
 
+/--
+Generated binding for reviewed VIR protocol `react.hooks.use-committed-effect`.
+
+Track committed attempt identity in React.useInsertionEffect (ref-only) and run passive setup with a per-setup AbortSignal, escaping isCurrent predicate, optional external signal, and optional synchronous setup-error handler. Import `Vir.UI.React` and use `UI.React.useCommittedEffect`.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; setup js-resource/borrowed/call; deps js-resource/borrowed/call; externalSignal js-resource/borrowed/call; onSetupError js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "react.useCommittedEffect"]
+private opaque useCommittedEffect
+    (setup : @& Lean.Vir.Js.Function2 Lean.Vir.Browser.AbortSignal Lean.Vir.Js.Any Unit)
+    (deps : @& Lean.Vir.Js.UndefinedOr Lean.Vir.React.DependencyList)
+    (externalSignal : @& Lean.Vir.Js.UndefinedOr Lean.Vir.Browser.AbortSignal)
+    (onSetupError : @& Lean.Vir.Js.UndefinedOr (Lean.Vir.Js.Function1 Lean.Vir.Js.Any Unit)) :
+    Lean.Vir.React.ReactM Unit
+
+/--
+Generated binding for reviewed VIR protocol `react.hooks.use-committed-effect-is-current`.
+
+Evaluate a committed-effect liveness predicate without boxing a JavaScript Boolean.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-react-protocol-v1` (bridge-handle retention): receiver none; predicate js-resource/borrowed/call; result immediate/value.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "react.useCommittedEffectIsCurrent"]
+private opaque committedAttemptIsCurrent
+    (predicate : @& Lean.Vir.Js.Any) :
+    Lean.Vir.Browser.DomM (Bool)
+
 end React.Hooks.Native
 
 namespace React.Node
