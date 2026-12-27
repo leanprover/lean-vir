@@ -107,8 +107,8 @@ In your own app, replace `QuickstartApp` with the app's name. When the program g
 its other modules under the program module, such as `MyApp.Program.Store`. Lake then finds
 them without another entry. A module with any other name, such as `MyApp.Store`, must be
 added to the `roots` of the program's library. Otherwise Lean reports that its `.olean`
-object file does not exist. A program that calls the module from `#eval` needs both
-`public import MyApp.Program.Store` and `meta import MyApp.Program.Store`.
+object file does not exist. A program that calls the module from `#eval` needs
+`meta import MyApp.Program.Store` as well as its ordinary `import`.
 
 Do not add modules under the name `QuickstartApp.Program` itself. VIR versions before #426,
 such as the one this tutorial pins, claim that name, so Lake looks for your module in VIR.
