@@ -26,6 +26,135 @@ import {
   useBoundarySignal,
 } from "../../web/src/vir-react-host-bindings.js";
 
+// Minimal in-memory DOM so tests drive real React 19.2 (`createRoot`,
+// `hydrateRoot`, `flushSync`, `<React.StrictMode>`, `<React.Suspense>`)
+// directly in Node with zero external DOM dependencies.
+class MiniNode {
+  constructor(nodeType, ownerDocument = null) {
+    this.nodeType = nodeType;
+    this.childNodes = [];
+    this.parentNode = null;
+    this.ownerDocument = ownerDocument;
+  }
+  get firstChild() { return this.childNodes[0] ?? null; }
+  get lastChild() { return this.childNodes.at(-1) ?? null; }
+  get nextSibling() {
+    if (!this.parentNode) return null;
+    const i = this.parentNode.childNodes.indexOf(this);
+    return i >= 0 ? this.parentNode.childNodes[i + 1] ?? null : null;
+  }
+  appendChild(child) {
+    if (child.parentNode) child.parentNode.removeChild(child);
+    child.parentNode = this;
+    this.childNodes.push(child);
+    return child;
+  }
+  insertBefore(child, before) {
+    if (!before) return this.appendChild(child);
+    if (child.parentNode) child.parentNode.removeChild(child);
+    const i = this.childNodes.indexOf(before);
+    child.parentNode = this;
+    this.childNodes.splice(i, 0, child);
+    return child;
+  }
+  removeChild(child) {
+    const i = this.childNodes.indexOf(child);
+    if (i >= 0) {
+      this.childNodes.splice(i, 1);
+      child.parentNode = null;
+    }
+    return child;
+  }
+}
+
+class MiniText extends MiniNode {
+  constructor(data, doc) {
+    super(3, doc);
+    this.nodeValue = String(data);
+  }
+  get data() { return this.nodeValue; }
+  set data(v) { this.nodeValue = String(v); }
+  get textContent() { return this.nodeValue; }
+  set textContent(v) { this.nodeValue = String(v); }
+}
+
+class MiniComment extends MiniNode {
+  constructor(data, doc) {
+    super(8, doc);
+    this.data = String(data);
+    this.nodeValue = this.data;
+  }
+  get textContent() { return ""; }
+}
+
+class MiniElement extends MiniNode {
+  constructor(tag, doc) {
+    super(1, doc);
+    this.nodeName = tag.toUpperCase();
+    this.tagName = this.nodeName;
+    this.localName = tag.toLowerCase();
+    this.namespaceURI = "http://www.w3.org/1999/xhtml";
+    this.attributes = new Map();
+    this.style = {
+      setProperty(k, v) { this[k] = v; },
+      removeProperty(k) { delete this[k]; },
+    };
+    this._listeners = new Map();
+  }
+  setAttribute(k, v) { this.attributes.set(k, String(v)); }
+  removeAttribute(k) { this.attributes.delete(k); }
+  getAttribute(k) { return this.attributes.get(k) ?? null; }
+  hasAttribute(k) { return this.attributes.has(k); }
+  addEventListener(type, fn) {
+    const set = this._listeners.get(type) ?? new Set();
+    set.add(fn);
+    this._listeners.set(type, set);
+  }
+  removeEventListener(type, fn) { this._listeners.get(type)?.delete(fn); }
+  get textContent() {
+    return this.childNodes.map((c) => c.textContent ?? "").join("");
+  }
+  set textContent(v) {
+    for (const c of this.childNodes) c.parentNode = null;
+    this.childNodes = [];
+    if (v !== "" && v != null) this.appendChild(new MiniText(v, this.ownerDocument));
+  }
+}
+
+class MiniIFrameElement extends MiniElement {}
+
+function createMiniDocument() {
+  const doc = new MiniNode(9);
+  doc.defaultView = globalThis;
+  doc.documentElement = new MiniElement("html", doc);
+  doc.body = new MiniElement("body", doc);
+  doc.documentElement.appendChild(doc.body);
+  doc.activeElement = doc.body;
+  doc.createElement = (tag) => new MiniElement(tag, doc);
+  doc.createElementNS = (_ns, tag) => new MiniElement(tag, doc);
+  doc.createTextNode = (data) => new MiniText(data, doc);
+  doc.createComment = (data) => new MiniComment(data, doc);
+  doc.addEventListener = () => {};
+  doc.removeEventListener = () => {};
+  return doc;
+}
+
+const domDoc = createMiniDocument();
+globalThis.window = globalThis;
+globalThis.document = domDoc;
+globalThis.Node = MiniNode;
+globalThis.Element = MiniElement;
+globalThis.HTMLElement = MiniElement;
+globalThis.HTMLIFrameElement = MiniIFrameElement;
+
+const { createRoot, hydrateRoot } = await import("react-dom/client");
+const { flushSync } = await import("react-dom");
+
+async function settlePassive() {
+  // Let React schedule & flush passive effects and our unmount microtask.
+  await new Promise((resolve) => setTimeout(resolve, 25));
+}
+
 function markRetired(fn, isRetired) {
   Object.defineProperty(fn, VIR_CALLBACK_RETIRED, {
     get: isRetired,
@@ -34,103 +163,36 @@ function markRetired(fn, isRetired) {
   return fn;
 }
 
-// Drive a VirErrorBoundary class instance through exact React class lifecycle
-// transitions (constructor, getDerivedStateFromProps, getDerivedStateFromError,
-// render, componentDidMount, componentDidUpdate, componentDidCatch,
-// componentWillUnmount, and setState).
-function mountBoundary(element) {
-  const Component = element.type;
-  let props = element.props;
-  const instance = new Component(props);
-  let unmounted = false;
-
-  const applyUpdate = (updater) => {
-    const prevProps = props;
-    const prevState = instance.state;
-    const patch = typeof updater === "function"
-      ? updater(instance.state, props)
-      : updater;
-    if (patch === null || patch === undefined) return false;
-    instance.state = { ...instance.state, ...patch };
-    const rendered = instance.render();
-    instance.componentDidUpdate?.(prevProps, prevState);
-    return rendered;
-  };
-
-  const pendingSets = [];
-  let inCommit = false;
-  instance.setState = (updater) => {
-    if (unmounted) return;
-    if (inCommit) {
-      pendingSets.push(updater);
-      return;
-    }
-    applyUpdate(updater);
-  };
-
-  function flushPending() {
-    while (pendingSets.length > 0 && !unmounted) {
-      const next = pendingSets.shift();
-      applyUpdate(next);
-    }
+class OuterFatalBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { caught: null };
   }
+  static getDerivedStateFromError(error) {
+    return { caught: { value: error } };
+  }
+  componentDidCatch(error) {
+    this.props.onFatal?.(error);
+  }
+  render() {
+    if (this.state.caught !== null) {
+      return React.createElement("div", null, "OUTER_FATAL");
+    }
+    return this.props.children;
+  }
+}
 
-  let lastRendered = instance.render();
-  inCommit = true;
-  instance.componentDidMount?.();
-  inCommit = false;
-  flushPending();
-
-  return {
-    instance,
-    get lastRendered() {
-      return lastRendered;
-    },
-    render() {
-      lastRendered = instance.render();
-      return lastRendered;
-    },
-    update(nextElement) {
-      assert.equal(nextElement.type, Component, "boundary component identity changed");
-      const prevProps = props;
-      const prevState = instance.state;
-      props = nextElement.props;
-      instance.props = props;
-      const derived = Component.getDerivedStateFromProps?.(props, instance.state);
-      if (derived !== null && derived !== undefined) {
-        instance.state = { ...instance.state, ...derived };
-      }
-      lastRendered = instance.render();
-      inCommit = true;
-      instance.componentDidUpdate?.(prevProps, prevState);
-      inCommit = false;
-      flushPending();
-      return lastRendered;
-    },
-    throwError(error, errorInfo = { componentStack: "\n    in FailingChild" }) {
-      const derived = Component.getDerivedStateFromError(error);
-      instance.state = { ...instance.state, ...derived };
-      lastRendered = instance.render();
-      inCommit = true;
-      instance.componentDidCatch?.(error, errorInfo);
-      inCommit = false;
-      flushPending();
-      return lastRendered;
-    },
-    strictRemount() {
-      inCommit = true;
-      instance.componentWillUnmount?.();
-      instance.componentDidMount?.();
-      inCommit = false;
-      flushPending();
-      lastRendered = instance.render();
-      return lastRendered;
-    },
-    unmount() {
-      unmounted = true;
-      instance.componentWillUnmount?.();
-    },
-  };
+// Keep expected React error-boundary console noise quiet while still allowing
+// tests to inspect console.error calls.
+async function withMutedConsoleError(fn) {
+  const calls = [];
+  const orig = console.error;
+  console.error = (...args) => calls.push(args);
+  try {
+    return await fn(calls);
+  } finally {
+    console.error = orig;
+  }
 }
 
 test("useBoundarySignal returns null outside a boundary and shares one signal across Lean and JS children", () => {
@@ -173,6 +235,8 @@ test("useBoundarySignal returns null outside a boundary and shares one signal ac
   assert.equal(insideLean, insideDirect);
   assert.equal(insideLean, insideContext);
   assert.equal(insideLean.aborted, false);
+  // Pure SSR leaves zero lifecycle disposables registered.
+  assert.equal(lifecycle.debugResourceCounts().active, 0);
   lifecycle.dispose();
 });
 
@@ -192,314 +256,548 @@ test("duplicate SDK bundle shares the same realm BoundarySignalContext symbol", 
   );
 });
 
-test("catches Error, null, and undefined verbatim, aborts signal before onError, and scopes retry per failure", () => {
+test("real React 19 StrictMode keeps boundary signal live across double-invoke and releases on real unmount", async () => {
   const lifecycle = createHostLifecycle();
   const bindings = createErrorBoundaryHostBindings(lifecycle, React);
-  const events = [];
-  const retries = [];
-  const caught = [];
+  const container = domDoc.createElement("div");
+  const root = createRoot(container);
 
-  const makeEl = (resetKey) =>
-    bindings["react.node.errorBoundary"](
-      React.createElement("span", null, "ok"),
-      (err, retry) => {
-        caught.push(err);
-        retries.push(retry);
-        return React.createElement("div", null, "fallback");
-      },
-      resetKey,
-      (err, stack) => {
-        events.push(["onError", err, stack]);
-      },
-      undefined,
+  const observedSignals = [];
+  const cleanups = [];
+  let fallbackCount = 0;
+
+  function HealthyChild() {
+    const signal = bindings["react.useBoundarySignal"]();
+    React.useLayoutEffect(() => {
+      observedSignals.push(["layout", signal, signal.aborted]);
+      const forget = resourcesFor(signal).defer(() => cleanups.push("layout-resource"));
+      return () => forget();
+    }, [signal]);
+    React.useEffect(() => {
+      observedSignals.push(["passive", signal, signal.aborted]);
+      const forget = resourcesFor(signal).defer(() => cleanups.push("passive-resource"));
+      return () => forget();
+    }, [signal]);
+    return React.createElement("span", null, "healthy");
+  }
+
+  flushSync(() => {
+    root.render(
+      React.createElement(
+        React.StrictMode,
+        null,
+        bindings["react.node.errorBoundary"](
+          React.createElement(HealthyChild),
+          (err) => {
+            fallbackCount++;
+            return React.createElement("span", null, `FALLBACK:${err?.name ?? err}`);
+          },
+          undefined,
+          undefined,
+          undefined,
+        ),
+      ),
     );
+  });
+  await settlePassive();
 
-  const mounted = mountBoundary(makeEl("k1"));
-  const signal1 = mounted.instance.state.signal;
-  assert.equal(signal1.aborted, false);
-  signal1.addEventListener("abort", () => events.push(["abort1"]));
-  resourcesFor(signal1).defer(() => events.push(["resource1"]));
+  assert.equal(fallbackCount, 0, "StrictMode must not crash healthy child into fallback");
+  assert.equal(container.textContent, "healthy");
+  assert.ok(observedSignals.length >= 4, "expected StrictMode double-invoke of layout + passive effects");
+  const committedSignal = observedSignals.at(-1)[1];
+  for (const [phase, sig, wasAborted] of observedSignals) {
+    assert.equal(wasAborted, false, `${phase} effect observed an already-aborted signal`);
+    assert.equal(sig, committedSignal);
+  }
+  assert.equal(committedSignal.aborted, false);
+  assert.equal(lifecycle.debugResourceCounts().active, 1);
 
-  // Throw `undefined` — boxed failure token must still catch it!
-  mounted.throwError(undefined, { componentStack: "\n    in Child" });
-  assert.equal(signal1.aborted, true);
-  assert.deepEqual(events, [
-    ["abort1"],
-    ["resource1"],
-    ["onError", undefined, "\n    in Child"],
-  ]);
-  assert.equal(caught.length, 1);
-  assert.equal(caught[0], undefined);
+  // Register a boundary-scoped resource not cleaned up by child effects, then truly unmount.
+  resourcesFor(committedSignal).defer(() => cleanups.push("boundary-unmount"));
+  flushSync(() => root.unmount());
+  await settlePassive();
 
-  // Retry #1 recovers and allocates a fresh live signal.
-  const retry1 = retries[0];
-  retry1();
-  assert.equal(mounted.instance.state.error, null);
-  const signal2 = mounted.instance.state.signal;
-  assert.notEqual(signal2, signal1);
-  assert.equal(signal2.aborted, false);
-
-  // Throw `null` with missing componentStack -> normalized to "".
-  events.length = 0;
-  mounted.throwError(null, {});
-  assert.equal(signal2.aborted, true);
-  assert.equal(caught.length, 2);
-  assert.equal(caught[1], null);
-  assert.deepEqual(events, [["onError", null, ""]]);
-
-  // Stale retry #1 MUST NOT clear failure #2!
-  retry1();
-  assert.notEqual(mounted.instance.state.error, null);
-  assert.equal(mounted.instance.state.error.value, null);
-
-  // Failure #2's own retry clears it.
-  retries[1]();
-  assert.equal(mounted.instance.state.error, null);
-  const signal3 = mounted.instance.state.signal;
-  assert.equal(signal3.aborted, false);
-
-  // Unmount aborts signal3 and removes lifecycle registration.
-  mounted.unmount();
-  assert.equal(signal3.aborted, true);
+  assert.equal(committedSignal.aborted, true);
+  assert.ok(cleanups.includes("boundary-unmount"));
   assert.equal(lifecycle.debugResourceCounts().active, 0);
-
-  // Retry after unmount is a safe no-op.
-  retries[1]();
   lifecycle.dispose();
 });
 
-test("resetKey uses Object.is, clears errors, and synchronously aborts previous signal", () => {
+test("real React 19 Suspense hide/reveal keeps boundary signal live without AbortError, and lifecycle disposal aborts even while hidden", async () => {
   const lifecycle = createHostLifecycle();
   const bindings = createErrorBoundaryHostBindings(lifecycle, React);
-  const aborted = [];
+  const container = domDoc.createElement("div");
+  const root = createRoot(container);
 
-  const makeEl = (resetKey) =>
-    bindings["react.node.errorBoundary"](
-      React.createElement("span", null, "child"),
-      () => React.createElement("span", null, "fallback"),
-      resetKey,
-      undefined,
-      undefined,
+  let gate = null;
+  function SuspendingSibling({ suspend }) {
+    if (suspend) throw gate.promise;
+    return React.createElement("span", null, "ready");
+  }
+
+  let latestSignal = null;
+  let fallbackCount = 0;
+  let layoutMounts = 0;
+  function BoundaryChild() {
+    const signal = bindings["react.useBoundarySignal"]();
+    latestSignal = signal;
+    React.useLayoutEffect(() => {
+      layoutMounts++;
+      const forget = resourcesFor(signal).defer(() => {});
+      return () => forget();
+    }, [signal]);
+    React.useEffect(() => {
+      const forget = resourcesFor(signal).defer(() => {});
+      return () => forget();
+    }, [signal]);
+    return React.createElement("span", null, "inside-suspense");
+  }
+
+  function App({ suspend }) {
+    return React.createElement(
+      React.Suspense,
+      { fallback: React.createElement("span", null, "SUSPENDED") },
+      bindings["react.node.errorBoundary"](
+        React.createElement(BoundaryChild),
+        (err) => {
+          fallbackCount++;
+          return React.createElement("span", null, `FALLBACK:${err?.name ?? err}`);
+        },
+        undefined,
+        undefined,
+        undefined,
+      ),
+      React.createElement(SuspendingSibling, { suspend }),
+    );
+  }
+
+  flushSync(() => root.render(React.createElement(App, { suspend: false })));
+  await settlePassive();
+  assert.equal(container.textContent, "inside-suspenseready");
+  const sigBeforeHide = latestSignal;
+  assert.equal(sigBeforeHide.aborted, false);
+  assert.equal(layoutMounts, 1);
+
+  // Trigger Suspense hide (runs componentWillUnmount / disappearLayoutEffects).
+  gate = Promise.withResolvers();
+  flushSync(() => root.render(React.createElement(App, { suspend: true })));
+  await settlePassive();
+  assert.equal(sigBeforeHide.aborted, false, "Suspense hide must NOT abort boundary signal");
+  assert.equal(fallbackCount, 0);
+
+  // Reveal Suspense subtree (re-runs child useLayoutEffect before parent componentDidMount).
+  gate.resolve();
+  flushSync(() => root.render(React.createElement(App, { suspend: false })));
+  await settlePassive();
+  assert.equal(fallbackCount, 0, "Suspense reveal must NOT throw AbortError");
+  assert.equal(sigBeforeHide.aborted, false);
+  assert.equal(layoutMounts, 2);
+
+  // Hide again and dispose lifecycle while hidden -> must STILL abort the signal!
+  const disposed = [];
+  resourcesFor(sigBeforeHide).defer(() => disposed.push("hidden-disposed"));
+  gate = Promise.withResolvers();
+  flushSync(() => root.render(React.createElement(App, { suspend: true })));
+  await settlePassive();
+  lifecycle.dispose();
+  assert.equal(sigBeforeHide.aborted, true);
+  assert.deepEqual(disposed, ["hidden-disposed"]);
+
+  flushSync(() => root.unmount());
+});
+
+test("real React 19 simultaneous resetKey change + child throw catches error on first pass without swallowing or leaking", async () => {
+  await withMutedConsoleError(async () => {
+    const lifecycle = createHostLifecycle();
+    const bindings = createErrorBoundaryHostBindings(lifecycle, React);
+    const container = domDoc.createElement("div");
+    const root = createRoot(container, {
+      onCaughtError: () => {},
+      onRecoverableError: () => {},
+    });
+
+    // React 19 createRoot always performs 1 initial render + 1 built-in sync
+    // recovery pass on error before committing a boundary fallback. Throwing on
+    // passes 1–2 and succeeding on pass 3 proves getDerivedStateFromProps does
+    // NOT wipe getDerivedStateFromError and trigger a 3rd/4th render or swallow
+    // the error when resetKey changes simultaneously with a child throw.
+    let bAttempts = 0;
+    const errB = new Error("reset-key-b-boom");
+    const reported = [];
+    let sigA = null;
+    let sigC = null;
+    let setPageFn = null;
+
+    function Page({ page }) {
+      const sig = bindings["react.useBoundarySignal"]();
+      if (page === "a") sigA = sig;
+      if (page === "c") sigC = sig;
+      if (page === "b") {
+        bAttempts++;
+        if (bAttempts <= 2) throw errB;
+      }
+      return React.createElement("span", null, `page:${page}`);
+    }
+
+    function Host() {
+      const [page, setPage] = React.useState("a");
+      const [, setTick] = React.useState(0);
+      setPageFn = (next) => {
+        if (next === "__rerender__") setTick((n) => n + 1);
+        else setPage(next);
+      };
+      return bindings["react.node.errorBoundary"](
+        React.createElement(Page, { page }),
+        (err) => React.createElement("span", null, `FALLBACK:${err.message}`),
+        page,
+        (err, stack) => reported.push([err, typeof stack]),
+        undefined,
+      );
+    }
+
+    flushSync(() => root.render(React.createElement(Host)));
+    await settlePassive();
+    assert.equal(container.textContent, "page:a");
+    assert.equal(sigA.aborted, false);
+
+    // Switch to "b": must catch errB without wiping error into a 3rd render!
+    flushSync(() => setPageFn("b"));
+    await settlePassive();
+    assert.equal(bAttempts, 2, "must not re-render past React's single sync recovery pass");
+    assert.equal(container.textContent, "FALLBACK:reset-key-b-boom");
+    assert.equal(sigA.aborted, true);
+    assert.deepEqual(reported, [[errB, "string"]]);
+    assert.equal(lifecycle.debugResourceCounts().active, 0);
+
+    // Re-rendering with same resetKey "b" stays on fallback.
+    flushSync(() => setPageFn("__rerender__"));
+    assert.equal(container.textContent, "FALLBACK:reset-key-b-boom");
+
+    // Switching resetKey to "c" clears error and provides a fresh live signal.
+    flushSync(() => setPageFn("c"));
+    await settlePassive();
+    assert.equal(container.textContent, "page:c");
+    assert.ok(sigC instanceof AbortSignal);
+    assert.notEqual(sigC, sigA);
+    assert.equal(sigC.aborted, false);
+
+    flushSync(() => root.unmount());
+    await settlePassive();
+    assert.equal(sigC.aborted, true);
+    assert.equal(lifecycle.debugResourceCounts().active, 0);
+    lifecycle.dispose();
+  });
+});
+
+test("real React 19 catches Error, null, and undefined verbatim, aborts before onError, and scopes retry per failure", async () => {
+  await withMutedConsoleError(async () => {
+    const lifecycle = createHostLifecycle();
+    const bindings = createErrorBoundaryHostBindings(lifecycle, React);
+    const container = domDoc.createElement("div");
+    const root = createRoot(container, {
+      onCaughtError: () => {},
+      onRecoverableError: () => {},
+    });
+
+    let mode = "ok";
+    const events = [];
+    let latestRetry = null;
+    const caught = [];
+    let currentSignal = null;
+    let updateHost = null;
+
+    function Child() {
+      currentSignal = bindings["react.useBoundarySignal"]();
+      if (mode === "throw-undefined") throw undefined;
+      if (mode === "throw-null") throw null;
+      return React.createElement("span", null, "ok-child");
+    }
+
+    function Host() {
+      const [state, setState] = React.useState({ resetKey: NaN, tick: 0 });
+      updateHost = (resetKey) => setState((prev) => ({ resetKey, tick: prev.tick + 1 }));
+      return bindings["react.node.errorBoundary"](
+        React.createElement(Child),
+        (err, retry) => {
+          caught.push(err);
+          latestRetry = retry;
+          return React.createElement("span", null, `fallback:${String(err)}`);
+        },
+        state.resetKey,
+        (err, stack) => events.push(["onError", err, typeof stack === "string"]),
+        undefined,
+      );
+    }
+
+    flushSync(() => root.render(React.createElement(Host)));
+    await settlePassive();
+    const sig1 = currentSignal;
+    assert.equal(sig1.aborted, false);
+    sig1.addEventListener("abort", () => events.push(["abort1"]));
+    resourcesFor(sig1).defer(() => events.push(["resource1"]));
+
+    // Object.is(NaN, NaN) is true -> must NOT rotate signal!
+    flushSync(() => updateHost(NaN));
+    assert.equal(currentSignal, sig1);
+    assert.equal(sig1.aborted, false);
+
+    // Throw `undefined` — boxed failure token must catch it and abort before onError!
+    mode = "throw-undefined";
+    flushSync(() => updateHost(NaN));
+    assert.equal(container.textContent, "fallback:undefined");
+    assert.equal(sig1.aborted, true);
+    assert.deepEqual(events, [
+      ["abort1"],
+      ["resource1"],
+      ["onError", undefined, true],
+    ]);
+    assert.equal(caught.at(-1), undefined);
+
+    // Retry #1 recovers with a fresh live signal.
+    const retry1 = latestRetry;
+    mode = "ok";
+    flushSync(() => retry1());
+    await settlePassive();
+    assert.equal(container.textContent, "ok-child");
+    const sig2 = currentSignal;
+    assert.notEqual(sig2, sig1);
+    assert.equal(sig2.aborted, false);
+
+    // Throw `null`.
+    events.length = 0;
+    mode = "throw-null";
+    flushSync(() => updateHost(NaN));
+    assert.equal(container.textContent, "fallback:null");
+    assert.equal(sig2.aborted, true);
+    assert.equal(caught.at(-1), null);
+    assert.deepEqual(events, [["onError", null, true]]);
+
+    // Stale retry #1 MUST NOT clear failure #2!
+    const retry2 = latestRetry;
+    mode = "ok";
+    flushSync(() => retry1());
+    assert.equal(container.textContent, "fallback:null");
+
+    // Failure #2's own retry clears it.
+    flushSync(() => retry2());
+    await settlePassive();
+    assert.equal(container.textContent, "ok-child");
+    const sig3 = currentSignal;
+    assert.equal(sig3.aborted, false);
+
+    // Rotating resetKey while healthy synchronously aborts sig3 and allocates sig4.
+    flushSync(() => updateHost("next-key"));
+    assert.equal(sig3.aborted, true);
+    const sig4 = currentSignal;
+    assert.notEqual(sig4, sig3);
+    assert.equal(sig4.aborted, false);
+
+    flushSync(() => root.unmount());
+    await settlePassive();
+    assert.equal(sig4.aborted, true);
+    assert.equal(lifecycle.debugResourceCounts().active, 0);
+    // Late retry after unmount is a no-op.
+    retry2();
+    lifecycle.dispose();
+  });
+});
+
+test("real React 19 fatal runtime retirement rethrows to outer boundary and skips Lean fallback and onError", async () => {
+  await withMutedConsoleError(async () => {
+    const lifecycle = createHostLifecycle();
+    const bindings = createErrorBoundaryHostBindings(lifecycle, React);
+    const container = domDoc.createElement("div");
+    const root = createRoot(container);
+
+    let retired = false;
+    let shouldTrap = false;
+    let fallbackCalls = 0;
+    let onErrorCalls = 0;
+    const fatalErrors = [];
+    const trapErr = new Error("wasm unreachable trap");
+
+    const fallback = markRetired(() => {
+      fallbackCalls++;
+      return React.createElement("span", null, "INNER_FALLBACK");
+    }, () => retired);
+    const onError = markRetired(() => {
+      onErrorCalls++;
+    }, () => retired);
+
+    function Child() {
+      if (shouldTrap) {
+        retired = true;
+        throw trapErr;
+      }
+      return React.createElement("span", null, "alive");
+    }
+
+    const render = () =>
+      flushSync(() => {
+        root.render(
+          React.createElement(
+            OuterFatalBoundary,
+            { onFatal: (e) => fatalErrors.push(e) },
+            bindings["react.node.errorBoundary"](
+              React.createElement(Child),
+              fallback,
+              undefined,
+              onError,
+              undefined,
+            ),
+          ),
+        );
+      });
+
+    render();
+    await settlePassive();
+    assert.equal(container.textContent, "alive");
+
+    shouldTrap = true;
+    render();
+    await settlePassive();
+    assert.equal(container.textContent, "OUTER_FATAL");
+    assert.equal(fallbackCalls, 0);
+    assert.equal(onErrorCalls, 0);
+    assert.deepEqual(fatalErrors, [trapErr]);
+    assert.equal(lifecycle.debugResourceCounts().active, 0);
+
+    flushSync(() => root.unmount());
+    lifecycle.dispose();
+  });
+});
+
+test("real React 19 onError logs ordinary reporting errors but rethrows fatal traps; abort cleanup fatal trap rethrows too", async () => {
+  await withMutedConsoleError(async (logged) => {
+    // 1. Ordinary throw inside onError is caught and logged without crashing fallback UI.
+    const lifecycle1 = createHostLifecycle();
+    const bindings1 = createErrorBoundaryHostBindings(lifecycle1, React);
+    const container1 = domDoc.createElement("div");
+    const root1 = createRoot(container1);
+    const reportBoom = new Error("telemetry failed");
+
+    function Failing() { throw new Error("render boom"); }
+    flushSync(() => {
+      root1.render(
+        bindings1["react.node.errorBoundary"](
+          React.createElement(Failing),
+          () => React.createElement("span", null, "FALLBACK_OK"),
+          undefined,
+          () => { throw reportBoom; },
+          undefined,
+        ),
+      );
+    });
+    assert.equal(container1.textContent, "FALLBACK_OK");
+    assert.ok(logged.some((args) => args[0] === reportBoom));
+    flushSync(() => root1.unmount());
+    lifecycle1.dispose();
+
+    // 2. Fatal trap inside resourcesFor(signal) abort cleanup rethrows when runtime retires.
+    const lifecycle2 = createHostLifecycle();
+    const bindings2 = createErrorBoundaryHostBindings(lifecycle2, React);
+    const container2 = domDoc.createElement("div");
+    const root2 = createRoot(container2);
+    let retired = false;
+    let shouldFail = false;
+    const fatalCleanupErr = new Error("wasm trap in abort cleanup");
+    const fatalObserved = [];
+
+    const fallback2 = markRetired(
+      () => React.createElement("span", null, "INNER_FALLBACK"),
+      () => retired,
     );
 
-  const mounted = mountBoundary(makeEl(NaN));
-  const sigNaN = mounted.instance.state.signal;
-  sigNaN.addEventListener("abort", () => aborted.push("nan"));
+    function Child2() {
+      const sig = bindings2["react.useBoundarySignal"]();
+      React.useEffect(() => {
+        const forget = resourcesFor(sig).defer(() => {
+          retired = true;
+          throw fatalCleanupErr;
+        });
+        return () => forget();
+      }, [sig]);
+      if (shouldFail) throw new Error("ordinary render error");
+      return React.createElement("span", null, "ok2");
+    }
 
-  // Object.is(NaN, NaN) is true -> must NOT rotate signal!
-  mounted.update(makeEl(NaN));
-  assert.equal(mounted.instance.state.signal, sigNaN);
-  assert.equal(sigNaN.aborted, false);
+    const render2 = () =>
+      flushSync(() => {
+        root2.render(
+          React.createElement(
+            OuterFatalBoundary,
+            { onFatal: (e) => fatalObserved.push(e) },
+            bindings2["react.node.errorBoundary"](
+              React.createElement(Child2),
+              fallback2,
+              undefined,
+              undefined,
+              undefined,
+            ),
+          ),
+        );
+      });
 
-  // Changing resetKey while healthy rotates signal and synchronously aborts old one.
-  mounted.update(makeEl("page-2"));
-  assert.equal(sigNaN.aborted, true);
-  assert.deepEqual(aborted, ["nan"]);
-  const sigPage2 = mounted.instance.state.signal;
-  assert.notEqual(sigPage2, sigNaN);
-  assert.equal(sigPage2.aborted, false);
-
-  // Catch error on page-2, then rotate resetKey to page-3 -> clears error and creates fresh signal.
-  mounted.throwError(new Error("boom"));
-  assert.equal(sigPage2.aborted, true);
-  assert.notEqual(mounted.instance.state.error, null);
-
-  mounted.update(makeEl("page-3"));
-  assert.equal(mounted.instance.state.error, null);
-  const sigPage3 = mounted.instance.state.signal;
-  assert.notEqual(sigPage3, sigPage2);
-  assert.equal(sigPage3.aborted, false);
-
-  mounted.unmount();
-  assert.equal(sigPage3.aborted, true);
-  lifecycle.dispose();
+    render2();
+    await settlePassive();
+    shouldFail = true;
+    render2();
+    await settlePassive();
+    assert.equal(container2.textContent, "OUTER_FATAL");
+    assert.ok(fatalObserved.includes(fatalCleanupErr));
+    flushSync(() => root2.unmount());
+    lifecycle2.dispose();
+  });
 });
 
-test("StrictMode remount rotates aborted controller on healthy boundary and lifecycle disposal aborts active signal", () => {
-  const lifecycle = createHostLifecycle();
-  const bindings = createErrorBoundaryHostBindings(lifecycle, React);
-  const disposed = [];
-
-  const mounted = mountBoundary(
-    bindings["react.node.errorBoundary"](
-      React.createElement("span", null, "child"),
-      () => React.createElement("span", null, "fallback"),
-      undefined,
-      undefined,
-      undefined,
-    ),
-  );
-  const sig1 = mounted.instance.state.signal;
-  assert.equal(sig1.aborted, false);
-  assert.equal(lifecycle.debugResourceCounts().active, 1);
-
-  mounted.strictRemount();
-  assert.equal(sig1.aborted, true);
-  const sig2 = mounted.instance.state.signal;
-  assert.notEqual(sig2, sig1);
-  assert.equal(sig2.aborted, false);
-  assert.equal(lifecycle.debugResourceCounts().active, 1);
-
-  resourcesFor(sig2).defer(() => disposed.push("sig2"));
-  lifecycle.dispose();
-  assert.equal(sig2.aborted, true);
-  assert.deepEqual(disposed, ["sig2"]);
-
-  // Unmounting after lifecycle disposal is idempotent.
-  mounted.unmount();
-});
-
-test("aborting lifecycle.signal directly disposes resourcesFor(boundarySignal)", () => {
+test("aborting lifecycle.signal directly disposes resourcesFor(boundarySignal), and SSR leaves zero listeners", async () => {
   const parentController = new AbortController();
   const lifecycle = new HostLifecycle(parentController.signal);
   const bindings = createErrorBoundaryHostBindings(lifecycle, React);
-  const disposed = [];
 
-  const mounted = mountBoundary(
+  // SSR must register nothing on lifecycle.
+  renderToString(
     bindings["react.node.errorBoundary"](
-      React.createElement("span", null, "child"),
-      () => React.createElement("span", null, "fallback"),
+      React.createElement("span", null, "ssr"),
+      () => React.createElement("span", null, "fb"),
       undefined,
       undefined,
       undefined,
     ),
   );
-  const sig = mounted.instance.state.signal;
-  resourcesFor(sig).defer(() => disposed.push("resource"));
+  assert.equal(lifecycle.debugResourceCounts().active, 0);
+
+  // Mounted boundary registers on commit and disposes resourcesFor on parent abort.
+  const container = domDoc.createElement("div");
+  const root = createRoot(container);
+  let capturedSignal = null;
+  const disposed = [];
+  function Child() {
+    capturedSignal = bindings["react.useBoundarySignal"]();
+    return React.createElement("span", null, "mounted");
+  }
+  flushSync(() => {
+    root.render(
+      bindings["react.node.errorBoundary"](
+        React.createElement(Child),
+        () => React.createElement("span", null, "fb"),
+        undefined,
+        undefined,
+        undefined,
+      ),
+    );
+  });
+  await settlePassive();
+  resourcesFor(capturedSignal).defer(() => disposed.push("resource"));
 
   parentController.abort();
-  assert.equal(sig.aborted, true);
+  assert.equal(capturedSignal.aborted, true);
   assert.deepEqual(disposed, ["resource"]);
-  mounted.unmount();
+  assert.equal(lifecycle.debugResourceCounts().active, 0);
+  flushSync(() => root.unmount());
 });
 
-test("fatal runtime retirement skips onError and rethrows original error instead of calling Lean fallback", () => {
-  const lifecycle = createHostLifecycle();
-  const bindings = createErrorBoundaryHostBindings(lifecycle, React);
-  let retired = false;
-  let fallbackCalls = 0;
-  let onErrorCalls = 0;
-
-  const fallback = markRetired(() => {
-    fallbackCalls++;
-    return React.createElement("div", null, "lean-fallback");
-  }, () => retired);
-  const onError = markRetired(() => {
-    onErrorCalls++;
-  }, () => retired);
-
-  const mounted = mountBoundary(
-    bindings["react.node.errorBoundary"](
-      React.createElement("span", null, "child"),
-      fallback,
-      undefined,
-      onError,
-      undefined,
-    ),
-  );
-
-  // Simulate synchronous Wasm trap (VIR_CALLBACK_RETIRED flips true before lifecycle.dispose).
-  const fatalTrap = new Error("wasm unreachable trap");
-  retired = true;
-  assert.throws(
-    () => mounted.throwError(fatalTrap),
-    (err) => err === fatalTrap,
-  );
-  assert.equal(fallbackCalls, 0);
-  assert.equal(onErrorCalls, 0);
-
-  // Even if React invokes componentDidCatch directly, onError stays skipped and signal aborts.
-  mounted.instance.componentDidCatch(fatalTrap, { componentStack: "" });
-  assert.equal(onErrorCalls, 0);
-  assert.equal(mounted.instance.state.signal.aborted, true);
-
-  mounted.unmount();
-  lifecycle.dispose();
-});
-
-test("lifecycle disposal also causes render to rethrow caught errors rather than entering fallback", () => {
-  const lifecycle = createHostLifecycle();
-  const bindings = createErrorBoundaryHostBindings(lifecycle, React);
-  let fallbackCalls = 0;
-
-  const mounted = mountBoundary(
-    bindings["react.node.errorBoundary"](
-      React.createElement("span", null, "child"),
-      () => {
-        fallbackCalls++;
-        return React.createElement("div", null, "fallback");
-      },
-      undefined,
-      undefined,
-      undefined,
-    ),
-  );
-  lifecycle.dispose();
-
-  const boom = new Error("post-disposal failure");
-  assert.throws(
-    () => mounted.throwError(boom),
-    (err) => err === boom,
-  );
-  assert.equal(fallbackCalls, 0);
-  mounted.unmount();
-});
-
-test("onError catches ordinary reporting errors via console.error but rethrows fatal traps", () => {
-  const lifecycle = createHostLifecycle();
-  const bindings = createErrorBoundaryHostBindings(lifecycle, React);
-  const logged = [];
-  const origError = console.error;
-  console.error = (...args) => logged.push(args);
-
-  try {
-    let retired = false;
-    const reportBoom = new Error("telemetry failed");
-    const onError = markRetired(() => {
-      throw reportBoom;
-    }, () => retired);
-
-    const mounted = mountBoundary(
-      bindings["react.node.errorBoundary"](
-        React.createElement("span", null, "child"),
-        () => React.createElement("span", null, "fallback"),
-        undefined,
-        onError,
-        undefined,
-      ),
-    );
-    mounted.throwError(new Error("render boom"));
-    assert.equal(logged.length, 1);
-    assert.equal(logged[0][0], reportBoom);
-    mounted.unmount();
-
-    // If onError itself triggers fatal runtime retirement, rethrow it!
-    const fatalReport = new Error("wasm trap inside onError");
-    const fatalOnError = markRetired(() => {
-      retired = true;
-      throw fatalReport;
-    }, () => retired);
-    const mounted2 = mountBoundary(
-      bindings["react.node.errorBoundary"](
-        React.createElement("span", null, "child"),
-        () => React.createElement("span", null, "fallback"),
-        undefined,
-        fatalOnError,
-        undefined,
-      ),
-    );
-    assert.throws(
-      () => mounted2.throwError(new Error("render boom 2")),
-      (err) => err === fatalReport,
-    );
-    mounted2.unmount();
-  } finally {
-    console.error = origError;
-    lifecycle.dispose();
-  }
-});
-
-test("staticFallback: none skips gate on SSR, while explicit empty staticFallback activates SSR/hydration gate", () => {
+test("real React 19 SSR + hydrateRoot: none skips gate, explicit empty staticFallback activates SSR/hydration gate", async () => {
   const lifecycle = createHostLifecycle();
   const bindings = createErrorBoundaryHostBindings(lifecycle, React);
   let childRenders = 0;
@@ -522,9 +820,9 @@ test("staticFallback: none skips gate on SSR, while explicit empty staticFallbac
   assert.equal(directHtml, "<p>live</p>");
   assert.equal(childRenders, 1);
 
-  // 2. staticFallback === () => undefined -> explicit empty static fallback activates SSR gate!
+  // 2. staticFallback === () => undefined -> explicit empty static fallback activates SSR & hydration gate!
   let staticCalls = 0;
-  const emptyGateHtml = renderToString(
+  const makeEmptyGated = () =>
     bindings["react.node.errorBoundary"](
       React.createElement(LiveChild),
       () => React.createElement("p", null, "fallback"),
@@ -534,77 +832,55 @@ test("staticFallback: none skips gate on SSR, while explicit empty staticFallbac
         staticCalls++;
         return undefined;
       },
-    ),
-  );
+    );
+
+  const emptyGateHtml = renderToString(makeEmptyGated());
   assert.equal(emptyGateHtml, "");
   assert.equal(staticCalls, 1);
   assert.equal(childRenders, 1, "gated LiveChild must not render during SSR");
 
-  // 3. staticFallback === () => <span>ssr</span> -> renders static fallback on SSR!
-  const customGateHtml = renderToString(
+  // Hydrate empty container matching SSR output with ZERO recoverable hydration errors,
+  // then verify client switches to LiveChild automatically!
+  const emptyContainer = domDoc.createElement("div");
+  const recoverable1 = [];
+  const hydrated1 = hydrateRoot(emptyContainer, makeEmptyGated(), {
+    onRecoverableError: (e) => recoverable1.push(e),
+  });
+  await settlePassive();
+  assert.deepEqual(recoverable1, [], "empty staticFallback hydration must produce zero hydration mismatches");
+  assert.equal(emptyContainer.textContent, "live");
+  assert.equal(childRenders, 2);
+  flushSync(() => hydrated1.unmount());
+
+  // 3. staticFallback === () => <span>ssr</span> -> SSR renders <span>ssr</span>,
+  //    hydrateRoot matches <span>ssr</span> with zero errors, then transitions to <p>live</p>!
+  const makeCustomGated = () =>
     bindings["react.node.errorBoundary"](
       React.createElement(LiveChild),
       () => React.createElement("p", null, "fallback"),
       undefined,
       undefined,
       () => React.createElement("span", null, "ssr"),
-    ),
-  );
-  assert.equal(customGateHtml, "<span>ssr</span>");
-  assert.equal(childRenders, 1);
+    );
 
+  const customHtml = renderToString(makeCustomGated());
+  assert.equal(customHtml, "<span>ssr</span>");
+  assert.equal(childRenders, 2);
+
+  const customContainer = domDoc.createElement("div");
+  const ssrSpan = domDoc.createElement("span");
+  ssrSpan.appendChild(domDoc.createTextNode("ssr"));
+  customContainer.appendChild(ssrSpan);
+  const recoverable2 = [];
+  const hydrated2 = hydrateRoot(customContainer, makeCustomGated(), {
+    onRecoverableError: (e) => recoverable2.push(e),
+  });
+  await settlePassive();
+  assert.deepEqual(recoverable2, [], "custom staticFallback hydration must produce zero hydration mismatches");
+  assert.equal(customContainer.textContent, "live");
+  assert.equal(childRenders, 3);
+  flushSync(() => hydrated2.unmount());
+
+  await settlePassive();
   lifecycle.dispose();
-});
-
-test("HydrationGate useSyncExternalStore switches from staticFallback during hydration to children on client", () => {
-  let snapshotMode = "server";
-  const driverReact = {
-    Component: React.Component,
-    createContext: React.createContext,
-    createElement: React.createElement,
-    useContext: React.useContext,
-    useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot) {
-      const unsubscribe = subscribe(() => {});
-      assert.equal(typeof unsubscribe, "function");
-      unsubscribe();
-      return snapshotMode === "server" ? getServerSnapshot() : getSnapshot();
-    },
-  };
-
-  const lifecycle = createHostLifecycle();
-  const bindings = createErrorBoundaryHostBindings(lifecycle, driverReact);
-
-  const liveNode = React.createElement("p", null, "live");
-  const el = bindings["react.node.errorBoundary"](
-    liveNode,
-    () => React.createElement("p", null, "fallback"),
-    undefined,
-    undefined,
-    () => undefined,
-  );
-  const mounted = mountBoundary(el);
-  const gateEl = mounted.lastRendered.props.children;
-  const HydrationGate = gateEl.type;
-
-  // Hydration pass (server snapshot) -> returns explicit undefined (empty!).
-  snapshotMode = "server";
-  assert.equal(HydrationGate(gateEl.props), undefined);
-
-  // Client pass without document -> stays on staticFallback.
-  const hadDocument = Object.hasOwn(globalThis, "document");
-  const previousDocument = globalThis.document;
-  try {
-    delete globalThis.document;
-    snapshotMode = "client";
-    assert.equal(HydrationGate(gateEl.props), undefined);
-
-    // Client pass with document -> renders live children!
-    globalThis.document = {};
-    assert.equal(HydrationGate(gateEl.props), liveNode);
-  } finally {
-    if (!hadDocument) delete globalThis.document;
-    else globalThis.document = previousDocument;
-    mounted.unmount();
-    lifecycle.dispose();
-  }
 });

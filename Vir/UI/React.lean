@@ -109,9 +109,11 @@ fatal runtime retirement is never converted into a recoverable error. -/
 /-- Read the `Browser.AbortSignal` of the nearest enclosing
 `UI.React.errorBoundary`, or `none` when called outside a boundary. The signal
 aborts synchronously when the enclosing boundary catches an error, rotates
-`resetKey`, unmounts, or when the owning host lifecycle disposes. Native
-JavaScript React children calling `useBoundarySignal()` from
-`lean-vir/react-host-bindings` observe the exact same signal. -/
+`resetKey`, or when the owning host lifecycle disposes, and aborts after
+passive unmount while staying live across `<Suspense>` hide/reveal and
+`<React.StrictMode>` replays. Native JavaScript React children calling
+`useBoundarySignal()` from `lean-vir/react-host-bindings` observe the exact
+same signal. -/
 @[noinline] def useBoundarySignal : ReactM (Option Browser.AbortSignal) := do
   return Js.Nullable.toOption (← Hooks.Native.useBoundarySignal)
 

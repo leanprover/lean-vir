@@ -33,6 +33,7 @@ const environmentLookupSharedHarnessPaths = [
   "web/src/host/vir-js-value-bindings.js",
   "web/app/pages/browser-package-config.js",
   "web/src/react/vir-committed-effect.js",
+  "web/src/react/vir-error-boundary.js",
   "web/src/react/vir-react-root.js",
   "web/src/runtime/call-timing.js",
   "web/src/runtime/cleanup.js",

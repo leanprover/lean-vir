@@ -47,29 +47,25 @@ function abortSignalState(controller, signal) {
   throwCollectedErrors(errors, "error boundary signal abort failed");
 }
 
+// Render-phase pure allocation: never registers lifecycle disposables or
+// attaches AbortSignal listeners here so SSR, StrictMode double-renders, and
+// discarded concurrent renders leak nothing.
 function createSignalState(lifecycle) {
   const controller = new AbortController();
-  const retired = lifecycle.phase !== "active" || Boolean(lifecycle.signal?.aborted);
-  if (retired) {
+  if (lifecycle.phase !== "active" || lifecycle.signal?.aborted) {
     controller.abort();
   }
   const signal = lifecycle.signal
     ? AbortSignal.any([lifecycle.signal, controller.signal])
     : controller.signal;
+  // WeakMap entry only; GC'd automatically if a render is discarded.
   hostContext().signalResources.set(signal, null);
-  if (!retired && lifecycle.signal) {
-    // Dispose resourcesFor(signal) promptly if lifecycle.signal aborts directly.
-    AbortSignal.any([lifecycle.signal]).addEventListener(
-      "abort",
-      () => abortSignalState(controller, signal),
-      { once: true, signal: controller.signal },
-    );
-  }
   return { controller, signal };
 }
 
 export function createErrorBoundaryHostBindings(lifecycle, React) {
   const BoundarySignalContext = getBoundarySignalContext(React);
+  const activeOwners = new WeakMap();
 
   function HydrationGate({ staticFallback, children }) {
     const hydrated = React.useSyncExternalStore(
@@ -80,15 +76,40 @@ export function createErrorBoundaryHostBindings(lifecycle, React) {
     return hydrated ? children : staticFallback();
   }
 
+  // Passive unmount owner: unlike class componentWillUnmount (layout phase),
+  // passive effects do NOT clean up on <Suspense> hide, and deferring unmount
+  // release by one microtask lets React 19 StrictMode's synchronous
+  // disconnectPassiveEffect -> reappearLayoutEffects -> reconnectPassiveEffects
+  // replay keep the committed signal live for children without AbortError.
+  function BoundarySignalOwner({ controller, signal, release, children }) {
+    React.useEffect(() => {
+      activeOwners.set(controller, (activeOwners.get(controller) ?? 0) + 1);
+      return () => {
+        const next = (activeOwners.get(controller) ?? 1) - 1;
+        activeOwners.set(controller, next);
+        queueMicrotask(() => {
+          if ((activeOwners.get(controller) ?? 0) === 0) {
+            release(controller, signal);
+          }
+        });
+      };
+    }, [controller, signal, release]);
+    return children;
+  }
+
   class VirErrorBoundary extends React.Component {
     constructor(props) {
       super(props);
-      this._mounted = false;
-      this._disposable = () => {
-        abortSignalState(this.state.controller, this.state.signal);
+      this._unmounted = false;
+      this._attached = new WeakSet();
+      this._releaseSignal = (controller, signal) => {
+        this._attached.delete(controller);
+        lifecycle.removeDisposable(controller);
+        abortSignalState(controller, signal);
       };
       this.state = {
         error: null,
+        fromError: false,
         resetKey: props.resetKey,
         ...createSignalState(lifecycle),
       };
@@ -96,51 +117,72 @@ export function createErrorBoundaryHostBindings(lifecycle, React) {
 
     static getDerivedStateFromError(error) {
       // Box the thrown value so throwing `null` or `undefined` is still caught.
-      return { error: { value: error } };
+      // Mark `fromError: true` so the immediately following getDerivedStateFromProps
+      // during React's CaptureUpdate unwind adopts props.resetKey instead of
+      // clearing the caught error.
+      return { error: { value: error }, fromError: true };
     }
 
     static getDerivedStateFromProps(props, state) {
+      if (state.fromError) {
+        return { fromError: false, resetKey: props.resetKey };
+      }
       if (Object.is(props.resetKey, state.resetKey)) {
         return null;
       }
       return {
         error: null,
+        fromError: false,
         resetKey: props.resetKey,
         ...createSignalState(lifecycle),
       };
     }
 
-    componentDidMount() {
-      this._mounted = true;
-      if (lifecycle.phase !== "active" || lifecycle.signal?.aborted) {
-        abortSignalState(this.state.controller, this.state.signal);
+    _attachSignal(controller, signal) {
+      if (this._attached.has(controller) || controller.signal.aborted) {
         return;
       }
-      lifecycle.addDisposable(this._disposable, this._disposable);
-      // React 19 StrictMode simulates unmount/remount on the same instance;
-      // rotate an already-aborted controller when the boundary is healthy.
-      if (!this.state.error && this.state.controller.signal.aborted) {
-        this.setState((state) =>
-          !state.error &&
-          state.controller.signal.aborted &&
-          lifecycle.phase === "active" &&
-          !lifecycle.signal?.aborted
-            ? createSignalState(lifecycle)
-            : null,
+      if (lifecycle.phase !== "active" || lifecycle.signal?.aborted) {
+        this._releaseSignal(controller, signal);
+        return;
+      }
+      this._attached.add(controller);
+      lifecycle.addDisposable(controller, () => {
+        this._releaseSignal(controller, signal);
+      });
+      if (lifecycle.signal) {
+        // Dispose resourcesFor(signal) promptly if lifecycle.signal aborts directly.
+        AbortSignal.any([lifecycle.signal]).addEventListener(
+          "abort",
+          () => this._releaseSignal(controller, signal),
+          { once: true, signal: controller.signal },
         );
+      }
+    }
+
+    componentDidMount() {
+      this._unmounted = false;
+      if (!this.state.error) {
+        this._attachSignal(this.state.controller, this.state.signal);
       }
     }
 
     componentDidUpdate(_prevProps, prevState) {
       if (prevState.controller !== this.state.controller) {
-        abortSignalState(prevState.controller, prevState.signal);
+        this._releaseSignal(prevState.controller, prevState.signal);
+      }
+      if (!this.state.error) {
+        this._attachSignal(this.state.controller, this.state.signal);
       }
     }
 
     componentDidCatch(error, errorInfo) {
       try {
-        abortSignalState(this.state.controller, this.state.signal);
+        this._releaseSignal(this.state.controller, this.state.signal);
       } catch (abortError) {
+        if (isRuntimeRetired(lifecycle, this.props.fallback)) {
+          throw abortError;
+        }
         console.error(abortError);
       }
       const onError = this.props.onError;
@@ -165,9 +207,10 @@ export function createErrorBoundaryHostBindings(lifecycle, React) {
     }
 
     componentWillUnmount() {
-      this._mounted = false;
-      lifecycle.removeDisposable(this._disposable);
-      abortSignalState(this.state.controller, this.state.signal);
+      this._unmounted = true;
+      // Do NOT abort this.state.controller here: componentWillUnmount runs on
+      // <Suspense> hide and StrictMode double-invoke while the committed signal
+      // must remain live. BoundarySignalOwner handles real unmount release.
     }
 
     render() {
@@ -180,7 +223,7 @@ export function createErrorBoundaryHostBindings(lifecycle, React) {
         }
         const retry = () => {
           if (
-            !this._mounted ||
+            this._unmounted ||
             lifecycle.phase !== "active" ||
             lifecycle.signal?.aborted
           ) {
@@ -188,7 +231,7 @@ export function createErrorBoundaryHostBindings(lifecycle, React) {
           }
           this.setState((state) =>
             state.error === failure
-              ? { error: null, ...createSignalState(lifecycle) }
+              ? { error: null, fromError: false, ...createSignalState(lifecycle) }
               : null,
           );
         };
@@ -205,7 +248,15 @@ export function createErrorBoundaryHostBindings(lifecycle, React) {
       return React.createElement(
         BoundarySignalContext.Provider,
         { value: this.state.signal },
-        content,
+        React.createElement(
+          BoundarySignalOwner,
+          {
+            controller: this.state.controller,
+            signal: this.state.signal,
+            release: this._releaseSignal,
+          },
+          content,
+        ),
       );
     }
   }

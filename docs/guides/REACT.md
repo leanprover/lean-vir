@@ -450,9 +450,8 @@ def viewWithBoundary (content : React.Node) (pageKey : Js.Any) : ReactM React.No
   UI.React.errorBoundary content
     (resetKey := some pageKey)
     (staticFallback := some (React.Node.ofJs <$> Js.UndefinedOr.undefined (α := React.Node)))
-    fun err retry => do
+    fun _err retry => do
       let onRetry ← Js.Function.ofLeanVoid fun (_ : SyntheticEvent) => retry.toRuntime
-      let msg ← err.toJs
       jsx%{<div role="alert"><button onClick={onRetry}>Retry</button></div>}
 ```
 
@@ -460,8 +459,10 @@ def viewWithBoundary (content : React.Node) (pageKey : Js.Any) : ReactM React.No
   `UI.React.useBoundarySignal : ReactM (Option Browser.AbortSignal)` or from
   native JavaScript React children with `useBoundarySignal()` exported by
   `lean-vir/react-host-bindings`. Both observe the exact same signal (`none` /
-  `null` outside a boundary). Catching an error, rotating `resetKey`,
-  unmounting, or disposing the host lifecycle aborts it synchronously.
+  `null` outside a boundary). Catching an error, rotating `resetKey`, or
+  disposing the host lifecycle aborts it synchronously; unmounting aborts it
+  after passive unmount while keeping the signal live across `<Suspense>`
+  hide/reveal and `<React.StrictMode>` effect replays.
 - **Failure-scoped `retry`:** Calling `retry` resets the boundary only if the
   caught failure is still current; a stale `retry` from an earlier failure
   cannot clear a newer failure.
