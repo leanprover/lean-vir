@@ -58,9 +58,9 @@ def arc
     (radius : Float)
     (startAngle : Float)
     (endAngle : Float)
-    (counterclockwise : Option Bool := none) :
+    (counterclockwise : Option Bool := _root_.Option.none) :
     DomM Unit := do
-  if let some counterclockwise := counterclockwise then
+  if let .some counterclockwise := counterclockwise then
     arcWithCounterclockwiseRaw canvasRenderingContext2D x y radius startAngle endAngle counterclockwise
   else arcRaw canvasRenderingContext2D x y radius startAngle endAngle
 
@@ -107,9 +107,9 @@ private opaque clipWithFillRuleRaw
 @[inline]
 def clip
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
-    (fillRule : CanvasFillRule.Arg := none) :
+    (fillRule : CanvasFillRule.Arg := _root_.Option.none) :
     DomM Unit := do
-  if let some fillRule := fillRule then
+  if let .some fillRule := fillRule then
     clipWithFillRuleRaw canvasRenderingContext2D (← Lean.Vir.JsValue.ofString fillRule.toString)
   else clipRaw canvasRenderingContext2D
 
@@ -220,9 +220,9 @@ def ellipse
     (rotation : Float)
     (startAngle : Float)
     (endAngle : Float)
-    (counterclockwise : Option Bool := none) :
+    (counterclockwise : Option Bool := _root_.Option.none) :
     DomM Unit := do
-  if let some counterclockwise := counterclockwise then
+  if let .some counterclockwise := counterclockwise then
     ellipseRaw canvasRenderingContext2D x y radiusX radiusY rotation startAngle endAngle counterclockwise
   else ellipseWithoutCounterclockwiseRaw canvasRenderingContext2D x y radiusX radiusY rotation startAngle endAngle
 
@@ -241,9 +241,9 @@ private opaque fillWithFillRuleRaw
 @[inline]
 def fill
     (canvasRenderingContext2D : @& CanvasRenderingContext2D)
-    (fillRule : CanvasFillRule.Arg := none) :
+    (fillRule : CanvasFillRule.Arg := _root_.Option.none) :
     DomM Unit := do
-  if let some fillRule := fillRule then
+  if let .some fillRule := fillRule then
     fillWithFillRuleRaw canvasRenderingContext2D (← Lean.Vir.JsValue.ofString fillRule.toString)
   else fillRaw canvasRenderingContext2D
 
@@ -443,9 +443,9 @@ def roundRect
     (y : Float)
     (w : Float)
     (h : Float)
-    (radii : Option Float := none) :
+    (radii : Option Float := _root_.Option.none) :
     DomM Unit := do
-  if let some radii := radii then
+  if let .some radii := radii then
     roundRectRaw canvasRenderingContext2D x y w h radii
   else roundRectWithoutRadiiRaw canvasRenderingContext2D x y w h
 
@@ -580,9 +580,9 @@ def strokeText
     (text : @& Lean.Vir.Js.String)
     (x : Float)
     (y : Float)
-    (maxWidth : Option Float := none) :
+    (maxWidth : Option Float := _root_.Option.none) :
     DomM Unit := do
-  if let some maxWidth := maxWidth then
+  if let .some maxWidth := maxWidth then
     strokeTextWithMaxWidthRaw canvasRenderingContext2D text x y maxWidth
   else strokeTextRaw canvasRenderingContext2D text x y
 
@@ -638,9 +638,9 @@ private opaque fillPathRaw
 def fillPath
     (context : @& CanvasRenderingContext2D)
     (path : @& Path2D)
-    (fillRule : CanvasFillRule.Arg := none) :
+    (fillRule : CanvasFillRule.Arg := _root_.Option.none) :
     DomM Unit := do
-  if let some fillRule := fillRule then
+  if let .some fillRule := fillRule then
     fillPathRaw context path (← Lean.Vir.JsValue.ofString fillRule.toString)
   else fillPathWithoutFillRuleRaw context path
 
@@ -676,9 +676,9 @@ private opaque clipPathRaw
 def clipPath
     (context : @& CanvasRenderingContext2D)
     (path : @& Path2D)
-    (fillRule : CanvasFillRule.Arg := none) :
+    (fillRule : CanvasFillRule.Arg := _root_.Option.none) :
     DomM Unit := do
-  if let some fillRule := fillRule then
+  if let .some fillRule := fillRule then
     clipPathRaw context path (← Lean.Vir.JsValue.ofString fillRule.toString)
   else clipPathWithoutFillRuleRaw context path
 
@@ -727,12 +727,12 @@ private opaque toDataURLWithQualityRaw
 @[inline]
 def toDataURL
     (htmlCanvasElement : @& HTMLCanvasElement)
-    (type : Option Lean.Vir.Js.String := none)
-    (quality : Option Float := none) :
+    (type : Option Lean.Vir.Js.String := _root_.Option.none)
+    (quality : Option Float := _root_.Option.none) :
     DomM (Lean.Vir.Js.String) := do
-  if let some quality := quality then
+  if let .some quality := quality then
     toDataURLWithQualityRaw htmlCanvasElement (← Lean.Vir.Js.UndefinedOr.ofOption type) quality
-  else if let some type := type then
+  else if let .some type := type then
     toDataURLWithTypeRaw htmlCanvasElement type
   else toDataURLRaw htmlCanvasElement
 

@@ -31,9 +31,9 @@ private opaque abortWithReasonRaw
 @[inline]
 def abort
     (controller : @& AbortController)
-    (reason : Option Lean.Vir.Js.Any := none) :
+    (reason : Option Lean.Vir.Js.Any := _root_.Option.none) :
     DomM Unit := do
-  if let some reason := reason then
+  if let .some reason := reason then
     abortWithReasonRaw controller reason
   else abortRaw controller
 
@@ -289,9 +289,9 @@ private opaque goRaw
 @[inline]
 def go
     (history : @& History)
-    (delta : Option Float := none) :
+    (delta : Option Float := _root_.Option.none) :
     DomM Unit := do
-  if let some delta := delta then
+  if let .some delta := delta then
     goRaw history delta
   else goWithoutDeltaRaw history
 
@@ -322,9 +322,9 @@ def pushState
     (history : @& History)
     (data : @& Lean.Vir.Js.Any)
     (unused : @& Lean.Vir.Js.String)
-    (url : Option Lean.Vir.Js.String := none) :
+    (url : Option Lean.Vir.Js.String := _root_.Option.none) :
     DomM Unit := do
-  if let some url := url then
+  if let .some url := url then
     pushStateRaw history data unused url
   else pushStateWithoutUrlRaw history data unused
 
@@ -349,9 +349,9 @@ def replaceState
     (history : @& History)
     (data : @& Lean.Vir.Js.Any)
     (unused : @& Lean.Vir.Js.String)
-    (url : Option Lean.Vir.Js.String := none) :
+    (url : Option Lean.Vir.Js.String := _root_.Option.none) :
     DomM Unit := do
-  if let some url := url then
+  if let .some url := url then
     replaceStateRaw history data unused url
   else replaceStateWithoutUrlRaw history data unused
 
@@ -808,9 +808,9 @@ private opaque deleteWithValueRaw
 def delete
     (urlSearchParams : @& URLSearchParams)
     (name : @& Lean.Vir.Js.String)
-    (value : Option Lean.Vir.Js.String := none) :
+    (value : Option Lean.Vir.Js.String := _root_.Option.none) :
     DomM Unit := do
-  if let some value := value then
+  if let .some value := value then
     deleteWithValueRaw urlSearchParams name value
   else deleteRaw urlSearchParams name
 
@@ -846,9 +846,9 @@ private opaque hasWithValueRaw
 def has
     (urlSearchParams : @& URLSearchParams)
     (name : @& Lean.Vir.Js.String)
-    (value : Option Lean.Vir.Js.String := none) :
+    (value : Option Lean.Vir.Js.String := _root_.Option.none) :
     DomM (Bool) := do
-  if let some value := value then
+  if let .some value := value then
     hasWithValueRaw urlSearchParams name value
   else hasRaw urlSearchParams name
 
@@ -916,9 +916,9 @@ private opaque getComputedStyleWithPseudoEltRaw
 def getComputedStyle
     (window : @& Window)
     (elt : @& Element)
-    (pseudoElt : Option Lean.Vir.Js.String := none) :
+    (pseudoElt : Option Lean.Vir.Js.String := _root_.Option.none) :
     DomM (CSSStyleDeclaration) := do
-  if let some pseudoElt := pseudoElt then
+  if let .some pseudoElt := pseudoElt then
     getComputedStyleWithPseudoEltRaw window elt pseudoElt
   else getComputedStyleRaw window elt
 

@@ -872,10 +872,14 @@ function reviewedPublicIssues(config, bindingRoot, surfaceCoverage, bindings, pu
   if (surfaceCoverage?.mode !== "reviewed") return [];
   const selectors = bindingRoot.lean?.public ?? [];
   const issues = [];
-  for (const mapping of surfaceCoverage.targetMappings) {
-    const callers = publicByTarget.get(mapping.target) ?? [];
+  // A public function must reach every host call of its optional parameters.
+  const mappings = surfaceCoverage.targetMappings.flatMap((mapping) => {
     const generated = generatedOperations.find((operation) =>
       operation.host.target === mapping.target && mapping.lean?.includes(operation.lean.declaration));
+    return (generated?.hostTargets ?? [mapping.target]).map((target) => ({ mapping: { ...mapping, target }, generated }));
+  });
+  for (const { mapping, generated } of mappings) {
+    const callers = publicByTarget.get(mapping.target) ?? [];
     for (const declaration of mapping.lean ?? []) {
       if (generated?.lean.visibility === "private") {
         const outputs = generatedBindingPaths(config.generation);

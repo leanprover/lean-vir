@@ -51,9 +51,9 @@ def setProperty
     (declaration : @& CSSStyleDeclaration)
     (property : @& Lean.Vir.Js.String)
     (value : @& Lean.Vir.Js.Nullable Lean.Vir.Js.String)
-    (priority : Option Lean.Vir.Js.String := none) :
+    (priority : Option Lean.Vir.Js.String := _root_.Option.none) :
     DomM Unit := do
-  if let some priority := priority then
+  if let .some priority := priority then
     setPropertyWithPriorityRaw declaration property value priority
   else setPropertyRaw declaration property value
 
@@ -291,9 +291,9 @@ private opaque toggleForceRaw
 def toggle
     (tokenList : @& DOMTokenList)
     (token : @& Lean.Vir.Js.String)
-    (force : Option Bool := none) :
+    (force : Option Bool := _root_.Option.none) :
     DomM (Bool) := do
-  if let some force := force then
+  if let .some force := force then
     toggleForceRaw tokenList token force
   else toggleRaw tokenList token
 
@@ -792,9 +792,9 @@ def setSelectionRange
     (htmlInputElement : @& HTMLInputElement)
     (start : Float)
     («end» : Float)
-    (direction : Option Lean.Vir.Js.String := none) :
+    (direction : Option Lean.Vir.Js.String := _root_.Option.none) :
     DomM Unit := do
-  if let some direction := direction then
+  if let .some direction := direction then
     setSelectionRangeWithDirectionRaw htmlInputElement start «end» direction
   else setSelectionRangeRaw htmlInputElement start «end»
 

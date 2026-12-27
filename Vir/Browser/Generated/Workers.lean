@@ -116,9 +116,9 @@ private opaque postMessageWithTransferRaw
 def postMessage
     (port : @& MessagePort)
     (message : @& Lean.Vir.Js.Any)
-    (transfer : Option (Lean.Vir.Js.Array Lean.Vir.Js.Any) := none) :
+    (transfer : Option (Lean.Vir.Js.Array Lean.Vir.Js.Any) := _root_.Option.none) :
     DomM Unit := do
-  if let some transfer := transfer then
+  if let .some transfer := transfer then
     postMessageWithTransferRaw port message transfer
   else postMessageRaw port message
 
@@ -147,9 +147,9 @@ private opaque createWithOptionsRaw
 @[inline]
 def create
     (url : @& Lean.Vir.Js.String)
-    (options : Option Lean.Vir.Js.Object := none) :
+    (options : Option Lean.Vir.Js.Object := _root_.Option.none) :
     DomM (Worker) := do
-  if let some options := options then
+  if let .some options := options then
     createWithOptionsRaw url options
   else createRaw url
 
@@ -171,9 +171,9 @@ private opaque postMessageWithTransferRaw
 def postMessage
     (worker : @& Worker)
     (message : @& Lean.Vir.Js.Any)
-    (transfer : Option (Lean.Vir.Js.Array Lean.Vir.Js.Any) := none) :
+    (transfer : Option (Lean.Vir.Js.Array Lean.Vir.Js.Any) := _root_.Option.none) :
     DomM Unit := do
-  if let some transfer := transfer then
+  if let .some transfer := transfer then
     postMessageWithTransferRaw worker message transfer
   else postMessageRaw worker message
 

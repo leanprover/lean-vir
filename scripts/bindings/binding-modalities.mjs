@@ -10,6 +10,7 @@ import {
   validateLeanIdentifier,
 } from "./lean-syntax.mjs";
 import { castProtocols } from "./casts.mjs";
+import { finishOptionalParameters } from "./optional-parameters.mjs";
 import { unionForShape } from "./unions.mjs";
 import { validateJsValueTypeRelationships } from "./js-value-type-relationships.mjs";
 
@@ -1414,7 +1415,7 @@ export function buildGeneratedOperations(config, generation, descriptorsByRoot) 
     });
     if (args.some((argument) => argument.optional !== undefined)) {
       if (protocol.access?.spreadLast === true) throw new Error(`${protocol.id} cannot spread an optional argument`);
-      if (protocol.access?.kind === "method" && args[0].optional !== undefined) {
+      if (["method", "get", "brand"].includes(protocol.access?.kind) && args[0].optional !== undefined) {
         throw new Error(`${protocol.id} cannot have an optional receiver`);
       }
     }
@@ -1479,6 +1480,7 @@ export function buildGeneratedOperations(config, generation, descriptorsByRoot) 
     operationIds.add(protocol.id);
     targets.add(protocol.target);
   }
+  finishOptionalParameters(operations);
   attachThrows(operations, generation);
   return operations;
 }

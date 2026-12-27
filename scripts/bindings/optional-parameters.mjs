@@ -48,7 +48,7 @@ export function hostCalls(operation) {
       if (raw.modalities.representation !== "js-resource") {
         throw new Error(`${operation.id} cannot leave out ${raw.name} before a later argument: ${raw.type} is immediate`);
       }
-      return { ...raw, type: `Lean.Vir.Js.UndefinedOr ${/\s/u.test(raw.type) ? `(${raw.type})` : raw.type}` };
+      return { ...raw, type: `Lean.Vir.Js.UndefinedOr ${parenthesize(raw.type)}` };
     });
     const target = targets[count];
     if (!target.startsWith(`${prefix}.`)) throw new Error(`${operation.id} host target ${target} is outside ${prefix}`);
@@ -74,6 +74,41 @@ export function hostCalls(operation) {
   });
 }
 
+// Checks the whole library once every operation is known, and records the host
+// targets and public types of optional parameters for reports. Two calls that
+// share a target would run the wrong function without any later error.
+export function finishOptionalParameters(operations) {
+  const owners = new Map();
+  for (const operation of operations) {
+    const names = [
+      ...(operation.receiver?.kind === "argument" ? [operation.receiver.argument] : []),
+      ...operation.arguments,
+    ].map((argument) => plain(argument.name));
+    const repeated = names.find((name, index) => names.indexOf(name) !== index);
+    if (repeated !== undefined) throw new Error(`${operation.id} has two parameters named ${repeated}`);
+    const targets = hostCalls(operation).map((call) => call.host.target);
+    for (const target of targets) {
+      if (owners.has(target)) {
+        throw new Error(`generated host target ${target} is used by both ${owners.get(target)} and ${operation.id}`);
+      }
+      owners.set(target, operation.id);
+    }
+    if (targets.length === 1) continue;
+    operation.hostTargets = targets;
+    for (const argument of operation.arguments) {
+      if (argument.optional !== undefined) argument.publicType = optionalType(argument);
+    }
+  }
+}
+
+const parenthesize = (type) => /\s/u.test(type) ? `(${type})` : type;
+
+function optionalType(argument) {
+  return argument.optional.enum === undefined
+    ? `Option ${parenthesize(argument.type)}`
+    : `${argument.optional.enum}.Arg`;
+}
+
 // The public function: its optional binders and its choice of host call.
 export function optionalWrapper(operation, args) {
   const optional = optionalArguments(operation);
@@ -83,8 +118,8 @@ export function optionalWrapper(operation, args) {
     ...argument,
     // `Option` is a Lean value, so only the handle inside it is lent to JavaScript.
     modalities: { ...argument.modalities, passing: "value" },
-    type: `${argument.optional.enum !== undefined ? `${argument.optional.enum}.Arg`
-      : `Option ${/\s/u.test(argument.type) ? `(${argument.type})` : argument.type}`} := none`,
+    // Qualified, because a parameter can itself be called `none`.
+    type: `${optionalType(argument)} := _root_.Option.none`,
   });
   const value = ({ name, optional: { enum: choice } }) =>
     choice === undefined ? name : `(← Lean.Vir.JsValue.ofString ${name}.toString)`;
@@ -94,7 +129,7 @@ export function optionalWrapper(operation, args) {
   for (let count = optional.length; count > 0; count--) {
     const last = optional[count - 1];
     const passed = [...optional.slice(0, count - 1).map(maybe), value(last)];
-    body += `if let some ${last.name} := ${last.name} then\n    ` +
+    body += `if let .some ${last.name} := ${last.name} then\n    ` +
       `${[calls[count].lean.name, ...required, ...passed].join(" ")}\n  else `;
   }
   body += [calls[0].lean.name, ...required].join(" ");

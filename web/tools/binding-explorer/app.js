@@ -241,14 +241,19 @@ for (const entry of report.publicEntries) {
     publicByTarget.set(reach.target, callers);
   }
 }
-const targets = groups.flatMap((group) => group.bindings.map((binding) => ({
-  ...binding,
-  group,
-  operation: group.generatedOperations?.find((operation) =>
-    operation.host.target === binding.target) ?? null,
-  mapping: group.coverage?.targetMappings?.find((entry) => entry.target === binding.target) ?? null,
-  publicEntries: publicByTarget.get(binding.target) ?? [],
-})));
+// A function with optional parameters has a host target for each argument count.
+const targets = groups.flatMap((group) => group.bindings.map((binding) => {
+  const operation = group.generatedOperations?.find((entry) =>
+    (entry.hostTargets ?? [entry.host.target]).includes(binding.target)) ?? null;
+  const mapped = operation?.host.target ?? binding.target;
+  return {
+    ...binding,
+    group,
+    operation,
+    mapping: group.coverage?.targetMappings?.find((entry) => entry.target === mapped) ?? null,
+    publicEntries: publicByTarget.get(binding.target) ?? [],
+  };
+}));
 const targetById = new Map(targets.map((target) => [target.target, target]));
 const workItems = report.workItems;
 const workById = new Map(workItems.map((item) => [item.id, item]));
@@ -641,8 +646,8 @@ function effectfulLeanType(operation) {
 function renderSignatureArgument(role, argument, nameWidth) {
   return '<div class="signature-line"><code class="signature-expression">' +
     escapeHtml("  (" + argument.name.padEnd(nameWidth) + " : ") +
-    renderSemanticLeanType(argument.type, argument.provenance?.type) +
-    escapeHtml(")") + "</code>" +
+    renderSemanticLeanType(argument.publicType ?? argument.type, argument.provenance?.type) +
+    escapeHtml(argument.publicType === undefined ? ")" : " := none)") + "</code>" +
     renderSignatureAnnotation(role, argument.modalities, argument.provenance) + "</div>";
 }
 
@@ -819,8 +824,8 @@ function renderTypeTransformation(operation, { showHeading = true } = {}) {
         usedLeanArguments.add(emitted.name);
         rows.push(renderTransformationRow(
           formatTypeScriptParameter(argument),
-          emitted.name + ": " + displayLeanName(emitted.type),
-          policy.forwardedOptionalParameters?.includes(argument.name)
+          emitted.name + ": " + displayLeanName(emitted.publicType ?? emitted.type),
+          emitted.publicType !== undefined ? "optional argument" : policy.forwardedOptionalParameters?.includes(argument.name)
             ? "native value or undefined (explicit forwarding)"
             : emitted.role === "callback" ? "retained callback policy" : "preserving representation",
         ));
