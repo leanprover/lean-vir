@@ -8,6 +8,12 @@
    `{Html.text s}`. Bare attributes pass `true`. For macros, replace the
    retired `virProofWidgetsJsx*` categories, the `jsxTag` and `jsxText`
    parsers, and their helpers with `Lean.Html.Syntax` views (#197, #424).
+ - [infoview] Custom Infoview widget modules can import `acquireRuntimeWasm`
+   from VIR's widget module to acquire verified Wasm bytes and runtime identity
+   through the same `readRuntime` default / explicit `wasmPath` (`readAsset`)
+   path as the shell, with optional `expectedRuntimeContentId`, per-consumer
+   `AbortSignal` cancellation, in-flight coalescing, and standalone transferable
+   `Uint8Array` copies for Web Workers and `prepareRuntime`.
  - [ui] Import `Vir.UI` to share dismissal across DOM panels and React
    popups. With `UI.addDismissLayer doc signal ...`, Escape goes to the newest
    layer. An outside press or focus change can close several layers. Use
