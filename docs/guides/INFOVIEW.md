@@ -103,53 +103,55 @@ A nonempty path uses `readAsset`. An omitted path or `""` selects
 `readRuntime`. The shell never falls back between sources. If the runtime RPC
 is missing, import `Vir.Infoview` and restart the Lean server.
 
-A custom widget does not need to repeat `readRuntime`/`readAsset` selection,
-envelope checks, or base64 decoding. Import `acquireRuntimeWasm` from VIR's
-widget module alongside `prepareRuntime`:
-
-```js
-import VirInfoviewWidget, {
-  acquireRuntimeWasm,
-  prepareRuntime,
-} from "__VIR_WIDGET__";
-
-const runtime = await acquireRuntimeWasm({
-  rpcSession,
-  wasmPath: props.wasmPath,       // omitted or "" -> readRuntime; nonempty -> readAsset
-  expectedRuntimeContentId,       // optional for embedded; rejected with nonempty wasmPath
-  signal: controller.signal,      // optional AbortSignal
-});
-```
-
-- **Return shape:** `{ source, wasmPath, wasmBytes, wasmSha256, contentId, runtimeManifest, compatibility }`.
-  Each call returns a fresh standalone `wasmBytes` `Uint8Array` (safe to transfer
-  to a Web Worker via `postMessage`) and, for `source === "runtime"`, a fresh
-  `runtimeManifest` (`{ contentId, descriptor }`) that passes directly to
-  `prepareRuntime({ wasmBytes, runtimeManifest, expectedRuntimeContentId, signal })`.
-  For explicit `wasmPath` (`source === "asset"`), `contentId`, `runtimeManifest`,
-  and `compatibility` are `null`.
-- **Sharing and cancellation:** Concurrent calls on the same `rpcSession` and
-  source share one in-flight RPC; cancelling one consumer's `signal` rejects that
-  consumer with `AbortError` while peers continue, and cancels the underlying RPC
-  only when every consumer aborts. Sequential embedded calls on the same
-  `rpcSession` reuse a previously verified pack only when the caller passes a
-  matching `expectedRuntimeContentId`; unpinned calls, changed content IDs,
-  corrupt/mismatched retries, and explicit `wasmPath` assets always re-query the
-  session.
-
 ### Opening other programs from a custom widget module
 
-A custom widget module that wraps VIR's widget may also need to open programs of
-its own. Import `acquireRuntimeWasm` and `prepareRuntime` from VIR's widget
-module, so that your bundle does not contain a second copy of VIR's JavaScript
-loader:
+Use the loader shipped with the widget to open a program outside the displayed
+widget. Get `expectedRuntimeContentId` from your build, independently of the
+RPC reply. For a project file, your build must also supply the matching runtime
+manifest.
 
 ```js
 import VirInfoviewWidget, {
   acquireRuntimeWasm,
   prepareRuntime,
 } from "__VIR_WIDGET__";
+
+async function openRuntime(rpcSession, props, build, signal) {
+  const { expectedRuntimeContentId } = build;
+  const { wasmBytes, runtimeManifest } = await acquireRuntimeWasm({
+    rpcSession,
+    signal,
+    ...(props.wasmPath ? { wasmPath: props.wasmPath } : { expectedRuntimeContentId }),
+  });
+  return prepareRuntime({
+    wasmBytes,
+    runtimeManifest: runtimeManifest ?? build.runtimeManifest,
+    expectedRuntimeContentId,
+    signal,
+  });
+}
 ```
+
+- **Embedded runtime** (omitted or empty `wasmPath`). The helper checks the
+  envelope, compatibility and Wasm payload. Supply `expectedRuntimeContentId`
+  to require a specific pack (64 lowercase hexadecimal digits). Without a pin
+  the Lean server selects the pack. The result has `source: "runtime"`,
+  `runtimeManifest` containing `contentId` and `descriptor`, and convenience
+  fields `contentId` and `compatibility`. Its `wasmPath` is `null`.
+- **Project asset** (nonempty `wasmPath`). The helper checks the returned
+  path and decodes the bytes. The result has `source: "asset"` and the path.
+  Its `runtimeManifest`, `contentId` and `compatibility` are `null`. The RPC
+  supplies no inventory to verify against, so pass the expected ID only to
+  `prepareRuntime`, which verifies the bytes against your build's manifest.
+- **Ownership and reuse.** Both results include `wasmSha256` and a standalone
+  `wasmBytes` Uint8Array. Transferring its buffer to a worker detaches only
+  that caller's bytes. Concurrent reads with the same RPC session and the same
+  explicit content ID share one request. Unpinned and asset reads always start
+  fresh, including during a refresh. The helper retains no completed bytes.
+  Keep a prepared runtime to open several programs.
+- **Cancellation.** Pass an optional `AbortSignal`. Cancellation rejects the
+  caller with `AbortError` and signals the transport when the last consumer
+  leaves. Peers can finish even if the initiating caller cancels.
 
 Mark `__VIR_WIDGET__` as external in your bundler, and let Lean fill in the
 module that the Infoview already loads:
@@ -163,13 +165,11 @@ def widget : Lean.Widget.Module where
 
 `prepareRuntime` is the SDK function described in
 [Owned programs from in-memory bytes](../reference/RESOURCE_LIFETIME.md#owned-programs-from-in-memory-bytes),
-with the same checks, cancellation and host defaults. Pair it with
-`acquireRuntimeWasm` (or your own bytes and envelope), and dispose the programs
-you create: they do not depend on the displayed widget. A worker can reuse the
+with the same checks, cancellation and host defaults. Dispose each program
+you create independently of the displayed widget. A worker can reuse the
 compiled module by adopting a
 [shared snapshot](../reference/RESOURCE_LIFETIME.md#share-verified-runtime-preparation-with-workers)
-with its own expected runtime content ID, or receive the standalone `wasmBytes`
-returned by `acquireRuntimeWasm`.
+with its own expected runtime content ID.
 The module also exports `LeanError`, `LeanArgumentError` and
 `ProgramCreationError`. A Web Worker cannot import widget modules, so its script
 still needs its own copy of the SDK. Treat other named exports as internal.
