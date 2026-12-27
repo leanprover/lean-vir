@@ -453,6 +453,49 @@ change):
   sibling's `ref.current` inside `UI.React.useBrowserLayoutEffect` on initial mount;
   read cross-sibling refs in a passive `useEffect` (after layout refs commit).
 
+### Committed-attempt async effects (`UI.React.useCommittedEffect`)
+
+When an async effect must survive `<Suspense>` hide/reveal **and** retire its
+identity before any replacement component's layout effect can observe a stale
+reply (even when selection or dependencies stay identical), use
+`UI.React.useCommittedEffect`:
+
+```lean
+import Vir.UI.React
+
+open Lean.Vir Lean.Vir.Browser Lean.Vir.React
+
+def usePreviewRequest (selection : Js.Any) (selectionSignal : AbortSignal)
+    (fetchPage : AbortSignal → DomM (Js.Promise Js.Any))
+    (onReply : Js.Any → DomM Unit) (onError : Lean.Vir.Error → DomM Unit) :
+    ReactM Unit := do
+  UI.React.useCommittedEffect
+    (deps := ← deps#[selection])
+    (signal := some selectionSignal)
+    (onSetupError := some onError)
+    fun signal isCurrent => do
+      let promise ← fetchPage signal
+      let _ ← DomM.onSettled promise
+        (fun reply => do if ← isCurrent then onReply reply)
+        (fun err => do if ← isCurrent then onError err)
+        (signal := some signal)
+```
+
+- **Insertion-phase identity, passive abort:** VIR tracks the committed attempt
+  token in a native `React.useInsertionEffect` ref (never entering Wasm or
+  aborting during insertion) and starts/aborts the per-setup `AbortSignal` in
+  `React.useEffect` (skipped on SSR).
+- **Escaping `isCurrent` & StrictMode safety:** `isCurrent : DomM Bool` can
+  escape into async callbacks and queued React state updaters. Each setup
+  invocation owns its own `live` flag and `AbortController`, so a Strict Mode
+  replay can never make an earlier setup current again. Pass the per-setup
+  `signal` to `DomM.onSettled` to guard both promise branches before Lean entry.
+- **Synchronous setup errors vs. fatal retirement:** Ordinary synchronous
+  exceptions thrown by `setup` release partial resources and call `onSetupError`
+  only if the attempt is still current and the runtime is healthy; fatal runtime
+  retirement errors always propagate and are never converted into recoverable
+  errors. Passive cleanup stays safe after runtime retirement.
+
 ## Implemented calls and gaps
 
 Exact upstream React signatures live in
@@ -472,6 +515,7 @@ provided by the opt-in `Vir.UI` modules.
 | `useRef` | `React.Hooks.useRef`, `Ref.get`, `Ref.set` |
 | `useEffect` | `React.Hooks.useEffect` |
 | `useLayoutEffect` | No direct binding. `UI.React.useBrowserLayoutEffect` uses it in browsers and falls back to `useEffect` without a document. |
+| `useInsertionEffect` | No direct binding. `UI.React.useCommittedEffect` uses it internally (pure JS ref identity only) paired with a passive per-setup `AbortSignal`. |
 | `useMemo` / `useCallback` | `React.Hooks.useMemo`, `React.Hooks.useCallback` (preserves `Js.Function0`–`Function3` via `Js.Function.Shape`) |
 | `useContext` | `React.Hooks.useContext` (consumer only; context creation/provider bindings omitted) |
 | `useId` | `React.Hooks.useId : ReactM Js.String` (accessibility IDs only; use stable data IDs for list keys and `Root.createWithPrefix` for multi-root isolation) |

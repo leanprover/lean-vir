@@ -351,6 +351,8 @@ try {
   assert.equal(typeof bindings["react.root.create"], "function");
   assert.equal(typeof bindings["react.root.renderNode"], "function");
   assert.equal(typeof bindings["react.root.unmount"], "function");
+  assert.equal(typeof bindings["react.useCommittedEffect"], "function");
+  assert.equal(typeof bindings["react.useCommittedEffectIsCurrent"], "function");
   lifecycle.dispose();
 } finally {
   await rm(tempDir, { recursive: true, force: true });
