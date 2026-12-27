@@ -258,7 +258,6 @@ const throwCases = `{
   "browser.domTokenList.add": ({ div }) => [div.classList, ""],
   "browser.domTokenList.remove": ({ div }) => [div.classList, "a b"],
   "browser.domTokenList.toggle": ({ div }) => [div.classList, ""],
-  "browser.domTokenList.toggleForce": ({ div }) => [div.classList, "a b", true],
   "browser.element.insertAdjacentHTML": ({ div }) => [div, "beforebegin", "<b></b>"],
   // An event that was never initialized fails the same check as one being dispatched.
   "browser.eventTarget.dispatchEvent": () => [new EventTarget(), document.createEvent("Event")],

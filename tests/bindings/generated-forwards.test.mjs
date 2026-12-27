@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import test from "node:test";
 import { repositoryRoot } from "../../scripts/repository-paths.mjs";
+import { hostCalls } from "../../scripts/bindings/optional-parameters.mjs";
 import { forwardIneligibility } from "../../scripts/bindings/provider-forwards.mjs";
 import { loadGeneratedOperations } from "../../scripts/bindings/typescript-to-lean.mjs";
 import { BROWSER_FORWARDS } from "../../web/src/host/generated/browser-forwards.js";
@@ -14,7 +15,9 @@ import { browserForwards } from "../../web/src/host/vir-common-host-bindings.js"
 import { createBrowserHostBindings } from "../../web/src/vir-host-bindings.js";
 import { VIR_HOST_DISPOSE } from "../../web/src/host-boundary.js";
 
-const { operations } = await loadGeneratedOperations(resolve(repositoryRoot, "Vir/Browser.bindings.json"));
+const generated = await loadGeneratedOperations(resolve(repositoryRoot, "Vir/Browser.bindings.json"));
+// An operation with optional parameters has a host call for each argument count.
+const operations = generated.operations.flatMap(hostCalls);
 const byTarget = new Map(operations.map((operation) => [operation.host.target, operation]));
 
 // Records every property read, write and call on a receiver. Each read returns

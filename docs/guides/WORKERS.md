@@ -24,7 +24,7 @@ def startTileWorker (url : Js.String) (pixels : ByteArray) : DomM Worker := do
   payload.set (← js#"kind") (← js#"render")
   payload.set (← js#"pixels") buffer
   let transfer : TransferList ← js#[Js.erase buffer]
-  Worker.postMessageWithTransfer worker (Js.erase payload) transfer
+  Worker.postMessage worker (Js.erase payload) (transfer := transfer)
   return worker
 
 def stopTileWorker (worker : Worker) : DomM Unit :=

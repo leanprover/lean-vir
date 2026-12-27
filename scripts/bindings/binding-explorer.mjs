@@ -16,6 +16,7 @@ import {
   unsupportedEntryCoversSymbol,
 } from "./binding-config.mjs";
 import { buildGeneratedOperations } from "./binding-modalities.mjs";
+import { hostCalls } from "./optional-parameters.mjs";
 import { generateDescriptorFile } from "./typescript-descriptors.mjs";
 import { emitGeneratedFile, requiredValue } from "./tool-utils.mjs";
 
@@ -1019,13 +1020,17 @@ export function buildBindingExplorerReport(coverage, configs, typeScriptSurfaces
     for (const bindingRoot of config.roots) {
       const bindings = assigned.get(config.id).get(bindingRoot.id).sort((left, right) => left.target.localeCompare(right.target));
       const typescript = typeScriptSurfaces.get(`${config.id}/${bindingRoot.id}`) ?? null;
+      // The longer calls of a function with optional parameters belong to it.
+      const longerCalls = new Set((generatedByGroup.get(bindingRoot.id) ?? [])
+        .flatMap((operation) => hostCalls(operation).map((call) => call.host.target)
+          .filter((target) => target !== operation.host.target)));
       const rawSurfaceCoverage = typescript === null
         ? null
         : buildSurfaceCoverage(
           config,
           bindingRoot,
           typescript,
-          bindings,
+          bindings.filter((binding) => !longerCalls.has(binding.target)),
           generatedByGroup.get(bindingRoot.id) ?? [],
         );
       const surfaceCoverage = rawSurfaceCoverage === null
@@ -1115,7 +1120,7 @@ export function buildBindingExplorerReport(coverage, configs, typeScriptSurfaces
   const generationGroups = apiGroups.filter((entry) => entry.coverage !== undefined);
   const workItems = apiGroups.flatMap((entry) => entry.workItems);
   const generatedOperations = apiGroups.flatMap((entry) => entry.generatedOperations ?? []);
-  const generatedTargets = new Set(generatedOperations.map((operation) => operation.host.target));
+  const generatedTargets = new Set(generatedOperations.flatMap(hostCalls).map((call) => call.host.target));
   const typescriptDerivedOperations = generatedOperations.filter((operation) =>
     operation.typescript.kind !== "protocol");
   const reviewedProtocolOperations = generatedOperations.filter((operation) =>

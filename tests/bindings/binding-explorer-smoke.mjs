@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
+import { hostCalls } from "../../scripts/bindings/optional-parameters.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { Script } from "node:vm";
@@ -124,7 +125,7 @@ assert.deepEqual(report.summary.generation, {
   boundaries: {
     operations: roots.reduce((sum, root) => sum + (root.generatedOperations?.length ?? 0), 0),
     targets: new Set(roots.flatMap((root) =>
-      (root.generatedOperations ?? []).map((operation) => operation.host.target))).size,
+      (root.generatedOperations ?? []).flatMap(hostCalls).map((call) => call.host.target))).size,
     typescriptDerived: roots.reduce((sum, root) =>
       sum + (root.generatedOperations ?? []).filter((operation) =>
         operation.typescript.kind !== "protocol").length, 0),
@@ -374,7 +375,7 @@ assert.deepEqual(elementRoot?.coverage.summary, {
   suggested: 0,
   ambiguous: 0,
   missing: 816,
-  mappedTargets: 46,
+  mappedTargets: 45,
   ambiguousTargets: 0,
   unmatchedTargets: 0,
   noParityTargets: 3,
@@ -568,7 +569,7 @@ assert.deepEqual(canvasElement?.analysis, {
   scope: "complete-upstream-surface",
 });
 assert.equal(canvasElement?.findingStatus, "none");
-assert.deepEqual(canvasElement?.summary, { bindings: 8, provided: 8, issues: 0, roadmap: 0 });
+assert.deepEqual(canvasElement?.summary, { bindings: 10, provided: 10, issues: 0, roadmap: 0 });
 assert.deepEqual(canvasElement?.coverage.summary, {
   derived: 4,
   "protocol-linked": 0,

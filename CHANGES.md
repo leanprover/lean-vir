@@ -1,6 +1,14 @@
 # unreleased
 ------------------------------
 
+ - [browser] Pass optional JavaScript parameters as optional Lean arguments, as
+   in `ctx.fill .evenodd`, `canvas.toDataURL type (quality := some 0.8)` and
+   `controller.abort (reason := why)`. Replace `postMessageWithTransfer` with
+   `postMessage message (transfer := buffers)` and `Worker.createWithOptions`
+   with `Worker.create url (options := options)`. `History.pushState` and
+   `replaceState` take an optional `Js.String` URL in place of a nullable one:
+   leave it out instead of passing `null`. `fillPath` and `clipPath` take a
+   `CanvasFillRule` in place of a string (#428).
  - [jsx] Use Lean's HTML grammar for `jsx%{...}`. Inline spaces now
    produce text children, multiline text joins with spaces, and text and
    quoted attributes decode character references. Escape literal ampersands
