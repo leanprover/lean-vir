@@ -446,6 +446,7 @@ test("replacement layout cannot deliver to the previous boundary before passive 
   const guard = createBrowserEventHostBindings()["browser.abortSignal.unlessAborted"];
   const root = createRoot(domDoc.createElement("div"));
   let deliver;
+  let firstGuardSignal;
   const events = [];
   function Child() {
     const signal = useBoundarySignal();
@@ -455,14 +456,25 @@ test("replacement layout cannot deliver to the previous boundary before passive 
     }, [signal]);
     return null;
   }
+  function OtherChild() {
+    firstGuardSignal = useBoundarySignal();
+    return null;
+  }
   function Replacement() {
     React.useLayoutEffect(() => {
       events.push("layout");
       deliver();
+      // This boundary had no guards until retirement. Registering one now
+      // must be as harmless as wrapping a callback with an aborted signal.
+      guard(firstGuardSignal, () => events.push("late"))();
     }, []);
     return null;
   }
-  flushSync(() => root.render(bindings["react.node.errorBoundary"](React.createElement(Child), () => null)));
+  const boundary = bindings["react.node.errorBoundary"];
+  flushSync(() => root.render(React.createElement(React.Fragment, null,
+    boundary(React.createElement(Child), () => null),
+    boundary(React.createElement(OtherChild), () => null),
+  )));
   flushSync(() => root.render(React.createElement(Replacement)));
   assert.deepEqual(events, ["layout", "release"]);
   root.unmount();

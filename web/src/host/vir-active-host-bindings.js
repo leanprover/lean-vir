@@ -40,6 +40,11 @@ export function retireSignal(signal) {
   groups.set(signal, group);
 }
 
+// Even a guard created in replacement layout must be inert before abort.
+export function signalRetired(signal) {
+  return signal.aborted || hostContext().signalResources.get(signal)?.phase === "retiring";
+}
+
 export class HostLifecycle {
   constructor(signal) {
     this.signal = signal;
