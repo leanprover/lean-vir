@@ -85,9 +85,13 @@ Each setup invocation receives:
   attempt is replaced, unmounted, cleaned up, or aborted (StrictMode replays
   can never make an earlier setup current again).
 
-Ordinary synchronous exceptions thrown by `setup` invoke `onSetupError` (when
-provided) only while the attempt is still current and the runtime is healthy;
-fatal runtime retirement is never converted into a recoverable error. -/
+A synchronous setup failure releases partial resources before calling
+`onSetupError` (if supplied) while the attempt is current and the runtime is
+healthy. Use this for immediate reporting only. A replay can supersede an error
+before a queued update runs. For a request that may throw before returning a
+promise, catch the JS value at the call and use `Js.Promise.reject` to route it
+through the same guarded settlement as other request failures. Fatal runtime
+retirement always propagates. -/
 @[noinline] def useCommittedEffect
     (setup : Browser.AbortSignal → Browser.DomM Bool → Browser.DomM Unit)
     (deps : Option DependencyList := none)
