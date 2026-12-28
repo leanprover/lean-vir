@@ -10,7 +10,7 @@ import {
   validateLeanIdentifier,
 } from "./lean-syntax.mjs";
 import { castProtocols } from "./casts.mjs";
-import { finishOptionalParameters } from "./optional-parameters.mjs";
+import { planHostCalls } from "./optional-parameters.mjs";
 import { unionForShape } from "./unions.mjs";
 import { validateJsValueTypeRelationships } from "./js-value-type-relationships.mjs";
 
@@ -1159,7 +1159,7 @@ function methodOperation(config, root, mapping, symbol, generation, profile, tra
   }
   return {
     id: operationId,
-    ...(policy.hostTargets === undefined ? {} : { hostTargets: [...policy.hostTargets] }),
+    ...(policy.hostTargets === undefined ? {} : { hostTargets: policy.hostTargets }),
     library: config.id,
     group: root.id,
     typescript: {
@@ -1447,7 +1447,7 @@ export function buildGeneratedOperations(config, generation, descriptorsByRoot) 
     const leanName = operationName({ lean: protocol.lean }, generation.namespace);
     operations.push({
       id: protocol.id,
-      ...(protocol.hostTargets === undefined ? {} : { hostTargets: [...protocol.hostTargets] }),
+      ...(protocol.hostTargets === undefined ? {} : { hostTargets: protocol.hostTargets }),
       library: config.id,
       group: protocol.group,
       typescript: {
@@ -1491,9 +1491,8 @@ export function buildGeneratedOperations(config, generation, descriptorsByRoot) 
     operationIds.add(protocol.id);
     targets.add(protocol.target);
   }
-  finishOptionalParameters(operations);
   attachThrows(operations, generation);
-  return operations;
+  return planHostCalls(operations);
 }
 
 // Attaches the known failures that `generation.throws` documents to their
