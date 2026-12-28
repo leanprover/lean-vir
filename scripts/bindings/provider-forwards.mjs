@@ -212,7 +212,8 @@ export function renderForward(operation) {
     }
     throw new Error(`${operation.id} has accessor ${operation.typescript.accessor}`);
   }
-  return `(${params}) => ${target}(${methodArguments(operation, names).join(", ")})`;
+  const invocation = `${target}(${methodArguments(operation, names).join(", ")})`;
+  return `(${params}) => ${operation.typescript.signaturePolicy.discardResult ? `{ ${invocation}; }` : invocation}`;
 }
 
 export function forwardOperations(operations) {
