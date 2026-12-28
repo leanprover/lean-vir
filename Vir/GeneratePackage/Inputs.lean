@@ -229,6 +229,84 @@ def prepareSnapshotInput (document : String) (env : Environment) (roots : Array 
     index := snapshotDeclIndex document env
   }
 
+/-- Validate that `root` is a public declaration owned by an imported compiled
+Lean `module` in `env` (never a local declaration, local wrapper, private name,
+missing declaration, or legacy non-`module` owner). -/
+def resolveImportedCompiledRoot (env : Environment) (root : Name) :
+    Except String (Name × ConstantInfo) := do
+  if isPrivateName root then
+    throw s!"private declaration `{root}` cannot be packaged as an imported root"
+  let some moduleIdx := env.getModuleIdxFor? root
+    | throw s!"declaration `{root}` is not an imported declaration; local definitions and wrappers require a `module` header"
+  let some ownerModule := env.header.moduleNames[moduleIdx]?
+    | throw s!"imported declaration `{root}` has no module entry"
+  if ownerModule == env.mainModule then
+    throw s!"declaration `{root}` belongs to the current document `{ownerModule}`; local definitions and wrappers require a `module` header"
+  let some data := env.header.moduleData[moduleIdx]?
+    | throw s!"imported module `{ownerModule}` has no module header data"
+  unless data.isModule do
+    throw s!"imported declaration `{root}` belongs to non-`module` `{ownerModule}`; add `module` to `{ownerModule}` and rebuild"
+  let some info := env.find? root
+    | throw s!"imported declaration `{root}` is not visible in the current environment"
+  return (ownerModule, info)
+
+/-- Whether `moduleName` is recorded as a compiled Lean `module` (`isModule = true`)
+in any environment loaded into `index`. -/
+def DeclIndex.isCompiledModule (index : DeclIndex) (moduleName : Name) : Bool :=
+  index.sources.any fun source =>
+    match source.env.header.moduleNames.findIdx? (· == moduleName) with
+    | some idx => source.env.header.moduleData[idx]?.map (·.isModule) |>.getD false
+    | none => false
+
+/-- Acquire a compiled `module` root referenced by a live environment (which
+need not itself carry a `module` header). Never indexes local declarations from
+`env`, never places `env` into `DeclIndex`, and preserves the caller's
+already-initialized Lean search path. Fails closed if the on-disk compiled
+module no longer matches `root`'s owner or type in `env`. -/
+unsafe def prepareImportedRootInput
+    (env : Environment) (root : Name)
+    (importArts : NameMap ImportArtifacts := {}) : IO (Except String SnapshotInput) := do
+  let (ownerModule, liveInfo) ← match resolveImportedCompiledRoot env root with
+    | .ok result => pure result
+    | .error message => return .error message
+  let (ownerEnv, compiledImports) ←
+    try
+      importModuleEnvCached ownerModule (.empty importArts)
+    catch error =>
+      return .error s!"failed to load compiled module `{ownerModule}` for `{root}`: {error.toString}"
+  unless environmentModuleForDecl? ownerEnv root == some ownerModule do
+    return .error s!"compiled module `{ownerModule}` on disk no longer owns `{root}`; rebuild and re-elaborate"
+  let some ownerInfo := ownerEnv.find? root
+    | return .error s!"compiled module `{ownerModule}` on disk no longer contains `{root}`; rebuild and re-elaborate"
+  if ownerInfo.levelParams != liveInfo.levelParams || ownerInfo.type != liveInfo.type then
+    return .error s!"compiled module `{ownerModule}` on disk disagrees with the live environment on `{root}`'s type; rebuild and re-elaborate"
+  let target : Target := { origin := .module ownerModule, mode := .explicit #[root] }
+  let mut names : Array Name := #[]
+  let mut index : DeclIndex := { compiledImports }
+  for decl in moduleDeclarations ownerModule ownerEnv do
+    if environmentModuleForDecl? ownerEnv decl.name != some ownerModule then
+      continue
+    if !Vir.ExportValidation.isExternFallbackClone ownerEnv decl.name then
+      names := names.push decl.name
+    index := {
+      index with
+      localDecls := index.localDecls.insert decl.name {
+        source := target.publicSource
+        module? := some ownerModule
+        decl
+      }
+    }
+  let exports ← labelledDecls ownerEnv `vir_export
+  let startups ← labelledDecls ownerEnv `vir_startup
+  index := {
+    index with
+    virExports := exports.foldl (fun selected name => selected.insert name) index.virExports
+    virStartups := startups.foldl (fun selected name => selected.insert name) index.virStartups
+    loadedModules := index.loadedModules.insert ownerModule
+    sources := #[{ origin := target.origin, env := ownerEnv, decls := names }]
+  }
+  return .ok { target, index }
+
 def DeclIndex.find? (index : DeclIndex) (name : Name) : Option LoadedDecl :=
   match index.sources.findSome? fun source =>
       Vir.ExportValidation.externFallbackClone? source.env name with

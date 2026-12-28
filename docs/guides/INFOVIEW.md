@@ -209,6 +209,17 @@ non-module snapshot, missing IR declaration, unresolved native extern,
 unsupported initializer, or package diagnostic. Use the blocker constructors
 for decisions and the report for human-facing details.
 
+When a host (such as a non-`module` document) needs to package an **imported**
+compiled-`module` root without relaxing `prepareWidgetPackage`, use the opt-in
+`prepareImportedWidgetPackage env root`. It validates that `root` is a public
+declaration owned by an imported compiled Lean `module` (`isModule = true`)
+whose on-disk type matches `env`, loads that module cleanly without indexing
+local declarations or placing the caller's environment in `DeclIndex`, and
+records the owning compiled module as manifest provenance. Local definitions,
+generated local wrappers, private names, and legacy non-`module` owners are
+rejected, and unrelated edits to the caller document leave fingerprint and
+emitted bytes identical.
+
 ### Publication and recovery
 
 The loader owns each fresh runtime while running the factory and publishes it in

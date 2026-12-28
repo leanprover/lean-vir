@@ -105,6 +105,7 @@ try {
       "import Vir.Infoview.Package",
       "import Vir.Compiler.Interface.Encode",
       "#check Lean.Vir.Infoview.prepareWidgetPackage",
+      "#check Lean.Vir.Infoview.prepareImportedWidgetPackage",
       "#check Lean.Vir.Infoview.WidgetPackagePreparationError",
       "#check Vir.Interface.ExpectedSignature.matches",
       "#check Lean.Vir.Infoview.RpcSession",

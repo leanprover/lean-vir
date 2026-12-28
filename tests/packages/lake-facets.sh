@@ -359,6 +359,8 @@ printf '%s\n' \
   '#check Vir.GeneratePackage.PackageTargetOrigin.module' \
   '#check Vir.parseDottedName' \
   '#check Vir.GeneratePackage.prepareSnapshotInput' \
+  '#check Vir.GeneratePackage.resolveImportedCompiledRoot' \
+  '#check Vir.GeneratePackage.prepareImportedRootInput' \
   '#check Vir.GeneratePackage.PackageTargetOrigin.snapshot' \
   '#check Vir.GeneratePackage.collectClosure' \
   '#check Vir.GeneratePackage.virJsMetadataFromDecl?' \

@@ -310,6 +310,66 @@ meta opaque prepareWidgetPackage
     (source : String) (env : Environment) (root : Name) :
     IO (Except WidgetPackagePreparationError (String × Vir.GeneratePackage.AnalyzedPackage))
 
+private meta def verifyImportedClosureOwnership
+    (callerModule : Name)
+    (index : Vir.GeneratePackage.DeclIndex)
+    (target : Vir.GeneratePackage.Target)
+    (closure : Vir.GeneratePackage.Closure) : Except String Unit := do
+  for loaded in closure.decls do
+    let some owner := loaded.module?
+      | throw s!"imported package closure contains unowned declaration `{loaded.decl.name}`"
+    if owner == callerModule then
+      throw s!"imported package closure unexpectedly references caller document `{callerModule}` via `{loaded.decl.name}`"
+    unless index.isCompiledModule owner do
+      throw s!"imported package closure declaration `{loaded.decl.name}` belongs to non-`module` `{owner}`"
+  for entry in closure.initGlobals do
+    let some loaded := closure.decls.find? (fun d => d.decl.name == entry.name)
+      | throw s!"imported package initializer global `{entry.name}` has no declaration in closure"
+    let some owner := loaded.module?
+      | throw s!"imported package initializer global `{entry.name}` has no module owner"
+    unless owner != callerModule && index.isCompiledModule owner do
+      throw s!"imported package initializer global `{entry.name}` belongs to non-`module` `{owner}`"
+  let order ← closure.moduleInitializationOrder index target target.origin.moduleName
+  for moduleName in order do
+    unless moduleName != callerModule && index.isCompiledModule moduleName do
+      throw s!"imported package initialization order includes non-`module` `{moduleName}`"
+
+private meta unsafe def prepareImportedWidgetPackageImpl
+    (env : Environment) (root : Name) :
+    IO (Except WidgetPackagePreparationError (String × Vir.GeneratePackage.AnalyzedPackage)) := do
+  let input ← match ← Vir.GeneratePackage.prepareImportedRootInput env root with
+    | .ok input => pure input
+    | .error message =>
+        return .error {
+          report := message
+          diagnostics := #[.snapshotPreparationError message]
+        }
+  let index ← Vir.GeneratePackage.resolveInterfaceModuleClosure #[input.target] input.index
+  let package ← Vir.GeneratePackage.analyzePackage "widget elaboration" #[input.target] index
+  if Vir.GeneratePackage.hasBlockingDiagnostics package.closure package.manifest then
+    return .error {
+      report := package.report
+      diagnostics := Vir.GeneratePackage.packageBlockingDiagnostics package.closure package.manifest
+    }
+  if let .error message :=
+      verifyImportedClosureOwnership env.mainModule index input.target package.closure then
+    return .error {
+      report := message
+      diagnostics := #[.snapshotPreparationError message]
+    }
+  return .ok (widgetPackageFingerprint package, package)
+
+/-- Prepare an imported compiled-`module` root referenced by any live environment
+(including non-`module` documents). Local definitions, generated local wrappers,
+private names, and legacy non-`module` owners are rejected; the live environment
+itself is never indexed into the package closure, so unrelated edits leave the
+fingerprint and emitted bytes identical. Manifest provenance records the owning
+compiled module. -/
+@[implemented_by prepareImportedWidgetPackageImpl]
+meta opaque prepareImportedWidgetPackage
+    (env : Environment) (root : Name) :
+    IO (Except WidgetPackagePreparationError (String × Vir.GeneratePackage.AnalyzedPackage))
+
 private meta def retainedWidgetPackage (env : Environment) (entry : Name)
     (fingerprint : String) : Except RequestError Vir.GeneratePackage.AnalyzedPackage := do
   let fail : Except RequestError Vir.GeneratePackage.AnalyzedPackage := .error {

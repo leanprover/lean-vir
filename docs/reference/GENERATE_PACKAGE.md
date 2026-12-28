@@ -51,6 +51,15 @@ snapshot-local IR to `env.mainModule` as already loaded (so owner lookup never
 reopens disk artifacts over unsaved edits), and never runs a frontend or global
 initializers during RPC tasks.
 
+For non-`module` documents referencing an imported compiled-`module` root,
+`prepareImportedRootInput` (and `Infoview.prepareImportedWidgetPackage`) provide
+a separate opt-in path: they validate compiled `module` ownership in `env`
+without adding `env` to `DeclIndex`, load the owning compiled module through
+`CachedImports` while preserving the caller's search path, reject local
+definitions, generated local wrappers, private names, legacy non-`module`
+owners, and stale on-disk signature mismatches, and record `.module ownerModule`
+as target provenance.
+
 ## Implementation ownership
 
 | Boundary | Source owners |

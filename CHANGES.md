@@ -1,6 +1,16 @@
 # unreleased
 ------------------------------
 
+ - [infoview] Prepare imported compiled-`module` roots from non-`module`
+   documents with `Infoview.prepareImportedWidgetPackage` (backed by
+   `Vir.GeneratePackage.prepareImportedRootInput`). Local definitions,
+   generated local wrappers, private names, legacy non-`module` owners, and
+   stale on-disk signature mismatches are rejected while `prepareWidgetPackage`
+   and `prepareSnapshotInput` remain strictly module-only. The caller
+   environment is never indexed into `DeclIndex`, preserving byte and
+   fingerprint stability across unrelated document edits and recording the
+   owning compiled module as manifest provenance.
+
  - [browser] Scroll an element into view with `element.scrollIntoView`, or only as
    far as needed with `(block := .nearest)`. Read an element's layout size with
    `getOffsetHeight` and `getOffsetWidth` (#433).

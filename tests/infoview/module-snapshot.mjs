@@ -39,6 +39,39 @@ for (const suffix of ["first", "edited"]) {
     runtime.dispose();
   }
 }
+
+for (const [file, entry, arg, expected] of [
+  [
+    "imported-label.irpkg",
+    "InfoviewFixtures.ImportedHelper.labelBefore",
+    ":ok",
+    "imported helper before:ok",
+  ],
+  [
+    "imported-exposed.irpkg",
+    "InfoviewFixtures.ImportedHelper.exposedWithPrivate",
+    "ok",
+    "imported helper before:helper:ok",
+  ],
+]) {
+  const bytes = await readFile(
+    new URL(`../../build/infoview-smoke/${file}`, import.meta.url),
+  );
+  const runtime = await factory.createRuntime({ irPackageSet: [bytes] });
+  try {
+    const { manifest } = readIrPackageInfo(bytes);
+    assert.deepEqual(manifest.metadata.targets, [{
+      module: "InfoviewFixtures.ImportedHelper",
+      mode: "explicit",
+      roots: [entry],
+      resolvedRoots: [entry, `${entry}._boxed`],
+    }]);
+    assert.equal(manifest.exports[0].source, "module InfoviewFixtures.ImportedHelper");
+    assert.equal(runtime.call(entry, arg), expected);
+  } finally {
+    runtime.dispose();
+  }
+}
 console.log(
-  "infoview module snapshot smoke ok: document provenance, opaque imports, private owner, unsaved edits",
+  "infoview module snapshot smoke ok: document provenance, opaque imports, private owner, unsaved edits, imported compiled roots",
 );

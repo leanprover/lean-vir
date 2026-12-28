@@ -123,7 +123,8 @@ lean_lib VirInterfaceReductionTests where
 /-- Infoview-only regression fixtures kept outside the public library. -/
 lean_lib VirInfoviewFixtures where
   srcDir := "fixtures/infoview"
-  roots := #[`InfoviewFixtures.ImportedHelper, `InfoviewFixtures.PrivateHost]
+  roots := #[`InfoviewFixtures.ImportedHelper, `InfoviewFixtures.PrivateHost,
+    `InfoviewFixtures.LegacyNonModule]
 
 /-- Non-default runtime fixtures acquired through complete compiled modules. -/
 lean_lib VirRuntimeFixtures where
