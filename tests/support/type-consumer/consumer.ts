@@ -120,6 +120,8 @@ export async function factories(wasmModule: WebAssembly.Module) {
     same<typeof signal, AbortSignal>(true);
     same<typeof isCurrent, () => boolean>(true);
   }, [] as const, boundarySignal);
+  const startTask = (signal: AbortSignal): void => { signal.throwIfAborted(); };
+  useCommittedEffect(signal => startTask(signal), [startTask], boundarySignal);
   // @ts-expect-error start the task synchronously, with signal-based cleanup
   useCommittedEffect(async () => {});
   // @ts-expect-error a returned cleanup function would be ignored

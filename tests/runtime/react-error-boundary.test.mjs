@@ -303,6 +303,49 @@ test("native committed effects retire before replacement layout, even on a same-
   root.unmount();
 });
 
+test("only the live setup reports a rejected request across replay and parent changes", async () => {
+  const root = createRoot(domDoc.createElement("div"));
+  const parent = new AbortController();
+  const started = [], reported = [];
+  function Child({ source }) {
+    useCommittedEffect((signal, isCurrent) => {
+      started.push(signal);
+      Promise.reject(signal).catch(reason => {
+        if (isCurrent()) reported.push(reason);
+      });
+    }, [], source);
+    return null;
+  }
+  const render = source => flushSync(() => root.render(React.createElement(
+    React.StrictMode, null, React.createElement(Child, { source }),
+  )));
+  render(null);
+  await Promise.resolve();
+  assert.equal(started.length, 2);
+  assert.deepEqual(reported, [started[1]], "the replay supersedes the first rejection");
+  render(parent.signal);
+  render(null);
+  await Promise.resolve();
+  assert.equal(started.length, 4);
+  assert.equal(started[2].aborted, true);
+  assert.deepEqual(reported, [started[1], started[3]]);
+  root.unmount();
+});
+
+test("native committed effects without deps restart on each commit", () => {
+  const root = createRoot(domDoc.createElement("div"));
+  const signals = [];
+  function Child() {
+    useCommittedEffect(signal => { signals.push(signal); });
+    return null;
+  }
+  flushSync(() => root.render(React.createElement(Child)));
+  flushSync(() => root.render(React.createElement(Child)));
+  assert.deepEqual(signals.map(signal => signal.aborted), [true, false]);
+  root.unmount();
+  assert.equal(signals[1].aborted, true);
+});
+
 test("native setup failure releases its signal and reaches the enclosing React boundary", () => {
   const lifecycle = createHostLifecycle();
   const boundary = createErrorBoundaryHostBindings(lifecycle, React)["react.node.errorBoundary"];

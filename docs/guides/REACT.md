@@ -495,7 +495,9 @@ distinct component when switching between layouts with different hooks.
 Native React children can use VIR's `useCommittedEffect` from the same
 module as `useBoundarySignal`. Pass the boundary signal explicitly to link
 the task to its parent. Outside a boundary the parent is `null` and React
-still owns the task.
+still owns the task. Pass stable functions as `publish` and `report`, for
+example state setters or callbacks created with `useCallback`. An inline
+callback that updates state can restart the request on every render.
 
 ```js
 import { useBoundarySignal, useCommittedEffect } from "lean-vir/react-host-bindings";

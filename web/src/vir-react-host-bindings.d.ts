@@ -19,7 +19,7 @@ export declare function useBoundarySignal(): AbortSignal | null;
  * The signal aborts on cleanup or parent cancellation. Pass useBoundarySignal()
  * explicitly to link the task to a boundary. Setup errors propagate to React. */
 export declare function useCommittedEffect(
-  setup: (signal: AbortSignal, isCurrent: () => boolean) => undefined,
+  setup: (signal: AbortSignal, isCurrent: () => boolean) => void | undefined,
   deps?: readonly unknown[],
   parent?: AbortSignal | null,
 ): void;
