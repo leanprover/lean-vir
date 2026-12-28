@@ -3,7 +3,7 @@
 
  - [browser] Use `Browser.DomM.onRejected` with an abort signal to recover
    exceptions from either `onSettled` handler. Successful requests skip the
-   recovery callback. Use `Js.Promise.catchVoid` for native void handlers (#437).
+   recovery callback. Use `Js.Promise.catchVoid` for native void handlers (#438).
  - [browser] Scroll an element into view with `element.scrollIntoView`, or only as
    far as needed with `(block := .nearest)`. Read an element's layout size with
    `getOffsetHeight` and `getOffsetWidth` (#433).
