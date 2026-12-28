@@ -7,6 +7,7 @@ Author: Emilio J. Gallego Arias
 module
 
 import InfoviewRequest
+meta import InfoviewRequest
 public import Vir.Infoview
 public import Vir.React
 public import Vir.ProofWidgets.Jsx

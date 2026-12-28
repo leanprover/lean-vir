@@ -185,6 +185,23 @@ storing a fingerprint and the analyzed IR, initializers, and manifest in Lean's
 environment extension (carried in compiled `.olean`/`.ir` data for imported
 widgets, with no live environment, task, or RPC references).
 
+If your widget factory uses code from another module, keep the ordinary
+import and add a plain `meta import` in the file with `vir_proof_widget`.
+
+```lean
+public import MyApp.View
+meta import MyApp.View
+```
+
+Lake now tracks the implementations imported through `MyApp.View`. Editing
+a private helper in one of those modules rebuilds the widget on the next
+`lake build`, even if the public API is unchanged. Add one such import per
+independent application entry point. There is no need to list every helper.
+
+On Lean 4.37.1, `meta import all MyApp.View` can leave a stale widget after
+an edit to a transitive dependency. Both forms can load the code during
+elaboration, but Lake tracks different inputs for incremental builds.
+
 - **On-demand emission:** Ordinary proof edits, goals, cursor moves, and
   position-specific RPC session changes update a healthy widget with zero
   package/asset fetches. When code identity changes, the shell calls
