@@ -598,12 +598,15 @@ If a request can throw before returning its promise, catch the JS value
 at the request call as above. Returning a rejected promise lets the same
 signal guard both failure paths. Leave unexpected setup errors to React.
 
-The optional Lean `onSetupError` callback is for immediate reporting.
-VIR releases partial resources first and calls it synchronously only while
-the attempt is current and the runtime is healthy. A replay can start with
-the same selection before React applies a queued update. Using this callback
-to queue an error or retry can therefore affect the next request. Fatal
-runtime retirement always propagates.
+When migrating from resource compatibility 26, remove `onSetupError`.
+Reporting an error during setup could queue an update for an already
+superseded request. Keep expected failures in the guarded request path.
+For unexpected failures, React receives the original exception after
+cleanup, including when a parent cancelled the task during setup. If cleanup
+triggered by the throw also fails, an `AggregateError` preserves both errors
+with the setup error first. Errors from an earlier abort listener are reported
+separately by the host. Use an error boundary to contain a failure within a
+subtree. Without one, an uncaught error can unmount the root.
 
 ## Implemented calls and gaps
 
