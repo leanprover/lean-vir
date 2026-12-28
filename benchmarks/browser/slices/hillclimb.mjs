@@ -40,6 +40,8 @@ import {
   summarizePairedComparison,
   summarizeSamplesMs,
 } from "./lib/stats.mjs";
+import { createConLecheDriver } from "./con-leche/driver.mjs";
+import { parseConLecheCaseSpec } from "./con-leche/vectors.mjs";
 import { createIlluminateDriver } from "./illuminate/driver.mjs";
 import { parseIlluminateCaseSpec } from "./illuminate/vectors.mjs";
 import { createLeanZipDriver, parseLeanZipCaseSpec } from "./lean-zip/driver.mjs";
@@ -52,6 +54,7 @@ const SLICE_DRIVER_FACTORIES = Object.freeze({
   "lean-zip": createLeanZipDriver,
   prettyM: createPrettyMDriver,
   illuminate: createIlluminateDriver,
+  "con-leche": createConLecheDriver,
 });
 
 /**
@@ -143,6 +146,9 @@ export function parseCaseSpec(spec, slice = "lean-zip") {
   if (slice === "illuminate") {
     return parseIlluminateCaseSpec(spec);
   }
+  if (slice === "con-leche") {
+    return parseConLecheCaseSpec(spec);
+  }
   return parseLeanZipCaseSpec(spec);
 }
 
@@ -195,6 +201,7 @@ export function parseCli(argv) {
     virRoot: resolve(slicesRoot, "../../.."),
     artifactsDir: null,
     firRoot: null,
+    conLecheDir: null,
     projectDir: null,
     nativeBin: null,
     virWasm: null,
@@ -281,6 +288,7 @@ export function parseCli(argv) {
     } else if (arg === "--vir-root") opts.virRoot = requireNonEmptyPathFlag(arg, requireValue(rest, ++i, arg));
     else if (arg === "--artifacts-dir") opts.artifactsDir = requireNonEmptyPathFlag(arg, requireValue(rest, ++i, arg));
     else if (arg === "--fir-root") opts.firRoot = requireNonEmptyPathFlag(arg, requireValue(rest, ++i, arg));
+    else if (arg === "--con-leche-dir") opts.conLecheDir = requireNonEmptyPathFlag(arg, requireValue(rest, ++i, arg));
     else if (arg === "--project-dir") opts.projectDir = requireNonEmptyPathFlag(arg, requireValue(rest, ++i, arg));
     else if (arg === "--native-bin") opts.nativeBin = requireNonEmptyPathFlag(arg, requireValue(rest, ++i, arg));
     else if (arg === "--vir-wasm") opts.virWasm = requireNonEmptyPathFlag(arg, requireValue(rest, ++i, arg));
@@ -337,9 +345,12 @@ export function parseCli(argv) {
   if (opts.slice !== "prettyM" && opts.widths !== null) {
     throw new Error(`--widths/--width is only valid for --slice prettyM (not --slice ${opts.slice})`);
   }
-  if (opts.slice !== "illuminate" && opts.firRuntime !== null) {
+  if (opts.slice !== "con-leche" && opts.conLecheDir !== null) {
+    throw new Error(`--con-leche-dir is only valid for --slice con-leche (not --slice ${opts.slice})`);
+  }
+  if (!["illuminate", "con-leche"].includes(opts.slice) && opts.firRuntime !== null) {
     throw new Error(
-      `--fir-runtime is only valid for --slice illuminate (not --slice ${opts.slice}; ${opts.slice} uses its FIR package's bundled adapter)`,
+      `--fir-runtime is only valid for --slice illuminate|con-leche (not --slice ${opts.slice}; ${opts.slice} uses its FIR package's bundled adapter)`,
     );
   }
   opts.caseSpec = opts.caseSpec ?? driver.defaultCase;
@@ -386,6 +397,9 @@ Slices (--slice):
   illuminate          Backends: native | vir | fir-native | emscripten
                       Cases: <badge|grid|ring>-<N> (default grid-48; count <= 2048)
                       Timing phases: --timing-phase total (default) | execute (isolates Wasm compute from JS decoding)
+  con-leche           Backends: native | vir-client-native | fir-native | emscripten
+                      Cases: 30 pinned e2e fixtures from leanprover/con-leche@441d63e4 (default prop_proj; --kind scale|quick|suite)
+                      Timing phases: --timing-phase total (default) | execute (isolates steady-state checkNdjsonCode from JS ByteArray marshaling)
 
 Subcommands:
   check-env [--slice S] [--artifacts-dir DIR] [--fir-root DIR] [--vir-root DIR] [--backends LIST]
@@ -401,11 +415,11 @@ Backend specs:
   Use repeatable --backend SPEC for unambiguous multi-backend lists.
 
 Artifact discovery & explicit flags:
-  --vir-root PATH / --artifacts-dir DIR / --fir-root DIR
+  --vir-root PATH / --artifacts-dir DIR / --fir-root DIR / --con-leche-dir DIR (con-leche only)
   --native-bin PATH
   --vir-wasm PATH / --vir-dev-wasm PATH / --vir-irpkg PATH / --vir-fallback-irpkg PATH / --vir-probe-irpkg PATH
   --vir-client-native-wasm PATH / --vir-client-native-dev-wasm PATH / --vir-client-native-irpkg PATH
-  --fir-package DIR / --fir-runtime PATH (illuminate only)
+  --fir-package DIR / --fir-runtime PATH (illuminate & con-leche only)
   --emscripten-package DIR / --emscripten-profile-package DIR
 
 Review rendering & ledger flags:
@@ -477,7 +491,7 @@ async function runSingle(opts) {
   assert.ok(opts.backend, "run requires --backend SPEC");
   const resolvedOpts = resolveSliceArtifacts(opts.slice, opts).opts;
   const driver = getSliceDriver(resolvedOpts.slice);
-  const c = driver.makeCaseFromSpec(resolvedOpts.caseSpec);
+  const c = driver.makeCaseFromSpec(resolvedOpts.caseSpec, resolvedOpts);
   await withHandles(
     [resolvedOpts.backend],
     (spec) => driver.openBackend(spec, resolvedOpts),
@@ -533,7 +547,7 @@ async function runParity(opts) {
   const resolvedOpts = resolveSliceArtifacts(opts.slice, opts).opts;
   const driver = getSliceDriver(resolvedOpts.slice);
   // Build & validate cases BEFORE creating --out or opening handles.
-  const cases = await driver.buildParityCases(resolvedOpts.study);
+  const cases = await driver.buildParityCases(resolvedOpts.study, resolvedOpts);
 
   await withHandles(
     resolvedOpts.backends,
@@ -628,7 +642,10 @@ async function runSweep(opts) {
   const resolvedOpts = resolveSliceArtifacts(opts.slice, opts).opts;
   const driver = getSliceDriver(resolvedOpts.slice);
   const params = driver.getParams(resolvedOpts);
-  if (new Set(resolvedOpts.sizes).size !== resolvedOpts.sizes.length) {
+  if (
+    Array.isArray(resolvedOpts.sizes) &&
+    new Set(resolvedOpts.sizes).size !== resolvedOpts.sizes.length
+  ) {
     throw new Error(`sweep: duplicate values in --sizes (${resolvedOpts.sizes.join(",")}); pass unique sizes`);
   }
   if (new Set(params).size !== params.length) {
@@ -718,7 +735,7 @@ async function runSweep(opts) {
             samplesNs: steady.samplesNs,
             stats,
             throughput: tp,
-            ...(opts.slice === "lean-zip"
+            ...(opts.slice === "lean-zip" || opts.slice === "con-leche"
               ? { throughputMiBps: tp }
               : opts.slice === "prettyM"
                 ? { throughputNodesPerSec: tp }
@@ -755,7 +772,9 @@ async function runSweep(opts) {
               ? { level: param }
               : opts.slice === "prettyM"
                 ? { width: param }
-                : { scene: param }),
+                : opts.slice === "illuminate"
+                  ? { scene: param }
+                  : { study: param }),
             param,
             ...fitScalingExponent(pts),
           });
@@ -797,7 +816,7 @@ async function runSweep(opts) {
         scaleUnit: driver.scaleUnitForKind(opts.kind),
         singleBackendVerificationLabel: driver.singleBackendVerificationLabel,
         kind: opts.kind,
-        sizes: opts.sizes,
+        sizes: opts.sizes ?? cases.map((c) => c.size),
         ...(opts.slice === "lean-zip"
           ? { levels: opts.levels }
           : opts.slice === "prettyM"
@@ -915,7 +934,7 @@ export async function runCompare(opts, { driverOverride = null } = {}) {
   const timingPhase = resolvedOpts.timingPhase ?? "total";
   const driver = driverOverride ?? getSliceDriver(resolvedOpts.slice);
   // Validate case BEFORE creating --out or opening handles.
-  const c = driver.makeCaseFromSpec(resolvedOpts.caseSpec);
+  const c = driver.makeCaseFromSpec(resolvedOpts.caseSpec, resolvedOpts);
 
   return await withHandles(
     [resolvedOpts.baseline, resolvedOpts.candidate],
@@ -1191,7 +1210,7 @@ async function runProfile(opts) {
   const resolvedOpts = resolveSliceArtifacts(opts.slice, opts).opts;
   const driver = getSliceDriver(resolvedOpts.slice);
   // Validate case BEFORE creating --out or opening handles.
-  const c = driver.makeCaseFromSpec(resolvedOpts.caseSpec);
+  const c = driver.makeCaseFromSpec(resolvedOpts.caseSpec, resolvedOpts);
 
   await withHandles(
     [resolvedOpts.backend],
