@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import test from "node:test";
 import { repositoryRoot } from "../../scripts/repository-paths.mjs";
+import { buildGeneratedOperations } from "../../scripts/bindings/binding-modalities.mjs";
 import { hostCalls } from "../../scripts/bindings/optional-parameters.mjs";
 import { forwardIneligibility } from "../../scripts/bindings/provider-forwards.mjs";
 import { loadGeneratedOperations } from "../../scripts/bindings/typescript-to-lean.mjs";
@@ -82,7 +83,8 @@ function checkReceiverForward(target, forward, operation) {
     assert.equal(call.receiver, true, target);
     // Lean arguments keep their order; literals are the only additions.
     assert.deepEqual(call.args.filter((value) => typeof value === "object"), args, target);
-    assert.equal(returned, result, target);
+    const discards = operation.typescript.signaturePolicy?.discardResult === true;
+    assert.equal(returned, discards ? undefined : result, target);
   }
 }
 
@@ -242,4 +244,42 @@ test("browserForwards selects whole interfaces by exact target prefix", () => {
   assert.equal(canvas["browser.canvas2d.fillRect"], BROWSER_FORWARDS["browser.canvas2d.fillRect"]);
   assert.deepEqual(Object.keys(browserForwards("browser")), ["browser.fetch"]);
   assert.deepEqual(Object.keys(browserForwards("browser.noSuchInterface")), []);
+});
+
+test("only a result that TypeScript declares void can be discarded", () => {
+  const { config, generation, descriptorsByRoot } = generated;
+  const changed = structuredClone(generation);
+  changed.methodPolicies["Element.hasAttribute"] = { discardResult: true };
+  assert.throws(() => buildGeneratedOperations(config, changed, descriptorsByRoot),
+    /Element\.hasAttribute can only discard a result that TypeScript declares void/u);
+});
+
+test("a discarded result must be an immediate Unit in Lean", () => {
+  const { config, generation, descriptorsByRoot } = generated;
+  for (const type of [
+    { lean: "Bool", representation: "immediate" },
+    { lean: "Lean.Vir.Js.String", representation: "js-resource" },
+    { lean: "Unit", representation: "js-resource" },
+  ]) {
+    const changed = structuredClone(generation);
+    changed.exceptions["browser.element.scrollIntoView"].result = { type };
+    assert.throws(() => buildGeneratedOperations(config, changed, descriptorsByRoot),
+      /Element\.scrollIntoView discards its result, so its Lean result must be an immediate Unit/u);
+  }
+});
+
+test("scrollIntoView drops a promise but not an exception", () => {
+  const scrollIntoView = BROWSER_FORWARDS["browser.element.scrollIntoView"];
+  const options = {};
+  const calls = [];
+  const promise = Promise.resolve({ interrupted: false });
+  assert.equal(scrollIntoView({
+    scrollIntoView(...args) { calls.push(args); return promise; },
+  }, options), undefined);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].length, 1);
+  assert.equal(calls[0][0], options);
+  const failure = new Error("native failure");
+  assert.throws(() => scrollIntoView({ scrollIntoView() { throw failure; } }, options),
+    (error) => error === failure);
 });

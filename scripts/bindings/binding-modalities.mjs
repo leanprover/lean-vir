@@ -282,6 +282,7 @@ export function validateGenerationProfile(generation, context = "generation") {
         "forwardedOptionalParameters",
         "optionalParameters",
         "hostTargets",
+        "discardResult",
         "omittedRequiredParameters",
         "omittedRestParameters",
         "fixedRestParameters",
@@ -1140,6 +1141,13 @@ function methodOperation(config, root, mapping, symbol, generation, profile, tra
     profile,
     exception,
   );
+  if (policy.discardResult !== undefined &&
+      (policy.discardResult !== true || shape.result.kind !== "primitive" || shape.result.name !== "void")) {
+    throw new Error(`${member} can only discard a result that TypeScript declares void`);
+  }
+  if (policy.discardResult && (result.lean !== "Unit" || result.modalities.representation !== "immediate")) {
+    throw new Error(`${member} discards its result, so its Lean result must be an immediate Unit, not ${result.lean} (${result.modalities.representation})`);
+  }
   const semanticFacts = [
     ...receiverPolicyFacts(member, generation, profile, { free }),
     ...shape.args.flatMap((argument) =>
@@ -1169,6 +1177,7 @@ function methodOperation(config, root, mapping, symbol, generation, profile, tra
         omittedRestParameters: [...omittedRest],
         fixedRestParameters: structuredClone(fixedRest),
         fixedArguments: structuredClone(fixedArguments),
+        ...(policy.discardResult === undefined ? {} : { discardResult: true }),
         parameterRenames: structuredClone(parameterRenames),
         typeParameters: [...typeParameters],
         proofParameters: [...proofParameters],

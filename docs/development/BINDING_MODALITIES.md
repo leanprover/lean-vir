@@ -347,6 +347,12 @@ Rules for method policies:
   value-or-undefined type (`?` includes `undefined`). Use it only when the API
   treats explicit `undefined` like omission (such as React's dependency array);
   it does not preserve `arguments.length`.
+- **Discarded results:** set `discardResult` for a method that TypeScript declares
+  `void` but that some browsers answer with a promise, such as
+  `Element.scrollIntoView`. The host call then returns nothing. Without it, VIR
+  rejects the promise, because a `Unit` result must be ready at once. The Lean
+  result must be an immediate `Unit`. An exception thrown by the call still
+  reaches Lean.
 - **Required parameters, rest parameters, and literals:** omitting a required
   parameter requires `omittedRequiredParameters` plus a justified exception.
   Rest parameters must be omitted explicitly or projected via
