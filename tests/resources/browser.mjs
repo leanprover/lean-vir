@@ -1072,6 +1072,7 @@ try {
   });
   const optional = await evaluate(cdp, `(async () => {
     const program = await openResourceProgram();
+    const { port1, port2 } = new MessageChannel();
     const calls = [];
     const record = (object, name) => {
       const native = object[name];
@@ -1086,7 +1087,6 @@ try {
       const canvas = record(document.createElement('canvas'), 'toDataURL');
       const context = record(canvas.getContext('2d'), 'fill');
       const controllers = [record(new AbortController(), 'abort'), record(new AbortController(), 'abort')];
-      const { port1 } = new MessageChannel();
       record(port1, 'postMessage');
       const buffer = new ArrayBuffer(8);
       for (const rule of [true, false]) {
@@ -1094,7 +1094,7 @@ try {
           rule ? new ArrayBuffer(8) : buffer, rule);
       }
       return { calls, reasons: controllers.map(({ signal }) => signal.reason?.name ?? signal.reason), moved: buffer.byteLength === 0 };
-    } finally { program.dispose(); }
+    } finally { port1.close(); port2.close(); program.dispose(); }
   })()`);
   const optionalCalls = (...ruled) => [
     ["fill"], ["fill", "evenodd"], ["fill", ...ruled],

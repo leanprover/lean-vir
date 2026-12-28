@@ -18,18 +18,25 @@ open Lean.Vir Lean.Vir.Browser
 open scoped Lean.Vir.Js
 
 def startTileWorker (url : Js.String) (pixels : ByteArray) : DomM Worker := do
-  let worker ← Worker.createModule url
   let buffer ← Js.ArrayBuffer.ofBytes pixels
   let payload ← Js.Object.empty
   payload.set (← js#"kind") (← js#"render")
   payload.set (← js#"pixels") buffer
   let transfer : TransferList ← js#[Js.erase buffer]
-  Worker.postMessage worker (Js.erase payload) (transfer := transfer)
-  return worker
+  let worker ← Worker.createModule url
+  try
+    Worker.postMessage worker (Js.erase payload) (transfer := transfer)
+    return worker
+  catch error =>
+    Worker.terminate worker
+    throw error
 
 def stopTileWorker (worker : Worker) : DomM Unit :=
   Worker.terminate worker
 ```
+
+The function creates the worker last and stops it if the message cannot be sent. The
+caller owns the worker only after a successful start.
 
 Use the native `addEventListener` API for worker events. The generated event
 map gives `message` and `messageerror` callbacks a `MessageEvent`. Inside an

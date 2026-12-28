@@ -298,7 +298,10 @@ worker.postMessage message (transfer := buffers)
 
 They have type `Option T`. A variable of type `T` works as it is. Write `some`
 before a number or a calculation, as in `some 0.8` or `some (percent / 100)`.
-JavaScript receives only the arguments that you pass.
+
+JavaScript receives a call that ends at the last argument you pass, so `ctx.fill`
+calls `fill()`. If you skip an earlier argument, it is `undefined`, as in TypeScript:
+`canvas.toDataURL (quality := some 0.8)` calls `toDataURL(undefined, 0.8)`.
 
 ### Native subscriptions
 
