@@ -80,7 +80,7 @@ public def Vir.Resources.Test.startPreparedMandelbrotWorker (url : @& Js.String)
     "prepared" := prepared
   }
   let transfer : TransferList ← js#[Js.erase prepared]
-  Worker.postMessageWithTransfer worker (Js.erase payload) transfer
+  Worker.postMessage worker (Js.erase payload) (transfer := transfer)
   return worker
 
 @[vir_export]
@@ -110,7 +110,7 @@ public def Vir.Resources.Test.workerErrorMessage (event : @& Event) : DomM (Js.N
 public def Vir.Resources.Test.postDuplicateTransfer (port : @& MessagePort)
     (buffer : @& Js.ArrayBuffer) : DomM Unit := do
   let transfer : TransferList ← js#[Js.erase buffer, Js.erase buffer]
-  MessagePort.postMessageWithTransfer port (Js.erase buffer) transfer
+  MessagePort.postMessage port (Js.erase buffer) (transfer := transfer)
 
 @[vir_export]
 public def Vir.Resources.Test.startPixelPortRoundTrip (buffer : @& Js.ArrayBuffer) :
@@ -124,7 +124,7 @@ public def Vir.Resources.Test.startPixelPortRoundTrip (buffer : @& Js.ArrayBuffe
   MessagePort.postMessage port1 (Js.erase (← js#"plain-message"))
   let payload ← js%{ "pixels" := buffer }
   let transfer : TransferList ← js#[Js.erase buffer]
-  MessagePort.postMessageWithTransfer port1 (Js.erase payload) transfer
+  MessagePort.postMessage port1 (Js.erase payload) (transfer := transfer)
   js%{
     "port1" := port1,
     "port2" := port2,
@@ -753,7 +753,7 @@ public def canvasDrawing (canvas : @& HTMLCanvasElement) : DomM (Js.Array Js.Any
   CanvasRenderingContext2D.scale ctx two one
   let path ← Path2D.create
   Path2D.rect path zero zero one one
-  CanvasRenderingContext2D.clipPath ctx path (← JsValue.ofString "nonzero")
+  CanvasRenderingContext2D.clipPath ctx path .nonzero
   CanvasRenderingContext2D.setFillStyle ctx gradient
   CanvasRenderingContext2D.fillRect ctx zero zero two one
   CanvasRenderingContext2D.restore ctx
@@ -790,6 +790,67 @@ public def canvasDrawing (canvas : @& HTMLCanvasElement) : DomM (Js.Array Js.Any
   CanvasRenderingContext2D.fill ctx
   let curves ← ImageData.getRGBA8Data (← CanvasRenderingContext2D.getImageData ctx 0 0 2 1)
   Js.Array.ofArray #[Js.erase bytes, Js.erase sourcePixels, Js.erase encoded, Js.erase curves]
+
+/-- Calls functions with and without their optional arguments. -/
+@[vir_export]
+public def optionalArguments (ctx : @& CanvasRenderingContext2D) (canvas : @& HTMLCanvasElement)
+    (plain custom : @& AbortController) (port : @& MessagePort) (buffer : @& Js.ArrayBuffer)
+    (rule : Bool) : DomM Unit := do
+  ctx.fill
+  ctx.fill .evenodd
+  ctx.fill (fillRule := if rule then .nonzero else none)
+  let jpeg ← js#"image/jpeg"
+  discard canvas.toDataURL
+  discard <| canvas.toDataURL jpeg
+  discard <| canvas.toDataURL jpeg (some 0.5)
+  discard <| canvas.toDataURL (quality := some 0.5)
+  plain.abort
+  custom.abort (reason := Js.erase jpeg)
+  port.postMessage (Js.erase jpeg)
+  port.postMessage (Js.erase buffer) (transfer := ← js#[Js.erase buffer])
+
+/-- As `optionalArguments`, for the path, text, history, style and query functions. -/
+@[vir_export]
+public def moreOptionalArguments (ctx : @& CanvasRenderingContext2D) (path : @& Path2D)
+    (history : @& History) (style : @& CSSStyleDeclaration) (params : @& URLSearchParams)
+    (tokens : @& DOMTokenList) (input : @& HTMLInputElement) (window : @& Window)
+    (element : @& Element) : DomM Unit := do
+  ctx.arc 1 1 1 0 3
+  ctx.arc 1 1 1 0 3 true
+  ctx.ellipse 1 1 1 1 0 0 3
+  ctx.ellipse 1 1 1 1 0 0 3 true
+  ctx.roundRect 0 0 2 2
+  ctx.roundRect 0 0 2 2 (some 0.5)
+  ctx.clip
+  ctx.clip .evenodd
+  ctx.fillPath path
+  ctx.fillPath path .evenodd
+  ctx.clipPath path
+  ctx.clipPath path .nonzero
+  let a ← js#"a"
+  ctx.strokeText a 0 1
+  ctx.strokeText a 0 1 (maxWidth := some 9)
+  let state := Js.erase a
+  history.pushState state a
+  history.pushState state a (← js#"#pushed")
+  history.replaceState state a
+  history.replaceState state a (← js#"#replaced")
+  history.go
+  history.go (some (-1))
+  let color ← js#"color"
+  style.setProperty color (.ofJs (← js#"red"))
+  style.setProperty color (.ofJs (← js#"blue")) (priority := ← js#"important")
+  discard <| params.has a
+  discard <| params.has a (← js#"2")
+  params.delete a (← js#"2")
+  params.delete a
+  discard <| tokens.toggle a
+  discard <| tokens.toggle a (force := true)
+  discard <| tokens.toggle a (force := false)
+  input.setSelectionRange 1 2
+  input.setSelectionRange 1 2 (direction := ← js#"backward")
+  discard <| window.getComputedStyle element
+  discard <| window.getComputedStyle element (← js#"::before")
 
 /-- Narrows a union back to an arm, for a string, a gradient, a boolean and a literal. -/
 @[vir_export]
