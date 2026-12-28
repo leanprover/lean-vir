@@ -327,24 +327,78 @@ private meta def verifyImportedClosureOwnership
       | throw s!"imported package initializer global `{entry.name}` has no declaration in closure"
     let some owner := loaded.module?
       | throw s!"imported package initializer global `{entry.name}` has no module owner"
-    unless owner != callerModule && index.isCompiledModule owner do
+    if owner == callerModule then
+      throw s!"imported package initializer global `{entry.name}` unexpectedly references caller document `{callerModule}`"
+    unless index.isCompiledModule owner do
       throw s!"imported package initializer global `{entry.name}` belongs to non-`module` `{owner}`"
+    match closure.decls.find? (fun d => d.decl.name == entry.initName) with
+    | some initLoaded =>
+        let some initOwner := initLoaded.module?
+          | throw s!"imported package initializer function `{entry.initName}` has no module owner"
+        if initOwner == callerModule then
+          throw s!"imported package initializer function `{entry.initName}` unexpectedly references caller document `{callerModule}`"
+        unless index.isCompiledModule initOwner do
+          throw s!"imported package initializer function `{entry.initName}` belongs to non-`module` `{initOwner}`"
+    | none =>
+        unless closure.externs.any (·.name == entry.initName) do
+          throw s!"imported package initializer function `{entry.initName}` for `{entry.name}` is missing from closure"
   let order ← closure.moduleInitializationOrder index target target.origin.moduleName
   for moduleName in order do
-    unless moduleName != callerModule && index.isCompiledModule moduleName do
+    if moduleName == callerModule then
+      throw s!"imported package initialization order unexpectedly includes caller document `{callerModule}`"
+    unless index.isCompiledModule moduleName do
       throw s!"imported package initialization order includes non-`module` `{moduleName}`"
 
+private meta def verifyLiveSignatureMatches
+    (env : Environment) (root : Name) (ownerModule : Name)
+    (manifest : Vir.GeneratePackage.InterfaceManifest) : IO (Except String Unit) := do
+  let some entry := manifest.exports.find? (·.entry == root)
+    | return .error s!"compiled module `{ownerModule}` did not produce an export entry for `{root}`"
+  let some liveInfo := env.find? root
+    | return .error s!"imported declaration `{root}` is not visible in the current environment"
+  let liveEnv := env.setExporting false
+  if entry.startup then
+    let res ← Vir.GeneratePackage.runCoreForSource "live environment" liveEnv
+      (Vir.InterfaceValidation.analyzeStartupSignature liveInfo.type)
+    match res with
+    | .error _ =>
+        return .error s!"compiled module `{ownerModule}` on disk disagrees with the live environment on startup `{root}`'s interface; rebuild and re-elaborate"
+    | .ok sig =>
+        if !entry.args.isEmpty || entry.result != .unit ||
+            entry.effect != Vir.Interface.InterfaceEffect.ofStartupEffect sig.effect then
+          return .error s!"compiled module `{ownerModule}` on disk disagrees with the live environment on startup `{root}`'s interface; rebuild and re-elaborate"
+        return .ok ()
+  else
+    let res ← Vir.GeneratePackage.runCoreForSource "live environment" liveEnv
+      (Vir.Interface.analyzeExportInterface liveInfo.type)
+    match res with
+    | .error _ =>
+        return .error s!"compiled module `{ownerModule}` on disk disagrees with the live environment on `{root}`'s interface; rebuild and re-elaborate"
+    | .ok sig =>
+        if sig.args != entry.args || sig.result != entry.result || sig.effect != entry.effect then
+          return .error s!"compiled module `{ownerModule}` on disk disagrees with the live environment on `{root}`'s interface; rebuild and re-elaborate"
+        return .ok ()
+
 private meta unsafe def prepareImportedWidgetPackageImpl
-    (env : Environment) (root : Name) :
+    (env : Environment) (root : Name)
+    (importArts : NameMap ImportArtifacts := {}) :
     IO (Except WidgetPackagePreparationError (String × Vir.GeneratePackage.AnalyzedPackage)) := do
-  let input ← match ← Vir.GeneratePackage.prepareImportedRootInput env root with
+  let input ← match ← Vir.GeneratePackage.prepareImportedRootInput env root importArts with
     | .ok input => pure input
     | .error message =>
         return .error {
           report := message
           diagnostics := #[.snapshotPreparationError message]
         }
-  let index ← Vir.GeneratePackage.resolveInterfaceModuleClosure #[input.target] input.index
+  let index ←
+    try
+      Vir.GeneratePackage.resolveInterfaceModuleClosure #[input.target] input.index
+    catch error =>
+      let message := s!"failed to resolve imported module closure for `{root}`: {error.toString}"
+      return .error {
+        report := message
+        diagnostics := #[.snapshotPreparationError message]
+      }
   let package ← Vir.GeneratePackage.analyzePackage "widget elaboration" #[input.target] index
   if Vir.GeneratePackage.hasBlockingDiagnostics package.closure package.manifest then
     return .error {
@@ -357,6 +411,12 @@ private meta unsafe def prepareImportedWidgetPackageImpl
       report := message
       diagnostics := #[.snapshotPreparationError message]
     }
+  if let .error message ←
+      verifyLiveSignatureMatches env root input.target.origin.moduleName package.manifest then
+    return .error {
+      report := message
+      diagnostics := #[.snapshotPreparationError message]
+    }
   return .ok (widgetPackageFingerprint package, package)
 
 /-- Prepare an imported compiled-`module` root referenced by any live environment
@@ -364,10 +424,12 @@ private meta unsafe def prepareImportedWidgetPackageImpl
 private names, and legacy non-`module` owners are rejected; the live environment
 itself is never indexed into the package closure, so unrelated edits leave the
 fingerprint and emitted bytes identical. Manifest provenance records the owning
-compiled module. -/
+compiled module. Optional `importArts` forwards Lake-resolved module artifacts
+without modifying the caller's Lean search path. -/
 @[implemented_by prepareImportedWidgetPackageImpl]
 meta opaque prepareImportedWidgetPackage
-    (env : Environment) (root : Name) :
+    (env : Environment) (root : Name)
+    (importArts : NameMap ImportArtifacts := {}) :
     IO (Except WidgetPackagePreparationError (String × Vir.GeneratePackage.AnalyzedPackage))
 
 private meta def retainedWidgetPackage (env : Environment) (entry : Name)

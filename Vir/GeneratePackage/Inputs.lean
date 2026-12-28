@@ -280,6 +280,11 @@ unsafe def prepareImportedRootInput
     | return .error s!"compiled module `{ownerModule}` on disk no longer contains `{root}`; rebuild and re-elaborate"
   if ownerInfo.levelParams != liveInfo.levelParams || ownerInfo.type != liveInfo.type then
     return .error s!"compiled module `{ownerModule}` on disk disagrees with the live environment on `{root}`'s type; rebuild and re-elaborate"
+  match liveInfo.value?, ownerInfo.value? with
+  | some liveVal, some ownerVal =>
+      if liveVal != ownerVal then
+        return .error s!"compiled module `{ownerModule}` on disk disagrees with the live environment on `{root}`'s definition; rebuild and re-elaborate"
+  | _, _ => pure ()
   let target : Target := { origin := .module ownerModule, mode := .explicit #[root] }
   let mut names : Array Name := #[]
   let mut index : DeclIndex := { compiledImports }
