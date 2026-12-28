@@ -202,9 +202,13 @@ export function resolveSliceArtifacts(slice, opts) {
       opts.virFallbackIrpkg ?? null,
       artifactsDir
         ? [
+            { path: join(artifactsDir, "lean-zip/vir-fallback/lean-zip-vir-fallback.irpkg"), source: "artifacts-dir" },
             { path: join(artifactsDir, "lean-zip/vir-fallback/lean-zip-slice.irpkg"), source: "artifacts-dir" },
+            { path: join(artifactsDir, "lean-zip/vir-and-native/lean-zip-vir-fallback.irpkg"), source: "artifacts-dir" },
             { path: join(artifactsDir, "lean-zip/vir-and-native/lean-zip-slice.irpkg"), source: "artifacts-dir" },
+            { path: join(artifactsDir, "lean-zip/lean-zip-vir-fallback.irpkg"), source: "artifacts-dir" },
             { path: join(artifactsDir, "lean-zip/lean-zip-slice.irpkg"), source: "artifacts-dir" },
+            { path: join(artifactsDir, "lean-zip-vir-fallback.irpkg"), source: "artifacts-dir" },
             { path: join(artifactsDir, "lean-zip-slice.irpkg"), source: "artifacts-dir" },
           ]
         : [],
@@ -243,7 +247,15 @@ export function resolveSliceArtifacts(slice, opts) {
       artifactsDir
         ? [
             {
+              path: join(artifactsDir, "lean-zip/vir-client-native/lean-zip-vir-client-native.irpkg"),
+              source: "artifacts-dir",
+            },
+            {
               path: join(artifactsDir, "lean-zip/vir-client-native/lean-zip-slice-client-native.irpkg"),
+              source: "artifacts-dir",
+            },
+            {
+              path: join(artifactsDir, "lean-zip-vir-client-native.irpkg"),
               source: "artifacts-dir",
             },
             {

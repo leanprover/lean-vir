@@ -1935,6 +1935,33 @@ test("artifact discovery, check-env, and --render-review fail-closed contracts",
       /bridge-inclusive.*memcpy/i,
     );
 
+    // lean-zip discovery matches run-vir-parity.mjs output names (lean-zip-vir-*.irpkg)
+    const lzArts = join(dir, "lz-arts");
+    await mkdir(join(lzArts, "lean-zip/vir-fallback"), { recursive: true });
+    await writeFile(join(lzArts, "lean-zip/vir-fallback/lean-zip-vir-fallback.irpkg"), new Uint8Array([0]));
+    await writeFile(join(lzArts, "lean-zip/vir-fallback/native-extern-probe.irpkg"), new Uint8Array([0]));
+    await mkdir(join(lzArts, "lean-zip/vir-client-native"), { recursive: true });
+    await writeFile(join(lzArts, "lean-zip/vir-client-native/vir-client-native.wasm"), new Uint8Array([0]));
+    await writeFile(join(lzArts, "lean-zip/vir-client-native/lean-zip-vir-client-native.irpkg"), new Uint8Array([0]));
+    const lzCheck = await runCheckEnv(
+      {
+        slice: "lean-zip",
+        virRoot,
+        artifactsDir: lzArts,
+        backends: ["vir-fallback", "vir-client-native"],
+      },
+      { silent: true },
+    );
+    assert.equal(lzCheck.allRequestedReady, true);
+    assert.equal(
+      lzCheck.backends["vir-fallback"].resolved.irpkg.path,
+      join(lzArts, "lean-zip/vir-fallback/lean-zip-vir-fallback.irpkg"),
+    );
+    assert.equal(
+      lzCheck.backends["vir-client-native"].resolved.irpkg.path,
+      join(lzArts, "lean-zip/vir-client-native/lean-zip-vir-client-native.irpkg"),
+    );
+
     // Explicit missing --native-bin must NEVER silently fall back to discovered binary
     const explicitMissing = resolveSliceArtifacts("prettyM", {
       virRoot,
