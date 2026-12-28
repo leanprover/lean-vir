@@ -652,23 +652,25 @@ adding any JS wrapper or decorator.** Wrapping first hides the synchronous
 runtime-retirement check (needed for callbacks already queued ahead of a fatal
 Wasm trap). Never copy private callback metadata.
 
-Use the two-step Promise chain (as in [InfoviewRequest.lean](../../examples/InfoviewRequest.lean))
-so `onError` catches both transport rejections and exceptions thrown by `onReply`:
+In `Browser.DomM`, handle the request and its callbacks separately when they
+have different failure policies:
 
 ```lean
-let handled ← Js.Promise.thenVoid pending (← Js.Function.unlessAborted signal onReply)
-Js.Promise.thenVoidWithRejection handled
-  (← Js.Function.unlessAborted signal ignore)
-  (← Js.Function.unlessAborted signal onError)
+let handled ← DomM.onSettled pending onReply onRequestError (signal := signal)
+discard <| DomM.onRejected handled onHandlerError (signal := signal)
 ```
 
-Passing `onError` alongside `onReply` in a single `then` catches only input
-Promise rejections (appropriate when only transport failure should trigger the
-error path, such as clipboard writes); `Browser.DomM.onSettled` accepts
-`(signal := signal)` for that single-`then` pattern directly. After abort, a
-guarded callback drops its Lean reference and returns `undefined` (fulfilling a
-skipped rejection branch). Pass the `AbortSignal` to the transport separately to
-request cancellation.
+`onRequestError` sees only a rejection of `pending`. If either handler throws,
+`onHandlerError` receives the original reason as a `Lean.Vir.Error`. Success
+skips the second callback entirely. If recovery itself throws, the returned
+promise rejects. Discard it only when recovery cannot fail.
+
+For one failure policy, [InfoviewRequest.lean](../../examples/InfoviewRequest.lean)
+uses a guarded `thenVoid` followed by `DomM.onRejected`. This catches both
+transport rejections and exceptions from the reply handler.
+Pass the same signal to each step. After abort or runtime retirement, guarded
+callbacks return `undefined` without entering Lean. Pass the signal to the
+transport separately to request cancellation.
 
 - **React timing:** A new view can commit before passive cleanup runs. Tag
   results with an immutable request identity and reject mismatches inside pure
