@@ -10,14 +10,14 @@ import { collectCleanupError, throwCollectedErrors, throwWithCleanup } from "../
 export function createCommittedEffectHostBindings(lifecycle, React) {
   return {
     "react.useCommittedEffectIsCurrent": (predicate) => Boolean(predicate()),
-    "react.useCommittedEffect": (setup, deps, externalSignal, onSetupError) =>
-      useCommittedEffectFor(React, setup, deps, externalSignal, lifecycle, onSetupError),
+    "react.useCommittedEffect": (setup, deps, externalSignal) =>
+      useCommittedEffectFor(React, setup, deps, externalSignal, lifecycle),
   };
 }
 
 // Native children have no interpreter owner. Both callers use the same React
 // commit identity and one cancellation signal per passive setup.
-export function useCommittedEffectFor(React, setup, deps, externalSignal, lifecycle, onSetupError) {
+export function useCommittedEffectFor(React, setup, deps, externalSignal, lifecycle) {
   const inputs = deps === undefined ? undefined : [externalSignal, ...deps];
   const token = React.useMemo(() => ({}), inputs);
   const committed = React.useRef(null);
@@ -76,24 +76,7 @@ export function useCommittedEffectFor(React, setup, deps, externalSignal, lifecy
     try {
       setup(signal, isCurrent);
     } catch (error) {
-      if (onSetupError === undefined || !active()) {
-        throwWithCleanup(error, cleanup, "committed effect setup failed during cleanup");
-      }
-      // Reporting is synchronous. Cleanup itself can invalidate the attempt
-      // or retire the runtime. Never report into either after retirement.
-      const wasCurrent = isCurrent();
-      const errors = [];
-      collectCleanupError(errors, cleanup);
-      if (wasCurrent && committed.current === token && !externalSignal?.aborted &&
-          active() && !callbackRetired(onSetupError)) {
-        try {
-          onSetupError(error);
-        } catch (handlerError) {
-          errors.unshift(handlerError);
-        }
-      }
-      throwCollectedErrors(errors, "committed effect setup error handler failed after cleanup error");
-      return;
+      throwWithCleanup(error, cleanup, "committed effect setup failed during cleanup");
     }
     if (signal.aborted) {
       cleanup();
