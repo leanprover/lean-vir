@@ -677,6 +677,16 @@ function modalityArgument(
   };
 }
 
+// The wrapper converts enum values to JS strings. Check the actual raw type
+// after any generation exception, for both methods and protocols.
+function optionalArgument(id, argument, choice, generation) {
+  if (choice !== undefined && (!generation.views?.stringEnums?.includes(choice) ||
+      argument.type !== "Lean.Vir.Js.String" || argument.modalities.representation !== "js-resource")) {
+    throw new Error(`${id} argument ${argument.name} needs a string enum and the type Js.String`);
+  }
+  return { ...argument, optional: choice === undefined ? {} : { enum: choice } };
+}
+
 function receiverFor(member, identity, generation, profile, exception, defaultName = undefined) {
   const owner = member.slice(0, member.lastIndexOf("."));
   const configuredGlobal = profile.receiver.globalTypes[owner] !== undefined;
@@ -1060,7 +1070,7 @@ function methodOperation(config, root, mapping, symbol, generation, profile, tra
       throw new Error(`${member} generates duplicate parameter ${name}`);
     }
     knownParameters.add(name);
-    arguments_.push(modalityArgument(
+    const argument = modalityArgument(
       leanBinderIdentifier(name, `${member} parameter`),
       exception?.arguments?.[name]?.role ?? "argument",
       operationType(
@@ -1072,14 +1082,14 @@ function methodOperation(config, root, mapping, symbol, generation, profile, tra
       profile.resource.argument,
       "generation.abiProfile.resource.argument",
       exception?.arguments?.[name] ?? null,
-    ));
-    if (optional) arguments_.at(-1).optional = choice === undefined ? {} : { enum: choice };
+    );
+    arguments_.push(optional ? optionalArgument(member, argument, choice, generation) : argument);
   }
-  // JavaScript arguments are positional: nothing may be passed after an
-  // omitted optional parameter, whether forwarded, fixed or a fixed-arity rest.
+  // An offered parameter can end the call, so only another offered parameter
+  // can follow it. A fixed literal has no Lean binder for the planner to check.
   let omittedTrailingParameter = false;
   const requireNoOmissionBefore = (name) => {
-    if (omittedTrailingParameter) {
+    if (omittedTrailingParameter || (arguments_.at(-1)?.optional !== undefined && !offered.has(name))) {
       throw new Error(`${member} cannot omit an optional parameter before ${name}; forward the earlier optional parameters too`);
     }
   };
@@ -1416,11 +1426,7 @@ export function buildGeneratedOperations(config, generation, descriptorsByRoot) 
         "generation.protocolOperations",
       );
       if (argument.optional === undefined) return modal;
-      const choice = argument.optional.enum;
-      if (choice !== undefined && (!generation.views?.stringEnums?.includes(choice) || modal.type !== "Lean.Vir.Js.String")) {
-        throw new Error(`${protocol.id} argument ${argument.name} needs a string enum and the type Js.String`);
-      }
-      return { ...modal, optional: choice === undefined ? {} : { enum: choice } };
+      return optionalArgument(protocol.id, modal, argument.optional.enum, generation);
     });
     if (args.some((argument) => argument.optional !== undefined)) {
       if (protocol.access?.spreadLast === true) throw new Error(`${protocol.id} cannot spread an optional argument`);

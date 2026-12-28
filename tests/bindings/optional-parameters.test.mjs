@@ -129,6 +129,20 @@ test("the primary provider can be the shortest or the longest call", async () =>
   assert.equal(renderForward(encode), "(receiver) => receiver.toDataURL()");
 });
 
+test("a method exception must preserve the raw string of an optional enum", async () => {
+  const { config, generation, descriptorsByRoot } = await browser;
+  const changed = structuredClone(generation);
+  const policy = changed.methodPolicies["CanvasRenderingContext2D.fill"];
+  const { semantics, reason, ...signature } = policy;
+  changed.methodPolicies["CanvasRenderingContext2D.fill"] = signature;
+  changed.exceptions["browser.canvas2d.fill"] = {
+    semantics, reason,
+    arguments: { fillRule: { type: { lean: "Lean.Vir.Js.Any", representation: "js-resource" } } },
+  };
+  assert.throws(() => buildGeneratedOperations(config, changed, descriptorsByRoot),
+    /fillRule needs a string enum and the type Js\.String/u);
+});
+
 test("a browser configuration cannot make a call that JavaScript would misread", async () => {
   const { config, generation, descriptorsByRoot } = await browser;
   const build = (id, change) => {
@@ -136,6 +150,9 @@ test("a browser configuration cannot make a call that JavaScript would misread",
     change(changed.protocolOperations.find((protocol) => protocol.id === id));
     return () => buildGeneratedOperations(config, changed, descriptorsByRoot);
   };
+  assert.throws(build("browser.canvas2d.fillPath", (protocol) => {
+    protocol.arguments.at(-1).type.representation = "immediate";
+  }), /fillRule needs a string enum and the type Js\.String/u);
   assert.throws(build("browser.messageEvent.getData", (protocol) => { protocol.arguments[0].optional = true; }),
     /cannot have an optional receiver/u);
   assert.throws(build("browser.timer.setTimeout", (protocol) => {

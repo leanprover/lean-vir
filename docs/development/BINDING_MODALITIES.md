@@ -338,6 +338,9 @@ Rules for method policies:
   resolves these names once into immutable `calls` on the public operation.
   Lean declarations, JavaScript forwards and the explorer use the same
   argument lists. Method receivers stay on the operation.
+  An offered parameter can be absent, so fixed literals must come before it.
+  For an offered string enum, the wrapper converts the selected value to a
+  `Js.String`. A type override must preserve this raw string handle.
   Passing only a later argument passes `undefined` for the earlier ones, so an
   optional number or Boolean cannot come before another optional parameter.
 - **Omitted optionals:** optional parameters that are neither offered, forwarded
