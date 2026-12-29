@@ -205,9 +205,13 @@ try {
   const fingerprint = () => readFileSync(path.join(consumer, "widget-fingerprint.txt"), "utf8");
   const before = fingerprint();
   const helper = path.join(consumer, "WidgetBodyHelper.lean");
-  writeFileSync(helper, replaceFixture(readFileSync(helper, "utf8"), "initial widget text", "updated widget text"));
+  const original = readFileSync(helper, "utf8");
+  writeFileSync(helper, replaceFixture(original, "initial widget text", "updated widget text"));
   lakeBuild(["WidgetImports"], selected);
   assert.notEqual(fingerprint(), before, "the retained widget must include the updated helper body");
+  writeFileSync(helper, original);
+  lakeBuild(["WidgetImports"], selected);
+  assert.equal(fingerprint(), before, "reverting the helper must restore the original widget fingerprint");
 
   const carrier = path.join(leanArtifacts, "..", "Resources", "Runtime.olean");
   assert.ok(!existsSync(carrier), "the shell alone must not embed the full runtime");
