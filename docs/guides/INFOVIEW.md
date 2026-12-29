@@ -45,6 +45,19 @@ show_panel_widgets [local MyWidget.widget]
 
 [ReactProofWidgetHello.lean](../../examples/tutorials/ReactProofWidgetHello.lean)
 uses the same pattern to display the first goal.
+
+If your widget uses a view from another module, add a plain `meta import`
+alongside the ordinary import in the file that declares `vir_proof_widget`.
+
+```lean
+public import MyApp.View
+meta import MyApp.View
+```
+
+This lets Lake [refresh the embedded program](#package-identity-and-live-editing)
+when a private helper changes. Repeat the pair for each independent application
+entry point. You can leave the individual helpers out of the import list.
+
 [`vir_proof_widget`](../../Vir/Infoview/Widget.lean) generates `createComponent`,
 `irPackage` (the factory entry and fingerprint), `widgetProps` and `widget`.
 Reserve those names in the namespace. If you already declare a custom
@@ -184,6 +197,11 @@ still needs its own copy of the SDK. Treat other named exports as internal.
 storing a fingerprint and the analyzed IR, initializers, and manifest in Lean's
 environment extension (carried in compiled `.olean`/`.ir` data for imported
 widgets, with no live environment, task, or RPC references).
+
+The [plain `meta import` above](#widget-activation) tells Lake to track
+transitive implementations even when the public API stays the same.
+On Lean 4.37.1, `meta import all MyApp.View` can load the same code during
+elaboration but miss a private helper edit on the next `lake build`.
 
 - **On-demand emission:** Ordinary proof edits, goals, cursor moves, and
   position-specific RPC session changes update a healthy widget with zero
