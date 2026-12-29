@@ -388,6 +388,28 @@ unsafe def nameHashSubstringPtrScore : Nat :=
   (if diffSubstring then 200 else 5) +
   (if samePtr then 30 else 0)
 
+@[noinline] private def freshExclusiveArray (n : Nat) : Array Nat :=
+  ((Array.mkEmpty 2).push n).push (n + 1)
+
+unsafe def isExclusiveBoundaryScore : Nat :=
+  match unsafeIO do
+    let ref ← IO.mkRef 7
+    let seed ← ref.get
+    let scalarExcl := isExclusiveUnsafe seed
+    let fresh := freshExclusiveArray seed
+    let freshExcl := isExclusiveUnsafe fresh
+    let freshLen := fresh.size
+    let other := freshExclusiveArray (seed + 1)
+    let pair := (other, other)
+    let sharedExcl := isExclusiveUnsafe pair.1
+    pure <|
+      (if scalarExcl then 1 else 100) +
+      (if freshExcl then 10 else 0) +
+      (if sharedExcl then 1000 else 2) +
+      freshLen + pair.1.size + pair.2.size with
+  | .ok score => score
+  | .error _ => 9999
+
 unsafe def ioRefReadBoundaryScore : Nat :=
   match unsafeIO do
     let initializing ← IO.initializing
