@@ -1,10 +1,10 @@
 # unreleased
 ------------------------------
 
- - [interface] Expose `ExpectedSignature.toJsonValue` (plus `ToJson` instances
-   for `ExpectedSignature`, `InterfaceType`, and `InterfaceEffect`, and
-   `ClassifiedSignature.toExpectedSignatureJsonValue`) so callers can embed the
-   canonical wire projection as `Lean.Json` without parsing `toJson`.
+ - [interface] Expose `ExpectedSignature.toJsonValue`, `InterfaceType.toJsonValue`,
+   `InterfaceEffect.toJsonValue`, `ClassifiedSignature.toExpectedSignatureJsonValue`,
+   and `Lean.ToJson` instances so callers can embed the canonical wire projection
+   as `Lean.Json` without parsing `toJson` (#443).
  - [runtime] Register `isExclusiveUnsafe` (`lean_is_exclusive_obj`) in the
    built-in native extern table; programs using `isExclusiveUnsafe` require a
    Wasm runtime built from this revision or later (#442).

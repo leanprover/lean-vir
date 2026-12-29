@@ -108,6 +108,16 @@ private def packetDescriptor : Vir.Interface.StructureDescriptor := {
     throw <| IO.userError "ExpectedSignature.toJsonValue distinguished omitted callback binder names"
   unless expectedPacket.toJsonValue == actualPacket.toExpectedSignatureJsonValue do
     throw <| IO.userError "ExpectedSignature.toJsonValue distinguished omitted structure display labels"
+  let .ok parsedTy := Lean.Json.parse (Vir.Interface.InterfaceType.array .nat).toJson
+    | throw <| IO.userError "InterfaceType.toJson produced invalid JSON"
+  unless Lean.toJson (Vir.Interface.InterfaceType.array .nat) == parsedTy &&
+      (Vir.Interface.InterfaceType.array .nat).toJsonValue == parsedTy do
+    throw <| IO.userError "InterfaceType.toJsonValue / ToJson disagreed with parsed toJson"
+  let .ok parsedEff := Lean.Json.parse Vir.Interface.InterfaceEffect.runtime.toJson
+    | throw <| IO.userError "InterfaceEffect.toJson produced invalid JSON"
+  unless Lean.toJson Vir.Interface.InterfaceEffect.runtime == parsedEff &&
+      Vir.Interface.InterfaceEffect.runtime.toJsonValue == parsedEff do
+    throw <| IO.userError "InterfaceEffect.toJsonValue / ToJson disagreed with parsed toJson"
 
 structure Carrier where
   type : Type

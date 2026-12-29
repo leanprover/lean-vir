@@ -6,8 +6,7 @@ Author: Emilio J. Gallego Arias
 
 module
 
-public import Lean.Data.Json.Basic
-public import Lean.Data.Json.FromToJson
+public import Lean.Data.Json.FromToJson.Basic
 public import Vir.Compiler.Interface.Model
 import Vir.Package.Json
 import Vir.Package.Name
