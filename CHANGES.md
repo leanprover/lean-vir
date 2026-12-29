@@ -38,6 +38,10 @@
    `{Html.text s}`. Bare attributes pass `true`. For macros, replace the
    retired `virProofWidgetsJsx*` categories, the `jsxTag` and `jsxText`
    parsers, and their helpers with `Lean.Html.Syntax` views (#197, #424).
+ - [infoview] In the file declaring `vir_proof_widget`, pair the ordinary
+   import of each application root with a plain `meta import` so Lake
+   refreshes the embedded program when a private helper changes. On Lean
+   4.37.1, `meta import all` can miss these changes (#439).
  - [infoview] Import `acquireRuntimeWasm` from VIR's widget module to read
    verified embedded Wasm or raw bytes from a project path. Concurrent reads
    with the same session and expected runtime ID share one RPC. Each caller
