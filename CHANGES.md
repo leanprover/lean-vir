@@ -3,7 +3,7 @@
 
  - [browser] Narrow elements to `HTMLSelectElement` (`getValue`, `setValue`)
    and `HTMLOptionElement` (`getValue`, `getLabel`), with typed `"select"` and
-   `"option"` element queries.
+   `"option"` element queries (#441).
  - [interface] Expose `ExpectedSignature.toJsonValue`, `InterfaceType.toJsonValue`,
    `InterfaceEffect.toJsonValue`, `ClassifiedSignature.toExpectedSignatureJsonValue`,
    and `Lean.ToJson` instances so callers can embed the canonical wire projection
