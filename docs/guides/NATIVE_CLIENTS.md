@@ -52,6 +52,8 @@ elab "expected_signature% " entry:ident : term => do
 
 def greetContract : Vir.Interface.ExpectedSignature := expected_signature% MyProgram.greet
 def greetSignature : String := greetContract.toJson
+def expectedExportsPayload : Lean.Json :=
+  Lean.Json.mkObj [("MyProgram.greet", Lean.toJson greetContract)]
 ```
 
 ```js
