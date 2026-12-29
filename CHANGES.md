@@ -2,7 +2,8 @@
 ------------------------------
 
  - [runtime] Register `isExclusiveUnsafe` (`lean_is_exclusive_obj`) in the
-   built-in native extern table.
+   built-in native extern table; programs using `isExclusiveUnsafe` require a
+   Wasm runtime built from this revision or later (#442).
  - [browser] Use `Browser.DomM.onRejected` with an abort signal to recover
    exceptions from either `onSettled` handler. Successful requests skip the
    recovery callback. Use `Js.Promise.catchVoid` for native void handlers (#438).
