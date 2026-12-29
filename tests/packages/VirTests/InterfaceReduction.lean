@@ -91,6 +91,23 @@ private def packetDescriptor : Vir.Interface.StructureDescriptor := {
     throw <| IO.userError "typed expected signature accepted a different result"
   unless !expectedStringCall.matches { (actualStringCall "input") with effect := .runtime } do
     throw <| IO.userError "typed expected signature accepted a different effect"
+  -- Direct `Lean.Json` projection must match parsing the canonical wire string
+  -- without a round-trip, and ignore omitted display/binder labels identically.
+  for sig in #[expectedStringCall, expectedCallback, expectedPacket,
+      { args := #[.nat, .bool, .array .uint32, .byteArray, .floatArray, .json, .expr],
+        result := .simpleEnum `InterfaceReduction.Mode #[`InterfaceReduction.Mode.a, `InterfaceReduction.Mode.b],
+        effect := .runtime }] do
+    let direct := sig.toJsonValue
+    unless Lean.toJson sig == direct do
+      throw <| IO.userError "ToJson ExpectedSignature disagreed with toJsonValue"
+    let .ok parsed := Lean.Json.parse sig.toJson
+      | throw <| IO.userError "ExpectedSignature.toJson produced invalid JSON"
+    unless parsed == direct do
+      throw <| IO.userError "ExpectedSignature.toJsonValue disagreed with parsed toJson"
+  unless expectedCallback.toJsonValue == actualCallback.toExpectedSignatureJsonValue do
+    throw <| IO.userError "ExpectedSignature.toJsonValue distinguished omitted callback binder names"
+  unless expectedPacket.toJsonValue == actualPacket.toExpectedSignatureJsonValue do
+    throw <| IO.userError "ExpectedSignature.toJsonValue distinguished omitted structure display labels"
 
 structure Carrier where
   type : Type
