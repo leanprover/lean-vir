@@ -668,8 +668,12 @@ promise rejects. Discard it only when recovery cannot fail.
 For one failure policy, [InfoviewRequest.lean](../../examples/InfoviewRequest.lean)
 uses a guarded `thenVoid` followed by `DomM.onRejected`. This catches both
 transport rejections and exceptions from the reply handler.
-Pass the same signal to each step. After abort or runtime retirement, guarded
-callbacks return `undefined` without entering Lean. Pass the signal to the
+
+Pass the same signal to each step. `onSettled` accepts an optional signal.
+`onRejected` requires it because the owner can abort between a handler
+throwing and recovery running in the next microtask. After abort or runtime
+retirement, guarded callbacks return `undefined` without entering Lean.
+Use `Js.Promise.catch` for unguarded recovery. Pass the signal to the
 transport separately to request cancellation.
 
 - **React timing:** A new view can commit before passive cleanup runs. Tag

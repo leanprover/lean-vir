@@ -52,10 +52,13 @@ with `undefined`. -/
   promise.thenVoidWithRejection fulfilled rejected
 
 /-- Recover a rejected void promise while its owner is active. Apply this to
-the result of `onSettled` to handle exceptions from either callback. Fulfillment
-passes through without entering Lean. After abort or runtime retirement, the
-native guard skips recovery and the chain fulfills with `undefined`. Throwing
-from `recover` rejects the returned promise. -/
+the result of `onSettled` to handle exceptions from either callback. Recovery
+runs in a later microtask, so it requires its own check of the owner's signal.
+Use `Js.Promise.catch` for unguarded recovery.
+
+Fulfillment passes through without entering Lean. After abort or runtime
+retirement, the native guard skips recovery and the chain fulfills with
+`undefined`. Throwing from `recover` rejects the returned promise. -/
 @[inline] def onRejected (promise : Js.Promise Js.Undefined)
     (recover : Lean.Vir.Error → DomM Unit) (signal : AbortSignal) :
     DomM (Js.Promise Js.Undefined) := do
