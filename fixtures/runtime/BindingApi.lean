@@ -1293,6 +1293,8 @@ example (doc : Document) (root : Element) (tag : String) (name : Js.String) : Do
     let _ : Js.String ← option.getLabel
   let _ : Option HTMLSelectElement ← root.as? HTMLSelectElement
   let _ : Option HTMLOptionElement ← root.as? HTMLOptionElement
+  let _ : Js.Nullable HTMLElement ← doc.querySelector "select" (as := HTMLElement)
+  let _ : Js.NodeList HTMLElement ← doc.querySelectorAll "option" (as := HTMLElement)
   for rect in ← root.getClientRects do discard <| rect.getWidth
   let _ : SVGSVGElement ← doc.createElementNS "http://www.w3.org/2000/svg" "svg"
   let _ : SVGElement ← doc.createElementNS "http://www.w3.org/2000/svg" tag

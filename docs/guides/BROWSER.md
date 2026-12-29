@@ -88,6 +88,12 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   `(← root.querySelector "a" (as := Element)).as? HTMLAnchorElement`.
   A typed `querySelectorAll` checks every match before returning the list.
   Use `(as := Element)` to skip that traversal when you only need the count.
+  `Js.Nullable` and `Js.NodeList` are invariant in their element type: if a tag
+  has its own view (such as `"select"` or `"option"`), a bare query returns that
+  specific view (`Js.Nullable HTMLSelectElement`, `Js.NodeList HTMLOptionElement`)
+  and will not widen automatically to `HTMLElement`. Prefer inferred types, or pass
+  `(as := HTMLElement)` when a helper expects `Js.Nullable HTMLElement` or
+  `Js.NodeList HTMLElement`.
 - **Union types:** A parameter typed `A | B` in TypeScript takes an `A` or a
   `B` directly, as in `ctx.setFillStyle gradient`. Narrow a union you read back
   with `as?`, as in `(← ctx.getFillStyle).as? Js.String`. The target needs a

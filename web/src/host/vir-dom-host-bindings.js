@@ -179,10 +179,7 @@ function isInputElement(value) {
 }
 
 function isTextAreaElement(value) {
-  return (
-    typeof globalThis.HTMLTextAreaElement === "function" &&
-    value instanceof globalThis.HTMLTextAreaElement
-  );
+  return hasNativeGetterBrand(value, "HTMLTextAreaElement", "value");
 }
 
 function isSelectElement(value) {

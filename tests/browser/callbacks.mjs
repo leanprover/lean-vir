@@ -225,6 +225,35 @@ export async function smokeBrowserElementCasts(cdp) {
       }
     })()`);
   assert.deepEqual(result, { casts: 28, checked: 2 * (33 + 32), propertyReads: 0 });
+  const formValues = await evaluate(cdp, `${await domBindingsProbeBundle()}
+    (() => {
+      const formValue = virElementCastProbe.EVENT_BINDINGS["browser.event.formValue"];
+      const frame = document.createElement("iframe");
+      document.body.appendChild(frame);
+      try {
+        return [document, frame.contentDocument].map((doc) => {
+          const input = doc.createElement("input");
+          input.value = "typed";
+          const textarea = doc.createElement("textarea");
+          textarea.value = "hello";
+          const select = doc.createElement("select");
+          select.innerHTML = '<option value="a">A</option><option value="b" selected>B</option>';
+          const plain = doc.createElement("div");
+          return [
+            formValue({ currentTarget: input, target: plain }),
+            formValue({ target: textarea }),
+            formValue({ target: select }),
+            formValue({ target: plain }),
+          ];
+        });
+      } finally {
+        frame.remove();
+      }
+    })()`);
+  assert.deepEqual(formValues, [
+    ["typed", "hello", "b", null],
+    ["typed", "hello", "b", null],
+  ]);
 }
 
 // Every tag in the generated tables creates an element with the promised view.
