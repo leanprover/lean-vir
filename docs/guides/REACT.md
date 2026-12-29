@@ -578,6 +578,10 @@ def usePreviewRequest (selection : Js.Any) (selectionSignal : AbortSignal)
         (signal := some signal)
 ```
 
+This example discards the returned promise because it assumes `onReply` and
+`onError` cannot throw. If either can throw, [attach `DomM.onRejected`](#cancellation)
+to that promise with the same signal.
+
 Include every input that changes the request in `deps`. A re-render of the
 same instance with unchanged dependencies and external signal keeps its
 attempt. Check `isCurrent` where a result is published, including inside
