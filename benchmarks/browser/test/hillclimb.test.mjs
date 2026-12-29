@@ -38,6 +38,7 @@ import {
   parseCli,
   runCheckEnv,
   runCompare,
+  runSweep,
   withHandles,
 } from "../slices/hillclimb.mjs";
 import {
@@ -2241,11 +2242,235 @@ test("con-leche slice: case parsing, verdict validation, CLI flags, driver, and 
       join(arts, "con-leche/fir-package"),
     );
 
+    // Paired (wasm, irpkg) auto-discovery for vir-client-native:
+    // (a) Incomplete nested wasm + lone root irpkg must NOT combine or report ready.
+    const partialCnArts = join(dir, "partial-cn-arts");
+    await mkdir(join(partialCnArts, "con-leche/vir-client-native"), { recursive: true });
+    await writeFile(
+      join(partialCnArts, "con-leche/vir-client-native/vir-client-native.wasm"),
+      new Uint8Array([1, 2, 3]),
+    );
+    await writeFile(
+      join(partialCnArts, "con-leche-slice-client-native.irpkg"),
+      new Uint8Array([4, 5, 6]),
+    );
+    await assert.rejects(
+      () =>
+        runCheckEnv(
+          {
+            slice: "con-leche",
+            virRoot,
+            artifactsDir: partialCnArts,
+            conLecheDir: e2eDir,
+            backends: ["vir-client-native"],
+          },
+          { silent: true },
+        ),
+      /requested con-leche backend\(s\) not ready: vir-client-native/,
+    );
+    const partialCnReport = resolveSliceArtifacts("con-leche", {
+      virRoot,
+      artifactsDir: partialCnArts,
+      conLecheDir: e2eDir,
+    });
+    assert.equal(partialCnReport.report.backends["vir-client-native"].ready, false);
+    assert.deepEqual(partialCnReport.report.backends["vir-client-native"].missing, ["wasm", "irpkg"]);
+
+    // (b) Incomplete nested dev wasm must NOT shadow a complete release pair at root.
+    const shadowCnArts = join(dir, "shadow-cn-arts");
+    await mkdir(join(shadowCnArts, "con-leche/vir-client-native"), { recursive: true });
+    await writeFile(
+      join(shadowCnArts, "con-leche/vir-client-native/vir-client-native.wasm"),
+      new Uint8Array([9, 9, 9, 9]),
+    );
+    await writeFile(join(shadowCnArts, "vir-client-native.wasm"), new Uint8Array([1, 1]));
+    await writeFile(
+      join(shadowCnArts, "con-leche-slice-client-native.irpkg"),
+      new Uint8Array([2, 2]),
+    );
+    const shadowCnCheck = await runCheckEnv(
+      {
+        slice: "con-leche",
+        virRoot,
+        artifactsDir: shadowCnArts,
+        conLecheDir: e2eDir,
+        backends: ["vir-client-native"],
+      },
+      { silent: true },
+    );
+    assert.equal(shadowCnCheck.allRequestedReady, true);
+    assert.equal(
+      shadowCnCheck.backends["vir-client-native"].resolved.wasm.path,
+      join(shadowCnArts, "vir-client-native.wasm"),
+    );
+    assert.equal(
+      shadowCnCheck.backends["vir-client-native"].resolved.irpkg.path,
+      join(shadowCnArts, "con-leche-slice-client-native.irpkg"),
+    );
+
+    // (c) Explicit overrides are preserved even when paired auto-discovery has a root pair.
+    const explicitCnCheck = await runCheckEnv(
+      {
+        slice: "con-leche",
+        virRoot,
+        artifactsDir: shadowCnArts,
+        conLecheDir: e2eDir,
+        virClientNativeWasm: join(shadowCnArts, "con-leche/vir-client-native/vir-client-native.wasm"),
+        virClientNativeIrpkg: join(shadowCnArts, "con-leche-slice-client-native.irpkg"),
+        backends: ["vir-client-native"],
+      },
+      { silent: true },
+    );
+    assert.equal(explicitCnCheck.allRequestedReady, true);
+    assert.equal(
+      explicitCnCheck.backends["vir-client-native"].resolved.wasm.path,
+      join(shadowCnArts, "con-leche/vir-client-native/vir-client-native.wasm"),
+    );
+    assert.equal(explicitCnCheck.backends["vir-client-native"].resolved.wasm.source, "explicit");
+    assert.equal(explicitCnCheck.backends["vir-client-native"].resolved.irpkg.source, "explicit");
+
     // Reject missing package in openConLecheBackend
     await assert.rejects(
       () => openConLecheBackend("fir-native", { firPackage: join(dir, "missing") }),
       /package directory not found/,
     );
+
+    // Mixed-corpus sweep omits scaling fits & SUPERLINEAR warnings for both quick and scale,
+    // shows expected verdicts and verdict-agreement labels across JSON, Markdown, and review-input,
+    // while controlled slices (e.g. illuminate) still compute scaling exponents.
+    const realConLecheDriver = getSliceDriver("con-leche");
+    const fakeConLecheDriver = {
+      ...realConLecheDriver,
+      async openBackend(spec) {
+        const isNative = spec === "native";
+        const fp = isNative ? "fp-native" : "fp-fir";
+        return {
+          id: isNative ? "native" : "fir-native",
+          label: spec,
+          kind: isNative ? "native" : "wasm",
+          timingPhase: "execute",
+          timingBoundary: isNative ? "native test boundary" : "fir test boundary",
+          identity: {
+            backend: isNative ? "native" : "fir-native",
+            label: spec,
+            kind: isNative ? "native-lean-c" : "fir-resident-wasm",
+            executionFingerprint: fp,
+            identitySha256: `${fp}-sha`,
+            timingBoundary: isNative ? "native test boundary" : "fir test boundary",
+          },
+          verifyIdentity: async () => ({ drifted: false, changes: [] }),
+          async runOnceCase(c) {
+            return { verdict: c.expectedVerdict, bytes: canonicalVerdictBytes(c.expectedVerdict), elapsedNs: 1e6 };
+          },
+          async runSteadyCase(c) {
+            // Deliberately create steep jump on largest case (oflist_lits / sorry_use) that would
+            // trigger SUPERLINEAR (>1.30) if scaling fits were erroneously enabled on this mixed corpus.
+            const baseMs = c.id === "oflist_lits" || c.id === "sorry_use" ? 500 : 1;
+            const ns = Math.round((isNative ? baseMs : baseMs * 2) * 1e6);
+            return {
+              verdict: c.expectedVerdict,
+              bytes: canonicalVerdictBytes(c.expectedVerdict),
+              samplesNs: [ns, ns, ns],
+              allRepeatsValidated: true,
+            };
+          },
+          async dispose() {},
+        };
+      },
+    };
+    for (const studyKind of ["quick", "scale"]) {
+      const outDir = join(dir, `con-leche-sweep-${studyKind}`);
+      const res = await runSweep(
+        {
+          slice: "con-leche",
+          timingPhase: "execute",
+          kind: studyKind,
+          sizes: null,
+          backends: ["native", "fir-native"],
+          warmup: 0,
+          warmupMs: 0,
+          repeats: 3,
+          outDir,
+          renderReview: false,
+          plots: false,
+        },
+        { driverOverride: fakeConLecheDriver },
+      );
+      assert.equal(res.bundle.controlledInputFamily, false);
+      assert.deepEqual(res.bundle.scaling, []);
+      assert.match(res.bundle.scalingOmittedReason, /mixed corpus/i);
+      assert.doesNotMatch(res.markdown, /Empirical Scaling Exponents|SUPERLINEAR/);
+      assert.match(res.markdown, /Expected Verdict/);
+      assert.match(res.markdown, /PASS \(verdict agreement\)/);
+      assert.match(res.markdown, /2=notImplemented/);
+      const reviewManifest = JSON.parse(await readFile(join(outDir, "review-input.json"), "utf8"));
+      assert.doesNotMatch(reviewManifest.title, /scalability/i);
+      assert.match(reviewManifest.summary, /scaling exponents omitted/i);
+      assert.match(reviewManifest.datasets[0].title, /expected verdict=/);
+      assert.doesNotMatch(reviewManifest.datasets[0].boundary, /SVG/);
+    }
+
+    // Controlled slice (illuminate) still computes scaling fits intact
+    const realIllumDriver = getSliceDriver("illuminate");
+    const fakeIllumDriver = {
+      ...realIllumDriver,
+      async openBackend(spec) {
+        const isNative = spec === "native";
+        const fp = isNative ? "fp-illum-native" : "fp-illum-vir";
+        return {
+          id: isNative ? "native" : "vir",
+          label: spec,
+          kind: isNative ? "native" : "wasm",
+          timingPhase: "execute",
+          timingBoundary: "illum test boundary",
+          identity: {
+            backend: isNative ? "native" : "vir",
+            label: spec,
+            kind: isNative ? "native-lean-c" : "vir-wasm",
+            executionFingerprint: fp,
+            identitySha256: `${fp}-sha`,
+            timingBoundary: "illum test boundary",
+          },
+          verifyIdentity: async () => ({ drifted: false, changes: [] }),
+          async runOnceCase(c) {
+            const svg = `<svg width="${c.count}"></svg>`;
+            return { svg, bytes: new Uint8Array(Buffer.from(svg, "utf8")), elapsedNs: 1e6 };
+          },
+          async runSteadyCase(c) {
+            const svg = `<svg width="${c.count}"></svg>`;
+            const ns = Math.round(c.count * (isNative ? 1e5 : 1e6));
+            return {
+              svg,
+              bytes: new Uint8Array(Buffer.from(svg, "utf8")),
+              samplesNs: [ns, ns, ns],
+              allRepeatsValidated: true,
+            };
+          },
+          async dispose() {},
+        };
+      },
+    };
+    const illumOut = join(dir, "illum-controlled-sweep");
+    const illumRes = await runSweep(
+      {
+        slice: "illuminate",
+        timingPhase: "execute",
+        kind: "grid",
+        sizes: [12, 48, 192],
+        backends: ["native", "vir"],
+        warmup: 0,
+        warmupMs: 0,
+        repeats: 3,
+        outDir: illumOut,
+        renderReview: false,
+        plots: false,
+      },
+      { driverOverride: fakeIllumDriver },
+    );
+    assert.equal(illumRes.bundle.controlledInputFamily, true);
+    assert.equal(illumRes.bundle.scaling.length, 2);
+    assert.equal(illumRes.bundle.scaling[0].exponent, 1);
+    assert.match(illumRes.markdown, /Empirical Scaling Exponents/);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

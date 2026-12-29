@@ -327,16 +327,30 @@ lean_exe «conLecheSliceBench» where
     const steadySubset = preparedCases.slice(0, Math.min(4, preparedCases.length));
     for (let w = 0; w < warmupRounds; w += 1) {
       for (const c of steadySubset) {
-        runtime.call(exportName, c.inputBytes);
+        const warmCode = runtime.call(exportName, c.inputBytes);
+        verifyConLecheVerdict(
+          warmCode,
+          c.expectedVerdict,
+          `con-leche(vir-client-native:warmup:${c.id})`,
+        );
       }
     }
     const roundTotalsMs = [];
     for (let r = 0; r < measuredRounds; r += 1) {
+      const roundCodes = [];
       const t0 = performance.now();
       for (const c of steadySubset) {
-        runtime.call(exportName, c.inputBytes);
+        roundCodes.push(runtime.call(exportName, c.inputBytes));
       }
       roundTotalsMs.push(performance.now() - t0);
+      for (let i = 0; i < steadySubset.length; i += 1) {
+        const c = steadySubset[i];
+        verifyConLecheVerdict(
+          roundCodes[i],
+          c.expectedVerdict,
+          `con-leche(vir-client-native:round-${r + 1}:${c.id})`,
+        );
+      }
     }
 
     const result = {

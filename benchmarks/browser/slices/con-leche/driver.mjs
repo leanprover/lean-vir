@@ -40,9 +40,12 @@ function requireInputBytes(c) {
 export function createConLecheDriver() {
   return {
     id: "con-leche",
+    controlledInputFamily: false,
+    scalingOmittedReason:
+      "mixed corpus of distinct Lean proof streams and verdict paths (ok, invalid, notImplemented); byte length alone does not isolate algorithmic complexity",
     sizeUnit: "bytes",
     scaleUnitForKind: () => "bytes",
-    singleBackendVerificationLabel: "golden-corpus",
+    singleBackendVerificationLabel: "golden-verdict",
     profileOutputFilename: "verified-verdict.json",
     throughputHeader: "MiB/s",
     paramHeader: "Study",

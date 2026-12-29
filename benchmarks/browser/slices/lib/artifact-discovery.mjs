@@ -50,6 +50,83 @@ function resolveCandidate(explicitValue, candidates, predicate) {
 }
 
 /**
+ * Resolve a paired `(wasm, irpkg)` client-native artifact tuple.
+ *
+ * - When both explicit flags are omitted (auto-discovery), selects the FIRST
+ *   candidate directory containing BOTH `wasmFile` and one of `irpkgFiles`,
+ *   preventing an incomplete nested directory from pairing with a file in
+ *   another directory. If no candidate directory is complete, both remain
+ *   unresolved (`exists: false`).
+ * - Explicit overrides are always preserved and never substituted.
+ */
+function resolvePairedClientNative(explicitWasm, explicitIrpkg, dirCandidates) {
+  const hasExplicitWasm = explicitWasm !== null && explicitWasm !== undefined;
+  const hasExplicitIrpkg = explicitIrpkg !== null && explicitIrpkg !== undefined;
+
+  if (hasExplicitWasm && hasExplicitIrpkg) {
+    return {
+      wasmRes: resolveCandidate(explicitWasm, [], isRegularFile),
+      irpkgRes: resolveCandidate(explicitIrpkg, [], isRegularFile),
+    };
+  }
+
+  if (!hasExplicitWasm && !hasExplicitIrpkg) {
+    const checkedWasm = [];
+    const checkedIrpkg = [];
+    for (const c of dirCandidates) {
+      if (!c || !c.dir) continue;
+      const wasmPath = resolve(join(c.dir, c.wasmFile));
+      checkedWasm.push(wasmPath);
+      const irpkgPaths = c.irpkgFiles.map((f) => resolve(join(c.dir, f)));
+      checkedIrpkg.push(...irpkgPaths);
+      if (!isRegularFile(wasmPath)) continue;
+      const matchedIrpkg = irpkgPaths.find((p) => isRegularFile(p));
+      if (matchedIrpkg) {
+        return {
+          wasmRes: { path: wasmPath, exists: true, source: c.source, checked: checkedWasm },
+          irpkgRes: { path: matchedIrpkg, exists: true, source: c.source, checked: checkedIrpkg },
+        };
+      }
+    }
+    return {
+      wasmRes: { path: null, exists: false, source: "unresolved", checked: checkedWasm },
+      irpkgRes: { path: null, exists: false, source: "unresolved", checked: checkedIrpkg },
+    };
+  }
+
+  if (hasExplicitWasm) {
+    const wasmRes = resolveCandidate(explicitWasm, [], isRegularFile);
+    const siblingDir = dirname(wasmRes.path);
+    const irpkgCandidates = [
+      ...(dirCandidates[0]?.irpkgFiles ?? []).map((f) => ({
+        path: join(siblingDir, f),
+        source: "explicit-sibling",
+      })),
+      ...dirCandidates.flatMap((c) =>
+        c.irpkgFiles.map((f) => ({ path: join(c.dir, f), source: c.source })),
+      ),
+    ];
+    return {
+      wasmRes,
+      irpkgRes: resolveCandidate(null, irpkgCandidates, isRegularFile),
+    };
+  }
+
+  const irpkgRes = resolveCandidate(explicitIrpkg, [], isRegularFile);
+  const siblingDir = dirname(irpkgRes.path);
+  const wasmCandidates = [
+    ...(dirCandidates[0]?.wasmFile
+      ? [{ path: join(siblingDir, dirCandidates[0].wasmFile), source: "explicit-sibling" }]
+      : []),
+    ...dirCandidates.map((c) => ({ path: join(c.dir, c.wasmFile), source: c.source })),
+  ];
+  return {
+    wasmRes: resolveCandidate(null, wasmCandidates, isRegularFile),
+    irpkgRes,
+  };
+}
+
+/**
  * Inspect an explicit or convention-discovered package directory using the
  * exact mandatory-file inspector shared with the backend loaders.
  *
@@ -229,43 +306,29 @@ export function resolveSliceArtifacts(slice, opts) {
       nextOpts._discoveredVirProbeIrpkg = true;
     }
 
-    const cnWasmRes = resolveCandidate(
+    const { wasmRes: cnWasmRes, irpkgRes: cnIrpkgRes } = resolvePairedClientNative(
       opts.virClientNativeWasm ?? null,
-      artifactsDir
-        ? [
-            { path: join(artifactsDir, "lean-zip/vir-client-native/vir-client-native.wasm"), source: "artifacts-dir" },
-            { path: join(artifactsDir, "vir-client-native.wasm"), source: "artifacts-dir" },
-          ]
-        : [],
-      isRegularFile,
-    );
-    if (!nextOpts.virClientNativeWasm && cnWasmRes.exists) {
-      nextOpts.virClientNativeWasm = cnWasmRes.path;
-    }
-    const cnIrpkgRes = resolveCandidate(
       opts.virClientNativeIrpkg ?? null,
       artifactsDir
         ? [
             {
-              path: join(artifactsDir, "lean-zip/vir-client-native/lean-zip-vir-client-native.irpkg"),
+              dir: join(artifactsDir, "lean-zip/vir-client-native"),
+              wasmFile: "vir-client-native.wasm",
+              irpkgFiles: ["lean-zip-vir-client-native.irpkg", "lean-zip-slice-client-native.irpkg"],
               source: "artifacts-dir",
             },
             {
-              path: join(artifactsDir, "lean-zip/vir-client-native/lean-zip-slice-client-native.irpkg"),
-              source: "artifacts-dir",
-            },
-            {
-              path: join(artifactsDir, "lean-zip-vir-client-native.irpkg"),
-              source: "artifacts-dir",
-            },
-            {
-              path: join(artifactsDir, "lean-zip-slice-client-native.irpkg"),
+              dir: artifactsDir,
+              wasmFile: "vir-client-native.wasm",
+              irpkgFiles: ["lean-zip-vir-client-native.irpkg", "lean-zip-slice-client-native.irpkg"],
               source: "artifacts-dir",
             },
           ]
         : [],
-      isRegularFile,
     );
+    if (!nextOpts.virClientNativeWasm && cnWasmRes.exists) {
+      nextOpts.virClientNativeWasm = cnWasmRes.path;
+    }
     if (!nextOpts.virClientNativeIrpkg && cnIrpkgRes.exists) {
       nextOpts.virClientNativeIrpkg = cnIrpkgRes.path;
     }
@@ -666,35 +729,29 @@ export function resolveSliceArtifacts(slice, opts) {
     );
     if (!nextOpts.nativeBin && nativeRes.exists) nextOpts.nativeBin = nativeRes.path;
 
-    const cnWasmRes = resolveCandidate(
+    const { wasmRes: cnWasmRes, irpkgRes: cnIrpkgRes } = resolvePairedClientNative(
       opts.virClientNativeWasm ?? null,
-      artifactsDir
-        ? [
-            { path: join(artifactsDir, "con-leche/vir-client-native/vir-client-native.wasm"), source: "artifacts-dir" },
-            { path: join(artifactsDir, "vir-client-native.wasm"), source: "artifacts-dir" },
-          ]
-        : [],
-      isRegularFile,
-    );
-    if (!nextOpts.virClientNativeWasm && cnWasmRes.exists) {
-      nextOpts.virClientNativeWasm = cnWasmRes.path;
-    }
-    const cnIrpkgRes = resolveCandidate(
       opts.virClientNativeIrpkg ?? null,
       artifactsDir
         ? [
             {
-              path: join(artifactsDir, "con-leche/vir-client-native/con-leche-slice-client-native.irpkg"),
+              dir: join(artifactsDir, "con-leche/vir-client-native"),
+              wasmFile: "vir-client-native.wasm",
+              irpkgFiles: ["con-leche-slice-client-native.irpkg"],
               source: "artifacts-dir",
             },
             {
-              path: join(artifactsDir, "con-leche-slice-client-native.irpkg"),
+              dir: artifactsDir,
+              wasmFile: "vir-client-native.wasm",
+              irpkgFiles: ["con-leche-slice-client-native.irpkg"],
               source: "artifacts-dir",
             },
           ]
         : [],
-      isRegularFile,
     );
+    if (!nextOpts.virClientNativeWasm && cnWasmRes.exists) {
+      nextOpts.virClientNativeWasm = cnWasmRes.path;
+    }
     if (!nextOpts.virClientNativeIrpkg && cnIrpkgRes.exists) {
       nextOpts.virClientNativeIrpkg = cnIrpkgRes.path;
     }
