@@ -60,7 +60,8 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
 - **Checked downcasts:** Narrow any `Js.ObjectRef` view with
   `x.as? View` (e.g. `target.as? Element`, `event.as? KeyboardEvent`,
   `event.as? PointerEvent`, `event.as? WheelEvent`,
-  `element.as? ElementCSSInlineStyle`, `element.as? HTMLAnchorElement`), or
+  `element.as? ElementCSSInlineStyle`, `element.as? HTMLAnchorElement`,
+  `element.as? HTMLSelectElement`, `element.as? HTMLOptionElement`), or
   narrow `Js.Any` with `Js.cast?`. For a nullable target,
   `(← event.getTarget).as? HTMLInputElement` gives `none` for null or a
   different kind of target. `Event.inputElement?` tries the event target only when

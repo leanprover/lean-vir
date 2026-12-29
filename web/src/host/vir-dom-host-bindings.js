@@ -130,7 +130,8 @@ export const ELEMENT_BINDINGS = Object.freeze({
   ...browserForwards(
     "browser.cssStyleDeclaration", "browser.domException", "browser.domParser", "browser.domStringMap", "browser.element",
     "browser.elementCSSInlineStyle", "browser.htmlAnchorElement", "browser.htmlDetailsElement",
-    "browser.htmlDivElement", "browser.htmlFormElement", "browser.htmlImageElement", "browser.htmlVideoElement", "browser.svgImageElement",
+    "browser.htmlDivElement", "browser.htmlFormElement", "browser.htmlImageElement",
+    "browser.htmlOptionElement", "browser.htmlSelectElement", "browser.htmlVideoElement", "browser.svgImageElement",
     "browser.htmlElement", "browser.htmlOrSvgElement", "browser.node",
     "browser.svgAnimatedRect", "browser.svgElement", "browser.svgGraphicsElement",
     "browser.svgRect", "browser.svgSvgElement",
@@ -185,10 +186,7 @@ function isTextAreaElement(value) {
 }
 
 function isSelectElement(value) {
-  return (
-    typeof globalThis.HTMLSelectElement === "function" &&
-    value instanceof globalThis.HTMLSelectElement
-  );
+  return hasNativeGetterBrand(value, "HTMLSelectElement", "value");
 }
 
 function formControlEventValue(event) {
