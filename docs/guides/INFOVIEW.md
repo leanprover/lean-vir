@@ -283,16 +283,10 @@ deriving instance Js.FromJsonSafe for Preview.Page
 
 ## Promise continuations
 
-Host calls are synchronous; Promises cross unawaited as `Js.Promise α`.
-Use `promise.then fun value => ...` and `promise.catch fun e => ...` with
-[ordinary Lean callbacks](LEAN_VIR_LIBRARY.md#native-promises). For native functions,
-`thenValue`, `thenPromise`, `thenVoid`, `catchValue`, `thenValueWithRejection`,
-and `thenVoidWithRejection` forward exact `Js.Function1` callbacks to native
-`Promise.prototype.then`/`catch` (convert Lean closures with
-`Js.Function.ofLean`/`ofLeanVoid`; native functions and React setters need no
-conversion). Native resolution still assimilates thenables recursively (VIR does
-not compute `Awaited`). For guarded two-step chains and cancellation, see
-[React cancellation](REACT.md#cancellation).
+Host calls are synchronous. Promises cross unawaited as `Js.Promise α`.
+See [native promises](LEAN_VIR_LIBRARY.md#native-promises) for Lean callbacks,
+native functions and result types. In a widget, use the effect's signal to
+[guard reply and recovery callbacks](REACT.md#cancellation).
 
 ## Editor notifications
 
@@ -335,7 +329,9 @@ explicitly (e.g. `Js.Object.get` + `Js.String.fromAny`) or use `Js.decode?`.
 Aborting a request can still leave a Promise handler queued. In
 [RpcReferenceWidget.lean](../../examples/tutorials/RpcReferenceWidget.lean),
 `Hooks.useEffect` gives each setup a fresh signal. The widget passes it to
-the request and uses `Js.Function.unlessAborted` on both reply paths.
+the request. [InfoviewRequest.handleReply](../../examples/InfoviewRequest.lean)
+guards the reply with `signal.unlessAborted` and uses `DomM.onRejected` for
+both request failures and exceptions from the reply handler.
 A pure state updater checks the immutable request key again before publishing
 a result. See [React cancellation](REACT.md#cancellation).
 
