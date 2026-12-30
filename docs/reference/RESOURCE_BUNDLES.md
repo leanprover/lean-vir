@@ -93,9 +93,9 @@ def widgetInputs (runtime program : Bundle) :
   Missing members, malformed sets, duplicate owners and length or digest
   disagreements with the inventory return an error.
 - `runtimePayload` returns the content ID, descriptor as `Lean.Json` and the
-  `wasm` role's file. The [Infoview runtime RPC](../../Vir/Infoview/Runtime.lean)
-  uses it at build time to embed only the content ID, descriptor JSON and
-  Base64 Wasm. The caller decides when to request
+  `wasm` role's file. At build time the [data module](../../Vir/Infoview/RuntimeData.lean)
+  embeds only the content ID, descriptor JSON and Base64 Wasm for the
+  [Infoview runtime RPC](../../Vir/Infoview/Runtime.lean). The caller decides when to request
   bytes and how to encode them for transport. Use `contentId` for identity
   because reserializing the structural JSON can change the canonical bytes
   used for hashing.

@@ -99,6 +99,7 @@ try {
       "lean_lib WidgetBodyFixtures where",
       "  roots := #[`WidgetBodyHelper, `WidgetBodyFacade]",
       "lean_lib InfoviewImports",
+      "lean_lib RuntimeOnly",
       "lean_lib RuntimeImports",
       "",
     ].join("\n"),
@@ -130,16 +131,18 @@ try {
       "#check Lean.Vir.Infoview.RpcSession.call",
       "#check Lean.Vir.Infoview.InteractiveGoals.goals",
     ]],
-    ["RuntimeImports", [
+    ["RuntimeOnly", [
       "import Vir.Infoview.Runtime",
-      "import Vir.Infoview.RuntimeData",
       "#check Lean.Vir.Infoview.readRuntime",
-      "run_cmd do",
-      "  let (id, descriptor, wasm) := Lean.Vir.Infoview.Internal.runtimeFields",
-      '  IO.FS.writeFile "runtime-fields.json" (Lean.toJson [id, descriptor, wasm]).compress',
       "example : True := by",
       "  fail_if_success have _ := Lean.Vir.Infoview.widget",
       "  trivial",
+    ]],
+    ["RuntimeImports", [
+      "import Vir.Infoview.RuntimeData",
+      "run_cmd do",
+      "  let (id, descriptor, wasm) := Lean.Vir.Infoview.Internal.runtimeFields",
+      '  IO.FS.writeFile "runtime-fields.json" (Lean.toJson [id, descriptor, wasm]).compress',
     ]],
   ]) {
     writeFileSync(path.join(consumer, `${module}.lean`), lines.join("\n") + "\n");
@@ -252,8 +255,12 @@ try {
 
   const carrier = path.join(leanArtifacts, "..", "Resources", "Runtime.olean");
   assert.ok(!existsSync(carrier), "the shell alone must not embed the full runtime");
-  assert.ok(!existsSync(path.join(leanArtifacts, "RuntimeData.olean")), "shell pulled in RPC data");
+  const runtimeData = path.join(leanArtifacts, "RuntimeData.olean");
+  assert.ok(!existsSync(runtimeData), "shell pulled in RPC data");
   function checkRuntime(pack) {
+    // The public import must prepare the data before the inspection fixture names it.
+    lakeBuild(["RuntimeOnly"], pack);
+    assert.ok(existsSync(runtimeData), "the runtime RPC did not build its data module");
     lakeBuild(["RuntimeImports"], pack);
     const expected = readRuntimeExpectation(pack);
     const [id, descriptor, wasm] = JSON.parse(readFileSync(path.join(consumer, "runtime-fields.json")));
@@ -272,7 +279,7 @@ try {
     /infoviewWidget .*requires valid UTF-8/);
   lakeBuild(["WidgetImports"], makePack("corrupt", widget, { corrupt: true }),
     /HASH_MISMATCH[\s\S]*vir-infoview-widget\.js/);
-  lakeBuild(["RuntimeImports"], makePack("bad-runtime", widget, { corrupt: true }),
+  lakeBuild(["RuntimeOnly"], makePack("bad-runtime", widget, { corrupt: true }),
     /HASH_MISMATCH[\s\S]*vir-infoview-widget\.js/);
   const replacement = Buffer.from('export default "replacement";\n');
   const updated = makePack("replacement", replacement, { wasm: Buffer.from([255, 0, 1, 2, 3]) });
