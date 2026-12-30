@@ -94,7 +94,8 @@ def widgetInputs (runtime program : Bundle) :
   disagreements with the inventory return an error.
 - `runtimePayload` returns the content ID, descriptor as `Lean.Json` and the
   `wasm` role's file. The [Infoview runtime RPC](../../Vir/Infoview/Runtime.lean)
-  uses it to serve the embedded runtime. The caller decides when to request
+  uses it at build time to embed only the content ID, descriptor JSON and
+  Base64 Wasm. The caller decides when to request
   bytes and how to encode them for transport. Use `contentId` for identity
   because reserializing the structural JSON can change the canonical bytes
   used for hashing.

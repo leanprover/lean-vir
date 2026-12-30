@@ -53,6 +53,11 @@ private def preparedPath (path : String) : TermElabM System.FilePath := do
   if relative.isAbsolute then throwError "expected a source-relative resource pack path"
   return source.parent.getD "." / relative
 
+/-- Validate a prepared pack relative to the including Lean source before
+projecting the fields needed by a consumer. Lake owns the input trace. -/
+public def readSourcePack (path : String) : TermElabM Bundle := do
+  readPreparedPack (← preparedPath path)
+
 /-- Embed an explicitly prepared source-relative pack. Low-level tools can use
 this form without library preparation; ordinary clients use include_vir_assets. -/
 elab "include_vir_bundle " path:str : term => do
@@ -60,7 +65,7 @@ elab "include_vir_bundle " path:str : term => do
 
 /-- Embed just the UTF-8 JavaScript at a role of a prepared runtime pack. -/
 elab "include_vir_runtime_js " path:str role:str : term => do
-  let bundle ← readPreparedPack (← preparedPath path.getString)
+  let bundle ← readSourcePack path.getString
   unless bundle.descriptor.kind == .runtime do
     throwError "expected a runtime resource pack"
   let role := role.getString
