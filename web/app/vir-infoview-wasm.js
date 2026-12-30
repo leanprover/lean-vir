@@ -10,6 +10,9 @@ import {
 } from "../src/resources/descriptor.js";
 
 const wasmModuleCache = new Map();
+// One generated shell normally serves a single pack. Keep only the last
+// verified identity. Mutable runtimes and transferable bytes stay per caller.
+let lastVerifiedRuntime;
 const pendingBySession = new WeakMap();
 const HEX64_RE = /^[0-9a-f]{64}$/;
 const ACQUIRE_RUNTIME_WASM_KEYS = new Set([
@@ -193,10 +196,13 @@ function subscribe(request) {
  * Each caller owns its transferable buffer. The last cancellation signals the RPC.
  */
 export async function acquireRuntimeWasm(options) {
-  const request = validateAcquireRuntimeWasmOptions(options);
+  return acquireValidatedWasm(validateAcquireRuntimeWasmOptions(options));
+}
+
+async function acquireValidatedWasm(request) {
   const { signal, expectedRuntimeContentId, path } = request;
   if (signal?.aborted) throw abortError(signal.reason);
-  // Ordinary shell reads have no peers or cancellation listeners.
+  // Only pinned or abortable requests participate in session-local coalescing.
   const { value, shared } = expectedRuntimeContentId === undefined && !signal
     ? { value: await readWasm(request), shared: false }
     : await subscribe(request);
@@ -213,10 +219,15 @@ export async function acquireRuntimeWasm(options) {
   });
 }
 
-export async function loadWasmModule(rpcSession, path) {
-  // Relative paths and file metadata cannot identify bytes across projects.
-  // Read only on acquisition; ordinary proof/context updates never get here.
-  const { wasmBytes, wasmSha256 } = await acquireRuntimeWasm({ rpcSession, wasmPath: path });
+export async function loadWasmModule(rpcSession, path, expectedRuntimeContentId) {
+  const request = validateAcquireRuntimeWasmOptions({
+    rpcSession, wasmPath: path, expectedRuntimeContentId,
+  });
+  // Unpinned workers and project files can change under the same name.
+  if (expectedRuntimeContentId !== undefined && lastVerifiedRuntime?.contentId === expectedRuntimeContentId) {
+    return lastVerifiedRuntime.module;
+  }
+  const { wasmBytes, wasmSha256 } = await acquireValidatedWasm(request);
   let module = wasmModuleCache.get(wasmSha256);
   if (module === undefined) {
     module = WebAssembly.compile(wasmBytes);
@@ -227,5 +238,8 @@ export async function loadWasmModule(rpcSession, path) {
       }
     });
   }
-  return module;
+  const compiled = await module;
+  if (expectedRuntimeContentId !== undefined)
+    lastVerifiedRuntime = { contentId: expectedRuntimeContentId, module: compiled };
+  return compiled;
 }

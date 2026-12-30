@@ -241,6 +241,14 @@ elaboration but miss a private helper edit on the next `lake build`.
   identity to avoid redundant remounts. Wasm compilations are cached by Wasm
   SHA-256 for the page lifetime (repeated Wasm rebuilds grow the cache; relative
   paths/timestamps are never cache keys).
+- **Embedded runtime reuse:** A generated widget module carries the content ID
+  of the pack that supplied its shell. The loaded shell remembers the last
+  such ID it successfully verified and compiled. A matching widget can reuse
+  that module across edits and RPC sessions without asking the current worker
+  for Wasm again. A new pack ID requires a fresh verified response. Explicit
+  file paths and direct activations of the shared shell with `widgetProps`
+  still read from the server on each acquisition. Only compiled code is shared.
+  Each changed program gets fresh runtime state and browser bindings.
 - **Asset protocol:** `readAsset` returns only the requested path and base64
   bytes (no stat/timestamp/MIME metadata). Rebuild the Lean provider and
   generated Infoview JS bundle together on protocol changes.
