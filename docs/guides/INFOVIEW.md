@@ -191,6 +191,24 @@ The module also exports `LeanError`, `LeanArgumentError` and
 `ProgramCreationError`. A Web Worker cannot import widget modules, so its script
 still needs its own copy of the SDK. Treat other named exports as internal.
 
+### Keep a preview visible while editing the same file
+
+The current Infoview follows the cursor. Moving above `show_panel_widgets`
+leaves the region where the widget is active. Pin a position inside that
+region to keep a live preview next to the current goals.
+
+1. Open [ReactProofWidgetHello.lean](../../examples/tutorials/ReactProofWidgetHello.lean)
+   in VS Code. Put the cursor on `intro h` below `show_panel_widgets`.
+2. Run **Lean 4: InfoView: Toggle Pin** from the Command Palette.
+3. Move up to `View` and change `Hello from` in the heading. The pinned
+   preview updates when Lean rechecks the file, even before you save.
+   Undo the edit to see the original heading again.
+
+The extension pins a source position. Moving the cursor alone keeps the
+pinned widget mounted. Changing its implementation can remount the component
+and reset local React state. If you remove the activation or the file no
+longer elaborates at the pin, the widget may disappear.
+
 ### Package identity and live editing
 
 `vir_proof_widget` analyzes its factory and closure once at elaboration time,
