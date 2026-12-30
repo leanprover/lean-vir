@@ -465,9 +465,10 @@ assert.equal(
 // Another widget module can acquire the verified Wasm and open its own program
 // with this module's loader without duplicating readRuntime/readAsset logic.
 const acquired = await acquireRuntimeWasm({
-  rpcSession: runtimeSession(),
+  rpcSession: pinned,
   expectedRuntimeContentId: pack.contentId,
 });
+assert.equal(pinnedReads, 3, "byte acquisition still reads the runtime after module reuse");
 assert.equal(acquired.source, "runtime");
 assert.equal(acquired.contentId, pack.contentId);
 assert.equal(Buffer.compare(acquired.wasmBytes, packedBytes), 0);

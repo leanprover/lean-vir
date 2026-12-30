@@ -532,6 +532,18 @@ async function run() {
     check(errorText.includes(setupHint), "setup hint remains visible");
     check(!errorText.includes("[object Object]"), "plain RPC error is readable");
     check(states.length === 3, "invalid package entry installs no runtime");
+    // Keep the entry and session unchanged. An explicit null must invalidate
+    // the previous unpinned request, and a path must never suppress a pin.
+    const beforeInvalidSource = calls.length;
+    await renderWidget(a, config.a, invalidEntry, { runtimeContentId: null });
+    await waitFor("null runtime identity rejected", () =>
+      container.textContent.includes("expectedRuntimeContentId must be"));
+    await renderWidget(a, config.a, invalidEntry, {
+      wasmPath: "local.wasm", runtimeContentId: reads("readRuntime")[0].value.contentId,
+    });
+    await waitFor("conflicting runtime sources rejected", () =>
+      container.textContent.includes("cannot combine expectedRuntimeContentId"));
+    check(calls.length === beforeInvalidSource, "invalid runtime sources issue no RPCs");
     await unmountUI();
 
     let missingIdentityError;
@@ -873,6 +885,8 @@ async function run() {
       ).length === 2,
       "reconnected generated descriptor retries one failed initial acquisition",
     );
+    check(reads("readRuntime").length === runtimeReads,
+      "generated edits and session reconnects reuse the verified module");
     check(!calls.some((call) => call.params.method === "Lean.Vir.Infoview.statIRPackage"),
       "the entire shell lifecycle uses no package stat requests");
     await unmountUI();

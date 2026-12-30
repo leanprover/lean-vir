@@ -86,12 +86,13 @@ function useWidget(props, rpcSession) {
   const [loaded, setLoaded] = React.useState(null);
   const [prepared, setPrepared] = React.useState(null);
   const acquisitionRef = React.useRef(null);
-  const configurationKey = JSON.stringify([
-    props.pos?.uri,
-    props.wasmPath === undefined ? "" : props.wasmPath,
-    props.irPackage?.entry,
-    props.wasmPath ? null : props.runtimeContentId,
-  ]);
+  // An omitted runtime ID selects an unpinned read. Explicit null is invalid.
+  const configurationKey = JSON.stringify({
+    uri: props.pos?.uri,
+    wasmPath: props.wasmPath === undefined ? "" : props.wasmPath,
+    entry: props.irPackage?.entry,
+    runtimeContentId: props.runtimeContentId,
+  });
   const requestKey = JSON.stringify([configurationKey, props.irPackage?.fingerprint]);
   const displayed = loaded?.configurationKey === configurationKey ? loaded : null;
   // Keep observing the displayed generation until the replacement is accepted.
@@ -429,7 +430,7 @@ function widgetRuntimeConfigFromProps(props) {
   const irPackage = requiredIRPackage(props.irPackage, "irPackage");
   return {
     wasmPath: props.wasmPath,
-    runtimeContentId: props.wasmPath ? undefined : props.runtimeContentId,
+    runtimeContentId: props.runtimeContentId,
     irPackage,
     position: requiredPosition(props.pos, "pos"),
     setupHint: optionalString(props.setupHint, "setupHint"),
