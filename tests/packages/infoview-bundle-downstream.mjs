@@ -11,7 +11,6 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
-  readdirSync,
   readFileSync,
   rmSync,
   statSync,
@@ -176,15 +175,22 @@ try {
     assert.ok(!existsSync(staged));
     assert.ok(!existsSync(path.join(leanArtifacts, "Shell.olean")));
   }
-  // A downstream import should load native server code. Asset-only clients
-  // must not build the compiler, the widget shell or the browser bindings.
-  const libraries = () => readdirSync(path.join(producer, ".lake/build/lib"));
+  // Check which libraries Lean loads for each consumer. A shared library
+  // can still be on disk after its precompilation setting is removed.
+  function importedLibraries(module) {
+    const setup = path.join(consumer, ".lake/build/ir", module + ".setup.json");
+    return JSON.parse(readFileSync(setup, "utf8")).dynlibs.map(file => path.basename(file));
+  }
   buildWithoutPack(["AssetImports"]);
-  assert.ok(libraries().some(name => /VirInfoviewAssets\.(so|dylib|dll)$/.test(name)));
+  const assets = importedLibraries("AssetImports");
+  assert.ok(assets.some(name => name.includes("VirInfoviewAssets")), "asset RPC must load natively");
+  assert.ok(assets.every(name => !/VirInfoviewServer|VirCompiler|VirPackage\./.test(name)),
+    "asset-only clients must not load the package compiler");
   assert.ok(!existsSync(path.join(leanArtifacts, "Package.olean")));
   assert.ok(!existsSync(path.join(leanArtifacts, "..", "GeneratePackage.olean")));
   buildWithoutPack([]);
-  assert.ok(libraries().some(name => /VirInfoviewServer\.(so|dylib|dll)$/.test(name)));
+  assert.ok(importedLibraries("NativeImports").some(name => name.includes("VirInfoviewServer")),
+    "package RPC must load natively");
   for (const module of ["Client", "Panel"]) {
     assert.ok(existsSync(path.join(leanArtifacts, module, "Types.olean")));
     assert.ok(!existsSync(path.join(leanArtifacts, module, "Generated.olean")));
