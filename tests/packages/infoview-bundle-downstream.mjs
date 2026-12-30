@@ -11,6 +11,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   statSync,
@@ -91,6 +92,7 @@ try {
       'require lean_vir from "../producer"',
       "@[default_target] lean_exe native_imports where",
       "  root := `NativeImports",
+      "lean_lib AssetImports",
       "lean_lib BrowserImports",
       "lean_lib WidgetImports",
       "lean_lib WidgetBodyFixtures where",
@@ -101,6 +103,10 @@ try {
     ].join("\n"),
   );
   for (const [module, lines] of [
+    ["AssetImports", [
+      "import Vir.Infoview.Assets",
+      '#guard Lean.Vir.Infoview.base64Encode "widget".toUTF8 == "d2lkZ2V0"',
+    ]],
     ["NativeImports", [
       "import Vir.Infoview.Client.Types",
       "import Vir.Infoview.Panel.Types",
@@ -170,7 +176,15 @@ try {
     assert.ok(!existsSync(staged));
     assert.ok(!existsSync(path.join(leanArtifacts, "Shell.olean")));
   }
+  // A downstream import should load native server code. Asset-only clients
+  // must not build the compiler, the widget shell or the browser bindings.
+  const libraries = () => readdirSync(path.join(producer, ".lake/build/lib"));
+  buildWithoutPack(["AssetImports"]);
+  assert.ok(libraries().some(name => /VirInfoviewAssets\.(so|dylib|dll)$/.test(name)));
+  assert.ok(!existsSync(path.join(leanArtifacts, "Package.olean")));
+  assert.ok(!existsSync(path.join(leanArtifacts, "..", "GeneratePackage.olean")));
   buildWithoutPack([]);
+  assert.ok(libraries().some(name => /VirInfoviewServer\.(so|dylib|dll)$/.test(name)));
   for (const module of ["Client", "Panel"]) {
     assert.ok(existsSync(path.join(leanArtifacts, module, "Types.olean")));
     assert.ok(!existsSync(path.join(leanArtifacts, module, "Generated.olean")));
