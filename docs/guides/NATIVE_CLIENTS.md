@@ -75,11 +75,12 @@ import the `Vir` umbrella, browser, or React modules (which contain JS-only
 externs) in native-precompiled code. Use only the native-safe libraries:
 
 ```text
-VirPackage       -> VirCompiler, VirPackageFormat
-VirCompiler      -> VirPackageFormat
-VirResourceCore  -> VirPackageFormat
-VirResourceEmbed -> VirResourceCore
-VirRuntime       -> VirCompiler
+VirPackage        -> VirCompiler, VirPackageFormat
+VirCompiler       -> VirPackageFormat
+VirResourceCore   -> VirPackageFormat
+VirResourceEmbed  -> VirResourceCore
+VirRuntime        -> VirCompiler
+VirInfoviewServer -> VirPackage, VirInfoviewAssets
 ```
 
 - `VirCompiler`: markers, classifier, host metadata, interface encoding, import cache.
