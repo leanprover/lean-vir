@@ -35,8 +35,7 @@
       "emscripten": "Lean C -> LLVM -> Emscripten Wasm differential control"
     },
     "clientNativeExterns": [
-      "ConLeche.natHash",
-      "isExclusiveUnsafe"
+      "ConLeche.natHash"
     ]
   },
   "studies": {

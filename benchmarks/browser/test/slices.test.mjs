@@ -272,8 +272,8 @@ test("con-leche upstream-direct slice descriptor, extern manifest, and 30-fixtur
   );
   assert.equal(manifest.format, "lean-vir-client-native-externs");
   assert.equal(manifest.version, 1);
-  assert.deepEqual(manifest.modules, ["ConLeche.Kernel.NatHash", "Init.Util"]);
-  assert.deepEqual(manifest.externs, ["ConLeche.natHash", "isExclusiveUnsafe"]);
+  assert.deepEqual(manifest.modules, ["ConLeche.Kernel.NatHash"]);
+  assert.deepEqual(manifest.externs, ["ConLeche.natHash"]);
   assert.deepEqual(manifest.providerSources, ["c/con_leche_nat_hash_provider.c"]);
 });
 
