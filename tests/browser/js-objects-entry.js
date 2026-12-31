@@ -41,6 +41,8 @@ globalThis.runJsObjects = async (wasmBytes, packageBytes) => {
   call("openOnce", receive);
   call("openFrom", receive, false);
   call("openFrom", receive, true);
+  call("openLater", receive, false);
+  call("openLater", receive, true);
   result.options = seen;
   result.plain = seen.every(value => Object.getPrototypeOf(value) === Object.prototype);
 

@@ -35,6 +35,10 @@ def open_ (receive : Js.Function1 PanelOptions Unit) (options : PanelOptions) : 
   let changes : PanelOptions ← js%{ mode := js#"full" }
   open_ receive (← js%{ ...base, ...(if late then some changes else none), once := true })
 
+/-- An optional property in another effect. -/
+@[vir_export] def openLater (receive : Js.Function1 PanelOptions Unit) (late : Bool) : DomM Unit := do
+  open_ receive (← js%{ mode := js#"side", delay? := if late then some 2 else none })
+
 /-! A memoized component whose props are a typed object. -/
 
 js_object ButtonStyle where
@@ -162,6 +166,10 @@ def noType (value : Js.String) : RuntimeM Unit := do
 /-- error: creating an object is an action; write `← js%{ ... }` -/
 #guard_msgs in
 def noArrow (mode : Js.String) : PanelOptions := js%{ mode }
+
+/-- error: creating an object is an action; write `← js%{ ... }` -/
+#guard_msgs in
+def noArrowOptional (mode : Js.String) : Option PanelOptions := js%{ mode }
 
 /-- error: missing `mode` for `PanelOptions` -/
 #guard_msgs in

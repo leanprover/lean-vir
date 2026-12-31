@@ -457,7 +457,8 @@ private meta partial def elabEntries (object : ObjectType) (entries : _root_.Arr
           if mayBeAbsent || group?.isSome then
             unless info.optional do throwErrorAt nameStx "property `{name}` of `{.ofConstName typeName}` is required"
           if mayBeAbsent then
-            `(doElem| let $local_:ident ← Option.mapM Lean.Vir.Js.Property.toProperty ($value : Option $type))
+            `(doElem| let $local_:ident ←
+              Option.mapM (m := Lean.Vir.RuntimeM) Lean.Vir.Js.Property.toProperty ($value : Option $type))
           else `(doElem| let $local_:ident ← Lean.Vir.Js.Property.toProperty ($value : $type))
         | none =>
           if mayBeAbsent then `(doElem| let $local_:ident := Option.map Lean.Vir.Js.erase $value)
@@ -526,7 +527,13 @@ open Lean Elab Term Meta in
     `let options : Options ← js%\{ ... }`, or `Js.Object` for an open object"
   let some expected := expected? | throwError unknown
   let expected ← instantiateMVars expected
-  if (← objectTable? expected).isSome || expected.isConstOf ``Js.Object then
+  -- Without `←`, the type is the object itself, or an optional parameter of it.
+  let mut plain := expected
+  repeat
+    let type ← whnfR plain
+    unless #[``Option, ``Js.UndefinedOr, ``Js.Nullable].any (type.isAppOfArity · 1) do break
+    plain ← instantiateMVars type.appArg!
+  if (← objectTable? plain).isSome || plain.isConstOf ``Js.Object then
     throwError "creating an object is an action; write `← js%\{ ... }`"
   let .app _ object := expected | throwError unknown
   let object ← instantiateMVars object

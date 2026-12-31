@@ -134,7 +134,7 @@
         {
           "module": "JsObjects",
           "roots": [
-            "Vir.Fixtures.JsObjects.openOnce", "Vir.Fixtures.JsObjects.openFrom",
+            "Vir.Fixtures.JsObjects.openOnce", "Vir.Fixtures.JsObjects.openFrom", "Vir.Fixtures.JsObjects.openLater",
             "Vir.Fixtures.JsObjects.createButton", "Vir.Fixtures.JsObjects.buttonStyle",
             "Vir.Fixtures.JsObjects.withHeldStyle", "Vir.Fixtures.JsObjects.withInlineStyle",
             "Vir.Fixtures.JsObjects.propsObject", "Vir.Fixtures.JsObjects.sameProps",

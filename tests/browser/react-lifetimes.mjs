@@ -109,6 +109,8 @@ export async function smokeBrowserJsObjects(
     { mode: "side", once: true },
     { mode: "side", delay: 2, once: true },
     { mode: "full", delay: 2, once: true },
+    { mode: "side" },
+    { mode: "side", delay: 2 },
   ]);
   assert.equal(result.plain, true);
   assert.deepEqual(result.style, { display: "grid", gap: "8px", opacity: 0.5, "--accent": "red" });
