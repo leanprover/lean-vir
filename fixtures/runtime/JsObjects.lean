@@ -210,6 +210,42 @@ js_object LessLabelled extends Labelled where
 js_object OutsidePattern extends Labelled where
   "data-count" : Float
 
+js_object AnyData where
+  "data-*" : Js.Any
+
+js_object TextData extends AnyData where
+  "data-text-*" : Js.String
+
+js_object MixedData where
+  "data-id" : Js.String
+  "data-*" : Js.Any
+
+def mixedCopy (base : MixedData) : RuntimeM MixedData := js%{ ...base }
+
+def outsideNarrowPattern (value : Js.Any) : RuntimeM TextData := js%{ "data-other" := value }
+
+/--
+error: Type mismatch
+  value
+has type
+  Js.Any
+but is expected to have type
+  Js.String
+-/
+#guard_msgs in
+def longestPattern (value : Js.Any) : RuntimeM TextData := js%{ "data-text-1" := value }
+
+js_object AnyTextData where
+  "data-text-*" : Js.Any
+
+/-- error: property `data-*` has type `Js.String`, but the object already has `data-text-* : Js.Any` -/
+#guard_msgs in
+js_object WiderPattern extends AnyTextData where
+  "data-*" : Js.String
+
+js_object WiderAny extends TextData where
+  "data-t*" : Js.Any
+
 /-- error: property `a` is declared twice -/
 #guard_msgs in
 js_object Twice where
@@ -222,6 +258,13 @@ error: Lean uses `Reserved.handle` for the object itself. Write `set_option js_o
 #guard_msgs in
 js_object Reserved where
   handle : Js.String
+
+/--
+error: Lean uses `ReservedParent.toLabelled` for the object itself. Write `set_option js_object.accessors false in` before `js_object`, and read properties with `Js.Object.get`
+-/
+#guard_msgs in
+js_object ReservedParent extends Labelled where
+  toLabelled : Js.String
 
 js_object CountData where
   "data-count" : Float
@@ -248,6 +291,12 @@ def spreadPattern (base : AnyCountData) (text : Js.String) : RuntimeM LabelData 
 def spreadUnderIf (c : Bool) (base : Js.Object) : RuntimeM Js.Object := js%{ if c then { ...base } }
 
 abbrev MakesPanel := RuntimeM PanelOptions
+
+abbrev OpenObject := Js.Object
+
+/-- error: creating an object is an action; write `← js%{ ... }` -/
+#guard_msgs in
+def noArrowAlias (mode : Js.String) : OpenObject := js%{ mode }
 
 def throughAlias (mode : Js.String) : MakesPanel := js%{ mode }
 
@@ -299,6 +348,25 @@ error: React keeps `key` for itself, so a component never sees it. Give the prop
 -/
 #guard_msgs in
 def keyProp (Item : FunctionComponent KeyProps) (key : Js.String) : ReactM Node := jsx%{<Item key={key}/>}
+
+/-- error: `IconProps` has no `children` property -/
+#guard_msgs in
+def exactNoChildren (Icon : FunctionComponent IconProps) (props : IconProps) : ReactM Node :=
+  jsx%{<Icon @props={props}>text</Icon>}
+
+/-- error: children between tags are a `Node`, but `children` of `CountChildren` has type `Float` -/
+#guard_msgs in
+def exactWrongChildren (Count : FunctionComponent CountChildren) (props : CountChildren) : ReactM Node :=
+  jsx%{<Count @props={props}>text</Count>}
+
+def exactChildren (Button : FunctionComponent ButtonProps) (props : ButtonProps) : ReactM Node :=
+  jsx%{<Button @props={props}>text</Button>}
+
+/--
+error: React keeps `key` for itself, so a component never sees it. Give the property of `KeyProps` another name
+-/
+#guard_msgs in
+def exactKey (Item : FunctionComponent KeyProps) (props : KeyProps) : ReactM Node := jsx%{<Item @props={props}/>}
 
 /-- error: duplicate JSX prop `id` -/
 #guard_msgs in
