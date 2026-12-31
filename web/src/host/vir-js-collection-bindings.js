@@ -37,9 +37,9 @@ function objectFromLiteralLayout(literalLayouts, { fst: layout, snd: { fst: valu
   const object = {};
   let next = 0;
   for (let index = 0; index < entries.length; index++) {
-    const slot = entries[index][1];
-    if (slot !== undefined && (present >>> slot & 1) === 0) continue;
-    defineLiteralProperty(object, entries[index][0], values[next++]);
+    const entry = entries[index];
+    if (entry.length > 1 && (present >>> entry[1] & 1) === 0) continue;
+    defineLiteralProperty(object, entry[0], values[next++]);
   }
   return object;
 }

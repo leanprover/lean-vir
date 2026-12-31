@@ -102,6 +102,8 @@ def titleOf (props : LabelProps) : RuntimeM Js.String := props.title
 | `js%{ ...(if c then some base else none) }` | `{ ...(c && base) }` |
 | `js_object Wide extends LabelProps where` | `interface Wide extends LabelProps` |
 
+Properties use `:=`, not `:`.
+
 - **One object per run:** a value of a `js_object` type is the JavaScript object
   itself, so passing it on keeps its identity. Each time `js%{ }` runs, it
   creates a new object: build it once and reuse it where identity matters, as
@@ -111,14 +113,20 @@ def titleOf (props : LabelProps) : RuntimeM Js.String := props.title
   of a generic function such as `Js.JSON.stringify`.
 - **Absent or `undefined`:** `delay? := none` leaves the property out. Only a value of a
   type such as `Js.UndefinedOr` writes a property that is `undefined`.
+- **Effects:** `←` inside a literal runs where it is written: after the values before it,
+  and under `if` only when the condition holds.
 - **Copies:** `...base` copies before the values after it run, as in JavaScript. In an
   object with a declared type, `base` needs a declared type too, and the properties that
-  both have must agree on their types.
+  both have must agree on their types. As in TypeScript, the copy includes properties that
+  the object has but its declared type does not mention.
 - **Property values:** JavaScript values, `Bool` and `Float` work directly. Text
   needs `js#"..."` or `.toJs`. An instance of `Js.Property` adds a type of your
-  own, and must not hide an expensive conversion.
+  own: `instance : Js.Property Mode Js.String := ⟨Mode.toJs⟩`. It must not hide an
+  expensive conversion.
 - **Reading:** `props.title` reads the property. An optional one gives
-  `Js.UndefinedOr`. Reading does not check data that came from outside.
+  `Js.UndefinedOr`. To pass that on, write `delay? := ← (← props.delay).toOption` for a
+  property of a JavaScript type such as `Js Float`. Reading does not check data that came
+  from outside, or that was written through `Js.Object.set`.
 - **String interpolation:** With `open scoped Lean.Vir.Js`,
   `js#!"Count: {count}"` formats native `Js` values using JS template-string
   conversion left-to-right (no Lean `ToString`; `{← action}` for effectful

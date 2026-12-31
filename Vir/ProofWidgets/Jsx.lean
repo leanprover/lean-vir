@@ -239,7 +239,7 @@ private meta def tableAttributes (type : Name) (table : Array Lean.Vir.Js.Proper
     let expected ← Lean.Elab.Term.exprToSyntax info.type
     let written ← if attr.isFlag && (← Lean.Meta.whnfR info.type).isConstOf ``Bool then `(true)
       else pure attr.value
-    let value ← withRef attr.ref `(← Lean.Vir.Js.Property.toProperty ($written : $expected))
+    let value ← withRef attr.ref `(← Lean.Vir.Js.Property.Internal.write ($written : $expected))
     checked := checked.push { attr with value }
   for info in table do
     let given := if info.name == "children" then hasChildren else names.contains info.name

@@ -41,8 +41,9 @@ def open_ (receive : Js.Function1 PanelOptions Unit) (options : PanelOptions) : 
 
 /-- As in JavaScript, `...base` copies before the next value runs. -/
 @[vir_export] def copyThenRun (base : PanelOptions) (change : Js.Function1 PanelOptions Js.String) :
-    RuntimeM PanelOptions :=
-  js%{ ...base, mode := ← change.call base }
+    RuntimeM PanelOptions := do
+  let options : PanelOptions ← js%{ ...base, mode := ← change.call base }
+  return options
 
 /-- An open object takes the same values as a typed one. -/
 @[vir_export] def openValues (delay : Bool) : RuntimeM Js.Object :=
@@ -118,10 +119,13 @@ def openObject (value : Js.String) : RuntimeM Js.Object := js%{ "any name" := va
 
 /-- `convert` stands for a conversion that only the condition should pay for. -/
 @[vir_export] def debugProps (debug : Bool) (convert : Js.Function0 Js.String)
-    (kind : Js.String) (onPress : Js.Function1 SyntheticEvent Unit) : RuntimeM ButtonProps :=
-  js%{ label := js#"part", onPress,
-       if debug then { "data-id" := ← convert.call, style := js%{ opacity := 1 } },
-       "data-kind"? := if debug then none else some kind }
+    (kind : Js.String) (onPress : Js.Function1 SyntheticEvent Unit) : RuntimeM ButtonProps := do
+  -- The `do` block must not run `convert` before the condition is known.
+  let props : ButtonProps ← js%{
+    label := js#"part", onPress,
+    if debug then { "data-id" := ← convert.call, style := js%{ opacity := 1 } },
+    "data-kind"? := if debug then none else some kind }
+  return props
 
 /-- One host call carries 32 conditions, so this takes two. -/
 @[vir_export] def manyOptional (value : Js.String) (skip : Nat) : RuntimeM Js.Object :=
@@ -245,6 +249,44 @@ js_object WiderPattern extends AnyTextData where
 
 js_object WiderAny extends TextData where
   "data-t*" : Js.Any
+
+/-- error: `Vir.Fixtures.JsObjects.TextData` has already been declared -/
+#guard_msgs in
+js_object TextData where
+  title : Js.String
+
+/-! Another type of the same name is in scope, and properties have the names of types. -/
+
+js_object Event where
+  Node : Js.String
+  child : Node
+  Event : Js.String
+
+def childOf (event : JsObjects.Event) : RuntimeM Node := event.child
+
+abbrev Amount := Js.String
+abbrev Priced.Amount := Js Float
+
+js_object Priced where
+  amount : Amount
+
+def amountOf (priced : Priced) : RuntimeM Js.String := priced.amount
+
+/-- error: write the whole type of `items`, without `_` -/
+#guard_msgs in
+js_object Unfinished where
+  items : Js.Array _
+
+/--
+error: Type mismatch
+  JsValue.ofFloat 1
+has type
+  RuntimeM (Js Float)
+but is expected to have type
+  RuntimeM Js.String
+-/
+#guard_msgs in
+instance : Js.Property Nat Js.String := ⟨fun _ => JsValue.ofFloat 1⟩
 
 /-- error: property `a` is declared twice -/
 #guard_msgs in
