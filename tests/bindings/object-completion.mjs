@@ -19,6 +19,7 @@ const cases = [
   ["an optional name", "def t (v : Option Bool) : RuntimeM Options := js%{ prevent|? := v }", ["preventScroll"]],
   ["through `←`", "def t (e : Js.Object) : RuntimeM Unit := do\n  let o : Options ← js%{ prev| }\n  discard (pure (e, o))", ["preventScroll"]],
   ["as an argument", "def f (_ : Options) : RuntimeM Unit := pure ()\n\ndef t : RuntimeM Unit := do\n  f (← js%{ prev| })", ["preventScroll"]],
+  ["an optional argument", "def t (e : HTMLElement) : DomM Unit := do\n  e.focus (← js%{ prev| })", ["preventScroll"]],
   ["under `if`", "def t (c : Bool) : RuntimeM Options := js%{ if c then { prev| } }", ["preventScroll"]],
   ["a type in this file", "js_object Local where\n  someTitle : Js.String\n\ndef t : RuntimeM Local := js%{ some| }", ["someTitle"]],
   ["a component prop", "js_object BP where\n  someTitle : Js.String\n\ndef t (B : FunctionComponent BP) (x : Js.String) : ReactM Node := jsx%{<B someT|={x}/>}", ["someTitle"]],

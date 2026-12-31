@@ -1038,7 +1038,7 @@ example (_p : Js.Promise Js.String) (_el : Element) : True := by
   fail_if_success have _ : DomM (Js.Promise Js.Undefined) := _p.then fun _ => IO.println "text"
   trivial
 
-/-! `fetch` takes named options. Each argument accepts the JavaScript types TypeScript lists. -/
+/-! `fetch` takes an options object. Each argument accepts the JavaScript types TypeScript lists. -/
 
 example (text token : String) (signal : AbortSignal) : DomM (Js.Promise Js.Any) := do
   let headers ← Headers.create
@@ -1046,9 +1046,8 @@ example (text token : String) (signal : AbortSignal) : DomM (Js.Promise Js.Any) 
   headers.set (← js#"Authorization") (← s!"Bearer {token}".toJs)
   let params ← URLSearchParams.create
   params.append (← js#"q") (← js#"lean")
-  let response ← fetch (← js#"/api/items") (method := .post) (body := ← text.toJs)
-    (headers := headers) (signal := signal)
-    (credentials := .include) (cache := .noStore)
+  let response ← fetch (← js#"/api/items") (← js%{
+    method := .post, body := ← text.toJs, headers, signal, credentials := .include, cache := .noStore })
   response.then fun r => r.json
 example (part : Js.String) (bytes : Js.Uint8Array) (blob : Blob) : DomM Blob := do
   let _ ← Blob.create (← js#[part])
@@ -1056,40 +1055,40 @@ example (part : Js.String) (bytes : Js.Uint8Array) (blob : Blob) : DomM Blob := 
   let _ ← Blob.create (← js#[])
   let parts : Js.Array BlobPart ← js#[part, bytes, blob]
   Blob.create parts (type := ← js#"application/octet-stream")
-example (url : URL) (body : Js.Uint8Array) (headers : Headers) : DomM (Js.Promise Response) :=
-  fetch url (body := body) (headers := headers)
+example (url : URL) (body : Js.Uint8Array) (headers : Headers) : DomM (Js.Promise Response) := do
+  fetch url (← js%{ body, headers })
 example : DomM (Js.Promise Response) := do
-  let init ← js%{"method" := js#"POST"}
-  Fetch.fetchWithInit (← js#"/api/items") init
+  fetch (← js#"/api/items") (← js%{ method := js#"PROPFIND" })
 example (url : URL) (send : Bool) (text : Js.String) (signal : Option AbortSignal) :
-    DomM (Js.Promise Response) :=
-  fetch url (body := if send then some text else none) (signal := signal)
+    DomM (Js.Promise Response) := do
+  fetch url (← js%{ if send then { body := text }, signal? := signal })
 example (root : Element) : DomM Unit := do
   let some form := Js.Nullable.toOption (← root.querySelector "form") | return
-  discard <| fetch (← js#"/upload") (method := .post) (body := ← FormData.ofForm form)
+  discard <| fetch (← js#"/upload") (← js%{ method := .post, body := ← FormData.ofForm form })
 
 example (_url : URL) (_el : Element) (_text : Js.String) : True := by
-  have _ := fetch _url (method := .post) (body := _text)
-  fail_if_success have _ := fetch _url (metod := .post)
-  fail_if_success have _ := fetch _url (method := _text)
-  fail_if_success have _ := fetch _url (method := .pach)
-  fail_if_success have _ := fetch _url (body := _el)
-  fail_if_success have _ := fetch _url (credentials := "include")
-  fail_if_success have _ := fetch _url (cache := .noSotre)
-  fail_if_success have _ := fetch _url (referrerPolicy := .never)
+  have _ : RuntimeM RequestInit := js%{ method := .post, body := _text }
+  have _ : RuntimeM RequestInit := js%{ method := _text, referrerPolicy := .noReferrer }
+  fail_if_success have _ : RuntimeM RequestInit := js%{ metod := .post }
+  fail_if_success have _ : RuntimeM RequestInit := js%{ method := _el }
+  fail_if_success have _ : RuntimeM RequestInit := js%{ method := .pach }
+  fail_if_success have _ : RuntimeM RequestInit := js%{ body := _el }
+  fail_if_success have _ : RuntimeM RequestInit := js%{ credentials := "include" }
+  fail_if_success have _ : RuntimeM RequestInit := js%{ cache := .noSotre }
+  fail_if_success have _ : RuntimeM RequestInit := js%{ referrerPolicy := .never }
   trivial
 
 -- Lean text, bytes and arrays are never copied to JavaScript implicitly, and
 -- ordinary constructors take JavaScript values rather than Lean containers.
 example (_url : URL) (_text : String) (_bytes : ByteArray) (_jsText : Js.String) (_el : Element) : True := by
   fail_if_success have _ := fetch _text
-  fail_if_success have _ := fetch _url (method := _text)
-  fail_if_success have _ := fetch _url (body := _text)
-  fail_if_success have _ := fetch _url (body := _bytes)
-  fail_if_success have _ := fetch _url (headers := #[(_text, _text)])
-  fail_if_success have _ := fetch _url (headers := [(_text, _text)])
-  fail_if_success have _ := fetch _url (integrity := _text)
-  fail_if_success have _ := fetch _url (referrer := _text)
+  fail_if_success have _ : RuntimeM RequestInit := js%{ method := _text }
+  fail_if_success have _ : RuntimeM RequestInit := js%{ body := _text }
+  fail_if_success have _ : RuntimeM RequestInit := js%{ body := _bytes }
+  fail_if_success have _ : RuntimeM RequestInit := js%{ headers := #[(_text, _text)] }
+  fail_if_success have _ : RuntimeM RequestInit := js%{ headers := [(_text, _text)] }
+  fail_if_success have _ : RuntimeM RequestInit := js%{ integrity := _text }
+  fail_if_success have _ : RuntimeM RequestInit := js%{ referrer := _text }
   fail_if_success have _ := Headers.create #[(_jsText, _jsText)]
   fail_if_success have _ := URLSearchParams.create #[(_jsText, _jsText)]
   fail_if_success have _ := Blob.create #[_jsText]

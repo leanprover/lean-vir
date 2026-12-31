@@ -9,6 +9,15 @@
    `Js S` schemas: change `structure S` to `js_object S`, `Js S` to `S`,
    `js_field% props "title"` to `props.title`, and a field tagged
    `[js_optional]` to `title?`. `js_field%` and `js_optional` are removed (#450).
+ - [browser] `fetch` and `scrollIntoView` take an options object, as in JavaScript.
+   Change `fetch url (method := .post) (body := body)` to
+   `fetch url (← js%{ method := .post, body })`, and
+   `element.scrollIntoView (block := .nearest)` to
+   `element.scrollIntoView (← js%{ block := .nearest })`. Write an `Option` value as
+   `signal? := signal`. JavaScript gets exactly the options you write.
+   `Fetch.fetchWithInit` is removed: `RequestInit` takes any method, as in
+   `method := js#"PROPFIND"`, and `js_object MyInit extends RequestInit` adds
+   options. `element.focus` takes `preventScroll` and `focusVisible`.
  - [browser] Narrow elements to `HTMLSelectElement` (`getValue`, `setValue`)
    and `HTMLOptionElement` (`getValue`, `getLabel`), with typed `"select"` and
    `"option"` element queries. Existing code with an explicit `Js.Nullable HTMLElement`
@@ -26,7 +35,7 @@
    exceptions from either `onSettled` handler. Successful requests skip the
    recovery callback. Use `Js.Promise.catchVoid` for native void handlers (#438).
  - [browser] Scroll an element into view with `element.scrollIntoView`, or only as
-   far as needed with `(block := .nearest)`. Read an element's layout size with
+   far as needed with `block := .nearest`. Read an element's layout size with
    `getOffsetHeight` and `getOffsetWidth` (#433).
  - [js] Under `open scoped Lean.Vir.Js`, pass any JavaScript value where `Js.Any`
    is expected: `port.postMessage payload` needs no `Js.erase`. Lean values still
@@ -90,16 +99,15 @@
    (#409, #426).
  - [runtime] Programs can convert a `Float` with `toUInt16`, `toInt8`, `toInt16`,
    `toInt32`, `toUSize` and `toISize`. Before, packaging rejected them (#426).
- - [browser] Make requests with `fetch (← js#"/api") (method := .post)
-   (body := ← text.toJs)`. HTTP methods (`RequestMethod`) and other fixed
+ - [browser] Make requests with `fetch (← js#"/api") (← js%{ method := .post,
+   body := ← text.toJs })`. HTTP methods (`RequestMethod`) and other fixed
    options are checked by Lean, native constructors stay close to JS
    (`Headers.create`, `URLSearchParams.create`, `Blob.create`), and conversions
    from Lean text and bytes are explicit (`String.toJs`,
    `Js.Uint8Array.ofBytes`, `Blob.ofString`, `Blob.ofBytes`). Invalid header
    names or values throw synchronously in `Headers.append`/`set` rather than
-   rejecting `fetch`. Use `Fetch.fetchWithInit url init` (replacing v4.37.1's
-   `Fetch.fetch url (.ofJs init)`) for custom HTTP verbs or raw option objects
-   (#399, #411).
+   rejecting `fetch`. This replaces v4.37.1's
+   `Fetch.fetch url (.ofJs init)` (#399, #411).
  - [react] Hydrate server-rendered roots with `React.Root.hydrate`, supporting
    per-root `identifierPrefix` and an optional guarded `onRecoverableError`
    callback that preserves the original JavaScript error value and skips entry

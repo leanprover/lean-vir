@@ -608,32 +608,32 @@ public def fetchRequests (address : Js.String) (url : URL) (form : HTMLFormEleme
   let empty : Option AbortSignal := none
   js#[
     ← reply <| fetch address,
-    ← reply <| fetch address (method := .get) (integrity := ← js#""),
-    ← reply <| fetch address (method := .delete) (signal := empty),
-    ← reply <| fetch url (method := .post) (body := ← js#"{\"é\":1}")
-      (headers := jsonHeaders) (signal := signal),
-    ← reply <| fetch url (method := .post) (body := ← FormData.ofForm form),
-    ← reply <| fetch url (method := .post) (body := data) (headers := headers),
-    ← reply <| fetch url (method := .put) (body := params) (headers := pairHeaders),
-    ← reply <| fetch url (method := .post) (body := ← Blob.ofString "é" (type := ← js#"text/csv")),
-    ← reply <| fetch url (method := .post) (body := ← Blob.ofBytes ⟨#[1, 200]⟩),
-    ← reply <| fetch url (method := .post) (body := ← Js.Uint8Array.ofBytes ⟨#[0, 255, 10]⟩),
-    ← reply <| fetch url (method := .post) (body := address),
-    ← reply <| fetch url (method := .post) (body := buffer),
-    ← reply <| fetch url (method := .post) (body := view)
-      (headers := listHeaders),
-    ← reply <| fetch url (credentials := .omit) (cache := .noStore) (priority := .low),
-    ← reply <| fetch url (credentials := .include) (mode := .sameOrigin) (cache := .reload)
-      (redirect := .error) (keepalive := true) (priority := .high) (integrity := ← js#"sha256-AAAA"),
-    ← reply <| fetch url (method := .post) (body := files),
-    ← reply <| fetch url (referrer := ← js#""),
-    ← reply <| fetch url (referrer := ← address.concat (← js#"/from")) (referrerPolicy := .unsafeUrl),
-    ← reply <| fetch url (referrerPolicy := .noReferrer),
-    -- Failures: a body on GET, an invalid method via fetchWithInit, an HTTP error and an abort.
-    ← reply <| fetch url (body := ← js#"x"),
-    ← reply <| Fetch.fetchWithInit url (← js%{"method" := js#"not valid"}),
+    ← reply <| fetch address (← js%{ method := .get, integrity := js#"" }),
+    ← reply <| fetch address (← js%{ method := .delete, signal? := empty }),
+    ← reply <| fetch url (← js%{ method := .post, body := js#"{\"é\":1}", headers := jsonHeaders, signal }),
+    ← reply <| fetch url (← js%{ method := .post, body := ← FormData.ofForm form }),
+    ← reply <| fetch url (← js%{ method := .post, body := data, headers }),
+    ← reply <| fetch url (← js%{ method := .put, body := params, headers := pairHeaders }),
+    ← reply <| fetch url (← js%{ method := .post, body := ← Blob.ofString "é" (type := ← js#"text/csv") }),
+    ← reply <| fetch url (← js%{ method := .post, body := ← Blob.ofBytes ⟨#[1, 200]⟩ }),
+    ← reply <| fetch url (← js%{ method := .post, body := ← Js.Uint8Array.ofBytes ⟨#[0, 255, 10]⟩ }),
+    ← reply <| fetch url (← js%{ method := .post, body := address }),
+    ← reply <| fetch url (← js%{ method := .post, body := buffer }),
+    ← reply <| fetch url (← js%{ method := .post, body := view, headers := listHeaders }),
+    ← reply <| fetch url (← js%{ credentials := .omit, cache := .noStore, priority := .low }),
+    ← reply <| fetch url (← js%{
+      credentials := .include, mode := .sameOrigin, cache := .reload, redirect := .error,
+      keepalive := true, priority := .high, integrity := js#"sha256-AAAA" }),
+    ← reply <| fetch url (← js%{ method := .post, body := files }),
+    ← reply <| fetch url (← js%{ referrer := js#"" }),
+    ← reply <| fetch url (← js%{
+      referrer := ← address.concat (← js#"/from"), referrerPolicy := .unsafeUrl }),
+    ← reply <| fetch url (← js%{ referrerPolicy := .noReferrer }),
+    -- Failures: a body on GET, an invalid method, an HTTP error and an abort.
+    ← reply <| fetch url (← js%{ body := js#"x" }),
+    ← reply <| fetch url (← js%{ method := js#"not valid" }),
     ← reply <| fetch (← address.concat (← js#"/missing")),
-    ← reply <| fetch (← address.concat (← js#"/slow")) (signal := slow)
+    ← reply <| fetch (← address.concat (← js#"/slow")) (← js%{ signal := slow })
   ]
 
 @[vir_export]
@@ -685,9 +685,9 @@ public def readResponse (response : Response) : DomM (Js.Array Js.Any) := do
     Js.erase (← fixed.toJs)]
 
 @[vir_export]
-public def fetchPriority (url : @& Js.String) (init : Js.Object) :
-    DomM (Js.Promise (Response)) :=
-  Fetch.fetchWithInit url init
+public def fetchPriority (url : @& Js.String) (init : RequestInit) :
+    DomM (Js.Promise Response) :=
+  fetch url init
 
 @[vir_export]
 public def inspectResponse (response : @& Response) : DomM (Js.Array Js.Any) := do
@@ -853,12 +853,14 @@ public def moreOptionalArguments (ctx : @& CanvasRenderingContext2D) (path : @& 
   discard <| window.getComputedStyle element
   discard <| window.getComputedStyle element (← js#"::before")
 
-/-- Scrolls an element into view in each way that a program can ask for. -/
+/-- Scrolls an element into view, or focuses it, in each way that a program can ask for. -/
 @[vir_export]
 public def scrollBindings (step : Float) (element : @& HTMLElement) : DomM Unit := do
   if step == 0 then element.scrollIntoView
-  else if step == 1 then element.scrollIntoView (block := .nearest)
-  else if step == 2 then element.scrollIntoView (block := .end) (inline := .center) (behavior := .instant)
+  else if step == 1 then element.scrollIntoView (← js%{ block := .nearest })
+  else if step == 2 then element.scrollIntoView (← js%{ block := .end, inline := .center, behavior := .instant })
+  else if step == 3 then element.focus
+  else if step == 4 then element.focus (← js%{ preventScroll := true })
 
 @[vir_export]
 public def offsetHeight (element : @& HTMLElement) : DomM Float := element.getOffsetHeight
