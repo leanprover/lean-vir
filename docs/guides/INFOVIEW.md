@@ -76,9 +76,10 @@ updates reuse the component; configuration or package-byte changes remount it.
 ### Building `VirInfoview`
 
 - Import `Vir.Infoview.Client.Types` or `Vir.Infoview.Panel.Types` for
-  bundle-free handle types (owned by `VirInfoviewCore` alongside
-  `Vir.Infoview.Assets` and `Vir.Infoview.Package`, with no widget shell or
-  `virRuntimePack` acquisition).
+  bundle-free handle types owned by `VirInfoviewCore`.
+- `Vir.Infoview.Assets` and `Vir.Infoview.Package` provide the
+  [native server helpers](NATIVE_CLIENTS.md) without a runtime pack. Import
+  just `Assets` to avoid building the compiler.
 - `Vir.Infoview.Client` and `Vir.Infoview.Panel` provide the browser bindings
   without building the widget shell.
 - `Vir.Infoview` provides the widget shell and the embedded runtime RPC.
