@@ -34,7 +34,7 @@ def RequestMethod.toJs : RequestMethod → RuntimeM Js.String
   | .custom name => pure name
 
 @[inline] instance : Js.Property RequestMethod Js.String :=
-  ⟨fun method => return Js.erase (← method.toJs)⟩
+  ⟨RequestMethod.toJs⟩
 
 /--
 The body of a request, as TypeScript's `BodyInit`: a `Js.String`, `FormData`,

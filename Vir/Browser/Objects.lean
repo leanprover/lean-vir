@@ -17,28 +17,28 @@ public section
 namespace Lean.Vir.Browser
 
 @[inline] instance : Lean.Vir.Js.Property RequestCache Lean.Vir.Js.String :=
-  ⟨fun value => return Lean.Vir.Js.erase (← Lean.Vir.JsValue.ofString value.toString)⟩
+  ⟨fun value => Lean.Vir.JsValue.ofString value.toString⟩
 
 @[inline] instance : Lean.Vir.Js.Property RequestCredentials Lean.Vir.Js.String :=
-  ⟨fun value => return Lean.Vir.Js.erase (← Lean.Vir.JsValue.ofString value.toString)⟩
+  ⟨fun value => Lean.Vir.JsValue.ofString value.toString⟩
 
 @[inline] instance : Lean.Vir.Js.Property RequestMode Lean.Vir.Js.String :=
-  ⟨fun value => return Lean.Vir.Js.erase (← Lean.Vir.JsValue.ofString value.toString)⟩
+  ⟨fun value => Lean.Vir.JsValue.ofString value.toString⟩
 
 @[inline] instance : Lean.Vir.Js.Property RequestPriority Lean.Vir.Js.String :=
-  ⟨fun value => return Lean.Vir.Js.erase (← Lean.Vir.JsValue.ofString value.toString)⟩
+  ⟨fun value => Lean.Vir.JsValue.ofString value.toString⟩
 
 @[inline] instance : Lean.Vir.Js.Property RequestRedirect Lean.Vir.Js.String :=
-  ⟨fun value => return Lean.Vir.Js.erase (← Lean.Vir.JsValue.ofString value.toString)⟩
+  ⟨fun value => Lean.Vir.JsValue.ofString value.toString⟩
 
 @[inline] instance : Lean.Vir.Js.Property ReferrerPolicy Lean.Vir.Js.String :=
-  ⟨fun value => return Lean.Vir.Js.erase (← Lean.Vir.JsValue.ofString value.toString)⟩
+  ⟨fun value => Lean.Vir.JsValue.ofString value.toString⟩
 
 @[inline] instance : Lean.Vir.Js.Property ScrollBehavior Lean.Vir.Js.String :=
-  ⟨fun value => return Lean.Vir.Js.erase (← Lean.Vir.JsValue.ofString value.toString)⟩
+  ⟨fun value => Lean.Vir.JsValue.ofString value.toString⟩
 
 @[inline] instance : Lean.Vir.Js.Property ScrollLogicalPosition Lean.Vir.Js.String :=
-  ⟨fun value => return Lean.Vir.Js.erase (← Lean.Vir.JsValue.ofString value.toString)⟩
+  ⟨fun value => Lean.Vir.JsValue.ofString value.toString⟩
 
 /-- TypeScript's `FocusOptions`. Create one with `js%{ ... }`. -/
 js_object FocusOptions where

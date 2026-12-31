@@ -74,7 +74,7 @@ export function renderObjectTypes({ objects, enums }) {
   return [
     ...enums.filter((name) => types.has(name)).map((name) =>
       `@[inline] instance : Lean.Vir.Js.Property ${name} Lean.Vir.Js.String :=
-  ⟨fun value => return Lean.Vir.Js.erase (← Lean.Vir.JsValue.ofString value.toString)⟩`),
+  ⟨fun value => Lean.Vir.JsValue.ofString value.toString⟩`),
     ...objects.map(({ name, parent, properties }) =>
       `/-- TypeScript's \`${name}\`. Create one with \`js%{ ... }\`. -/
 js_object ${name}${parent === undefined ? "" : ` extends ${parent}`} where

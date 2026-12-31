@@ -27,7 +27,7 @@ const plan = (interfaces, properties, views = { objects: ["Leaf"], stringEnums: 
 
 test("an object type has the properties of its interface", () => {
   assert.equal(renderObjectTypes(plan(["Base", "Wide"])), `@[inline] instance : Lean.Vir.Js.Property Mode Lean.Vir.Js.String :=
-  ⟨fun value => return Lean.Vir.Js.erase (← Lean.Vir.JsValue.ofString value.toString)⟩
+  ⟨fun value => Lean.Vir.JsValue.ofString value.toString⟩
 
 /-- TypeScript's \`Base\`. Create one with \`js%{ ... }\`. -/
 js_object Base where
