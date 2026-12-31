@@ -8,9 +8,7 @@
    names are errors, also for JSX attributes. In JSX, component props declared with `js_object` replace
    `Js S` schemas: change `structure S` to `js_object S`, `Js S` to `S`,
    `js_field% props "title"` to `props.title`, and a field tagged
-   `[js_optional]` to `title?`. `js_field%` and `js_optional` are removed.
-   Programs that use object literals or JSX need a runtime built from this
-   revision or later.
+   `[js_optional]` to `title?`. `js_field%` and `js_optional` are removed (#450).
  - [browser] Narrow elements to `HTMLSelectElement` (`getValue`, `setValue`)
    and `HTMLOptionElement` (`getValue`, `getLabel`), with typed `"select"` and
    `"option"` element queries. Existing code with an explicit `Js.Nullable HTMLElement`
@@ -279,10 +277,11 @@
    and `el.setHidden (← JsValue.ofBool b)` for `HiddenState.ofBool` (#385).
  - [lean] `js#[…]` converts its elements to the expected element type, so
    `let children : Js.Array NodeOrText ← js#[text, link]` type-checks (#385).
- - [packages] Resource compatibility advances from 24 to 27 for the browser
-   bindings, committed effect signature and new error layout. Wasm reads
-   the message directly from `Lean.Vir.Error.lean`. Rebuild programs and
-   deploy JavaScript and Wasm from the same VIR revision (#356, #361, #370).
+ - [packages] Resource compatibility advances from 24 to 28 for the browser
+   bindings, object literals, committed effect signature and new error layout.
+   Wasm reads the message directly from `Lean.Vir.Error.lean`. Rebuild programs
+   and deploy JavaScript and Wasm from the same VIR revision (#356, #361, #370,
+   #450).
 
 # VIR v4.37.1
 ------------------------------

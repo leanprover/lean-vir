@@ -1031,15 +1031,6 @@
         "result": { "type": { "lean": "Lean.Vir.Js.Array α", "representation": "js-resource" } }
       },
       {
-        "id": "javascript.construction.object-from-fields", "group": "construction", "target": "js.construction.objectFromFields",
-        "lean": "Lean.Vir.Js.Construction.objectFromFields", "marker": "vir_js_explicit_conversion",
-        "reason": "Compiler-only JSX lowering: makes fresh native props with ordered own writable enumerable configurable data properties from temporary Lean field pairs.",
-        "upstreamRelation": { "kind": "vir-owned" },
-        "effect": { "id": "runtime", "lean": "RuntimeM" },
-        "arguments": [{ "name": "fields", "type": { "lean": "_root_.Array (_root_.String × Lean.Vir.Js.Any)", "representation": "lean-owned" } }],
-        "result": { "type": { "lean": "Lean.Vir.Js.Object", "representation": "js-resource" } }
-      },
-      {
         "id": "javascript.construction.object-from-layout", "group": "construction", "target": "js.construction.objectFromLayout",
         "lean": "Lean.Vir.Js.Construction.objectFromLayout", "marker": "vir_js_explicit_conversion",
         "reason": "Compiler-only literal lowering: makes a fresh object with ordered own writable enumerable configurable data properties. The property names are one compile-time constant, which the host reads once and keeps.",

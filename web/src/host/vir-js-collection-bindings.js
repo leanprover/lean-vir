@@ -25,22 +25,12 @@ function arrayFromLiteralValues(values) {
   return values;
 }
 
-function objectFromLiteralFields(fields) {
-  const object = {};
-  // The compiler-owned buffer is dense. Do not use for...of: a replaced
-  // Array.prototype iterator must not omit/reorder props that a JS object
-  // literal would define without consulting an array iterator.
-  for (let index = 0; index < fields.length; index++) {
-    const { fst: name, snd: value } = fields[index];
-    defineLiteralProperty(object, name, value);
-  }
-  return object;
-}
-
-// Takes layout, values and present bits. `layout` is JSON for [name] or [name, slot] entries, in source order. An entry
-// with a slot is present only when that bit of `present` is set, and `values`
-// holds the present values alone. Names never change, so `literalLayouts` keeps
-// each parsed layout for as long as the runtime.
+// Takes layout, values and present bits. `layout` is JSON for [name] or
+// [name, slot] entries, in source order. An entry with a slot is present only
+// when that bit of `present` is set, and `values` holds the present values
+// alone. Names never change, so `literalLayouts` keeps each parsed layout for as
+// long as the runtime. Do not use for...of: a replaced Array.prototype iterator
+// must not omit or reorder properties that a JavaScript literal would define.
 function objectFromLiteralLayout(literalLayouts, { fst: layout, snd: { fst: values, snd: present } }) {
   let entries = literalLayouts.get(layout);
   if (entries === undefined) literalLayouts.set(layout, entries = JSON.parse(layout));
@@ -116,7 +106,6 @@ const JS_COLLECTION_BINDINGS = Object.freeze({
   "js.construction.field": defineLiteralProperty,
   "js.construction.element": (array, value) => defineLiteralProperty(array, array.length, value),
   "js.construction.arrayFromValues": arrayFromLiteralValues,
-  "js.construction.objectFromFields": objectFromLiteralFields,
   "js.construction.spread": spreadProperties,
   "js.object.set": (object, name, value) => {
     object[name] = value;
