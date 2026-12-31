@@ -186,7 +186,7 @@ def nativeConstruction
     (payload : Js.Object) (label : Js.String)
     (callback : Lean.Vir.React.Callback Lean.Vir.React.SyntheticEvent) : Html := do
   let props ← js%{
-    "label" := js#"superseded", "label" := label,
+    "label" := label,
     "payload" := payload, "onClick" := callback, "values" := (← js#[label, label])
   }
   jsx%{<Component @props={props}>
@@ -215,29 +215,29 @@ def nativeChildConstructionOrder
     Js.Function.callVoid observe second
     pure second)}</span>}
 
-/-- A compile-time native props schema, never instantiated as a Lean record. -/
-structure NativeProps where
+/-- Declared properties of a native props object. -/
+js_object NativeProps where
   label : Js.String
   payload : Js.Object
   onClick : Lean.Vir.React.Callback Lean.Vir.React.SyntheticEvent
   values : Js.Array Js.String
 
 def nativeTypedConstruction
-    (Component : Lean.Vir.React.FunctionComponent (Js NativeProps))
+    (Component : Lean.Vir.React.FunctionComponent (NativeProps))
     (payload : Js.Object) (label : Js.String)
     (callback : Lean.Vir.React.Callback Lean.Vir.React.SyntheticEvent) : Html :=
   jsx%{<Component label={label} payload={payload} onClick={callback} values={(← js#[label, label])}/>}
 
-def nativeTypedLabel (props : Js NativeProps) : RuntimeM Js.String :=
-  js_field% props "label"
+def nativeTypedLabel (props : NativeProps) : RuntimeM Js.String :=
+  props.label
 
-def nativeTypedChildren (props : Js NativeProps) : Html :=
-  jsx%{<div>{js_field% props "values"}</div>}
+def nativeTypedChildren (props : NativeProps) : Html :=
+  jsx%{<div>{props.values}</div>}
 
-structure KeyedProps where
+js_object KeyedProps where
   name : Js.String
 
-def nativeKeyedChildren (Component : Lean.Vir.React.FunctionComponent (Js KeyedProps))
+def nativeKeyedChildren (Component : Lean.Vir.React.FunctionComponent (KeyedProps))
     (names : Js.Array Js.String) : Html := do
   let render ← Js.Function.ofLean3 fun (name : Js.String) (_ : Js Float)
       (_ : Js.Array Js.String) => jsx%{<Component key={name} name={name}/>}
@@ -288,7 +288,7 @@ def nativeIndexedMap (values : Js.Array Js.String) : RuntimeM (Js.Array Js.Objec
   values.map render
 
 def nativeLiteralConstruction : Html := do
-  let props ← js%{ "title" := ((js#"native")), "values" := (← js#[js#"a", (js#"b")]) }
+  let props : Js.Object ← js%{ "title" := ((js#"native")), "values" := (← js#[js#"a", (js#"b")]) }
   jsx%{<span title={((js#"native"))} data-props={props}/>}
 
 /-- Probe JSX text and props at the React boundary, before HTML layout. -/

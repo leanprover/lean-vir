@@ -346,7 +346,7 @@ public def appMarkup (root : Element) : DomM Js.Object := do
 public def appStorage (key : Js.String) : DomM Js.Object := do
   let storage ← (← Window.current).getLocalStorage
   let emptyItem ← storage.getItem key
-  storage.setItem key (← Js.JSON.stringify (← js%{"at" := js#"é", "list" := ← js#[key]}))
+  storage.setItem key (← Js.JSON.stringify (α := Js.Object) (← js%{"at" := js#"é", "list" := ← js#[key]}))
   let savedItem ← storage.getItem key
   storage.removeItem key
   let session ← (← Window.current).getSessionStorage

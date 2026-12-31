@@ -628,7 +628,7 @@ def pixelPet (state : Tamagotchi.PetState) : ReactM Node := do
   let eyeRight ← pixelPart #["pet-eye", "pet-eye-right"] (eyeStyleFor state screen false)
   let mouth ← pixelPart #["pet-mouth"] (mouthStyleFor state screen)
   let signalText ← Node.text (← Lean.Vir.JsValue.ofString (signalText state.mood))
-  let signalStyle ← js%{ "position" := (← js#"absolute"), "top" := (← js#"0"), "right" := (← js#"2px"),
+  let signalStyle : Js.Object ← js%{ "position" := (← js#"absolute"), "top" := (← js#"0"), "right" := (← js#"2px"),
     "color" := (← JsValue.ofString ink), "fontFamily" := (← js#"SFMono-Regular, Consolas, Liberation Mono, monospace"),
     "fontSize" := (← js#"0.82rem"), "fontWeight" := (← js#"900"), "lineHeight" := (← js#"1") }
   let signalProps ← js%{
@@ -870,7 +870,7 @@ def View : RuntimeM (FunctionComponent Props) := FunctionComponent.ofLean fun _ 
     jsx%{<input @props={props}/>}
   let artText ← Node.text (← Lean.Vir.JsValue.ofString "Octopus")
   let artSpan ← jsx%{<span>{pure artText}</span>}
-  let artLabelStyle ← js%{ "display" := (← js#"inline-flex"), "alignItems" := (← js#"center"),
+  let artLabelStyle : Js.Object ← js%{ "display" := (← js#"inline-flex"), "alignItems" := (← js#"center"),
     "gap" := (← js#"5px"), "fontSize" := (← js#"0.72rem"), "fontWeight" := (← js#"800"),
     "color" := (← js#"var(--vscode-descriptionForeground, #53645a)") }
   let artLabelProps ← js%{
@@ -881,7 +881,7 @@ def View : RuntimeM (FunctionComponent Props) := FunctionComponent.ofLean fun _ 
   let artLabel ← jsx%{<label @props={artLabelProps}>{pure artInput}{pure artSpan}</label>}
   let deviceNode ← device state
   let moodText ← Node.text (← Lean.Vir.JsValue.ofString state.mood.label)
-  let moodStyle ← js%{ "fontSize" := (← js#"1.32rem"), "fontWeight" := (← js#"900"),
+  let moodStyle : Js.Object ← js%{ "fontSize" := (← js#"1.32rem"), "fontWeight" := (← js#"900"),
     "lineHeight" := (← js#"1"), "color" := (← js#"var(--vscode-editor-foreground, #20384a)") }
   let moodProps ← js%{
     "id" := (← js#"react-pet-mood"),
@@ -912,7 +912,7 @@ def View : RuntimeM (FunctionComponent Props) := FunctionComponent.ofLean fun _ 
     "onClick" := resetClick
   }
   let reset ← jsx%{<button @props={resetProps}>{pure resetText}</button>}
-  let controlsStyle ← js%{ "display" := (← js#"flex"), "alignItems" := (← js#"center"),
+  let controlsStyle : Js.Object ← js%{ "display" := (← js#"flex"), "alignItems" := (← js#"center"),
     "justifyContent" := (← js#"space-between"), "gap" := (← js#"8px") }
   let controlsProps ← js%{
     "className" := (← js#"react-pet-controls"),

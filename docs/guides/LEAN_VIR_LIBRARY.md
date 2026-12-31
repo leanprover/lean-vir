@@ -67,6 +67,50 @@ def labelProps (name : String) : RuntimeM Js.Object := do
   js%{ "role" := js#"note", "title" := label, "aria-label" := label }
 ```
 
+Declare the type of an object with `js_object`, like a TypeScript `interface`.
+Names, types and missing properties are then checked, and the editor completes
+names inside `js%{ }`:
+
+```lean
+import Vir.Js
+open Lean.Vir
+open scoped Lean.Vir.Js
+
+js_object LabelProps where
+  title : Js.String
+  delay? : Float
+  "data-*" : Js.String
+
+def label (title : Js.String) (delay? : Option Float) (debug : Bool) :
+    RuntimeM LabelProps :=
+  js%{ title, delay?, if debug then { "data-debug" := ← title.toLowerCase } }
+
+def renamed (props : LabelProps) (title : Js.String) : RuntimeM LabelProps :=
+  js%{ ...props, title }
+
+def titleOf (props : LabelProps) : RuntimeM Js.String := props.title
+```
+
+| Lean | TypeScript |
+| --- | --- |
+| `js%{ title, delay := 2 }` | `{ title, delay: 2 }` |
+| `js%{ delay? := value }`, `js%{ delay? }` | leaves the property out for `none` |
+| `js%{ "data-x"? := value }` | the same for a quoted name |
+| `js%{ if c then { delay := 2 } }` | `{ ...(c && { delay: 2 }) }` |
+| `js%{ ...base, title }` | `{ ...base, title }`; `base` may be an `Option` |
+| `js_object Wide extends LabelProps where` | `interface Wide extends LabelProps` |
+
+- **One object per run:** a value of a `js_object` type is the JavaScript object
+  itself, so passing it on keeps its identity. Each time `js%{ }` runs, it
+  creates a new object: build it once and reuse it where identity matters, as
+  for a memoized React child.
+- **Open objects:** with the type `Js.Object` or `Js.Any`, names are not checked.
+  A `let` whose type is not known from its use needs one of these types.
+- **Property values:** JavaScript values, `Bool` and `Float` work directly. Text
+  needs `js#"..."` or `.toJs`. An instance of `Js.Property` adds a type of your
+  own, and must not hide an expensive conversion.
+- **Reading:** `props.title` reads the property. An optional one gives
+  `Js.UndefinedOr`. Reading does not check data that came from outside.
 - **String interpolation:** With `open scoped Lean.Vir.Js`,
   `js#!"Count: {count}"` formats native `Js` values using JS template-string
   conversion left-to-right (no Lean `ToString`; `{← action}` for effectful

@@ -37,6 +37,32 @@ function objectFromLiteralFields(fields) {
   return object;
 }
 
+// A literal's names never change, so each layout is parsed once. Layouts are
+// constants of the loaded programs, which bounds the map; it holds only strings.
+const literalLayouts = new Map();
+
+// Takes layout, values and present bits. `layout` is JSON for [name] or [name, slot] entries, in source order. An entry
+// with a slot is present only when that bit of `present` is set, and `values`
+// holds the present values alone.
+function objectFromLiteralLayout({ fst: layout, snd: { fst: values, snd: present } }) {
+  let entries = literalLayouts.get(layout);
+  if (entries === undefined) literalLayouts.set(layout, entries = JSON.parse(layout));
+  const object = {};
+  let next = 0;
+  for (let index = 0; index < entries.length; index++) {
+    const slot = entries[index][1];
+    if (slot !== undefined && (present >>> slot & 1) === 0) continue;
+    defineLiteralProperty(object, entries[index][0], values[next++]);
+  }
+  return object;
+}
+
+function spreadProperties(object, source) {
+  const copy = { ...source };
+  for (const name of Reflect.ownKeys(copy)) defineLiteralProperty(object, name, copy[name]);
+  return undefined;
+}
+
 function typedArrayFromBytes(Constructor, bytes) {
   if (bytes.byteLength % Constructor.BYTES_PER_ELEMENT !== 0) {
     throw new RangeError("byte length must be a multiple of the typed-array element size");
@@ -90,6 +116,8 @@ const JS_COLLECTION_BINDINGS = Object.freeze({
   "js.construction.element": (array, value) => defineLiteralProperty(array, array.length, value),
   "js.construction.arrayFromValues": arrayFromLiteralValues,
   "js.construction.objectFromFields": objectFromLiteralFields,
+  "js.construction.objectFromLayout": objectFromLiteralLayout,
+  "js.construction.spread": spreadProperties,
   "js.object.set": (object, name, value) => {
     object[name] = value;
     return undefined;

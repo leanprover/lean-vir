@@ -74,8 +74,8 @@ def item (key text : String) : ReactM Node := do
 ```
 
 - **Evaluation & own-property semantics:** `js%{ ... }`, `js#[ ... ]`, and
-  `jsx%{ ... }` define own data properties in source order (last duplicate wins)
-  without invoking inherited setters. Literal `__proto__` keys are rejected
+  `jsx%{ ... }` define own data properties in source order without invoking
+  inherited setters. Duplicate names and literal `__proto__` keys are rejected
   (explicit `Js.Object.set` keeps ordinary JS assignment). JSX batches
   construction—evaluating all attribute actions before defining props, then all
   child actions before filling the child array—so a property-definition failure
@@ -85,32 +85,29 @@ def item (key text : String) : ReactM Node := do
   object fields, array literals, and JSX attributes, whereas `key.toJs` needs an
   explicit `←`. Bare Lean strings are never converted implicitly (use `Html.text`
   or `.toJs`). Events take native functions (`Js.Function.ofLeanVoid`).
-- **Components, `@props`, and typed schemas:** Pass an already-typed props
+- **Components, `@props`, and typed props:** Pass an already-typed props
   object as the sole attribute with `<Component @props={props}/>` (exact-object
   passing, not copy/spread). `{...props}` and `{...items}` spreads are rejected.
-  For compile-time prop checks, declare a flat structure of JS value fields
-  (nominal views directly, e.g. `content : React.Node`) and read fields with
-  `js_field%`:
+  Declare props with [`js_object`](LEAN_VIR_LIBRARY.md#javascript-values-and-collections)
+  to have JSX check them, and read them by name:
 
 ```lean
-structure LabelProps where
+js_object LabelProps where
   title : Js.String
+  hint? : Js.String
 
-def Label : RuntimeM (FunctionComponent (Js LabelProps)) :=
+def Label : RuntimeM (FunctionComponent LabelProps) :=
   FunctionComponent.ofLean fun props => do
-    Node.text (← js_field% props "title")
+    let hint ← props.hint
+    jsx%{<span title={hint}>{← props.title}</span>}
 ```
 
-  Tag optional fields with `attribute [js_optional] LabelProps.title` (omission
-  writes no property; `js_field%` returns `Js.UndefinedOr Js.String`; a field
-  typed `Js.UndefinedOr` without `[js_optional]` remains required). Generic,
-  dependent, and inherited schemas—and schema fields named `key`, `children`, or
-  `__proto__`—are unsupported. Pass `key={id}` separately (native
-  string/number/bigint, optionally null/undefined; consumed by React as element
-  metadata and not readable via `js_field%`). **Schemas are static contracts
-  only:** `js_field%` performs one native property read and does not validate
-  untrusted external/RPC data. Lowercase tags and `FunctionComponent Props`
-  accept untyped native properties.
+  Omitting an optional prop writes no property, and reading it gives
+  `Js.UndefinedOr`. Declare `children` to accept children. Pass `key={id}`
+  separately (native string/number/bigint, optionally null/undefined); React
+  consumes it as element metadata. **Types are static contracts only:** reading
+  a prop does not validate untrusted external/RPC data. Lowercase tags and
+  `FunctionComponent Props` accept untyped native properties.
 - **Valid child & render shapes (`Node.Shape`):** `Html` is a deferred
   `ReactM Node`. Supported shapes are `Node`, `Js.String`, `Js Float`, `Js Nat`,
   `Js Bool`, `Js.Undefined`, and recursively `Js.Array` / `Js.Nullable` /

@@ -29,6 +29,7 @@ export async function smokeBrowserReactLifetimes(cdp, artifactDirectory) {
   await smokeBrowserInfoviewHoverLifecycle(cdp);
   await smokeBrowserReactUseId(cdp, artifactDirectory);
   await smokeBrowserNativeInfoviewUpdates(cdp, artifactDirectory);
+  await smokeBrowserJsObjects(cdp, artifactDirectory);
 }
 
 async function smokeBrowserInfoviewHoverLifecycle(cdp) {
@@ -86,6 +87,46 @@ export async function smokeBrowserNativeInfoviewUpdates(
     `runProofWidgetsNativeChildren(${JSON.stringify([...wasm])},${JSON.stringify([...pkg])})`);
   assert.equal(authoring, true);
   return result.value;
+}
+
+/** Object literals from Lean: exact fields, one object per run, and React's view of them. */
+export async function smokeBrowserJsObjects(
+  cdp,
+  artifactDirectory = fileURLToPath(new URL("../../web/public/", import.meta.url)),
+) {
+  const [wasm, pkg, source] = await Promise.all([
+    ...[wasmPublicFile, hostPackageFile].map((file) =>
+      readFile(resolve(artifactDirectory, file))),
+    bundledBrowserProbe("./js-objects-entry.js", "development"),
+  ]);
+  await evaluateBrowserProbe(cdp, source, "lean-vir-js-objects-smoke.js");
+  const result = await evaluate(cdp,
+    `runJsObjects(${JSON.stringify([...wasm])},${JSON.stringify([...pkg])})`);
+  assert.deepEqual(result.errors, []);
+  assert.deepEqual(result.debug, { quiet: ["label", "onPress", "data-kind"], quietConversions: 0,
+    on: ["label", "onPress", "data-id", "style"], conversions: 1, opacity: 1, objects: 2 });
+  assert.deepEqual(result.options, [
+    { mode: "side", once: true },
+    { mode: "side", delay: 2, once: true },
+    { mode: "full", delay: 2, once: true },
+  ]);
+  assert.equal(result.plain, true);
+  assert.deepEqual(result.style, { display: "grid", gap: "8px", opacity: 0.5, "--accent": "red" });
+  const names = Array.from({ length: 34 }, (_, index) => `p${index}`);
+  assert.deepEqual(result.many, [0, 33, 99].map(skip =>
+    ["first", ...names.filter((_, index) => index !== skip), "last"]));
+  assert.equal(result.borderAbsent, true);
+  assert.equal(result.border, "1px solid");
+  assert.equal(result.sameProps, true);
+  assert.equal(result.sameFields, true);
+  assert.deepEqual(result.copy, { fresh: true, label: "Pet", original: "Feed", keepsStyle: true,
+    keys: ["label", "style", "onPress"] });
+  assert.equal(result.getter.reads, 1);
+  assert.equal(result.gotStyle, true);
+  // Same style, callback and label: only the first of three parent renders reaches the child.
+  assert.equal(result.heldRenders, 1);
+  // A new style each time defeats memo, as in TypeScript.
+  assert.equal(result.inlineRenders, 2);
 }
 
 export async function smokeBrowserReactUseId(
@@ -230,7 +271,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   try {
     cdp = await openChromiumPage(chromium);
     await smokeBrowserReactLifetimes(cdp);
-    console.log("React browser checks passed: refs, Strict Mode, lifetimes, real-Lean/Wasm useId and native infoview updates");
+    console.log("React browser checks passed: refs, Strict Mode, lifetimes, real-Lean/Wasm useId, native infoview updates and object literals");
   } finally {
     cdp?.close();
     await chromium.close();

@@ -1,0 +1,191 @@
+/-
+Copyright (c) 2026 Lean FRO LLC. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Author: Emilio J. Gallego Arias
+-/
+module
+
+public import Vir.ProofWidgets.Jsx
+meta import Vir.Attributes
+meta import Vir.Host
+
+public section
+
+namespace Vir.Fixtures.JsObjects
+
+open Lean.Vir Lean.Vir.Browser Lean.Vir.React
+open scoped Lean.Vir.Js
+
+/-! An options object, and calls that take one. -/
+
+js_object PanelOptions where
+  mode : Js.String
+  delay? : Float
+  once? : Bool
+
+def open_ (receive : Js.Function1 PanelOptions Unit) (options : PanelOptions) : RuntimeM Unit :=
+  receive.callVoid options
+
+@[vir_export] def openOnce (receive : Js.Function1 PanelOptions Unit) : RuntimeM Unit := do
+  open_ receive (← js%{ mode := js#"side", once := true })
+
+/-- The right object wins, and `none` changes nothing. -/
+@[vir_export] def openFrom (receive : Js.Function1 PanelOptions Unit) (late : Bool) : RuntimeM Unit := do
+  let base : PanelOptions ← js%{ mode := js#"side", delay := 2 }
+  let changes : PanelOptions ← js%{ mode := js#"full" }
+  open_ receive (← js%{ ...base, ...(if late then some changes else none), once := true })
+
+/-! A memoized component whose props are a typed object. -/
+
+js_object ButtonStyle where
+  display? : Js.String
+  gap? : Js.String
+  border? : Js.String
+  opacity? : Float
+  "--*" : Js.String
+
+js_object ButtonProps where
+  label : Js.String
+  style? : ButtonStyle
+  onPress : Js.Function1 SyntheticEvent Unit
+  "data-*" : Js.String
+  children? : Node
+
+@[vir_export] def createButton (record : Js.Function1 ButtonProps Unit) :
+    RuntimeM (FunctionComponent ButtonProps) := do
+  let component ← FunctionComponent.ofLean fun (props : ButtonProps) => do
+    record.callVoid props
+    let style ← props.style
+    let children ← props.children
+    jsx%{<button style={style} onClick={← props.onPress}>{← props.label}{children}</button>}
+  return component
+
+@[vir_export] def buttonStyle (border : Bool) : RuntimeM ButtonStyle := do
+  let solid ← js#"1px solid"
+  js%{ display := js#"grid", gap := js#"8px", opacity := 0.5,
+       "--accent" := js#"red", border? := if border then some solid else none }
+
+@[vir_export] def withHeldStyle (Button : FunctionComponent ButtonProps) (label : Js.String)
+    (style : ButtonStyle) (onPress : Js.Function1 SyntheticEvent Unit) : ReactM Node :=
+  jsx%{<Button label={label} style={style} onPress={onPress} data-kind="held">!</Button>}
+
+@[vir_export] def withInlineStyle (Button : FunctionComponent ButtonProps) (label : Js.String)
+    (onPress : Js.Function1 SyntheticEvent Unit) : ReactM Node :=
+  jsx%{<Button label={label} style={js%{ display := js#"grid" }} onPress={onPress}/>}
+
+/-- One object, passed twice. -/
+@[vir_export] def propsObject (label : Js.String) (style : ButtonStyle)
+    (onPress : Js.Function1 SyntheticEvent Unit) : RuntimeM ButtonProps :=
+  js%{ label, style, onPress }
+
+@[vir_export] def sameProps (record : Js.Function1 ButtonProps Unit) (props : ButtonProps) :
+    RuntimeM Unit := do
+  record.callVoid props
+  record.callVoid props
+
+@[vir_export] def copyProps (props : ButtonProps) (label : Js.String) : RuntimeM ButtonProps :=
+  js%{ ...props, label }
+
+/-! The type can come from a later use, and may have parameters. -/
+
+js_object Row (α : Type) where
+  item : α
+  index? : Float
+
+def useRow (_ : Row Js.String) : RuntimeM Unit := pure ()
+
+def laterUse (item : Js.String) : RuntimeM Unit := do
+  let row ← js%{ item, index := 3 }
+  useRow row
+
+def readRow (row : Row Js.String) : RuntimeM Js.String := row.item
+
+def openObject (value : Js.String) : RuntimeM Js.Object := js%{ "any name" := value }
+
+/-- `convert` stands for a conversion that only the condition should pay for. -/
+@[vir_export] def debugProps (debug : Bool) (convert : Js.Function0 Js.String)
+    (kind : Js.String) (onPress : Js.Function1 SyntheticEvent Unit) : RuntimeM ButtonProps :=
+  js%{ label := js#"part", onPress,
+       if debug then { "data-id" := ← convert.call, style := js%{ opacity := 1 } },
+       "data-kind"? := if debug then none else some kind }
+
+/-- One host call carries 32 conditions, so this takes two. -/
+@[vir_export] def manyOptional (value : Js.String) (skip : Nat) : RuntimeM Js.Object :=
+  let pick (index : Nat) : Option Js.String := if index == skip then none else some value
+  js%{ first := value,
+       p0? := pick 0, p1? := pick 1, p2? := pick 2, p3? := pick 3, p4? := pick 4, p5? := pick 5,
+       p6? := pick 6, p7? := pick 7, p8? := pick 8, p9? := pick 9, p10? := pick 10, p11? := pick 11,
+       p12? := pick 12, p13? := pick 13, p14? := pick 14, p15? := pick 15, p16? := pick 16, p17? := pick 17,
+       p18? := pick 18, p19? := pick 19, p20? := pick 20, p21? := pick 21, p22? := pick 22, p23? := pick 23,
+       p24? := pick 24, p25? := pick 25, p26? := pick 26, p27? := pick 27, p28? := pick 28, p29? := pick 29,
+       p30? := pick 30, p31? := pick 31, p32? := pick 32, p33? := pick 33,
+       last := value }
+
+def optionalShorthand (item : Js.String) (index? : Option Float) : RuntimeM (Row Js.String) :=
+  js%{ item, index? }
+
+/-! Mistakes. -/
+
+/-- error: `onse` is not a property of `PanelOptions`. Did you mean `once`? -/
+#guard_msgs in
+def unknownName (mode : Js.String) : RuntimeM PanelOptions := js%{ mode, onse := true }
+
+/-- error: missing `onPress` for `ButtonProps` -/
+#guard_msgs in
+def missing (label : Js.String) : RuntimeM ButtonProps := js%{ label }
+
+/--
+error: Type mismatch
+  "text"
+has type
+  String
+but is expected to have type
+  Js.String
+-/
+#guard_msgs in
+def leanText : RuntimeM (Row Js.String) := js%{ item := "text" }
+
+/-- error: property `item` of `Row` is required -/
+#guard_msgs in
+def conditionalRequired (c : Bool) (item : Js.String) : RuntimeM (Row Js.String) :=
+  js%{ if c then { item } }
+
+/-- error: property `item` is given twice -/
+#guard_msgs in
+def twice (item : Js.String) : RuntimeM (Row Js.String) := js%{ item, item }
+
+/-- error: cannot tell which object this is. Give it a type, such as `let options : Options ← js%{ ... }`, or `Js.Object` for an open object -/
+#guard_msgs in
+def noType (value : Js.String) : RuntimeM Unit := do
+  let _ ← js%{ value }
+
+/-- error: creating an object is an action; write `← js%{ ... }` -/
+#guard_msgs in
+def noArrow (mode : Js.String) : PanelOptions := js%{ mode }
+
+/-- error: missing `mode` for `PanelOptions` -/
+#guard_msgs in
+def mergedMissing (base : Option PanelOptions) : RuntimeM PanelOptions := js%{ ...base, once := true }
+
+/-- error: expected an object with declared properties, not `Js.Object` -/
+#guard_msgs in
+def mergedOpen (base : Js.Object) (mode : Js.String) : RuntimeM PanelOptions := js%{ mode, ...base }
+
+/-- error: expected an object, not `Js.String` -/
+#guard_msgs in
+def mergedText (base : Js.String) : RuntimeM Js.Object := js%{ ...base }
+
+/-- error: `lable` is not a property of `ButtonProps`. Did you mean `label`? -/
+#guard_msgs in
+def badProp (Button : FunctionComponent ButtonProps) (label : Js.String) : ReactM Node :=
+  jsx%{<Button lable={label}/>}
+
+js_object IconProps where
+  name : Js.String
+
+/-- error: `IconProps` has no `children` property -/
+#guard_msgs in
+def badChildren (Icon : FunctionComponent IconProps) (name : Js.String) : ReactM Node :=
+  jsx%{<Icon name={name}>text</Icon>}
+
+end Vir.Fixtures.JsObjects

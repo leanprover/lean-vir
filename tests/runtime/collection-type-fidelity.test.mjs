@@ -72,6 +72,31 @@ test("one-call JSX constructors publish exact dense arrays and fresh own-data pr
   assert.equal(Object.hasOwn(second, "name"), false);
 });
 
+const literal = (layout, values, present = 0) =>
+  createJsCollectionHostBindings()["js.construction.objectFromLayout"]({
+    fst: JSON.stringify(layout), snd: { fst: values, snd: present },
+  });
+
+test("object literals define own data properties in source order", () => {
+  const value = {};
+  const object = literal([["title"], ["2"], ["data-x"]], [value, undefined, null]);
+  assert.equal(Object.getPrototypeOf(object), Object.prototype);
+  assert.deepEqual(Object.entries(object), [["2", undefined], ["title", value], ["data-x", null]]);
+  assert.deepEqual(Object.getOwnPropertyDescriptor(object, "title"), {
+    value, writable: true, enumerable: true, configurable: true,
+  });
+  assert.notEqual(literal([["title"]], [value]), literal([["title"]], [value]));
+});
+
+test("object literals leave out properties whose condition did not hold", () => {
+  const layout = [["a", 0], ["b"], ["c", 1], ["d", 1], ["e", 31]];
+  assert.deepEqual(literal(layout, ["b"]), { b: "b" });
+  assert.deepEqual(literal(layout, ["b", "c", "d"], 0b10), { b: "b", c: "c", d: "d" });
+  // Bit 31 is set whether the number arrives signed or unsigned.
+  assert.deepEqual(literal(layout, ["b", "e"], 2 ** 31), { b: "b", e: "e" });
+  assert.deepEqual(literal(layout, ["b", "e"], -(2 ** 31)), { b: "b", e: "e" });
+});
+
 test("batched JSX props do not consult a mutable array iterator", () => {
   const construct = createJsCollectionHostBindings()["js.construction.objectFromFields"];
   const iterate = Array.prototype[Symbol.iterator];

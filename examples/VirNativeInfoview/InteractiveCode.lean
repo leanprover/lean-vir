@@ -256,15 +256,15 @@ private partial def renderTaggedText (TagComponent : FunctionComponent ((Props.W
     return ← jsx%{<TagComponent @props={props}/>}
   malformed
 
-/-- Compile-time schema only: JSX carries the exact native tagged text, not a Lean record. -/
-structure CodeProps where
+/-- JSX carries the exact native tagged text, not a Lean record. -/
+js_object CodeProps where
   fmt : CodeWithInfos
 
 /-- Native tagged-text traversal and popup lifecycle; the upstream session owns RPC transport. -/
-def View : RuntimeM (FunctionComponent (Js CodeProps)) := do
+def View : RuntimeM (FunctionComponent CodeProps) := do
   let tag ← Tag
   FunctionComponent.ofLean fun props => do
-    let fmt ← js_field% props "fmt"
+    let fmt ← props.fmt
     let session ← useRpcSession
     jsx%{<span className="font-code">{renderTaggedText tag session {} fmt}</span>}
 

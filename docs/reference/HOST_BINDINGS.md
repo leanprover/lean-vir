@@ -18,7 +18,10 @@ hook-ordering, or dependency-completeness guarantees beyond React/JS.
 
 - **`js.construction.*` & JSX batching:** Object/array literals and JSX define
   own writable/enumerable/configurable data properties via
-  `Object.defineProperty` (avoiding inherited setters).
+  `Object.defineProperty` (avoiding inherited setters). An object literal runs
+  its values in source order, then defines all properties in one call. Its names
+  are a constant that the host decodes once. `...base` reads each own enumerable
+  property of `base` once, as JavaScript spread does.
   JSX batches construction—running all attribute actions before defining props,
   then all child actions before filling the child array—so a property-definition
   failure can happen after later actions have already run (`@props={props}`

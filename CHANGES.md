@@ -1,6 +1,16 @@
 # unreleased
 ------------------------------
 
+ - [js] Declare JavaScript object types with `js_object`, and create them with
+   `js%{ title, delay? := value, ...base }`. Names, types and missing properties
+   are checked, and editors complete names. `js%{ }` now takes its type from its
+   use: annotate a `let` with `Js.Object` where that is not known. Duplicate
+   names are errors. In JSX, component props declared with `js_object` replace
+   `Js S` schemas: change `structure S` to `js_object S`, `Js S` to `S`,
+   `js_field% props "title"` to `props.title`, and a field tagged
+   `[js_optional]` to `title?`. `js_field%` and `js_optional` are removed.
+   Programs that use object literals or JSX need a runtime built from this
+   revision or later.
  - [browser] Narrow elements to `HTMLSelectElement` (`getValue`, `setValue`)
    and `HTMLOptionElement` (`getValue`, `getLabel`), with typed `"select"` and
    `"option"` element queries. Existing code with an explicit `Js.Nullable HTMLElement`

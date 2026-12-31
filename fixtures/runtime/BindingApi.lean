@@ -288,7 +288,7 @@ example (action : RuntimeM Js.String) : RuntimeM Js.Object :=
   js%{ "value" := (← action) }
 -- Definitional equality verifies order and multiplicity, not only the result type.
 example (action : RuntimeM Js.String) :
-    (js%{ "first" := js#"a", "middle" := (← action), "last" := js#"b" }) =
+    (js%{ "first" := js#"a", "middle" := (← action), "last" := js#"b" } : RuntimeM Js.Object) =
     (js%{ "first" := (← js#"a"), "middle" := (← action), "last" := (← js#"b") }) := rfl
 example : (jsx%{<span title={js#"native"}/>} : React.ReactM React.Node) =
     jsx%{<span title={(← js#"native")}/>} := rfl
@@ -468,8 +468,8 @@ example :
     (jsx%{<span title="a &amp; &quot;b&quot;">hello &lt;world&gt; $1</span>} :
       React.ReactM React.Node) =
     (show React.ReactM React.Node from do
-      let props ← Js.Construction.objectFromFields
-        #[("title", Js.erase (← JsValue.ofString "a & \"b\""))]
+      let props ← Js.Construction.objectFromLayout
+        ("[[\"title\"]]", #[Js.erase (← JsValue.ofString "a & \"b\"")], 0)
       let children ← Js.Construction.arrayFromValues
         #[← React.Node.text (← JsValue.ofString "hello <world> $1")]
       React.Node.createElement (← React.ElementType.tag (← JsValue.ofString "span"))
@@ -499,12 +499,13 @@ example :
     (jsx%{<input disabled/>} : React.ReactM React.Node) =
     jsx%{<input disabled={(← JsValue.ofBool true)}/>} := rfl
 
-structure FlagProps where
+js_object FlagProps where
   disabled : Js Bool
+  hidden? : Bool
 
-example (Toggle : React.FunctionComponent (Js FlagProps)) :
-    (jsx%{<Toggle disabled/>} : React.ReactM React.Node) =
-    jsx%{<Toggle disabled={(← JsValue.ofBool true)}/>} := rfl
+example (Toggle : React.FunctionComponent FlagProps) :
+    (jsx%{<Toggle disabled hidden/>} : React.ReactM React.Node) =
+    jsx%{<Toggle disabled={(← JsValue.ofBool true)} hidden={true}/>} := rfl
 
 -- Uppercase components matching HTML void tag names may still have children.
 example (Input : React.FunctionComponent React.Props) : React.ReactM React.Node :=
@@ -539,12 +540,12 @@ example (_text : Js.String) : True := by
   trivial
 
 -- A schema describes native properties, not an allocated Lean record.
-structure NativeProps where
+js_object NativeProps where
   title : Js.String
   values : Js.Array Js.String
   ref : Js.Any
 
-example (Component : React.FunctionComponent (Js NativeProps)) (ref : Js.Any)
+example (Component : React.FunctionComponent NativeProps) (ref : Js.Any)
     (key : Js.String) (number : Js Float) (bigint : Js Nat)
     (optional : Js.UndefinedOr Js.String) (nullable : Js.Nullable Js.String) : RuntimeM Unit := do
   let _ ← jsx%{<Component key={key} title="x" values={(← Js.Array.empty)} ref={ref}/>}
@@ -555,7 +556,7 @@ example (Component : React.FunctionComponent (Js NativeProps)) (ref : Js.Any)
   let _ ← jsx%{<Component key={js#"literal"} title="x" values={(← Js.Array.empty)} ref={ref}/>}
   pure ()
 
-example (Component : React.FunctionComponent (Js NativeProps)) (ref : Js.Any)
+example (Component : React.FunctionComponent NativeProps) (ref : Js.Any)
     (_key : Js Bool) (_object : Js.Object) (_any : Js.Any) : True := by
   let _ := Component
   let _ := ref
@@ -579,35 +580,35 @@ example (_text : Js.String) (_number : Js Float) : True := by
   trivial
 
 #guard_msgs in
-example (Component : React.FunctionComponent (Js NativeProps)) (ref : Js.Any) : React.ReactM React.Node :=
+example (Component : React.FunctionComponent NativeProps) (ref : Js.Any) : React.ReactM React.Node :=
   jsx%{<Component title="native" values={(← Js.Array.empty)} ref={ref}></Component>}
 
 #guard_msgs in
-example (Component : React.FunctionComponent (Js NativeProps)) (ref : Js.Any) : React.ReactM React.Node :=
+example (Component : React.FunctionComponent NativeProps) (ref : Js.Any) : React.ReactM React.Node :=
   jsx%{<Component title="native" values={(← Js.Array.empty)} ref={ref}/>}
 
 #guard_msgs in
-example (Component : React.FunctionComponent (Js NativeProps)) (ref : Js.Any) : React.ReactM React.Node :=
+example (Component : React.FunctionComponent NativeProps) (ref : Js.Any) : React.ReactM React.Node :=
   jsx%{<Component title={js#"native"} values={(← Js.Array.empty)} ref={ref}/>}
 
-example (Component : React.FunctionComponent (Js NativeProps)) (ref : Js.Any) :
+example (Component : React.FunctionComponent NativeProps) (ref : Js.Any) :
     (jsx%{<Component title={js#"native"} values={(← Js.Array.empty)} ref={ref}/>} : React.ReactM React.Node) =
     jsx%{<Component title={(← js#"native")} values={(← Js.Array.empty)} ref={ref}/>} := rfl
 
-example (Component : React.FunctionComponent (Js NativeProps)) (_ref : Js.Any) : True := by
+example (Component : React.FunctionComponent NativeProps) (_ref : Js.Any) : True := by
   let _ := Component
   fail_if_success have _ : React.ReactM React.Node :=
     jsx%{<Component title={js#"native"} values={js#"not an array"} ref={_ref}/>}
   trivial
 
 #guard_msgs in
-example (Component : React.FunctionComponent (Js NativeProps)) (props : Js NativeProps) : React.ReactM React.Node :=
+example (Component : React.FunctionComponent NativeProps) (props : NativeProps) : React.ReactM React.Node :=
   jsx%{<Component @props={props}/>}
 
 #guard_msgs in
-example (props : Js NativeProps) : RuntimeM Js.String := js_field% props "title"
+example (props : NativeProps) : RuntimeM Js.String := props.title
 
-example (component : React.FunctionComponent (Js NativeProps)) (_title : Js.String)
+example (component : React.FunctionComponent NativeProps) (_title : Js.String)
     (_values : Js.Array Js.String) (_ref : Js.Any) (_wrong : Js Float) (_raw : Js.Object) : True := by
   let Component := component
   fail_if_success have _ : React.ReactM React.Node := jsx%{<Component title={_title} ref={_ref}/>}
@@ -615,38 +616,26 @@ example (component : React.FunctionComponent (Js NativeProps)) (_title : Js.Stri
   fail_if_success have _ : React.ReactM React.Node := jsx%{<Component title="a" title="b" values={_values} ref={_ref}/>}
   fail_if_success have _ : React.ReactM React.Node := jsx%{<Component title={_title} values={_values} ref={_ref} extra="x"/>}
   fail_if_success have _ : React.ReactM React.Node := jsx%{<Component @props={_raw}/>}
-  fail_if_success have _ : RuntimeM Js.String := js_field% _raw "title"
+  fail_if_success have _ : RuntimeM Js.String := _raw.title
   trivial
 
-example (_props : Js NativeProps) : True := by
-  fail_if_success have _ : RuntimeM (Js Float) := js_field% _props "title"
-  fail_if_success have _ : RuntimeM Js.String := js_field% _props "missing"
+example (_props : NativeProps) : True := by
+  fail_if_success have _ : RuntimeM (Js Float) := _props.title
+  fail_if_success have _ : RuntimeM Js.String := _props.missing
   trivial
 
-structure NonNativeProps where
-  title : String
-structure ParameterizedProps (α : Type) where
-  value : Js α
-structure InheritedProps extends NativeProps where
+js_object ParameterizedProps (α : Type) where
+  value : α
+js_object InheritedProps extends NativeProps where
   extra : Js.String
-structure ReservedProps where
-  __proto__ : Js.Any
-structure KeyProps where
-  key : Js.String
-structure ChildrenProps where
-  children : Js.Array React.Node
 
--- Deliberately bounded schema support; these are not unchecked cast routes.
-example (_nonNative : Js NonNativeProps) (_parameterized : Js (ParameterizedProps String))
-    (_inherited : Js InheritedProps) (_reserved : Js ReservedProps)
-    (_key : Js KeyProps) (_children : Js ChildrenProps) : True := by
-  fail_if_success have _ : RuntimeM Js.String := js_field% _nonNative "title"
-  fail_if_success have _ : RuntimeM Js.String := js_field% _parameterized "value"
-  fail_if_success have _ : RuntimeM Js.String := js_field% _inherited "title"
-  fail_if_success have _ : RuntimeM Js.Any := js_field% _reserved "__proto__"
-  fail_if_success have _ : RuntimeM Js.String := js_field% _key "key"
-  fail_if_success have _ : RuntimeM (Js.Array React.Node) := js_field% _children "children"
-  trivial
+example (props : ParameterizedProps Js.String) : RuntimeM Js.String := props.value
+example (props : InheritedProps) : NativeProps := props
+
+/-- error: `__proto__` cannot be a property -/
+#guard_msgs in
+js_object ReservedProps where
+  __proto__ : Js.Any
 
 example (_value : String) (_callback : DomM Unit)
     (_component : React.FunctionComponent ((React.Props.WithData String)))
