@@ -228,22 +228,32 @@ transitive implementations even when the public API stays the same.
 On Lean 4.37.1, `meta import all MyApp.View` can load the same code during
 elaboration but miss a private helper edit on the next `lake build`.
 
-- **On-demand emission:** Ordinary proof edits, goals, cursor moves, and
-  position-specific RPC session changes update a healthy widget with zero
-  package/asset fetches. When code identity changes, the shell calls
-  `buildIRPackage` (returning `{ entry, fingerprint, dataBase64 }`) and rejects
-  any mismatched entry/fingerprint. Put package-affecting annotations **before**
-  `vir_proof_widget`; later declarations never alter the retained program.
-- **Fingerprint & Wasm cache:** The fingerprint covers emitted IR, native extern
-  signatures, initializers, and full manifest metadata using Lean's
-  non-cryptographic hash (a local change detector, not an authenticity check).
-  The browser also compares full package SHA-256 and compiled Wasm module
-  identity to avoid redundant remounts. Wasm compilations are cached by Wasm
-  SHA-256 for the page lifetime (repeated Wasm rebuilds grow the cache; relative
-  paths/timestamps are never cache keys).
-- **Asset protocol:** `readAsset` returns only the requested path and base64
-  bytes (no stat/timestamp/MIME metadata). Rebuild the Lean provider and
-  generated Infoview JS bundle together on protocol changes.
+Put package-affecting annotations **before** `vir_proof_widget`. Later
+declarations never alter the retained program. Ordinary proof edits, cursor
+moves and position-specific RPC session changes update a healthy widget
+without fetching a package or runtime.
+
+The shell uses three identities to decide what work to repeat.
+
+| Identity | What it identifies | When the shell uses it |
+|---|---|---|
+| Program fingerprint | Lean's non-cryptographic hash of the IR, extern signatures, initializers and manifest | A changed fingerprint requests a fresh program. The shell checks the entry and fingerprint returned by `buildIRPackage`. |
+| Runtime pack content ID | The validated pack that supplied the generated widget's shell | The shell remembers the last ID it verified and compiled. A match skips `readRuntime` across edits and RPC sessions, even after a worker restart. |
+| Wasm SHA-256 | The exact Wasm bytes | The shell reuses compiled code for equal bytes, including across different packs. Distinct Wasm builds grow this cache for the lifetime of the loaded shell. |
+
+For example, editing a heading can change the program fingerprint while the
+pack ID stays the same. Changing only the pack descriptor requires a fresh
+verified runtime response, but identical Wasm bytes can reuse the compiled
+module. Within the same widget configuration, the shell compares the full
+package SHA-256 and compiled module identity before replacing a healthy
+component. Each changed program gets fresh runtime state and browser bindings.
+
+Direct activations of the shared shell with `widgetProps` and explicit file
+paths read from the server on each acquisition. `readAsset` returns the path
+and Base64 bytes only. Paths and timestamps never identify compiled code.
+Calling `acquireRuntimeWasm` explicitly still retrieves independently
+transferable bytes even when the shell already has the compiled module.
+Rebuild the Lean provider and generated Infoview JS together on protocol changes.
 
 Meta tooling that prepares a live widget directly can call
 `prepareWidgetPackage` for typed admission diagnostics. Its failure

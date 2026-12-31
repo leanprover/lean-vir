@@ -11,6 +11,10 @@
    worker can serve Wasm without encoding it again. Import `Vir.Resources.Runtime`
    explicitly for the full bundle or `Vir.Resources.Members` for bundle
    projections (#444).
+ - [infoview] Generated widgets reuse the verified Wasm module across edits
+   and reconnects when the embedded pack ID matches. Each program still gets
+   its own runtime. Explicit file paths and unpinned requests still read
+   their source (#449).
  - [interface] Expose `ExpectedSignature.toJsonValue`, `InterfaceType.toJsonValue`,
    `InterfaceEffect.toJsonValue`, `ClassifiedSignature.toExpectedSignatureJsonValue`,
    and `Lean.ToJson` instances so callers can embed the canonical wire projection

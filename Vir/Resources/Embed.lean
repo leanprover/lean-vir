@@ -63,12 +63,10 @@ this form without library preparation; ordinary clients use include_vir_assets. 
 elab "include_vir_bundle " path:str : term => do
   embedPrepared (← preparedPath path.getString)
 
-/-- Embed just the UTF-8 JavaScript at a role of a prepared runtime pack. -/
-elab "include_vir_runtime_js " path:str role:str : term => do
-  let bundle ← readSourcePack path.getString
+private def runtimeJS (path role : String) : TermElabM (String × String) := do
+  let bundle ← readSourcePack path
   unless bundle.descriptor.kind == .runtime do
     throwError "expected a runtime resource pack"
-  let role := role.getString
   let some member := bundle.entryPath? role
     | throwError "runtime resource pack is missing role {role}"
   unless bundle.descriptor.files.any (fun file =>
@@ -76,7 +74,15 @@ elab "include_vir_runtime_js " path:str role:str : term => do
     throwError "runtime resource role {role} ({member}) requires text/javascript"
   let some text := (bundle.file? member).bind (String.fromUTF8? ·.bytes)
     | throwError "runtime resource role {role} ({member}) requires valid UTF-8"
-  return mkStrLit text
+  return (bundle.contentId, text)
+
+/-- Embed just the UTF-8 JavaScript at a role of a prepared runtime pack. -/
+elab "include_vir_runtime_js " path:str role:str : term => do
+  return mkStrLit (← runtimeJS path.getString role.getString).2
+
+/-- Pin the shell and Wasm to the same validated pack in one read. -/
+elab "include_vir_runtime_js_with_id " path:str role:str : term => do
+  return toExpr (← runtimeJS path.getString role.getString)
 
 end
 end Vir.Resources

@@ -37,7 +37,10 @@ const roles = [
 const compatibility = JSON.parse(readFileSync(path.join(repo, "vir-resources/compatibility.json")));
 
 // The runtime bytes are a size control. This smoke exercises elaboration, not Wasm execution.
-function makePack(name, widget, { mediaType = "text/javascript", corrupt = false, wasm = Buffer.alloc(1024 * 1024) } = {}) {
+function makePack(name, widget, {
+  logicalId = "test/infoview-runtime", mediaType = "text/javascript",
+  corrupt = false, wasm = Buffer.alloc(1024 * 1024),
+} = {}) {
   const members = [
     ["runtime.js", Buffer.from("export {};"), "text/javascript"],
     ["runtime.wasm", wasm, "application/wasm"],
@@ -45,7 +48,7 @@ function makePack(name, widget, { mediaType = "text/javascript", corrupt = false
   if (widget !== undefined) members.push([shellPath, widget, mediaType]);
   const descriptor = encodeDescriptor({
     schemaVersion: 2,
-    logicalId: "test/infoview-runtime",
+    logicalId,
     kind: "runtime",
     compatibility,
     fileEntries: widget === undefined ? roles : [...roles, { role: "infoviewWidget", path: shellPath }],
@@ -267,10 +270,22 @@ try {
     assert.equal(id, expected.contentId);
     assert.deepEqual(JSON.parse(descriptor), expected.descriptor);
     assert.ok(wasm === expected.files.get("runtime.wasm").toString("base64"), "stale or incorrect Wasm");
+    return id;
   }
-  checkRuntime(selected);
+  const originalId = checkRuntime(selected);
   lakeBuild(["InfoviewImports", "@lean_vir/VirInfoview"], selected);
   assert.ok(!existsSync(carrier), "Infoview unexpectedly built the full runtime carrier");
+
+  // Change only the descriptor. The wrapper must follow the RPC's new pack ID
+  // even when the shared shell, Wasm bytes and Lean program are unchanged.
+  const wrapper = () => readFileSync(path.join(consumer, "generated-widget.js"), "utf8");
+  const originalWrapper = wrapper();
+  const rotated = makePack("rotated", widget, { logicalId: "test/rotated-runtime" });
+  const rotatedId = checkRuntime(rotated);
+  lakeBuild(["WidgetImports"], rotated);
+  assert.deepEqual(readFileSync(embedded), widget);
+  assert.equal(fingerprint(), before);
+  assert.equal(wrapper(), replaceFixture(originalWrapper, originalId, rotatedId));
 
   lakeBuild(["WidgetImports"], makePack("old-runtime"), /missing role infoviewWidget/);
   lakeBuild(["WidgetImports"], makePack("wrong-type", widget, { mediaType: "text/plain" }),
