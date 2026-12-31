@@ -94,10 +94,12 @@ def titleOf (props : LabelProps) : RuntimeM Js.String := props.title
 | Lean | TypeScript |
 | --- | --- |
 | `js%{ title, delay := 2 }` | `{ title, delay: 2 }` |
-| `js%{ delay? := value }`, `js%{ delay? }` | leaves the property out for `none` |
+| `js%{ delay? := value }` | leaves the property out for `none` |
+| `js%{ delay? }` | the same, for a Lean variable named `delay?` |
 | `js%{ "data-x"? := value }` | the same for a quoted name |
 | `js%{ if c then { delay := 2 } }` | `{ ...(c && { delay: 2 }) }` |
 | `js%{ ...base, title }` | `{ ...base, title }`; `base` may be an `Option` |
+| `js%{ ...(if c then some base else none) }` | `{ ...(c && base) }` |
 | `js_object Wide extends LabelProps where` | `interface Wide extends LabelProps` |
 
 - **One object per run:** a value of a `js_object` type is the JavaScript object
@@ -105,7 +107,13 @@ def titleOf (props : LabelProps) : RuntimeM Js.String := props.title
   creates a new object: build it once and reuse it where identity matters, as
   for a memoized React child.
 - **Open objects:** with the type `Js.Object` or `Js.Any`, names are not checked.
-  A `let` whose type is not known from its use needs one of these types.
+  A literal needs a type where its use does not give one, as in a `let` or an argument
+  of a generic function such as `Js.JSON.stringify`.
+- **Absent or `undefined`:** `delay? := none` leaves the property out. Only a value of a
+  type such as `Js.UndefinedOr` writes a property that is `undefined`.
+- **Copies:** `...base` copies before the values after it run, as in JavaScript. In an
+  object with a declared type, `base` needs a declared type too, and the properties that
+  both have must agree on their types.
 - **Property values:** JavaScript values, `Bool` and `Float` work directly. Text
   needs `js#"..."` or `.toJs`. An instance of `Js.Property` adds a type of your
   own, and must not hide an expensive conversion.

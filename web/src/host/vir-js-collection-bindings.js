@@ -37,14 +37,11 @@ function objectFromLiteralFields(fields) {
   return object;
 }
 
-// A literal's names never change, so each layout is parsed once. Layouts are
-// constants of the loaded programs, which bounds the map; it holds only strings.
-const literalLayouts = new Map();
-
 // Takes layout, values and present bits. `layout` is JSON for [name] or [name, slot] entries, in source order. An entry
 // with a slot is present only when that bit of `present` is set, and `values`
-// holds the present values alone.
-function objectFromLiteralLayout({ fst: layout, snd: { fst: values, snd: present } }) {
+// holds the present values alone. Names never change, so `literalLayouts` keeps
+// each parsed layout for as long as the runtime.
+function objectFromLiteralLayout(literalLayouts, { fst: layout, snd: { fst: values, snd: present } }) {
   let entries = literalLayouts.get(layout);
   if (entries === undefined) literalLayouts.set(layout, entries = JSON.parse(layout));
   const object = {};
@@ -59,7 +56,11 @@ function objectFromLiteralLayout({ fst: layout, snd: { fst: values, snd: present
 
 function spreadProperties(object, source) {
   const copy = { ...source };
-  for (const name of Reflect.ownKeys(copy)) defineLiteralProperty(object, name, copy[name]);
+  const names = Reflect.ownKeys(copy);
+  // As above, without an array iterator.
+  for (let index = 0; index < names.length; index++) {
+    defineLiteralProperty(object, names[index], copy[names[index]]);
+  }
   return undefined;
 }
 
@@ -116,7 +117,6 @@ const JS_COLLECTION_BINDINGS = Object.freeze({
   "js.construction.element": (array, value) => defineLiteralProperty(array, array.length, value),
   "js.construction.arrayFromValues": arrayFromLiteralValues,
   "js.construction.objectFromFields": objectFromLiteralFields,
-  "js.construction.objectFromLayout": objectFromLiteralLayout,
   "js.construction.spread": spreadProperties,
   "js.object.set": (object, name, value) => {
     object[name] = value;
@@ -171,5 +171,9 @@ const JS_COLLECTION_BINDINGS = Object.freeze({
 });
 
 export function createJsCollectionHostBindings() {
-  return { ...JS_COLLECTION_BINDINGS };
+  const literalLayouts = new Map();
+  return {
+    ...JS_COLLECTION_BINDINGS,
+    "js.construction.objectFromLayout": (literal) => objectFromLiteralLayout(literalLayouts, literal),
+  };
 }

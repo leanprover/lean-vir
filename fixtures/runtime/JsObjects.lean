@@ -39,6 +39,16 @@ def open_ (receive : Js.Function1 PanelOptions Unit) (options : PanelOptions) : 
 @[vir_export] def openLater (receive : Js.Function1 PanelOptions Unit) (late : Bool) : DomM Unit := do
   open_ receive (← js%{ mode := js#"side", delay? := if late then some 2 else none })
 
+/-- As in JavaScript, `...base` copies before the next value runs. -/
+@[vir_export] def copyThenRun (base : PanelOptions) (change : Js.Function1 PanelOptions Js.String) :
+    RuntimeM PanelOptions :=
+  js%{ ...base, mode := ← change.call base }
+
+/-- An open object takes the same values as a typed one. -/
+@[vir_export] def openValues (delay : Bool) : RuntimeM Js.Object :=
+  js%{ flag := true, count := 1, low := -2.5, delay? := if delay then some 2.0 else none,
+       inner := js%{ flag := false }, ...(js%{ last := 3 }) }
+
 /-! A memoized component whose props are a typed object. -/
 
 js_object ButtonStyle where
@@ -163,6 +173,84 @@ def twice (item : Js.String) : RuntimeM (Row Js.String) := js%{ item, item }
 def noType (value : Js.String) : RuntimeM Unit := do
   let _ ← js%{ value }
 
+/-! A type declares each property once, and a value of it is a value of its parent. -/
+
+private js_object Secret where
+  token : Js.String
+  "aria-label"? : Js.String
+  "odd?" : Bool
+
+private def secret (token : Js.String) : RuntimeM Secret := js%{ token, "aria-label" := token, "odd?" := true }
+
+js_object Labelled where
+  label : Js.String
+  extra : Js.Any
+  "data-*" : Js.String
+
+js_object Narrower extends Labelled where
+  extra : Float
+
+/-- error: `Js.String` is not an object type. Declare it with `js_object`, or extend `Js.Object` -/
+#guard_msgs in
+js_object FakeString extends Js.String where
+  label : Js.String
+
+/-- error: property `label` has type `Float`, but the object already has `label : Js.String` -/
+#guard_msgs in
+js_object OtherType extends Labelled where
+  label : Float
+
+/-- error: property `label` is required by the parent type -/
+#guard_msgs in
+js_object LessLabelled extends Labelled where
+  label? : Js.String
+
+/-- error: property `data-count` has type `Float`, but the object already has `data-* : Js.String` -/
+#guard_msgs in
+js_object OutsidePattern extends Labelled where
+  "data-count" : Float
+
+/-- error: property `a` is declared twice -/
+#guard_msgs in
+js_object Twice where
+  a? : Js.String
+  a : Js.String
+
+/--
+error: Lean uses `Reserved.handle` for the object itself. Write `set_option js_object.accessors false in` before `js_object`, and read properties with `Js.Object.get`
+-/
+#guard_msgs in
+js_object Reserved where
+  handle : Js.String
+
+js_object CountData where
+  "data-count" : Float
+
+js_object AnyCountData where
+  "data-*" : Float
+
+js_object LabelData where
+  "data-count" : Js.String
+  "data-*" : Js.String
+
+/-- error: property `data-count` has type `Float` here, but `data-count` of `LabelData` has type `Js.String` -/
+#guard_msgs in
+def spreadExact (base : CountData) (text : Js.String) : RuntimeM LabelData :=
+  js%{ "data-count" := text, ...base }
+
+/-- error: property `data-*` has type `Float` here, but `data-count` of `LabelData` has type `Js.String` -/
+#guard_msgs in
+def spreadPattern (base : AnyCountData) (text : Js.String) : RuntimeM LabelData :=
+  js%{ "data-count" := text, ...base }
+
+/-- error: `...` cannot be written under `if`. Write `...(if condition then some base else none)` instead -/
+#guard_msgs in
+def spreadUnderIf (c : Bool) (base : Js.Object) : RuntimeM Js.Object := js%{ if c then { ...base } }
+
+abbrev MakesPanel := RuntimeM PanelOptions
+
+def throughAlias (mode : Js.String) : MakesPanel := js%{ mode }
+
 /-- error: creating an object is an action; write `← js%{ ... }` -/
 #guard_msgs in
 def noArrow (mode : Js.String) : PanelOptions := js%{ mode }
@@ -195,5 +283,25 @@ js_object IconProps where
 #guard_msgs in
 def badChildren (Icon : FunctionComponent IconProps) (name : Js.String) : ReactM Node :=
   jsx%{<Icon name={name}>text</Icon>}
+
+js_object CountChildren where
+  children : Float
+
+/-- error: children between tags are a `Node`, but `children` of `CountChildren` has type `Float` -/
+#guard_msgs in
+def wrongChildren (Count : FunctionComponent CountChildren) : ReactM Node := jsx%{<Count>text</Count>}
+
+js_object KeyProps where
+  key : Js.String
+
+/--
+error: React keeps `key` for itself, so a component never sees it. Give the property of `KeyProps` another name
+-/
+#guard_msgs in
+def keyProp (Item : FunctionComponent KeyProps) (key : Js.String) : ReactM Node := jsx%{<Item key={key}/>}
+
+/-- error: duplicate JSX prop `id` -/
+#guard_msgs in
+def twiceInTag : ReactM Node := jsx%{<div id="a" id="b"/>}
 
 end Vir.Fixtures.JsObjects

@@ -103,7 +103,7 @@ def Label : RuntimeM (FunctionComponent LabelProps) :=
 ```
 
   Omitting an optional prop writes no property, and reading it gives
-  `Js.UndefinedOr`. Declare `children` to accept children. Pass `key={id}`
+  `Js.UndefinedOr`. Declare `children : Node`, or `children? : Node`, to accept children. Pass `key={id}`
   separately (native string/number/bigint, optionally null/undefined); React
   consumes it as element metadata. **Types are static contracts only:** reading
   a prop does not validate untrusted external/RPC data. Lowercase tags and

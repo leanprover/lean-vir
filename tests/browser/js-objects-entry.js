@@ -46,6 +46,12 @@ globalThis.runJsObjects = async (wasmBytes, packageBytes) => {
   result.options = seen;
   result.plain = seen.every(value => Object.getPrototypeOf(value) === Object.prototype);
 
+  const counter = () => ({ mode: "side", get delay() { return this.count++; }, count: 5 });
+  const change = object => { object.count = 50; return "full"; };
+  const base = counter();
+  result.order = { lean: call("copyThenRun", counter(), change), js: { ...base, mode: change(base) } };
+  result.open = [false, true].map(delay => call("openValues", delay));
+
   // Styles.
   const styled = counted(() => call("buttonStyle", false));
   const style = styled.value;

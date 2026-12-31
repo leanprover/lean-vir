@@ -5,7 +5,7 @@
    `js%{ title, delay? := value, ...base }`. Names, types and missing properties
    are checked, and editors complete names. `js%{ }` now takes its type from its
    use: annotate a `let` with `Js.Object` where that is not known. Duplicate
-   names are errors. In JSX, component props declared with `js_object` replace
+   names are errors, also for JSX attributes. In JSX, component props declared with `js_object` replace
    `Js S` schemas: change `structure S` to `js_object S`, `Js S` to `S`,
    `js_field% props "title"` to `props.title`, and a field tagged
    `[js_optional]` to `title?`. `js_field%` and `js_optional` are removed.

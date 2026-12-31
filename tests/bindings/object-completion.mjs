@@ -28,7 +28,7 @@ const cases = [
 
 const server = spawn("lake", ["env", "lean", "--server"], { stdio: ["pipe", "pipe", "inherit"] });
 let buffer = Buffer.alloc(0), id = 0;
-const replies = new Map(), finished = new Map();
+const replies = new Map(), finished = new Map(), errors = new Map();
 server.stdout.on("data", chunk => {
   buffer = Buffer.concat([buffer, chunk]);
   for (;;) {
@@ -40,6 +40,8 @@ server.stdout.on("data", chunk => {
     buffer = buffer.subarray(end);
     if (message.method === "$/lean/fileProgress" && message.params.processing.length === 0)
       finished.get(message.params.textDocument.uri)?.();
+    else if (message.method === "textDocument/publishDiagnostics")
+      errors.set(message.params.uri, message.params.diagnostics.filter(({ severity }) => severity === 1));
     else if (!message.method) replies.get(message.id)?.(message);
   }
 });
@@ -84,7 +86,12 @@ await Promise.all(Array.from({ length: 4 }, async () => {
     const reply = await request("textDocument/completion", { textDocument: { uri },
       position: { line: before.length - 1, character: before.at(-1).length } });
     const labels = (reply.result?.items ?? reply.result ?? []).map(item => item.label);
-    const good = expected.every(label => labels.includes(label));
+    // A declaration that does not parse must not pass because Lean skipped a part of it.
+    const declaration = marked.slice(0, at).lastIndexOf("def ");
+    const line = marked.slice(0, declaration).split("\n").length - 1;
+    const broken = (errors.get(uri) ?? []).filter(({ range }) => range.start.line < line);
+    const good = broken.length === 0 && expected.every(label => labels.includes(label));
+    for (const { message } of broken) console.log(`     ${message}`);
     if (!good) failures += 1;
     console.log(`${good ? "ok  " : "FAIL"} ${name}: ${labels.length} (${labels.slice(0, 4).join(", ")})`);
     send({ method: "textDocument/didClose", params: { textDocument: { uri } } });

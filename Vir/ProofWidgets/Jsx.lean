@@ -182,7 +182,10 @@ private meta def viewAttrs (attrs : Array Attr) : Lean.Elab.Term.TermElabM Attrs
       throwErrorAt attr "JSX object spread is not implemented; use @props=\{value} to pass exact native props"
     | .interp false _ =>
       throwErrorAt attr "JSX attributes must be named; use @props=\{value} to pass exact native props"
+  let mut names : Array String := #[]
   for attr in named do
+    if names.contains attr.name then throwErrorAt attr.ref "duplicate JSX prop `{attr.name}`"
+    names := names.push attr.name
     if attr.name == "__proto__" then
       throwErrorAt attr.ref "JSX attributes do not support `__proto__`; use explicit property operations for prototype semantics"
   return .named named
@@ -205,12 +208,13 @@ private meta def tableAttributes (type : Name) (table : Array Lean.Vir.Js.Proper
     let mut stop := start
     while !stop.atEnd source && (stop.get source).isWhitespace do stop := stop.next source
     if start < stop then Lean.Vir.Js.addGapCompletion ⟨start.byteIdx + 1⟩ stop type
-  let mut names : Array String := #[]
+  if table.any (·.name == "key") then
+    throwErrorAt tag "React keeps `key` for itself, so a component never sees it. \
+      Give the property of `{.ofConstName type}` another name"
+  let names := attrs.map (·.name)
   let mut checked := #[]
   for attr in attrs do
     let name := attr.name
-    if names.contains name then throwErrorAt attr.ref "duplicate JSX prop `{name}`"
-    names := names.push name
     if name == "key" then
       checked := checked.push { attr with value := ← withRef attr.ref `(vir_native_key% $(attr.value)) }
       continue
@@ -226,8 +230,15 @@ private meta def tableAttributes (type : Name) (table : Array Lean.Vir.Js.Proper
     let given := if info.name == "children" then hasChildren else names.contains info.name
     unless info.optional || given do
       throwError "missing `{info.name}` for `{.ofConstName type}`"
-  if hasChildren && !table.any (·.name == "children") then
-    throwErrorAt tag "`{.ofConstName type}` has no `children` property"
+  if hasChildren then
+    let some info := table.find? (·.name == "children") |
+      throwErrorAt tag "`{.ofConstName type}` has no `children` property"
+    let mut children ← Lean.Meta.whnfR info.type
+    while #[``Lean.Vir.Js.UndefinedOr, ``Lean.Vir.Js.Nullable].any (children.isAppOfArity · 1) do
+      children ← Lean.Meta.whnfR children.appArg!
+    unless #[``Lean.Vir.React.Node, ``Lean.Vir.Js.Any].any children.isConstOf do
+      throwErrorAt tag "children between tags are a `Node`, but `children` of `{.ofConstName type}` \
+        has type `{info.type}`"
   return checked
 
 private meta def propsTable? (component : Ident) :
@@ -296,7 +307,7 @@ private meta def childActions (elem : ElementView) : Lean.Elab.Term.TermElabM (A
   return actions
 
 private meta def transformElement (elem : ElementView) (attrs : AttrsView)
-    (sealProps : Bool) : Lean.Elab.Term.TermElabM Term := do
+    (children : Array Term) (sealProps : Bool) : Lean.Elab.Term.TermElabM Term := do
   let tag ← elem.startTag.name.view
   let propsId := mkIdent (← MonadQuotation.addMacroScope `props)
   let childrenId := mkIdent (← MonadQuotation.addMacroScope `children)
@@ -312,7 +323,7 @@ private meta def transformElement (elem : ElementView) (attrs : AttrsView)
     -- fails, later attribute effects have already run; children have not.
     writes := writes.push <| ← `(doElem|
       let $propsId ← Lean.Vir.Js.Construction.objectFromLayout ($(quote layout), #[$[$values],*], 0))
-  let childValues ← (← childActions elem).mapM fun action => `(← ($action))
+  let childValues ← children.mapM fun action => `(← ($action))
   -- Likewise, all child effects run before structural lifting defines any
   -- child-array index. A lifting failure can follow later child effects than
   -- the former per-child path. Keep this policy explicit in JSX tests.
@@ -342,12 +353,12 @@ private meta def elabElement (stx : Element) : Lean.Elab.Term.TermElabM Lean.Exp
   unless isComponent do
     stx.checkNoVoidChildren
   let attrs ← viewAttrs elem.startTag.attrs
+  let children ← childActions elem
   let (attrs, sealProps) ← match attrs with
     | .named named =>
       if isComponent then
         if let some (type, table) ← propsTable? (← componentIdent elem.startTag.name) then
-          pure (.named (← tableAttributes type table elem.startTag.name named
-            !(← childActions elem).isEmpty), true)
+          pure (.named (← tableAttributes type table elem.startTag.name named !children.isEmpty), true)
         else pure (attrs, false)
       else
         let named ← named.mapM fun attr => do
@@ -355,7 +366,7 @@ private meta def elabElement (stx : Element) : Lean.Elab.Term.TermElabM Lean.Exp
           return { attr with value := ← withRef attr.ref `(vir_native_style% $(attr.value)) }
         pure (.named named, false)
     | .exact _ => pure (attrs, false)
-  Lean.Elab.Term.elabTerm (← transformElement elem attrs sealProps) none
+  Lean.Elab.Term.elabTerm (← transformElement elem attrs children sealProps) none
 
 /-- Returns the root element of a `jsx%{...}` literal. Surrounding whitespace and
 HTML comments are allowed; any other content is an error. -/

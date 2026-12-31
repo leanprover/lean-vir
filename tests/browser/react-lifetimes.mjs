@@ -113,6 +113,11 @@ export async function smokeBrowserJsObjects(
     { mode: "side", delay: 2 },
   ]);
   assert.equal(result.plain, true);
+  // The copy happens before the call that changes `count`.
+  assert.deepEqual(result.order.js, { mode: "full", delay: 5, count: 6 });
+  assert.deepEqual(result.order.lean, result.order.js);
+  const open = { flag: true, count: 1, low: -2.5, inner: { flag: false }, last: 3 };
+  assert.deepEqual(result.open, [open, { ...open, delay: 2 }]);
   assert.deepEqual(result.style, { display: "grid", gap: "8px", opacity: 0.5, "--accent": "red" });
   const names = Array.from({ length: 34 }, (_, index) => `p${index}`);
   assert.deepEqual(result.many, [0, 33, 99].map(skip =>
