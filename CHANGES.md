@@ -7,6 +7,10 @@
    or `Js.NodeList HTMLElement` annotation on `"select"`/`"option"` can pass
    `(as := HTMLElement)` or omit the annotation. Also aligns `browser.event.formValue`
    for cross-realm `<select>` and `<textarea>` elements (#441).
+ - [infoview] Prepare the runtime RPC response at build time so each Lean
+   worker can serve Wasm without encoding it again. Import `Vir.Resources.Runtime`
+   explicitly for the full bundle or `Vir.Resources.Members` for bundle
+   projections (#444).
  - [interface] Expose `ExpectedSignature.toJsonValue`, `InterfaceType.toJsonValue`,
    `InterfaceEffect.toJsonValue`, `ClassifiedSignature.toExpectedSignatureJsonValue`,
    and `Lean.ToJson` instances so callers can embed the canonical wire projection

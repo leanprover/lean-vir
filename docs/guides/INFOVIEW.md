@@ -96,15 +96,21 @@ updates reuse the component; configuration or package-byte changes remount it.
 ### Serving Wasm from the runtime pack
 
 `Vir.Infoview` includes `Vir.Infoview.Runtime`, which registers
-`Lean.Vir.Infoview.readRuntime` and embeds the selected pack in the Lean
-server. The first request encodes the Wasm payload. Subsequent sessions in
-that server reuse the encoded response while the module stays loaded.
+`Lean.Vir.Infoview.readRuntime`. During the build, Lean validates the selected
+pack and embeds its content ID, descriptor JSON and Base64 Wasm in a separate
+data module. Each file worker parses the descriptor on first use and shares the
+response across sessions. Changing the selected pack rebuilds the data module.
+
+For access to the complete bundle, import `Vir.Resources.Runtime` explicitly.
+Import `Vir.Resources.Members` for bundle projections. Applications that need
+both the complete bundle and the RPC embed both representations.
+
 The generated `MyWidget.widgetProps` leaves `wasmPath` empty.
 Existing activations with the shared shell and those props also use the RPC.
 
 For a project-relative Wasm file from the same build, pass explicit props to
 the shared shell. This also supports projects that import only
-`Vir.Infoview.Widget` to avoid embedding the full runtime.
+`Vir.Infoview.Widget` to omit the embedded Wasm response.
 
 ```lean
 def projectProps : Lean.Vir.Infoview.WidgetProps :=
