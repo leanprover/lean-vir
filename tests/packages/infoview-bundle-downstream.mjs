@@ -247,11 +247,14 @@ try {
   // Only a private dependency of the imported view changes. Keep every Lake artifact.
   const fingerprint = () => readFileSync(path.join(consumer, "widget-fingerprint.txt"), "utf8");
   const before = fingerprint();
+  const dynamicWrapper = () => readFileSync(path.join(consumer, "dynamic-widget.js"), "utf8");
+  const originalDynamic = dynamicWrapper();
   const helper = path.join(consumer, "WidgetBodyHelper.lean");
   const original = readFileSync(helper, "utf8");
   writeFileSync(helper, replaceFixture(original, "initial widget text", "updated widget text"));
   lakeBuild(["WidgetImports"], selected);
   assert.notEqual(fingerprint(), before, "the retained widget must include the updated helper body");
+  assert.equal(dynamicWrapper(), originalDynamic, "the dynamic wrapper must survive program edits");
   writeFileSync(helper, original);
   lakeBuild(["WidgetImports"], selected);
   assert.equal(fingerprint(), before, "reverting the helper must restore the original widget fingerprint");
@@ -286,6 +289,7 @@ try {
   assert.deepEqual(readFileSync(embedded), widget);
   assert.equal(fingerprint(), before);
   assert.equal(wrapper(), replaceFixture(originalWrapper, originalId, rotatedId));
+  assert.equal(dynamicWrapper(), replaceFixture(originalDynamic, originalId, rotatedId));
 
   lakeBuild(["WidgetImports"], makePack("old-runtime"), /missing role infoviewWidget/);
   lakeBuild(["WidgetImports"], makePack("wrong-type", widget, { mediaType: "text/plain" }),

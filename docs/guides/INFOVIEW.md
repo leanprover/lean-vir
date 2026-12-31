@@ -64,8 +64,9 @@ Reserve those names in the namespace. If you already declare a custom
 `@[widget_module] def widget` there, rename it and update its activations.
 The generated module imports the shared shell by hash and supplies the package
 identity. Its source changes with the fingerprint, so the editor may remount
-the panel after a code change. Use the shared shell with explicit props below
-when the shell itself must keep its identity across factory changes.
+the panel after a code change. Use
+[`embeddedWidget`](#keeping-a-custom-panel-mounted) when the shell must keep
+its identity across factory changes.
 For each package generation, the shell creates a fresh runtime with its own
 browser bindings, invokes `irPackage.entry`, and renders the returned component
 inside the Infoview tree so all surrounding React contexts are inherited
@@ -122,6 +123,38 @@ show_panel_widgets [local Lean.Vir.Infoview.widget with projectProps]
 A nonempty path uses `readAsset`. An omitted path or `""` selects
 `readRuntime`. The shell never falls back between sources. If the runtime RPC
 is missing, import `Vir.Infoview` and restart the Lean server.
+
+### Keeping a custom panel mounted
+
+Use `Lean.Vir.Infoview.embeddedWidget` with dynamic props when the panel owns
+document state that should survive program edits. Import `Vir.Infoview` for
+the embedded runtime RPC. For a panel without custom JS, write
+
+```lean
+show_panel_widgets [local Lean.Vir.Infoview.embeddedWidget with MyWidget.widgetProps]
+```
+
+For a custom React owner, mark `__VIR_SHELL__` as external in the bundler.
+Resolve it once in the owner's module, independently of the current program.
+
+```lean
+@[widget_module]
+def preview : Lean.Widget.Module where
+  javascript := (include_str "preview.js").replace "__VIR_SHELL__"
+    s!"widget_module:hash,{Lean.Vir.Infoview.embeddedWidget.javascriptHash.val}"
+
+show_panel_widgets [local preview with MyWidget.widgetProps]
+```
+
+The default component forwards the current props, including native values
+such as a React component supplied by the owner. It binds the pack ID from
+the same validated input as the shell. Its module hash stays stable across
+program edits and changes when the pack rotates.
+
+A nonempty `wasmPath` still requests a project asset. If a separate worker
+needs that path, keep it in the owner and pass `wasmPath: ""` to the panel
+to use the embedded runtime. Use `Lean.Vir.Infoview.widget` for unpinned reads
+or the named loader exports below.
 
 ### Opening other programs from a custom widget module
 
@@ -248,9 +281,10 @@ module. Within the same widget configuration, the shell compares the full
 package SHA-256 and compiled module identity before replacing a healthy
 component. Each changed program gets fresh runtime state and browser bindings.
 
-Direct activations of the shared shell with `widgetProps` and explicit file
-paths read from the server on each acquisition. `readAsset` returns the path
-and Base64 bytes only. Paths and timestamps never identify compiled code.
+Direct activations of `Lean.Vir.Infoview.widget` with `widgetProps` and all
+explicit file paths read from the server on each acquisition. `readAsset`
+returns the path and Base64 bytes only. Paths and timestamps never identify
+compiled code.
 Calling `acquireRuntimeWasm` explicitly still retrieves independently
 transferable bytes even when the shell already has the compiled module.
 Rebuild the Lean provider and generated Infoview JS together on protocol changes.
