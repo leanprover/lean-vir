@@ -264,6 +264,11 @@ js_object Event where
 
 def childOf (event : JsObjects.Event) : RuntimeM Node := event.child
 
+js_object _root_.Vir.Fixtures.JsObjectsAtRoot where
+  title : Js.String
+
+def rootTitle (value : JsObjectsAtRoot) : RuntimeM Js.String := value.title
+
 abbrev Amount := Js.String
 abbrev Priced.Amount := Js Float
 
