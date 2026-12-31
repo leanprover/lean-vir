@@ -239,7 +239,9 @@ open Lean Elab Command in
   if name.getId.hasMacroScopes then
     throwErrorAt name "a macro that declares a `js_object` needs a fixed name, such as `$(mkIdent `Options)`"
   -- The full name, as another `T` can be in scope, or a property can be called like its type.
-  let fullName := mkIdentFrom name (`_root_ ++ (← getCurrNamespace) ++ name.getId)
+  let currNamespace ← getCurrNamespace
+  let fullName := if name.getId.getRoot == `_root_ then name
+    else mkIdentFrom name (`_root_ ++ currNamespace ++ name.getId)
   let self ← `($fullName $args*)
   let sub (suffix : Name) := mkIdentFrom name (fullName.getId ++ suffix)
   let ofHandle := sub `unsafeFromHandle

@@ -114,7 +114,8 @@ Properties use `:=`, not `:`.
 - **Absent or `undefined`:** `delay? := none` leaves the property out. Only a value of a
   type such as `Js.UndefinedOr` writes a property that is `undefined`.
 - **Effects:** `←` inside a literal runs where it is written: after the values before it,
-  and under `if` only when the condition holds.
+  and under `if` only when the condition holds. A `return` inside a value ends the literal,
+  not the function around it.
 - **Copies:** `...base` copies before the values after it run, as in JavaScript. In an
   object with a declared type, `base` needs a declared type too, and the properties that
   both have must agree on their types. As in TypeScript, the copy includes properties that
