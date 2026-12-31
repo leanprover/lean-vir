@@ -91,6 +91,7 @@ try {
       'require lean_vir from "../producer"',
       "@[default_target] lean_exe native_imports where",
       "  root := `NativeImports",
+      "lean_lib HandleImports",
       "lean_lib AssetImports",
       "lean_lib BrowserImports",
       "lean_lib WidgetImports",
@@ -102,6 +103,11 @@ try {
     ].join("\n"),
   );
   for (const [module, lines] of [
+    ["HandleImports", [
+      "import Vir.Infoview.Panel.Types",
+      "#check Lean.Vir.Infoview.PanelWidgetProps",
+      "#check Lean.Vir.Infoview.RpcSession",
+    ]],
     ["AssetImports", [
       "import Vir.Infoview.Assets",
       '#guard Lean.Vir.Infoview.base64Encode "widget".toUTF8 == "d2lkZ2V0"',
@@ -115,8 +121,6 @@ try {
       "#check Lean.Vir.Infoview.prepareWidgetPackage",
       "#check Lean.Vir.Infoview.WidgetPackagePreparationError",
       "#check Vir.Interface.ExpectedSignature.matches",
-      "#check Lean.Vir.Infoview.RpcSession",
-      "#check Lean.Vir.Infoview.PanelWidgetProps",
       'def main : IO Unit := IO.println "native Infoview imports ok"',
     ]],
     ["BrowserImports", [
@@ -181,13 +185,21 @@ try {
     const setup = path.join(consumer, ".lake/build/ir", module + ".setup.json");
     return JSON.parse(readFileSync(setup, "utf8")).dynlibs.map(file => path.basename(file));
   }
-  buildWithoutPack(["AssetImports"]);
-  const assets = importedLibraries("AssetImports");
+  function buildWithoutCompiler(module) {
+    buildWithoutPack([module]);
+    const libraries = importedLibraries(module);
+    assert.ok(libraries.every(name => !/VirInfoviewServer|VirCompiler|VirPackage\./.test(name)),
+      `${module} must not load the package compiler`);
+    assert.ok(!existsSync(path.join(leanArtifacts, "Package.olean")));
+    assert.ok(!existsSync(path.join(leanArtifacts, "..", "GeneratePackage.olean")));
+    return libraries;
+  }
+  const handles = buildWithoutCompiler("HandleImports");
+  assert.ok(!handles.some(name => name.includes("VirInfoviewAssets")),
+    "handle-only clients must not load the asset RPC");
+  assert.ok(!existsSync(path.join(leanArtifacts, "Assets.olean")));
+  const assets = buildWithoutCompiler("AssetImports");
   assert.ok(assets.some(name => name.includes("VirInfoviewAssets")), "asset RPC must load natively");
-  assert.ok(assets.every(name => !/VirInfoviewServer|VirCompiler|VirPackage\./.test(name)),
-    "asset-only clients must not load the package compiler");
-  assert.ok(!existsSync(path.join(leanArtifacts, "Package.olean")));
-  assert.ok(!existsSync(path.join(leanArtifacts, "..", "GeneratePackage.olean")));
   buildWithoutPack([]);
   assert.ok(importedLibraries("NativeImports").some(name => name.includes("VirInfoviewServer")),
     "package RPC must load natively");
