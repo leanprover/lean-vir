@@ -69,15 +69,21 @@ scoped macro "js#let" "(" first:ident "," second:ident ")" " := " value:term : d
   `(doElem| js#let ($first, $second) ← pure $value)
 
 /-- How a value written in an object literal becomes a JavaScript property. `view` is
-the type that reading the property gives back. Every instance must cost O(1): JavaScript
-values are stored as they are, and text needs an explicit `Js.String`. -/
+the type of the stored value, which reading the property gives back. Every instance must
+cost O(1): JavaScript values are stored as they are, and text needs an explicit
+`Js.String`. -/
 class Property (α : Type) (view : outParam Type) where
-  toProperty : α → RuntimeM Js.Any
+  toProperty : α → RuntimeM view
 
-@[inline] instance [JsHandleView α] : Property α α := ⟨fun value => pure (Js.erase value)⟩
-@[inline] instance : Property Bool (Js Bool) := ⟨fun value => return Js.erase (← JsValue.ofBool value)⟩
+@[inline] instance [JsHandleView α] : Property α α := ⟨fun value => pure value⟩
+@[inline] instance : Property Bool (Js Bool) := ⟨JsValue.ofBool⟩
 -- The default, so that `count := 1` works in an open object.
-@[default_instance high, inline] instance : Property Float (Js Float) := ⟨fun value => return Js.erase (← JsValue.ofFloat value)⟩
+@[default_instance high, inline] instance : Property Float (Js Float) := ⟨JsValue.ofFloat⟩
+
+/-- The value to store for a property. -/
+@[inline] def Property.Internal.write {α view : Type} [Property α view] [JsHandleView view] (value : α) :
+    RuntimeM Js.Any := do
+  return Js.erase (← Property.toProperty value)
 
 /-- A property that is always present. -/
 @[inline] def Property.Internal.read (α : Type) {view : Type} [Property α view] [JsHandleView view]
@@ -190,6 +196,30 @@ private meta def fieldName (field : Lean.Syntax) : Lean.Elab.Term.TermElabM (_ro
 private meta def reservedAccessors : _root_.Array _root_.String :=
   #["handle", "mk", "unsafeFromHandle", "_properties"]
 
+/-- The declared type of a property of an object type. -/
+syntax (name := propertyType) "vir_js_property_type% " term:max str : term
+
+open Lean Elab Term in
+@[term_elab propertyType] meta def elabPropertyType : TermElab := fun stx _ => do
+  let `(vir_js_property_type% $object $name) := stx | throwUnsupportedSyntax
+  let some (_, table) ← objectTable? (← elabType object) | throwUnsupportedSyntax
+  let some info := findProperty? table name.getString | throwUnsupportedSyntax
+  return info.type
+
+open Lean Elab Command in
+/-- Elaborates a generated command, and stops at the first one with an error: the rest
+would repeat it, and Lean panics if a name is registered twice. -/
+private meta def elabGenerated (command : Syntax) : CommandElabM Unit := do
+  let before := (← get).messages
+  modify fun s => { s with messages := {} }
+  let mut failed := true
+  try
+    elabCommand command
+    failed := (← get).messages.hasErrors
+  finally
+    modify fun s => { s with messages := before ++ s.messages }
+  if failed then throwAbortCommand
+
 open Lean Elab Command in
 @[command_elab jsObjectCmd] meta def elabJsObject : CommandElab := fun stx => do
   let `($[$doc?:docComment]? $[$vis?:visibility]? js_object $name $params* $[extends $parent?]? where $[$fields:jsObjectField]*) := stx
@@ -201,32 +231,36 @@ open Lean Elab Command in
   let implicits ← params.mapM fun param => match param with
     | `(bracketedBinder| ($ids* : $type)) => `(bracketedBinder| {$ids* : $type})
     | _ => throwUnsupportedSyntax
-  let self ← `($name $args*)
   if let some parentStx := parent? then
     liftTermElabM <| Term.elabBinders params fun _ => do
       let type ← Term.elabType parentStx
       unless (← Meta.whnfR type).isConstOf ``Js.Object || (← objectTable? type).isSome do
         throwErrorAt parentStx "`{type}` is not an object type. Declare it with `js_object`, or extend `Js.Object`"
-  let sub (suffix : Name) := mkIdentFrom name (name.getId ++ suffix)
+  if name.getId.hasMacroScopes then
+    throwErrorAt name "a macro that declares a `js_object` needs a fixed name, such as `$(mkIdent `Options)`"
+  -- The full name, as another `T` can be in scope, or a property can be called like its type.
+  let fullName := mkIdentFrom name (`_root_ ++ (← getCurrNamespace) ++ name.getId)
+  let self ← `($fullName $args*)
+  let sub (suffix : Name) := mkIdentFrom name (fullName.getId ++ suffix)
   let ofHandle := sub `unsafeFromHandle
   -- The constructor of a private structure is private already.
   if vis?.any (·.raw.isOfKind ``Parser.Command.private) then
-    elabCommand (← `($[$doc?:docComment]? @[vir_js_interface] $[$vis?:visibility]? structure $name $params* extends $parent:term where
+    elabGenerated (← `($[$doc?:docComment]? @[vir_js_interface] $[$vis?:visibility]? structure $name $params* extends $parent:term where
       mk ::))
   else
-    elabCommand (← `($[$doc?:docComment]? @[vir_js_interface] $[$vis?:visibility]? structure $name $params* extends $parent:term where
+    elabGenerated (← `($[$doc?:docComment]? @[vir_js_interface] $[$vis?:visibility]? structure $name $params* extends $parent:term where
       private mk ::))
-  elabCommand (← `(@[inline] $[$vis?:visibility]? def $ofHandle $implicits* (handle : Lean.Vir.JsHandle) : $self :=
+  elabGenerated (← `(@[inline] $[$vis?:visibility]? def $ofHandle $implicits* (handle : Lean.Vir.JsHandle) : $self :=
     ⟨Lean.Vir.JsHandleView.unsafeFromHandle handle⟩))
-  elabCommand (← `(@[inline] $[$vis?:visibility]? instance $implicits:bracketedBinder* : Lean.Vir.JsHandleView $self where
+  elabGenerated (← `(@[inline] $[$vis?:visibility]? instance $implicits:bracketedBinder* : Lean.Vir.JsHandleView $self where
     toHandle value := value.handle
     unsafeFromHandle := $ofHandle))
-  elabCommand (← `(@[inline] $[$vis?:visibility]? instance $implicits:bracketedBinder* : CoeOut $self $parent :=
+  elabGenerated (← `(@[inline] $[$vis?:visibility]? instance $implicits:bracketedBinder* : CoeOut $self $parent :=
     ⟨fun value => Lean.Vir.JsHandleView.unsafeCast value⟩))
   if parent?.isSome then
-    elabCommand (← `($[$vis?:visibility]? instance $implicits:bracketedBinder* : Lean.Vir.Js.Extends $self $parent :=
+    elabGenerated (← `($[$vis?:visibility]? instance $implicits:bracketedBinder* : Lean.Vir.Js.Extends $self $parent :=
       Lean.Vir.Js.Extends.unsafeIntro))
-  let declName ← liftTermElabM <| realizeGlobalConstNoOverloadWithInfo name
+  let declName ← liftTermElabM <| realizeGlobalConstNoOverloadWithInfo fullName
   let table ← liftTermElabM <| Term.elabBinders params fun xs => do
     let mut table : _root_.Array PropertyInfo := #[]
     if let some (_, inherited) ← objectTable? (← Term.elabType parent) then
@@ -242,6 +276,7 @@ open Lean Elab Command in
       let type ← Term.elabType type
       Term.synthesizeSyntheticMVarsNoPostponing
       let type ← instantiateMVars type
+      if type.hasExprMVar then throwErrorAt field.raw[3] "write the whole type of `{text}`, without `_`"
       if let .error error ← (Vir.Interface.resourceInterfaceType? (← getEnv) (← Meta.whnf type)).run then
         throwErrorAt nameStx "property `{text}`: {error.toMessageData}"
       unless type.hasFVar do
@@ -264,7 +299,7 @@ open Lean Elab Command in
     return table
   modifyEnv (objectTableExt.insert · declName table)
   let names := sub `_properties
-  elabCommand (← `($[$vis?:visibility]? meta def $names : Unit := ()))
+  elabGenerated (← `($[$vis?:visibility]? meta def $names : Unit := ()))
   modifyEnv (registerStructure · {
     structName := completionName declName
     fields := table.filterMap fun info => if info.name.endsWith "*" then none else some {
@@ -276,28 +311,39 @@ open Lean Elab Command in
     let reserved := reservedAccessors.push s!"to{parentName.getString!}"
     for field in fields do
       let nameStx := field.raw[0]
-      let type : Lean.Term := ⟨field.raw[3]⟩
       let (text, optional) ← liftTermElabM <| fieldName field
       if text.endsWith "*" then continue
       if reserved.contains text then
         throwErrorAt nameStx "Lean uses `{name}.{text}` for the object itself. Write \
           `set_option js_object.accessors false in` before `js_object`, and read properties with `Js.Object.get`"
-      let accessor := mkIdentFrom nameStx (name.getId ++ .str .anonymous text)
+      let accessor := mkIdentFrom nameStx (fullName.getId ++ .str .anonymous text)
+      -- Not the type as written: inside `T.name`, names from `T` would come first.
+      let type ← `(vir_js_property_type% $self $(quote text))
       -- `undefined` already covers absence in a property that allows it.
       let optional := optional && !(← liftTermElabM <| Term.elabBinders params fun _ => do
-        return (← Meta.whnfR (← Term.elabType type)).isAppOfArity ``Js.UndefinedOr 1)
+        let some (_, table) ← objectTable? (← Term.elabType self) | return false
+        let some info := findProperty? table text | return false
+        return (← Meta.whnfR info.type).isAppOfArity ``Js.UndefinedOr 1)
       let read ← if optional then `(Lean.Vir.Js.Property.Internal.read?) else `(Lean.Vir.Js.Property.Internal.read)
       -- A property may have a parameter's type, whose view is only known at the use.
       let views ← if params.isEmpty then pure #[] else pure #[
         ← `(bracketedBinder| {view : Type}), ← `(bracketedBinder| [Lean.Vir.Js.Property $type view]),
         ← `(bracketedBinder| [Lean.Vir.JsHandleView view])]
-      elabCommand (← `(@[inline] $[$vis?:visibility]? def $accessor $implicits* $views* (object : $self) :=
+      elabGenerated (← `(@[inline] $[$vis?:visibility]? def $accessor $implicits* $views* (object : $self) :=
         $read $type (Lean.Vir.JsHandleView.unsafeCast object) $(quote text)))
 
 declare_syntax_cat jsEntry
 syntax (name := jsSpread) "..." term:max : jsEntry
 syntax (name := jsNamed) (ident <|> str) (noWs "?")? (" := " term)? : jsEntry
 syntax (name := jsWhen) "if " term " then " "{" jsEntry,*,? "}" : jsEntry
+
+/-- The entries of a literal. The node has the kind of a `do` sequence, since Lean leaves
+a `←` inside one where it is. Otherwise a surrounding `do` block would run it before the
+literal: also when its `if` does not hold, and before an earlier `...`. -/
+meta def literalEntries : Lean.Parser.Parser :=
+  Lean.Parser.node ``Lean.Parser.Term.doSeqBracketed
+    (Lean.Parser.sepBy (Lean.Parser.categoryParser `jsEntry 0) ","
+      (Lean.Parser.symbol ", ") (allowTrailingSep := true))
 
 /-- Creates one JavaScript object each time it runs. The expected type says which
 properties it takes:
@@ -311,16 +357,15 @@ properties it takes:
 * `...base` copies the properties of `base`, which may be an `Option`: `none` adds nothing.
 
 With the type `Js.Object`, or `Js.Any`, the object is open: its names are not checked. -/
-scoped syntax (name := objectLiteral) "js%{" jsEntry,*,? "}" : term
+scoped syntax (name := objectLiteral) "js%{" literalEntries "}" : term
 
 /-- Runs a literal that is written directly as a value. Other expressions keep their
 own effects. -/
 meta partial def liftConstructionString (value : Lean.TSyntax `term) :
     Lean.MacroM (Lean.TSyntax `term) :=
-  match value with
+  if value.raw.isOfKind ``objectLiteral then `(← $value:term) else match value with
   | `(js# $literal:str) => `(← Lean.Vir.JsValue.ofString $literal)
   | `(js#! $text:interpolatedStr) => `(← js#! $text)
-  | `(js%{ $entries,* }) => `(← js%{ $entries,* })
   | `(($inner:term)) => liftConstructionString inner
   | _ => pure value
 
@@ -523,16 +568,16 @@ private meta partial def elabEntries (result : Ident) (object : ObjectType) (ent
             unless info.optional do throwErrorAt nameStx "property `{name}` of `{.ofConstName typeName}` is required"
           if mayBeAbsent then
             `(doElem| let $local_:ident ←
-              Option.mapM (m := Lean.Vir.RuntimeM) Lean.Vir.Js.Property.toProperty ($value : Option $type))
-          else `(doElem| let $local_:ident ← Lean.Vir.Js.Property.toProperty ($value : $type))
+              Option.mapM (m := Lean.Vir.RuntimeM) Lean.Vir.Js.Property.Internal.write ($value : Option $type))
+          else `(doElem| let $local_:ident ← Lean.Vir.Js.Property.Internal.write ($value : $type))
         | none => do
           if mayBeAbsent then
             `(doElem| let $local_:ident ←
-              Option.mapM (m := Lean.Vir.RuntimeM) Lean.Vir.Js.Property.toProperty $value)
+              Option.mapM (m := Lean.Vir.RuntimeM) Lean.Vir.Js.Property.Internal.write $value)
           else
             let nested := !entry[2].isNone && isObjectLiteral entry[2][1]
             let value ← if nested then `(($value : Lean.Vir.Js.Object)) else pure value
-            `(doElem| let $local_:ident ← Lean.Vir.Js.Property.toProperty $value)
+            `(doElem| let $local_:ident ← Lean.Vir.Js.Property.Internal.write $value)
       let (field, slot?) ← if mayBeAbsent then do
           let slot ← newSlot
           pure (FieldTerm.optional slot local_, some slot)
@@ -638,10 +683,10 @@ open Lean Elab Term Meta in
   unless table?.isSome || head.isConstOf ``Js.Object || head.isConstOf ``Js.Any do
     throwError "`{object}` is not an object type. Declare it with `js_object`, or use `Js.Object`"
   if let some (type, _) := table? then
-    completeEntries type stx[0] stx[1] stx[2]
+    completeEntries type stx[0] stx[1][0] stx[2]
   let result := mkIdent (← mkFreshUserName `object)
   let ((), state) ← (do
-    elabEntries result table? stx[1].getSepArgs none
+    elabEntries result table? stx[1][0].getSepArgs none
     finishRun result (always := true)).run {}
   let sources := state.sources
   if sources.isEmpty then
