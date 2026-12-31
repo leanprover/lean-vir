@@ -190,6 +190,23 @@ private meta def viewAttrs (attrs : Array Attr) : Lean.Elab.Term.TermElabM Attrs
       throwErrorAt attr.ref "JSX attributes do not support `__proto__`; use explicit property operations for prototype semantics"
   return .named named
 
+/-- React takes `key` out of the props, and children between the tags replace the
+`children` property, however the props were given. -/
+private meta def checkComponent (type : Name) (table : Array Lean.Vir.Js.PropertyInfo)
+    (tag : TagName) (hasChildren : Bool) : Lean.Elab.Term.TermElabM Unit := do
+  if table.any (·.name == "key") then
+    throwErrorAt tag "React keeps `key` for itself, so a component never sees it. \
+      Give the property of `{.ofConstName type}` another name"
+  if hasChildren then
+    let some info := table.find? (·.name == "children") |
+      throwErrorAt tag "`{.ofConstName type}` has no `children` property"
+    let mut children ← Lean.Meta.whnfR info.type
+    while #[``Lean.Vir.Js.UndefinedOr, ``Lean.Vir.Js.Nullable].any (children.isAppOfArity · 1) do
+      children ← Lean.Meta.whnfR children.appArg!
+    unless #[``Lean.Vir.React.Node, ``Lean.Vir.Js.Any].any children.isConstOf do
+      throwErrorAt tag "children between tags are a `Node`, but `children` of `{.ofConstName type}` \
+        has type `{info.type}`"
+
 /-- Checks attributes against a component whose props are declared with `js_object`. -/
 private meta def tableAttributes (type : Name) (table : Array Lean.Vir.Js.PropertyInfo)
     (tag : TagName) (attrs : Array NamedAttr) (hasChildren : Bool) :
@@ -208,9 +225,7 @@ private meta def tableAttributes (type : Name) (table : Array Lean.Vir.Js.Proper
     let mut stop := start
     while !stop.atEnd source && (stop.get source).isWhitespace do stop := stop.next source
     if start < stop then Lean.Vir.Js.addGapCompletion ⟨start.byteIdx + 1⟩ stop type
-  if table.any (·.name == "key") then
-    throwErrorAt tag "React keeps `key` for itself, so a component never sees it. \
-      Give the property of `{.ofConstName type}` another name"
+  checkComponent type table tag hasChildren
   let names := attrs.map (·.name)
   let mut checked := #[]
   for attr in attrs do
@@ -230,15 +245,6 @@ private meta def tableAttributes (type : Name) (table : Array Lean.Vir.Js.Proper
     let given := if info.name == "children" then hasChildren else names.contains info.name
     unless info.optional || given do
       throwError "missing `{info.name}` for `{.ofConstName type}`"
-  if hasChildren then
-    let some info := table.find? (·.name == "children") |
-      throwErrorAt tag "`{.ofConstName type}` has no `children` property"
-    let mut children ← Lean.Meta.whnfR info.type
-    while #[``Lean.Vir.Js.UndefinedOr, ``Lean.Vir.Js.Nullable].any (children.isAppOfArity · 1) do
-      children ← Lean.Meta.whnfR children.appArg!
-    unless #[``Lean.Vir.React.Node, ``Lean.Vir.Js.Any].any children.isConstOf do
-      throwErrorAt tag "children between tags are a `Node`, but `children` of `{.ofConstName type}` \
-        has type `{info.type}`"
   return checked
 
 private meta def propsTable? (component : Ident) :
@@ -365,7 +371,11 @@ private meta def elabElement (stx : Element) : Lean.Elab.Term.TermElabM Lean.Exp
           unless attr.name == "style" do return attr
           return { attr with value := ← withRef attr.ref `(vir_native_style% $(attr.value)) }
         pure (.named named, false)
-    | .exact _ => pure (attrs, false)
+    | .exact _ =>
+      if isComponent then
+        if let some (type, table) ← propsTable? (← componentIdent elem.startTag.name) then
+          checkComponent type table elem.startTag.name !children.isEmpty
+      pure (attrs, false)
   Lean.Elab.Term.elabTerm (← transformElement elem attrs children sealProps) none
 
 /-- Returns the root element of a `jsx%{...}` literal. Surrounding whitespace and

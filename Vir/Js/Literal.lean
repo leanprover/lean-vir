@@ -107,19 +107,20 @@ meta def objectTable? (type : Lean.Expr) : Lean.MetaM (Option (Lean.Name × _roo
   let some table := objectTableExt.find? (← Lean.getEnv) name | return none
   return some (name, table.map fun info => { info with type := info.type.beta type.getAppArgs })
 
-meta def findProperty? (table : _root_.Array PropertyInfo) (name : _root_.String) : Option PropertyInfo :=
-  table.find? (·.name == name) <|> table.find? fun info =>
-    info.name.endsWith "*" && name.startsWith (info.name.dropEnd 1).toString
+/-- Whether `general` applies to every name that `specific` stands for. A name that ends
+in `*` stands for all names with that prefix. -/
+meta def nameCovers (general specific : _root_.String) : _root_.Bool :=
+  let stem (name : _root_.String) := if name.endsWith "*" then (name.dropEnd 1).toString else name
+  general == specific || (general.endsWith "*" && (stem specific).startsWith (stem general))
 
-/-- Whether one property can have both names. Two different names are only the same
-property if one of them ends in `*`. -/
+/-- Whether one property can have both names. -/
 meta def namesOverlap (left right : _root_.String) : _root_.Bool :=
-  let prefix_ (name : _root_.String) := (name.dropEnd 1).toString
-  match left.endsWith "*", right.endsWith "*" with
-  | true, true => (prefix_ left).startsWith (prefix_ right) || (prefix_ right).startsWith (prefix_ left)
-  | true, false => right.startsWith (prefix_ left)
-  | false, true => left.startsWith (prefix_ right)
-  | false, false => left == right
+  nameCovers left right || nameCovers right left
+
+/-- The declaration that applies to `name`: its own, or the longest matching `*` name. -/
+meta def findProperty? (table : _root_.Array PropertyInfo) (name : _root_.String) : Option PropertyInfo :=
+  table.find? (·.name == name) <|> table.foldl (init := none) fun best? info =>
+    if nameCovers info.name name && best?.all (·.name.length < info.name.length) then some info else best?
 
 /-- Whether a property of type `source` can be read as `target`. Every JavaScript value
 is a `Js.Any`. -/
@@ -185,9 +186,9 @@ private meta def fieldName (field : Lean.Syntax) : Lean.Elab.Term.TermElabM (_ro
   if field[0].isIdent && name.endsWith "?" then return ((name.dropEnd 1).toString, true)
   return (name, !field[1].isNone || name.endsWith "*")
 
-/-- Names that every object type already defines in Lean. -/
+/-- Names that every object type already defines in Lean, besides `to` and its parent's name. -/
 private meta def reservedAccessors : _root_.Array _root_.String :=
-  #["handle", "mk", "toObject", "unsafeFromHandle", "_properties"]
+  #["handle", "mk", "unsafeFromHandle", "_properties"]
 
 open Lean Elab Command in
 @[command_elab jsObjectCmd] meta def elabJsObject : CommandElab := fun stx => do
@@ -248,12 +249,12 @@ open Lean Elab Command in
         unless (← Meta.trySynthInstance (← Meta.mkAppM ``Property #[type, view])) matches .some _ do
           throwErrorAt nameStx "property `{text}` cannot have type `{type}`: it is not a JavaScript type, \
             and has no `Js.Property` instance"
-      -- The object is also a value of its parent, and a name can match a `*` property.
+      -- The object is also a value of its parent, and a name can match a `*` property, so
+      -- the type of the more specific name must fit the other one.
       for old in table do
         if namesOverlap old.name text then
           let expected := old.type.beta xs
-          let special := !text.endsWith "*" || old.name.endsWith "*"
-          unless ← if special then propertyFits type expected else propertyFits expected type do
+          unless ← if nameCovers old.name text then propertyFits type expected else propertyFits expected type do
             throwErrorAt nameStx "property `{text}` has type `{type}`, but the object already has `{old.name} : {expected}`"
           if old.name == text && optional && !old.optional then
             throwErrorAt nameStx "property `{text}` is required by the parent type"
@@ -270,12 +271,15 @@ open Lean Elab Command in
       fieldName := .mkSimple info.name, projFn := completionName declName
       subobject? := none, binderInfo := .default } })
   if accessorsOption.get (← getOptions) then
+    let parentName ← liftTermElabM <| Term.elabBinders params fun _ => do
+      return (← Meta.whnfR (← Term.elabType parent)).getAppFn.constName
+    let reserved := reservedAccessors.push s!"to{parentName.getString!}"
     for field in fields do
       let nameStx := field.raw[0]
       let type : Lean.Term := ⟨field.raw[3]⟩
       let (text, optional) ← liftTermElabM <| fieldName field
       if text.endsWith "*" then continue
-      if reservedAccessors.contains text then
+      if reserved.contains text then
         throwErrorAt nameStx "Lean uses `{name}.{text}` for the object itself. Write \
           `set_option js_object.accessors false in` before `js_object`, and read properties with `Js.Object.get`"
       let accessor := mkIdentFrom nameStx (name.getId ++ .str .anonymous text)
@@ -571,7 +575,10 @@ open Lean Elab Term Meta in
     | some (typeName, table), some (_, sourceTable) =>
       for info in sourceTable do
         for target in table do
-          if namesOverlap info.name target.name then
+          -- A `*` name says nothing about a target that a more specific name covers.
+          let shadowed := sourceTable.any fun other => other.name != info.name &&
+            nameCovers info.name other.name && nameCovers other.name target.name
+          if namesOverlap info.name target.name && !shadowed then
             unless ← propertyFits info.type target.type do
               throwErrorAt source "property `{info.name}` has type `{info.type}` here, but \
                 `{target.name}` of `{.ofConstName typeName}` has type `{target.type}`"
@@ -600,7 +607,7 @@ open Lean Elab Term Meta in
     let type ← whnfR plain
     unless #[``Option, ``Js.UndefinedOr, ``Js.Nullable].any (type.isAppOfArity · 1) do break
     plain ← instantiateMVars type.appArg!
-  if (← objectTable? plain).isSome || [``Js.Object, ``Js.Any].any plain.isConstOf then
+  if (← objectTable? plain).isSome || [``Js.Object, ``Js.Any].any (← whnfR plain).isConstOf then
     throwError "creating an object is an action; write `← js%\{ ... }`"
   let mut action := expected
   repeat
