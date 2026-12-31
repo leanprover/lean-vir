@@ -180,8 +180,7 @@ function subscribe(request) {
     }
     readWasm(request, controller.signal).then(
       value => {
-        // A sole consumer owns the original. Clone only on fan-out, before
-        // anyone can transfer the bytes or mutate the manifest.
+        // A sole consumer can take ownership. Module loaders only read.
         const shared = consumers.size > 1;
         finish(consumer => consumer.resolve({ value, shared }));
       },
@@ -191,26 +190,26 @@ function subscribe(request) {
   return result;
 }
 
+async function acquireValidatedWasm(request) {
+  const { signal, expectedRuntimeContentId } = request;
+  if (signal?.aborted) throw abortError(signal.reason);
+  if (expectedRuntimeContentId !== undefined || signal) return subscribe(request);
+  return { value: await readWasm(request), shared: false };
+}
+
 /**
  * Read verified embedded Wasm, or raw project asset bytes and their digest.
  * Each caller owns its transferable buffer. The last cancellation signals the RPC.
  */
 export async function acquireRuntimeWasm(options) {
-  return acquireValidatedWasm(validateAcquireRuntimeWasmOptions(options));
-}
-
-async function acquireValidatedWasm(request) {
-  const { signal, expectedRuntimeContentId, path } = request;
-  if (signal?.aborted) throw abortError(signal.reason);
-  // Only pinned or abortable requests participate in session-local coalescing.
-  const { value, shared } = expectedRuntimeContentId === undefined && !signal
-    ? { value: await readWasm(request), shared: false }
-    : await subscribe(request);
-  if (signal?.aborted) throw abortError(signal.reason);
+  const request = validateAcquireRuntimeWasmOptions(options);
+  const { value, shared } = await acquireValidatedWasm(request);
+  if (request.signal?.aborted) throw abortError(request.signal.reason);
+  // Only callers receiving the bytes can transfer them or mutate the manifest.
   const { wasmBytes, wasmSha256, runtimeManifest } = shared ? structuredClone(value) : value;
   return Object.freeze({
     source: runtimeManifest ? "runtime" : "asset",
-    wasmPath: path || null,
+    wasmPath: request.path || null,
     wasmBytes,
     wasmSha256,
     runtimeManifest,
@@ -227,7 +226,8 @@ export async function loadWasmModule(rpcSession, path, expectedRuntimeContentId)
   if (expectedRuntimeContentId !== undefined && lastVerifiedRuntime?.contentId === expectedRuntimeContentId) {
     return lastVerifiedRuntime.module;
   }
-  const { wasmBytes, wasmSha256 } = await acquireValidatedWasm(request);
+  const { value } = await acquireValidatedWasm(request);
+  const { wasmBytes, wasmSha256 } = value;
   let module = wasmModuleCache.get(wasmSha256);
   if (module === undefined) {
     module = WebAssembly.compile(wasmBytes);
