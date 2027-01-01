@@ -30,6 +30,7 @@ structure NativeExternSpec where
 structure NativeExtern extends NativeExternSpec where
   params : Array Param
   resultType : IRType
+  /-- Native provider symbol. Generated wrappers have their own Lean lookup stems. -/
   symbol : String
 
 def nativeIRTypeLabel : IRType → String
@@ -251,15 +252,10 @@ wrappers preserve Lean's ownership-aware call shapes.
 private def byteArrayRuntimeFrontierExternSpecs : Array NativeExternSpec :=
   boxedExternSpecs `ByteArray #["emptyWithCapacity", "decEq", "uget", "set", "data", "hash"]
 
--- These conversions share a raw C provider with a unary ofNat. Their boxed
--- wrappers also take an erased proof, so give each its own Lean lookup stem.
-private def proofNatConversion (name : Name) : NativeExternSpec :=
-  { name, symbolOverride? := some name.mangle, generateBoxedWrapper := true }
-
 /-- Runtime operations reached by the LeanUI editor and effects packages. -/
 private def leanUiPrimitiveExternSpecs : Array NativeExternSpec :=
   boxedExternSpecs `ByteArray #["usize", "uset", "beq"] ++
-  boxedExternSpecs `Float #["toUInt8", "toInt64"] ++ #[proofNatConversion `Char.ofNatAux]
+  boxedExternSpecs `Float #["toUInt8", "toInt64"] ++ boxedExternSpecs `Char #["ofNatAux"]
 
 def nativeExternSpecs : Array NativeExternSpec := #[
   {
@@ -461,12 +457,10 @@ def nativeExternSpecs : Array NativeExternSpec := #[
   },
   {
     name := `Array.mkEmpty,
-    symbolOverride? := some "lean_array_mk_empty",
     generateBoxedWrapper := true
   },
   {
     name := `Array.emptyWithCapacity,
-    symbolOverride? := some "lean_array_mk_empty",
     generateBoxedWrapper := true
   },
   {
@@ -603,8 +597,8 @@ def nativeExternSpecs : Array NativeExternSpec := #[
     name := `USize.ofNat,
     generateBoxedWrapper := true
   },
-  proofNatConversion `USize.ofNatLT,
-  proofNatConversion `USize.ofNat32,
+  { name := `USize.ofNatLT, generateBoxedWrapper := true },
+  { name := `USize.ofNat32, generateBoxedWrapper := true },
   {
     name := `USize.add,
     generateBoxedWrapper := true
@@ -703,17 +697,14 @@ def nativeExternSpecs : Array NativeExternSpec := #[
   },
   {
     name := `String.Pos.set,
-    symbolOverride? := some "l_String_Pos_set",
     generateBoxedWrapper := true
   },
   {
     name := `String.Pos.Raw.set,
-    symbolOverride? := some "l_String_Pos_Raw_set",
     generateBoxedWrapper := true
   },
   {
     name := `String.set,
-    symbolOverride? := some "l_String_set",
     generateBoxedWrapper := true
   },
   {
@@ -828,7 +819,7 @@ def nativeExternSpecs : Array NativeExternSpec := #[
     name := `UInt8.toNat,
     generateBoxedWrapper := true
   },
-  proofNatConversion `UInt8.ofNatLT,
+  { name := `UInt8.ofNatLT, generateBoxedWrapper := true },
   {
     name := `UInt8.toUInt32,
     generateBoxedWrapper := true
@@ -893,7 +884,7 @@ def nativeExternSpecs : Array NativeExternSpec := #[
     name := `UInt8.decLe,
     generateBoxedWrapper := true
   },
-  proofNatConversion `UInt16.ofNatLT,
+  { name := `UInt16.ofNatLT, generateBoxedWrapper := true },
   {
     name := `UInt16.toNat,
     generateBoxedWrapper := true
@@ -966,7 +957,7 @@ def nativeExternSpecs : Array NativeExternSpec := #[
     name := `UInt32.ofNat,
     generateBoxedWrapper := true
   },
-  proofNatConversion `UInt32.ofNatLT,
+  { name := `UInt32.ofNatLT, generateBoxedWrapper := true },
   {
     name := `UInt32.toNat,
     generateBoxedWrapper := true
@@ -1059,7 +1050,7 @@ def nativeExternSpecs : Array NativeExternSpec := #[
     name := `mixHash32,
     generateBoxedWrapper := true
   },
-  proofNatConversion `UInt64.ofNatLT,
+  { name := `UInt64.ofNatLT, generateBoxedWrapper := true },
   {
     name := `UInt64.toNat,
     generateBoxedWrapper := true

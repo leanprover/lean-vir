@@ -68,13 +68,14 @@ runtime. Inspect static closure impact with `VIR_NATIVE_EXTERN_MANIFEST=... npm 
 ## Validation
 
 Tooling rejects malformed manifests, unknown declarations, collisions or
-boxed-ABI stem conflicts with built-ins, missing provider files/symbols, Wasm
+provider signature conflicts with built-ins, missing provider files/symbols, Wasm
 signature mismatches, and duplicate/unresolved symbols at strict link (native
 lookup stays closed to selected symbols only).
 
-When two declarations share a [lookup stem](UPSTREAM_BOUNDARY.md#native-boxed-wrappers),
-the generator reports the first mismatch in declaration order. Parameter
-numbers start at one and include erased proof arguments.
+Each generated [boxed adapter](UPSTREAM_BOUNDARY.md#native-boxed-wrappers)
+has a unique lookup stem. If declarations share a C provider, its parameter
+types, borrow flags and result type must agree. Diagnostics count C arguments
+from one, omitting erased and void parameters.
 
 ```bash
 npm run check:client-native-externs

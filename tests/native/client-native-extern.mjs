@@ -89,7 +89,7 @@ try {
   );
   assert.match(
     await readFile(registryPath, "utf8"),
-    /s436c69656e744e617469766546697874757265\/s696e6372656d656e74\/.*vir_client_native_increment/,
+    /s436c69656e744e617469766546697874757265\/s696e6372656d656e74\/", "([^"]+)", \1___boxed\)/,
   );
   assert.equal(
     (await readFile(sourcesPath, "utf8")).trim(),
@@ -228,7 +228,7 @@ try {
         "ClientNativeFixture.incompatibleIncrement",
       ],
     },
-    /share lookup stem `vir_client_native_increment` with incompatible boxed ABIs \(parameter count 1 vs 2\)/,
+    /share provider `vir_client_native_increment` with incompatible ABIs \(parameter count 1 vs 2\)/,
   );
   await expectManifestFailure(
     tempRoot,

@@ -72,18 +72,20 @@ overridden via `symbolOverride?`).
 
 - Set `generateBoxedWrapper := true` whenever Lean's normal `_boxed` adapter
   suffices (e.g. `ByteArray.usize`/`uset`/`beq`, `Float.toUInt8`/`toInt64`,
-  `Char.ofNatAux`). Distinct boxed arities or erased-proof parameters require
-  separate lookup stems. For example, `USize.ofNat32` and `USize.ofNat`
-  share the raw `lean_usize_of_nat` provider. The boxed `USize.ofNat32`
-  also takes an erased proof, so `proofNatConversion` uses its mangled Lean
-  name for lookup. Native constants register symbol addresses such as
-  `l_ByteArray_empty`.
-- The [generator](../../tools/GenerateNativeWrappers.lean) checks every pair
-  sharing a lookup stem for matching parameter types, borrow flags and result
-  types. Three built-in pairs pass through the same provider result with
-  different IR annotations (`tagged` and `tobject`). These are `String.length`
-  and `String.Internal.length`, plus the `toNat` and `toBitVec` wrappers for
-  `UInt8` and `UInt16`. Client aliases must match every result type exactly.
+  `Char.ofNatAux`). The interpreter looks up each adapter by Lean's
+  `getSymbolStem` for the declaration. For example, `USize.ofNat32` takes
+  an erased proof and `USize.ofNat` takes just a Nat. Their distinct adapters
+  both call the unary C provider `lean_usize_of_nat`. The catalog and package
+  report name the provider. Native constants still register addresses such
+  as `l_ByteArray_empty`.
+- The [generator](../../tools/GenerateNativeWrappers.lean) rejects duplicate
+  lookup stems. Separately, it compares declarations that call the same C
+  provider, omitting void and erased parameters as Lean's C emitter does.
+  Built-in adapters can pass through the same `lean_object*` result with
+  `tagged` and `tobject` annotations. The proof-bearing `String.Pos.set`
+  and its raw alternatives differ in the ownership annotation of the position.
+  Each adapter retains its own reference handling. Neither exception applies
+  to client declarations.
 - **Handwritten boxed allowlist (5 entries):** Only five handwritten `___boxed`
   adapters remain in [`native_symbols.cpp`](../../wasm/upstream_shim/runtime/native_symbols.cpp)
   (enforced by `scripts/native/inventory-native-wrappers.mjs`): the three

@@ -8,34 +8,37 @@ import tools.GenerateNativeWrappers
 open Lean Vir.GeneratePackage Vir.GenerateNativeWrappers
 
 #eval show CoreM Unit from do
-  let externs ← IO.ofExcept (resolveNativeExterns (← getEnv))
-  IO.ofExcept (validateSharedLookupStems externs)
+  let env ← getEnv
+  let externs ← IO.ofExcept (resolveNativeExterns env)
+  let check (group : Array NativeExtern) := validateNativeSymbols env group #[`Client.extra]
+  IO.ofExcept (check externs)
   let lookup (name : Name) : CoreM NativeExtern := do
     let some ext := externs.find? (·.name == name) | throwError "missing extern {name}"
     return ext
   let reject (reason : String) (group : Array NativeExtern) : CoreM Unit := do
-    let .error msg := validateSharedLookupStems group
-      | throwError "unexpectedly accepted shared lookup stem with {reason}"
+    let .error msg := check group
+      | throwError "unexpectedly accepted native declarations with {reason}"
     unless msg.contains reason do
       throwError "expected {reason}, got {msg}"
 
-  -- Restore the raw provider stem to simulate forgetting the proof wrapper override.
+  -- The two adapters have distinct arities but call the same unary provider.
   let unary ← lookup `USize.ofNat
   let proof ← lookup `USize.ofNat32
-  reject "parameter count 1 vs 2" #[unary, { proof with symbol := unary.symbol }]
+  unless unary.symbol == proof.symbol && unary.params.size == 1 && proof.params.size == 2 &&
+      lookupStem env unary != lookupStem env proof do
+    throwError "expected distinct adapters for one provider"
+  let duplicate := { proof with generateBoxedWrapper := false, symbol := lookupStem env unary }
+  reject "share lookup stem" #[unary, duplicate]
+  reject "parameter count 1 vs 2" #[unary, { proof with params := unary.params ++ unary.params }]
 
   for (a, b) in #[(`String.length, `String.Internal.length), (`UInt8.toNat, `UInt8.toBitVec),
                   (`UInt16.toNat, `UInt16.toBitVec)] do
     let tagged ← lookup a
     let general ← lookup b
-    IO.ofExcept (validateSharedLookupStems #[general, tagged])
-    reject "result type tobject vs tagged" #[{ tagged with resultType := .tobject },
-      { general with resultType := .tagged }]
-    reject "result type tagged vs tobject" #[{ tagged with symbol := "other" },
-      { general with symbol := "other" }]
+    IO.ofExcept (check #[general, tagged])
     -- Matching just one signature is insufficient, in either registration order.
     let client := { general with name := `Client.extra }
-    IO.ofExcept (validateSharedLookupStems #[general, client])
+    IO.ofExcept (check #[general, client])
     reject "result type tagged vs tobject" #[tagged, general, client]
     reject "result type tagged vs tobject" #[general, tagged, client]
 
@@ -46,3 +49,7 @@ open Lean Vir.GeneratePackage Vir.GenerateNativeWrappers
   reject "parameter 1 ownership borrowed vs owned" #[len, { internal with
     params := internal.params.map fun p => { p with borrow := !p.borrow } }]
   reject "result type tagged vs uint32" #[len, { internal with resultType := .uint32 }]
+  let pos ← lookup `String.Pos.set
+  let raw ← lookup `String.Pos.Raw.set
+  IO.ofExcept (check #[pos, raw])
+  reject "parameter 2 ownership" #[raw, { pos with name := `Client.extra }]
