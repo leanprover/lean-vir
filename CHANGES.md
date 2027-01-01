@@ -1,6 +1,10 @@
 # unreleased
 ------------------------------
 
+ - [resources] Overlap runtime module and Wasm downloads with streaming program
+   pack retrieval once the verified runtime manifest and canonical program
+   descriptor pass compatibility checks, cancelling outstanding downloads on
+   the first failure (#445).
  - [browser] Narrow elements to `HTMLSelectElement` (`getValue`, `setValue`)
    and `HTMLOptionElement` (`getValue`, `getLabel`), with typed `"select"` and
    `"option"` element queries. Existing code with an explicit `Js.Nullable HTMLElement`
