@@ -224,7 +224,43 @@ function floatLiteralsFlag(source) {
   return 1;
 }
 
-export function interpreterAbiHeader(interpreterSource, runtimeHeader = "") {
+function inlineStRefFlag(leanHeader) {
+  const code = stripComments(leanHeader);
+  const inlineNames = [
+    "lean_st_ref_get",
+    "lean_st_ref_get_field",
+    "lean_st_ref_put",
+    "lean_st_ref_take",
+    "lean_st_ref_swap",
+  ];
+  const mtNames = inlineNames.map(name => `${name}_mt`);
+  const hasAnyMt = mtNames.some(name => new RegExp(`\\b${name}\\s*\\(`).test(code));
+  const hasAnyInline = inlineNames.some(name =>
+    new RegExp(`\\bstatic\\s+inline\\s+lean_obj_res\\s+${name}\\s*\\(`).test(code));
+  if (!hasAnyMt && !hasAnyInline) return 0;
+
+  const expectedMt = [
+    /\bLEAN_EXPORT\s+lean_obj_res\s+lean_st_ref_get_mt\s*\(\s*b_lean_obj_arg(?:\s+\w+)?\s*\)\s*;/,
+    /\bLEAN_EXPORT\s+lean_obj_res\s+lean_st_ref_get_field_mt\s*\(\s*b_lean_obj_arg(?:\s+\w+)?\s*,\s*uint32_t(?:\s+\w+)?\s*\)\s*;/,
+    /\bLEAN_EXPORT\s+lean_obj_res\s+lean_st_ref_put_mt\s*\(\s*b_lean_obj_arg(?:\s+\w+)?\s*,\s*lean_obj_arg(?:\s+\w+)?\s*\)\s*;/,
+    /\bLEAN_EXPORT\s+lean_obj_res\s+lean_st_ref_take_mt\s*\(\s*b_lean_obj_arg(?:\s+\w+)?\s*\)\s*;/,
+    /\bLEAN_EXPORT\s+lean_obj_res\s+lean_st_ref_swap_mt\s*\(\s*b_lean_obj_arg(?:\s+\w+)?\s*,\s*lean_obj_arg(?:\s+\w+)?\s*\)\s*;/,
+  ];
+  const expectedInline = [
+    /\bstatic\s+inline\s+lean_obj_res\s+lean_st_ref_get\s*\(\s*b_lean_obj_arg\s+\w+\s*\)\s*\{/,
+    /\bstatic\s+inline\s+lean_obj_res\s+lean_st_ref_get_field\s*\(\s*b_lean_obj_arg\s+\w+\s*,\s*uint32_t\s+\w+\s*\)\s*\{/,
+    /\bstatic\s+inline\s+lean_obj_res\s+lean_st_ref_put\s*\(\s*b_lean_obj_arg\s+\w+\s*,\s*lean_obj_arg\s+\w+\s*\)\s*\{/,
+    /\bstatic\s+inline\s+lean_obj_res\s+lean_st_ref_take\s*\(\s*b_lean_obj_arg\s+\w+\s*\)\s*\{/,
+    /\bstatic\s+inline\s+lean_obj_res\s+lean_st_ref_swap\s*\(\s*b_lean_obj_arg\s+\w+\s*,\s*lean_obj_arg\s+\w+\s*\)\s*\{/,
+  ];
+  const allMatch = expectedMt.every(re => re.test(code)) && expectedInline.every(re => re.test(code));
+  if (!allMatch) {
+    throw new Error("unsupported ST.Ref header declarations");
+  }
+  return 1;
+}
+
+export function interpreterAbiHeader(interpreterSource, runtimeHeader = "", leanHeader = "") {
   const declarations = parseDeclarations(interpreterSource);
   const hasModuleLookup = declarations.some(({ name }) => moduleOnly.has(name));
   const hasLegacyLookup = declarations.some(({ name }) => legacyOnly.has(name));
@@ -242,6 +278,7 @@ export function interpreterAbiHeader(interpreterSource, runtimeHeader = "") {
   const reusableCaches = reusableCachesFlag(interpreterSource, declarations);
   const floatLiterals = floatLiteralsFlag(interpreterSource);
   const runtimeExitHooks = runtimeExitFlag(runtimeHeader);
+  const inlineStRef = inlineStRefFlag(leanHeader);
 
   return [
     "#pragma once",
@@ -252,18 +289,20 @@ export function interpreterAbiHeader(interpreterSource, runtimeHeader = "") {
     `#define VIR_IR_REUSABLE_CACHES ${reusableCaches}`,
     `#define VIR_IR_FLOAT_LITERALS ${floatLiterals}`,
     `#define VIR_RUNTIME_EXIT_HOOKS ${runtimeExitHooks}`,
+    `#define VIR_RUNTIME_INLINE_ST_REF ${inlineStRef}`,
     "",
   ].join("\n");
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
-  const [, , interpreterPath, runtimeHeaderPath, outputPath] = process.argv;
-  if (!interpreterPath || !runtimeHeaderPath || !outputPath) {
-    throw new Error("usage: interpreter-abi.mjs <ir_interpreter.cpp> <runtime/io.h> <header>");
+  const [, , interpreterPath, runtimeHeaderPath, leanHeaderPath, outputPath] = process.argv;
+  if (!interpreterPath || !runtimeHeaderPath || !leanHeaderPath || !outputPath) {
+    throw new Error("usage: interpreter-abi.mjs <ir_interpreter.cpp> <runtime/io.h> <lean/lean.h> <header>");
   }
-  const [interpreterSource, runtimeHeader] = await Promise.all([
+  const [interpreterSource, runtimeHeader, leanHeader] = await Promise.all([
     readFile(interpreterPath, "utf8"),
     readFile(runtimeHeaderPath, "utf8"),
+    readFile(leanHeaderPath, "utf8"),
   ]);
-  await writeTextIfChanged(outputPath, interpreterAbiHeader(interpreterSource, runtimeHeader));
+  await writeTextIfChanged(outputPath, interpreterAbiHeader(interpreterSource, runtimeHeader, leanHeader));
 }

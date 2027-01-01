@@ -209,9 +209,6 @@ O * lean_get_symbol_stem(O *, O *);
 double lean_float_of_nat(O *);
 float lean_float32_of_nat(O *);
 O * lean_float_of_nat___boxed(O *);
-O * lean_st_mk_ref(O *);
-O * lean_st_ref_get(O *);
-O * lean_st_ref_take(O *);
 #if VIR_IR_REUSABLE_CACHES
 uint8_t lean_environment_imports_permanent(O *);
 #endif
@@ -327,10 +324,39 @@ static void wasm_shim_safety_checks() {
     rc(large, 2);
     lean_dec(float_guard);
     lean_dec(large);
+
+#if VIR_RUNTIME_INLINE_ST_REF
+    // Exercise both the inline ST fast path and the persistent *_mt fallback
+    // for ST.Ref.getField / swap / put / take.
+    O * payload = lean_alloc_ctor(0, 2, 0);
+    lean_ctor_set(payload, 0, lean_mk_string("first"));
+    lean_ctor_set(payload, 1, lean_mk_string("second"));
+    O * st_ref = lean_st_mk_ref(payload);
+    O * st_field = lean_st_ref_get_field(st_ref, 1);
+    check(std::strcmp(lean_string_cstr(st_field), "second") == 0, "inline ST.Ref.getField reads field");
+    lean_dec(st_field);
+    lean_mark_persistent(st_ref);
+    O * mt_field = lean_st_ref_get_field(st_ref, 0);
+    check(std::strcmp(lean_string_cstr(mt_field), "first") == 0, "persistent ST.Ref.getField_mt reads field");
+    lean_dec(mt_field);
+    O * mt_taken = lean_st_ref_take(st_ref);
+    lean_dec(lean_st_ref_put(st_ref, mt_taken));
+    O * mt_swapped = lean_st_ref_swap(st_ref, lean_mk_string("replaced"));
+    lean_dec(mt_swapped);
+    O * mt_got = lean_st_ref_get(st_ref);
+    check(std::strcmp(lean_string_cstr(mt_got), "replaced") == 0, "persistent ST.Ref swap/get_mt round-trip");
+    lean_dec(mt_got);
+#endif
 }
 
 static void taken_ref_read(bool use_take) {
     O * ref = lean_st_mk_ref(lean_mk_string("value"));
+#if VIR_RUNTIME_INLINE_ST_REF
+    // Upstream lean.h uses assert(val != NULL) on the inline ST fast path,
+    // which is compiled out under -DNDEBUG. Marking the ref persistent routes
+    // the call through the WASI *_mt fallback in io_stubs.cpp.
+    lean_mark_persistent(ref);
+#endif
     O * taken = lean_st_ref_take(ref);
     lean_dec(taken);
     if (use_take) {

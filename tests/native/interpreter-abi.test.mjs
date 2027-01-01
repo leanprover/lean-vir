@@ -37,7 +37,7 @@ extern "C" double lean_float_of_nat(b_lean_obj_arg a);
 extern "C" float lean_float32_of_nat(b_lean_obj_arg a);
 `;
 
-const header = (lookups, floats, modules, exit, initMod = 0, reusableCaches = 0, floatLiterals = 0) => [
+const header = (lookups, floats, modules, exit, initMod = 0, reusableCaches = 0, floatLiterals = 0, inlineStRef = 0) => [
   "#pragma once",
   `#define VIR_IR_BORROWS_LOOKUPS ${lookups}`,
   `#define VIR_IR_BORROWS_FLOAT_NAT ${floats}`,
@@ -46,6 +46,7 @@ const header = (lookups, floats, modules, exit, initMod = 0, reusableCaches = 0,
   `#define VIR_IR_REUSABLE_CACHES ${reusableCaches}`,
   `#define VIR_IR_FLOAT_LITERALS ${floatLiterals}`,
   `#define VIR_RUNTIME_EXIT_HOOKS ${exit}`,
+  `#define VIR_RUNTIME_INLINE_ST_REF ${inlineStRef}`,
   "",
 ].join("\n");
 
@@ -223,4 +224,39 @@ uint32_t lit_val_float32_bits(lit_val const & l) { return cnstr_get_uint32(l.raw
 enum class lit_val_kind { Num, Str, ByteArray };
 uint64_t lit_val_float_bits(lit_val const & l) { return cnstr_get_uint64(l.raw(), 0); }
 `), /defines float literal getters without Float\/Float32/);
+});
+
+test("detects inline ST.Ref primitives and *_mt slow-path hooks in lean.h", () => {
+  const pinnedLeanHeader = `
+LEAN_EXPORT lean_obj_res lean_st_mk_ref(lean_obj_arg);
+LEAN_EXPORT lean_obj_res lean_st_ref_get(b_lean_obj_arg);
+LEAN_EXPORT lean_obj_res lean_st_ref_put(b_lean_obj_arg, lean_obj_arg);
+LEAN_EXPORT lean_obj_res lean_st_ref_take(b_lean_obj_arg);
+LEAN_EXPORT lean_obj_res lean_st_ref_swap(b_lean_obj_arg, lean_obj_arg);
+`;
+  assert.equal(interpreterAbiHeader(legacyOwned, "", pinnedLeanHeader), header(0, 0, 0, 0, 0, 0, 0, 0));
+
+  const nightlyLeanHeader = `
+LEAN_EXPORT lean_obj_res lean_st_mk_ref(lean_obj_arg);
+LEAN_EXPORT lean_obj_res lean_st_ref_get_mt(b_lean_obj_arg);
+LEAN_EXPORT lean_obj_res lean_st_ref_get_field_mt(b_lean_obj_arg, uint32_t);
+LEAN_EXPORT lean_obj_res lean_st_ref_put_mt(b_lean_obj_arg, lean_obj_arg);
+LEAN_EXPORT lean_obj_res lean_st_ref_take_mt(b_lean_obj_arg);
+LEAN_EXPORT lean_obj_res lean_st_ref_swap_mt(b_lean_obj_arg, lean_obj_arg);
+static inline lean_obj_res lean_st_ref_get(b_lean_obj_arg ref) { return lean_st_ref_get_mt(ref); }
+static inline lean_obj_res lean_st_ref_get_field(b_lean_obj_arg ref, uint32_t idx) { return lean_st_ref_get_field_mt(ref, idx); }
+static inline lean_obj_res lean_st_ref_put(b_lean_obj_arg ref, lean_obj_arg a) { return lean_st_ref_put_mt(ref, a); }
+static inline lean_obj_res lean_st_ref_take(b_lean_obj_arg ref) { return lean_st_ref_take_mt(ref); }
+static inline lean_obj_res lean_st_ref_swap(b_lean_obj_arg ref, lean_obj_arg a) { return lean_st_ref_swap_mt(ref, a); }
+`;
+  assert.equal(interpreterAbiHeader(moduleBorrowed, "", nightlyLeanHeader), header(1, 1, 1, 0, 0, 0, 0, 1));
+
+  assert.throws(
+    () => interpreterAbiHeader(moduleBorrowed, "", nightlyLeanHeader.replace("lean_st_ref_get_field_mt", "lean_st_ref_other")),
+    /unsupported ST\.Ref header declarations/,
+  );
+  assert.throws(
+    () => interpreterAbiHeader(moduleBorrowed, "", "static inline lean_obj_res lean_st_ref_put(b_lean_obj_arg r, lean_obj_arg a) { return a; }"),
+    /unsupported ST\.Ref header declarations/,
+  );
 });

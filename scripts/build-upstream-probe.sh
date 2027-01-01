@@ -232,7 +232,7 @@ else
 fi
 
 abi_h="$overlay_include/vir_interpreter_abi.h"
-node scripts/native/interpreter-abi.mjs "$upstream" "$src/src/runtime/io.h" "$abi_h"
+node scripts/native/interpreter-abi.mjs "$upstream" "$src/src/runtime/io.h" "$src/src/include/lean/lean.h" "$abi_h"
 
 # Upstream Lean 4.38 (lean4#16701) includes runtime/uv/event_loop.h from
 # object.cpp, which pulls <uv.h> unless LEAN_EMSCRIPTEN is defined. WASI has no
