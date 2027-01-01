@@ -14,24 +14,35 @@ open Lean Vir.GeneratePackage Vir.GenerateNativeWrappers
     let some ext := externs.find? (·.name == name) | throwError "missing extern {name}"
     return ext
   let reject (reason : String) (group : Array NativeExtern) : CoreM Unit := do
-    if (validateSharedLookupStems group).isOk then
-      throwError "unexpectedly accepted shared lookup stem with {reason}"
+    let .error msg := validateSharedLookupStems group
+      | throwError "unexpectedly accepted shared lookup stem with {reason}"
+    unless msg.contains reason do
+      throwError "expected {reason}, got {msg}"
 
   -- Restore the raw provider stem to simulate forgetting the proof wrapper override.
   let unary ← lookup `USize.ofNat
   let proof ← lookup `USize.ofNat32
-  reject "different arities" #[unary, { proof with symbol := unary.symbol }]
+  reject "parameter count 1 vs 2" #[unary, { proof with symbol := unary.symbol }]
+
+  for (a, b) in #[(`String.length, `String.Internal.length), (`UInt8.toNat, `UInt8.toBitVec),
+                  (`UInt16.toNat, `UInt16.toBitVec)] do
+    let tagged ← lookup a
+    let general ← lookup b
+    IO.ofExcept (validateSharedLookupStems #[general, tagged])
+    reject "result type tobject vs tagged" #[{ tagged with resultType := .tobject },
+      { general with resultType := .tagged }]
+    reject "result type tagged vs tobject" #[{ tagged with symbol := "other" },
+      { general with symbol := "other" }]
+    -- Matching just one signature is insufficient, in either registration order.
+    let client := { general with name := `Client.extra }
+    IO.ofExcept (validateSharedLookupStems #[general, client])
+    reject "result type tagged vs tobject" #[tagged, general, client]
+    reject "result type tagged vs tobject" #[general, tagged, client]
 
   let len ← lookup `String.length
   let internal ← lookup `String.Internal.length
-  IO.ofExcept (validateSharedLookupStems #[internal, len])
-  reject "different parameter types" #[len, { internal with
+  reject "parameter 1 type object vs uint32" #[len, { internal with
     params := internal.params.map fun p => { p with ty := .uint32 } }]
-  reject "different ownership" #[len, { internal with
+  reject "parameter 1 ownership borrowed vs owned" #[len, { internal with
     params := internal.params.map fun p => { p with borrow := !p.borrow } }]
-  reject "different result representation" #[len, { internal with resultType := .uint32 }]
-  -- A client matching one signature must still agree with the other one.
-  let client := { internal with name := `Client.length }
-  IO.ofExcept (validateSharedLookupStems #[internal, client])
-  reject "a third alias" #[len, internal, client]
-  reject "a third alias in reverse order" #[internal, len, client]
+  reject "result type tagged vs uint32" #[len, { internal with resultType := .uint32 }]
