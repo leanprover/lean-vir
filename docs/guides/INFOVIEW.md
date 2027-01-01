@@ -147,7 +147,8 @@ show_panel_widgets [local preview with MyWidget.widgetProps]
 ```
 
 The default component forwards the current props, including native values
-such as a React component supplied by the owner. It binds the pack ID from
+such as a React component supplied by the owner. Leave `runtimeContentId`
+out of your props. The wrapper reserves that name and takes the pack ID from
 the same validated input as the shell. Its module hash stays stable across
 program edits and changes when the pack rotates.
 
@@ -155,6 +156,24 @@ A nonempty `wasmPath` still requests a project asset. If a separate worker
 needs that path, keep it in the owner and pass `wasmPath: ""` to the panel
 to use the embedded runtime. Use `Lean.Vir.Infoview.widget` for unpinned reads
 or the named loader exports below.
+
+#### Tracking JavaScript changes in Lake
+
+`include_str` reads a file relative to the Lean source. Lake can reuse the old
+compiled module when only that file changes. Declare the JavaScript file as
+an input to the library that embeds it. For example, with `Preview.lean` and
+`preview.js` at the package root, use this in `lakefile.lean`.
+
+```lean
+input_file previewJs where
+  path := "preview.js"
+
+lean_lib Preview where
+  needs := #[previewJs]
+```
+
+The `input_file` path is relative to the package root. If a Lake target
+generates the bundle, put that target in the library's `needs` instead.
 
 ### Opening other programs from a custom widget module
 
@@ -210,8 +229,9 @@ async function openRuntime(rpcSession, props, build, signal) {
   signals the transport and the next retry starts a new request immediately.
   A caller that omits the signal can keep a stalled request open indefinitely.
 
-Mark `__VIR_WIDGET__` as external in your bundler, and let Lean fill in the
-module that the Infoview already loads:
+Mark `__VIR_WIDGET__` as external in your bundler and
+[track `widget.js` in Lake](#tracking-javascript-changes-in-lake).
+Let Lean fill in the module that the Infoview already loads.
 
 ```lean
 @[widget_module]

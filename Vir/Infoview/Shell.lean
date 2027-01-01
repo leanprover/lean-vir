@@ -44,8 +44,9 @@ private def shellImports : String :=
   s!"import Shell from 'widget_module:hash,{widget.javascriptHash.val}';\n"
 
 /-- Stable default component for custom panels that pass the current program
-and host props at render time. Pin the embedded runtime to the pack that supplied
-the shell. An explicit Wasm path still selects the project asset. -/
+and host props at render time. Leave `runtimeContentId` to the wrapper, which
+pins the embedded runtime to the pack that supplied the shell. An explicit
+Wasm path still selects the project asset. -/
 @[widget_module]
 def embeddedWidget : Widget.Module where
   javascript := shellImports ++
