@@ -93,7 +93,7 @@ open scoped Lean.Vir.Js
 @[vir_export] def inspect (x : Js.Any) : RuntimeM Js.String := do
   try
     throwValue x
-    js#"no throw"
+    return js#"no throw"
   catch e =>
     let name := (← e.name?).getD "-"
     let isError := (← e.as? Js.Error).isSome
@@ -124,7 +124,7 @@ open scoped Lean.Vir.Js
 /-- Reads the name of a `DOMException` and rethrows anything else. -/
 @[vir_export] def selectorError (element : Element) (selector : Js.String) : DomM Js.String := do
   try
-    if ← element.matchesSelector selector then js#"matched" else js#"unmatched"
+    if ← element.matchesSelector selector then return js#"matched" else return js#"unmatched"
   catch e =>
     let some error ← e.as? DOMException | throw e
     error.getName
@@ -139,8 +139,8 @@ open scoped Lean.Vir.Js
 @[vir_export] def currentDocument : DomM Js.String := do
   try
     let _ ← Document.current
-    js#"document"
-  catch _ => js#"caught"
+    return js#"document"
+  catch _ => return js#"caught"
 
 abbrev AppM := RuntimeM
 
@@ -166,14 +166,14 @@ abbrev AppM := RuntimeM
 @[vir_export] def catchMissing : RuntimeM Js.String := do
   try
     missingBinding
-    js#"ok"
+    return js#"ok"
   catch e =>
     JsValue.ofString ((← e.name?).getD "-")
 
 @[vir_export] def catchProbeName : RuntimeM Js.String := do
   try
     discard probe
-    js#"ok"
+    return js#"ok"
   catch e =>
     JsValue.ofString ((← e.name?).getD "-")
 
