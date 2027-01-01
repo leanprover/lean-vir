@@ -2952,6 +2952,7 @@ opaque ofString
     (value : @& String) :
     RuntimeM (Js.String)
 
+attribute [local instance] Js.String.nonempty in
 /--
 Generated binding for reviewed VIR protocol `javascript.string.literal`.
 

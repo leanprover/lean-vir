@@ -328,7 +328,11 @@ function renderOperation(operation, profile, compact) {
     ? optionalBridge(operation, args, marker)
     : operation.viewParameters?.length
     ? viewBridge(operation, args, marker)
-    : { raw: "", declaration: `@[${marker} "${operation.host.target}"]\n${renderSignature(operation.lean.name, typeParameters, proofParameters, args, operation.effect.lean, operation.result.lean, declarationPrefix)}` };
+    : {
+      // Lean needs a pure result type to have a value, which is not an instance for JavaScript views.
+      raw: operation.effect.lean === "pure" ? `attribute [local instance] ${operation.result.lean}.nonempty in\n` : "",
+      declaration: `@[${marker} "${operation.host.target}"]\n${renderSignature(operation.lean.name, typeParameters, proofParameters, args, operation.effect.lean, operation.result.lean, declarationPrefix)}`,
+    };
   const summary = [
     semanticDoc?.note ?? (operation.protocol !== undefined && operation.calls !== undefined ? leanDocText(operation.protocol.reason) : undefined) ?? `Native ${operationLabel} \`${operation.typescript.member}\`.`,
     omissionNote(operation),

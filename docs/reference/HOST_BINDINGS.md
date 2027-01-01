@@ -260,9 +260,9 @@ opaque getContext2DWith (canvas : @& Lean.Vir.Browser.HTMLCanvasElement) (option
 hostBindings: { "app.getContext2D": (canvas, options) => canvas.getContext("2d", options) },
 ```
 
-Call it with `getContext2DWith canvas (← js%{ alpha := false })`. An import that
-returns a JavaScript value must be an effect, such as `RuntimeM` or `DomM`. Lean
-may run a pure import once and share its result.
+Call it with `getContext2DWith canvas (← js%{ alpha := false })`. Declare an
+import that returns a JavaScript value as an effect, such as `RuntimeM` or
+`DomM`. Lean may run a pure import once and share its result.
 
 Validation suites: [HARNESS.md](../HARNESS.md#runtime-browser-and-analysis-work),
 [generation GC](../HARNESS.md#generation-gc-and-mocked-shell-lifetime), and

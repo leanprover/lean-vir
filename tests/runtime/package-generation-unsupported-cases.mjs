@@ -157,12 +157,13 @@ export async function runUnsupportedInterfaceSmoke(freshDir) {
     explicitConversionReason,
   ]);
 
-  // Only text to `Js.String` may be pure: other JavaScript values have identity or can change.
+  // Only `js.string.literal` may be pure: other JavaScript values have identity or can change.
   for (const [name, signature] of [
     ["pureObject", "(text : String) : Lean.Vir.Js.Any"],
     ["pureRead", "(value : @& Lean.Vir.Js.Any) : String"],
     ["pureStringRead", "(value : @& Lean.Vir.Js.String) : String"],
     ["pureNumber", "(value : Float) : Lean.Vir.Js.String"],
+    ["pureOtherTarget", "(text : String) : Lean.Vir.Js.String"],
   ]) {
     await assertInvalidAttributeSource(freshDir, `InvalidPureConversion_${name}`, [
       "module",
@@ -171,6 +172,9 @@ export async function runUnsupportedInterfaceSmoke(freshDir) {
       "",
       "public section",
       "",
+      // Rule out the other error, that Lean knows no value of the result type.
+      "attribute [local instance] Lean.Vir.Js.String.nonempty",
+      "local instance : Nonempty Lean.Vir.Js.Any := Lean.Vir.Js.String.nonempty.elim fun s => ⟨Lean.Vir.Js.erase s⟩",
       "@[vir_js_explicit_conversion \"js.value.bad.action\"]",
       `opaque ${name} ${signature}`,
       "",
@@ -180,23 +184,17 @@ export async function runUnsupportedInterfaceSmoke(freshDir) {
     ]);
   }
 
-  // Pure imports of any kind cannot make JavaScript values, apart from `js.string.literal`.
-  for (const [name, marker, reason] of [
-    ["pureCustomString", "vir_js_explicit_conversion", /does not convert between exactly one/],
-    ["pureImport", "vir_js", /a JavaScript import that returns `[^`]*String[^`]*` is an effect/],
-  ]) {
-    await assertInvalidAttributeSource(freshDir, `InvalidPureResult_${name}`, [
-      "module",
-      "public import Vir.Host",
-      "public import Vir.Js",
-      "",
-      "public section",
-      "",
-      `@[${marker} "test.pure"]`,
-      `opaque ${name} (value : ${marker === "vir_js" ? "Bool" : "String"}) : Lean.Vir.Js.String`,
-      "",
-    ], [new RegExp(`declaration \`${name}\``), reason]);
-  }
+  await assertInvalidAttributeSource(freshDir, "ForgottenEffect", [
+    "module",
+    "public import Vir.Host",
+    "public import Vir.Js",
+    "",
+    "public section",
+    "",
+    "@[vir_js \"test.pure\"]",
+    "opaque forgottenEffect (value : Bool) : Lean.Vir.Js.String",
+    "",
+  ], [/failed to synthesize/u, /Nonempty|Inhabited/u]);
 
   await assertUnsupportedInterfaceFixture(freshDir, "UnsupportedInterfaces.lean", [
     /indexedPairIdentity/,

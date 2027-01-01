@@ -12,8 +12,7 @@
  - [js] `js#"text"` is a plain `Js.String`, which Lean converts once and keeps.
    Remove the `←` before it: `fetch js#"/api"`. Where an action is expected, write
    `pure js#"text"`. In `js%{ }`, `js#[ ]` and JSX, `"text"` alone is enough.
-   An `@[vir_js]` import that returns a JavaScript value must now be an effect,
-   such as `RuntimeM`. Hosts with their own bindings need `js.string.literal` (#450).
+   Hosts with their own bindings need `js.string.literal` (#450).
  - [browser] `fetch` and `scrollIntoView` take an options object, as in JavaScript.
    Change `fetch url (method := .post) (body := body)` to
    `fetch url (← js%{ method := .post, body })`, and

@@ -18,7 +18,8 @@ private opaque JsHandlePointed : NonemptyType
 /-- Raw rooted JavaScript handle. -/
 def JsHandle : Type := JsHandlePointed.type
 
-instance : Nonempty JsHandle := JsHandlePointed.property
+/-- Not an instance, so that an import that should be an effect is not accepted as pure. -/
+theorem JsHandle.nonempty : Nonempty JsHandle := JsHandlePointed.property
 
 namespace Js
 
