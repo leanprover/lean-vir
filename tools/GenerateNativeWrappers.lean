@@ -91,6 +91,14 @@ def generatedRegistry (externs : Array NativeExtern) : CoreM String := do
 private def providerParams (ext : NativeExtern) : Array IR.Param :=
   ext.params.filter fun p => !p.ty.isErased && !p.ty.isVoid
 
+-- Lean's String.Pos.set takes an owned, proven in-bounds position. The raw
+-- operations borrow a possibly out-of-bounds offset. lean_string_utf8_set
+-- borrows its index (runtime/object.cpp), and each wrapper keeps the cleanup
+-- emitted by Lean. Only these declarations can differ on the second argument.
+private def stringSetPosition (owned borrowed : NativeExtern) : Bool :=
+  owned.symbol == "lean_string_utf8_set" && owned.name == `String.Pos.set &&
+  (borrowed.name == `String.Pos.Raw.set || borrowed.name == `String.set)
+
 private def providerMismatch? (lhs rhs : NativeExtern) (builtins : Bool) : Option String := Id.run do
   let left := providerParams lhs
   let right := providerParams rhs
@@ -100,10 +108,8 @@ private def providerMismatch? (lhs rhs : NativeExtern) (builtins : Bool) : Optio
     if l.ty != r.ty then
       return some s!"parameter {i} type {nativeIRTypeLabel l.ty} vs {nativeIRTypeLabel r.ty}"
     if l.borrow != r.borrow then
-      -- Lean's proof-carrying String.Pos.set consumes a valid position. The
-      -- raw alternatives borrow it. Each adapter emits its own reference handling.
-      if builtins && lhs.symbol == "lean_string_utf8_set" && i == 2 && l.ty == .tobject &&
-          (if l.borrow then rhs.name else lhs.name) == `String.Pos.set then
+      if builtins && i == 2 && l.ty == .tobject &&
+          (if l.borrow then stringSetPosition rhs lhs else stringSetPosition lhs rhs) then
         continue
       let ownership (p : IR.Param) := if p.borrow then "borrowed" else "owned"
       return some s!"parameter {i} ownership {ownership l} vs {ownership r}"
@@ -126,7 +132,8 @@ def validateNativeSymbols (env : Environment) (externs : Array NativeExtern)
     stems := stems.insert stem ext.name
     let aliases := providers.getD ext.symbol []
     for prior in aliases do
-      let builtins := !clients.contains prior.name && !clients.contains ext.name
+      let builtins := prior.generateBoxedWrapper && ext.generateBoxedWrapper &&
+        !clients.contains prior.name && !clients.contains ext.name
       if let some mismatch := providerMismatch? prior ext builtins then
         throw <| s!"native externs `{prior.name}` and `{ext.name}` share provider " ++
           s!"`{ext.symbol}` with incompatible ABIs ({mismatch})"

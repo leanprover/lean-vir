@@ -83,9 +83,11 @@ overridden via `symbolOverride?`).
   provider, omitting void and erased parameters as Lean's C emitter does.
   Built-in adapters can pass through the same `lean_object*` result with
   `tagged` and `tobject` annotations. The proof-bearing `String.Pos.set`
-  and its raw alternatives differ in the ownership annotation of the position.
-  Each adapter retains its own reference handling. Neither exception applies
-  to client declarations.
+  takes an owned, in-bounds position. `String.Pos.Raw.set` and `String.set`
+  borrow a potentially out-of-bounds offset. The C provider
+  `lean_string_utf8_set` borrows the index. Only this parameter may differ
+  in ownership, and each adapter retains Lean's own reference handling.
+  Neither exception applies to client declarations.
 - **Handwritten boxed allowlist (5 entries):** Only five handwritten `___boxed`
   adapters remain in [`native_symbols.cpp`](../../wasm/upstream_shim/runtime/native_symbols.cpp)
   (enforced by `scripts/native/inventory-native-wrappers.mjs`): the three

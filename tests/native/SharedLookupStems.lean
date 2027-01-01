@@ -51,5 +51,9 @@ open Lean Vir.GeneratePackage Vir.GenerateNativeWrappers
   reject "result type tagged vs uint32" #[len, { internal with resultType := .uint32 }]
   let pos ← lookup `String.Pos.set
   let raw ← lookup `String.Pos.Raw.set
-  IO.ofExcept (check #[pos, raw])
-  reject "parameter 2 ownership" #[raw, { pos with name := `Client.extra }]
+  IO.ofExcept (check #[raw, pos])
+  reject "parameter 2 ownership" #[pos, { raw with name := `Client.extra }]
+  reject "parameter 2 ownership" #[pos, { raw with name := `Other.set }]
+  reject "parameter 2 ownership" #[{ pos with symbol := "other" }, { raw with symbol := "other" }]
+  reject "parameter 1 ownership" #[pos, { raw with
+    params := raw.params.modify 0 fun p => { p with borrow := !p.borrow } }]
