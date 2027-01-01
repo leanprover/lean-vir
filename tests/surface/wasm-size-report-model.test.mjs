@@ -55,6 +55,22 @@ test("binary and section models retain sizes and account for framing bytes", () 
   });
 });
 
+test("Lean object labels preserve source paths from relative and absolute build roots", () => {
+  for (const [object, label] of [
+    ["third_party_lean4-src_src_runtime_object.cpp.o", "Lean/runtime/object.cpp"],
+    ["third_party_lean4-src_src_kernel_expr_eq_fn.cpp.o", "Lean/kernel/expr_eq_fn.cpp"],
+    ["third_party_lean4-src_src_library_const_cache.cpp.o", "Lean/library/const_cache.cpp"],
+    ["_tmp_vir_third_party_lean4-src_src_util_name.cpp.o", "Lean/util/name.cpp"],
+    ["third_party_lean4-src_stage0_stdlib_Lean_Data_KVMap.c.o", "Lean stage0/Lean_Data_KVMap.c"],
+  ]) {
+    const tree = buildOwnershipTree({
+      codeDataBytes: 1,
+      symbols: [symbol({ input: `build/upstream-probe/obj/${object}`, object })],
+    });
+    assert.equal(tree.children[0].children[0].name, label);
+  }
+});
+
 test("ownership models aggregate symbols and connect runnable-surface declarations", () => {
   const tree = buildOwnershipTree({
     codeDataBytes: 100,

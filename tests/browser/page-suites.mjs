@@ -409,7 +409,11 @@ export async function smokeWasmSizeExplorer(cdp, origin) {
         for (const child of node.children ?? []) visit(child);
       };
       visit(globalThis.__virWasmSize.trees.runtimeContext);
+      const functions = object.children.filter((child) => child.kind === "runtimeFunction");
       return {
+        listed: functions.length,
+        hasMarkMt: functions.some((fn) => fn.meta.rawAliases.includes("lean_mark_mt")),
+        listedRetained: functions.filter((child) => child.meta.inVirBoundary).length,
         total: object.meta.functionCount,
         retained: object.meta.retainedFunctionCount,
         density: object.meta.boundaryDensity,
@@ -496,15 +500,12 @@ export async function smokeWasmSizeExplorer(cdp, origin) {
   assert.ok(context.coverage.facts[0].includes(
     `${context.coverage.retainedFunctions} / ${context.coverage.totalFunctions}`,
   ));
-  assert.ok(
-    Number.isInteger(context.objectFunctions.total)
-      && context.objectFunctions.total >= 250,
-  );
-  assert.ok(
-    Number.isInteger(context.objectFunctions.retained)
-      && context.objectFunctions.retained >= 0
-      && context.objectFunctions.retained < context.objectFunctions.total,
-  );
+  // The number of functions in object.cpp changes across Lean releases.
+  const { total, retained, listed, listedRetained } = context.objectFunctions;
+  assert.equal(total, listed);
+  assert.ok(context.objectFunctions.hasMarkMt);
+  assert.equal(retained, listedRetained);
+  assert.ok(retained > 0 && retained < total, "expected both retained and omitted object.cpp functions");
   assert.ok(
     Number.isFinite(context.objectFunctions.density)
       && context.objectFunctions.density >= 0
@@ -652,6 +653,7 @@ export async function smokeWasmSizeExplorer(cdp, origin) {
       depthSix: document.querySelectorAll("#treemap .depth-6").length,
       depthFourNames: Array.from(document.querySelectorAll("#treemap .depth-4"), (node) => node.getAttribute("aria-label")),
       depthFiveNames: Array.from(document.querySelectorAll("#treemap .depth-5"), (node) => node.getAttribute("aria-label")),
+      hasDepthFiveFunction: Boolean(document.querySelector('#treemap .depth-5[data-node-id^="runtime-function-"]')),
       depthSixNames: Array.from(document.querySelectorAll("#treemap .depth-6"), (node) => node.getAttribute("aria-label")),
     };
   })()`);
@@ -663,7 +665,8 @@ export async function smokeWasmSizeExplorer(cdp, origin) {
   assert.ok(deepContext.depthSix > 0);
   assert.ok(deepContext.depthFourNames.some((name) => name?.startsWith("object.cpp,")));
   assert.ok(deepContext.depthFiveNames.some((name) => name?.startsWith("tcp.cpp,")));
-  assert.ok(deepContext.depthFiveNames.some((name) => name?.startsWith("lean_mark_mt,")));
+  // The treemap can omit the children of small blocks such as RC2's object.cpp.
+  assert.ok(deepContext.hasDepthFiveFunction);
   assert.ok(deepContext.depthSixNames.some((name) => name?.startsWith("lean_uv_tcp_send,")));
 
   await clickSelector(cdp, "#scope-switch button[data-scope='boundary']");

@@ -308,10 +308,10 @@ export function visitTree(node, visit) {
 
 function cleanObjectName(name) {
   return name
-    .replace(/^_home_.*?_third_party_lean4-src_src_/, "Lean/")
-    .replace(/^_home_.*?_third_party_lean4-src_stage0_stdlib_/, "Lean stage0/")
+    .replace(/^(?:_.*?_)?third_party_lean4-src_src_/, "Lean/")
+    .replace(/^(?:_.*?_)?third_party_lean4-src_stage0_stdlib_/, "Lean stage0/")
     .replace(/^wasm_upstream_shim_/, "VIR/")
-    .replace(/^Lean\/(runtime|kernel|util)_/, "Lean/$1/")
+    .replace(/^Lean\/(runtime|kernel|util|library)_/, "Lean/$1/")
     .replace(/^VIR\/(abi|interpreter|package|runtime)_/, "VIR/$1/")
     .replace(/\.(?:cpp|c)\.o$/, (suffix) => suffix.slice(0, -2));
 }

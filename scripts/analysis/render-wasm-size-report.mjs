@@ -796,7 +796,7 @@ function runtimeBoundaryObjects(root) {
     let key = null;
     if (node.name.startsWith("Lean/runtime/")) {
       key = `libleanrt.a/${basename(node.name)}.o`;
-    } else if (node.name.startsWith("Lean/kernel/") || node.name.startsWith("Lean/util/")) {
+    } else if (/^Lean\/(kernel|util|library)\//.test(node.name)) {
       key = `libleancpp.a/${basename(node.name)}.o`;
     } else if (node.name === "ir_interpreter.o") {
       key = "libleancpp.a/ir_interpreter.cpp.o";
