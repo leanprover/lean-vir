@@ -407,6 +407,7 @@ for once_type in obj uint8 uint16 uint32 uint64 usize float32 float; do
   once_provider_flags+=("-Dlean_${once_type}_once_cold=vir_upstream_${once_type}_once_cold")
 done
 
+wrapper_flags=(-include runtime/checked_st_ref.h)
 compile_stamp="$obj_dir/compile-flags.stamp"
 compile_stamp_tmp="$compile_stamp.tmp"
 {
@@ -423,6 +424,7 @@ compile_stamp_tmp="$compile_stamp.tmp"
   wasm_compile_helper_stamp "$compile_helper"
   printf 'flag=%s\n' "${common_flags[@]}"
   printf 'object_cpp_flag=%s\n' "${once_provider_flags[@]}"
+  printf 'wrapper_flag=%s\n' "${wrapper_flags[@]}"
   if [ "${#bignum_basic_flags[@]}" -ne 0 ]; then
     printf 'bignum_basic_flag=%s\n' "${bignum_basic_flags[@]}"
   fi
@@ -467,6 +469,8 @@ compile_one() {
   fi
   if [ "$source" = "$src/src/runtime/object.cpp" ]; then
     language_flags+=("${once_provider_flags[@]}")
+  elif [ "$source" = "$generated_native_wrappers" ]; then
+    language_flags+=("${wrapper_flags[@]}")
   elif [ "$source" = "$lean_stage0_support_root/Data/Nat/Big/Basic.c" ]; then
     language_flags+=("${bignum_basic_flags[@]}")
   fi

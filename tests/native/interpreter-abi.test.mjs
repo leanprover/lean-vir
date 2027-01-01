@@ -235,6 +235,10 @@ LEAN_EXPORT lean_obj_res lean_st_ref_take(b_lean_obj_arg);
 LEAN_EXPORT lean_obj_res lean_st_ref_swap(b_lean_obj_arg, lean_obj_arg);
 `;
   assert.equal(interpreterAbiHeader(legacyOwned, "", pinnedLeanHeader), header(0, 0, 0, 0, 0, 0, 0, 0));
+  assert.throws(
+    () => interpreterAbiHeader(legacyOwned, "", pinnedLeanHeader.replace("lean_st_ref_put", "other")),
+    /unsupported ST\.Ref header declarations for lean_st_ref_put/,
+  );
 
   const nightlyLeanHeader = `
 LEAN_EXPORT lean_obj_res lean_st_mk_ref(lean_obj_arg);
@@ -250,6 +254,13 @@ static inline lean_obj_res lean_st_ref_take(b_lean_obj_arg ref) { return lean_st
 static inline lean_obj_res lean_st_ref_swap(b_lean_obj_arg ref, lean_obj_arg a) { return lean_st_ref_swap_mt(ref, a); }
 `;
   assert.equal(interpreterAbiHeader(moduleBorrowed, "", nightlyLeanHeader), header(1, 1, 1, 0, 0, 0, 0, 1));
+
+  for (const source of [pinnedLeanHeader, nightlyLeanHeader]) {
+    assert.throws(
+      () => interpreterAbiHeader(moduleBorrowed, "", source.replace("b_lean_obj_arg", "lean_obj_arg")),
+      /unsupported ST\.Ref header declarations for lean_st_ref_get/,
+    );
+  }
 
   assert.throws(
     () => interpreterAbiHeader(moduleBorrowed, "", nightlyLeanHeader.replace("lean_st_ref_get_field_mt", "lean_st_ref_other")),

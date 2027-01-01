@@ -224,43 +224,35 @@ function floatLiteralsFlag(source) {
   return 1;
 }
 
+// The generated wrappers borrow the ref, consume new values and pass a
+// UInt32 field index. Verify both profiles before selecting the WASI symbols.
+const stRefParams = {
+  get: ["b_lean_obj_arg"],
+  get_field: ["b_lean_obj_arg", "uint32_t"],
+  put: ["b_lean_obj_arg", "lean_obj_arg"],
+  take: ["b_lean_obj_arg"],
+  swap: ["b_lean_obj_arg", "lean_obj_arg"],
+};
+
 function inlineStRefFlag(leanHeader) {
   const code = stripComments(leanHeader);
-  const inlineNames = [
-    "lean_st_ref_get",
-    "lean_st_ref_get_field",
-    "lean_st_ref_put",
-    "lean_st_ref_take",
-    "lean_st_ref_swap",
-  ];
-  const mtNames = inlineNames.map(name => `${name}_mt`);
-  const hasAnyMt = mtNames.some(name => new RegExp(`\\b${name}\\s*\\(`).test(code));
-  const hasAnyInline = inlineNames.some(name =>
-    new RegExp(`\\bstatic\\s+inline\\s+lean_obj_res\\s+${name}\\s*\\(`).test(code));
-  if (!hasAnyMt && !hasAnyInline) return 0;
-
-  const expectedMt = [
-    /\bLEAN_EXPORT\s+lean_obj_res\s+lean_st_ref_get_mt\s*\(\s*b_lean_obj_arg(?:\s+\w+)?\s*\)\s*;/,
-    /\bLEAN_EXPORT\s+lean_obj_res\s+lean_st_ref_get_field_mt\s*\(\s*b_lean_obj_arg(?:\s+\w+)?\s*,\s*uint32_t(?:\s+\w+)?\s*\)\s*;/,
-    /\bLEAN_EXPORT\s+lean_obj_res\s+lean_st_ref_put_mt\s*\(\s*b_lean_obj_arg(?:\s+\w+)?\s*,\s*lean_obj_arg(?:\s+\w+)?\s*\)\s*;/,
-    /\bLEAN_EXPORT\s+lean_obj_res\s+lean_st_ref_take_mt\s*\(\s*b_lean_obj_arg(?:\s+\w+)?\s*\)\s*;/,
-    /\bLEAN_EXPORT\s+lean_obj_res\s+lean_st_ref_swap_mt\s*\(\s*b_lean_obj_arg(?:\s+\w+)?\s*,\s*lean_obj_arg(?:\s+\w+)?\s*\)\s*;/,
-  ];
-  const expectedInline = [
-    /\bstatic\s+inline\s+lean_obj_res\s+lean_st_ref_get\s*\(\s*b_lean_obj_arg\s+\w+\s*\)\s*\{/,
-    /\bstatic\s+inline\s+lean_obj_res\s+lean_st_ref_get_field\s*\(\s*b_lean_obj_arg\s+\w+\s*,\s*uint32_t\s+\w+\s*\)\s*\{/,
-    /\bstatic\s+inline\s+lean_obj_res\s+lean_st_ref_put\s*\(\s*b_lean_obj_arg\s+\w+\s*,\s*lean_obj_arg\s+\w+\s*\)\s*\{/,
-    /\bstatic\s+inline\s+lean_obj_res\s+lean_st_ref_take\s*\(\s*b_lean_obj_arg\s+\w+\s*\)\s*\{/,
-    /\bstatic\s+inline\s+lean_obj_res\s+lean_st_ref_swap\s*\(\s*b_lean_obj_arg\s+\w+\s*,\s*lean_obj_arg\s+\w+\s*\)\s*\{/,
-  ];
-  const allMatch = expectedMt.every(re => re.test(code)) && expectedInline.every(re => re.test(code));
-  if (!allMatch) {
-    throw new Error("unsupported ST.Ref header declarations");
+  const inline = /\blean_st_ref_(?:\w+_mt|get_field)\s*\(/.test(code) ||
+    /\bstatic\s+inline\s+lean_obj_res\s+lean_st_ref_/.test(code);
+  for (const [op, types] of Object.entries(stRefParams)) {
+    if (!inline && op === "get_field") continue;
+    const name = "lean_st_ref_" + op;
+    const params = types.map(type => type + "(?:\\s+\\w+)?").join("\\s*,\\s*");
+    const args = "\\s*\\(\\s*" + params + "\\s*\\)\\s*";
+    const symbol = inline ? name + "_mt" : name;
+    const exported = new RegExp("\\bLEAN_EXPORT\\s+lean_obj_res\\s+" + symbol + args + ";");
+    const fastPath = new RegExp("\\bstatic\\s+inline\\s+lean_obj_res\\s+" + name + args + "\\{");
+    if (!exported.test(code) || (inline && !fastPath.test(code)))
+      throw new Error("unsupported ST.Ref header declarations for " + name);
   }
-  return 1;
+  return Number(inline);
 }
 
-export function interpreterAbiHeader(interpreterSource, runtimeHeader = "", leanHeader = "") {
+export function interpreterAbiHeader(interpreterSource, runtimeHeader = "", leanHeader) {
   const declarations = parseDeclarations(interpreterSource);
   const hasModuleLookup = declarations.some(({ name }) => moduleOnly.has(name));
   const hasLegacyLookup = declarations.some(({ name }) => legacyOnly.has(name));
@@ -278,7 +270,7 @@ export function interpreterAbiHeader(interpreterSource, runtimeHeader = "", lean
   const reusableCaches = reusableCachesFlag(interpreterSource, declarations);
   const floatLiterals = floatLiteralsFlag(interpreterSource);
   const runtimeExitHooks = runtimeExitFlag(runtimeHeader);
-  const inlineStRef = inlineStRefFlag(leanHeader);
+  const inlineStRef = leanHeader === undefined ? 0 : inlineStRefFlag(leanHeader);
 
   return [
     "#pragma once",
