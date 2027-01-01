@@ -1152,7 +1152,8 @@ example (el : Element) (html : Js.String) (done : Bool) : DomM Bool := do
   classes.toggle js#"done" (force := done)
 example (_el : Element) (_html : Js.String) (_text : String) : True := by
   fail_if_success have _ := _el.insertAdjacentHTML .beforeEnd _html
-  fail_if_success have _ := _el.scrollIntoView (block := .top)
+  have _ : RuntimeM ScrollIntoViewOptions := js%{ block := .nearest }
+  fail_if_success have _ : RuntimeM ScrollIntoViewOptions := js%{ block := .top }
   fail_if_success have _ := _el.insertAdjacentHTML .beforeend _text
   trivial
 

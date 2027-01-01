@@ -18,6 +18,7 @@ interface Review { body?: Leaf | null; gone?: null; }
 interface Generic<T> { value?: T; }
 interface Two extends Base, Leaf {}
 interface Method { run(): void; }
+interface Keyword { in?: string; }
 interface Quoted { "data-x"?: string; }
 `, ts.ScriptTarget.Latest, true);
 const plan = (interfaces, properties, views = { objects: ["Leaf"], stringEnums: ["Mode"] }) => planObjectTypes({
@@ -42,17 +43,27 @@ js_object Wide extends Base where
 });
 
 test("a type that VIR does not map needs a review", () => {
-  const body = { type: "Leaf", reason: "test" }, gone = { omit: true, reason: "test" };
+  const body = { typescript: "Leaf | null", type: "Leaf", reason: "test" };
+  const gone = { typescript: "null", omit: true, reason: "test" };
   assert.throws(() => plan(["Review"]), /Review\.body needs a reviewed type for Leaf \| null/u);
   assert.throws(() => plan(["Review"], { "Review.body": body }), /Review\.gone needs a reviewed type for null/u);
   assert.deepEqual(plan(["Review"], { "Review.body": body, "Review.gone": gone }).objects[0].properties,
     [{ name: "body", optional: true, type: "Leaf" }]);
   assert.throws(() => plan(["Base"], undefined, { objects: [] }), /Base\.mode needs a reviewed type for Mode/u);
-  assert.throws(() => plan(["Base"], { "Base.size": { type: "Float", reason: "test" } }), /does not need a reviewed type/u);
+  assert.throws(() => plan(["Base"], { "Base.size": { typescript: "number", type: "Float", reason: "test" } }), /does not need a reviewed type/u);
   assert.throws(() => plan(["Base"], { "Base.other": gone }), /reviewed object properties do not exist: Base\.other/u);
+  for (const changed of [body, gone]) {
+    assert.throws(() => plan(["Review"], { "Review.body": body, "Review.gone": gone, [changed === body ? "Review.body" : "Review.gone"]: { ...changed, typescript: "number" } }),
+      /was reviewed as number, but TypeScript now has (Leaf \| null|null)/u);
+  }
+});
+
+test("a property named like a Lean keyword is quoted", () => {
+  assert.match(renderObjectTypes(plan(["Keyword"])), /^ {2}«in»\? : Js\.String$/mu);
 });
 
 test("an interface that js_object cannot express is refused", () => {
+  assert.throws(() => plan(["Base", "Base"]), /listed twice/u);
   assert.throws(() => plan(["Missing"]), /has no TypeScript interface/u);
   assert.throws(() => plan(["Wide"]), /Wide must come after its parent Base/u);
   assert.throws(() => plan(["Generic"]), /has type parameters/u);

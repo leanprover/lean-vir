@@ -10,7 +10,7 @@ Author: Emilio J. Gallego Arias
 // TypeScript upgrade cannot add or change one silently.
 
 import ts from "typescript";
-import { validateLeanIdentifier } from "./lean-syntax.mjs";
+import { leanBinderIdentifier, validateLeanIdentifier } from "./lean-syntax.mjs";
 
 const primitives = new Map([
   [ts.SyntaxKind.StringKeyword, "string"],
@@ -30,6 +30,7 @@ function leanType(type, generation) {
 
 export function planObjectTypes(generation, sources) {
   const { interfaces, properties: reviewed = {} } = generation.objects;
+  if (new Set(interfaces).size !== interfaces.length) throw new Error("object types are listed twice");
   const used = new Set();
   const planned = new Set();
   const objects = interfaces.map((name) => {
@@ -54,7 +55,13 @@ export function planObjectTypes(generation, sources) {
         throw new Error(`object type ${name} has an unsupported member: ${member.getText()}`);
       }
       const choice = reviewed[key];
-      if (choice !== undefined) used.add(key);
+      if (choice !== undefined) {
+        used.add(key);
+        const actual = member.type?.getText();
+        if (choice.typescript !== actual) {
+          throw new Error(`${key} was reviewed as ${choice.typescript}, but TypeScript now has ${actual}`);
+        }
+      }
       if (choice?.omit) return [];
       const automatic = leanType(member.type, generation);
       if (choice !== undefined && choice.type === automatic) throw new Error(`${key} does not need a reviewed type`);
@@ -78,6 +85,6 @@ export function renderObjectTypes({ objects, enums }) {
     ...objects.map(({ name, parent, properties }) =>
       `/-- TypeScript's \`${name}\`. Create one with \`js%{ ... }\`. -/
 js_object ${name}${parent === undefined ? "" : ` extends ${parent}`} where
-${properties.map((property) => `  ${property.name}${property.optional ? "?" : ""} : ${property.type}`).join("\n")}`),
+${properties.map((property) => `  ${leanBinderIdentifier(property.name, "object property")}${property.optional ? "?" : ""} : ${property.type}`).join("\n")}`),
   ].join("\n\n");
 }

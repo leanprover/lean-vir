@@ -180,6 +180,24 @@ export async function runUnsupportedInterfaceSmoke(freshDir) {
     ]);
   }
 
+  // Pure imports of any kind cannot make JavaScript values, apart from `js.string.literal`.
+  for (const [name, marker, reason] of [
+    ["pureCustomString", "vir_js_explicit_conversion", /does not convert between exactly one/],
+    ["pureImport", "vir_js", /a JavaScript import that returns `[^`]*String[^`]*` is an effect/],
+  ]) {
+    await assertInvalidAttributeSource(freshDir, `InvalidPureResult_${name}`, [
+      "module",
+      "public import Vir.Host",
+      "public import Vir.Js",
+      "",
+      "public section",
+      "",
+      `@[${marker} "test.pure"]`,
+      `opaque ${name} (value : ${marker === "vir_js" ? "Bool" : "String"}) : Lean.Vir.Js.String`,
+      "",
+    ], [new RegExp(`declaration \`${name}\``), reason]);
+  }
+
   await assertUnsupportedInterfaceFixture(freshDir, "UnsupportedInterfaces.lean", [
     /indexedPairIdentity/,
     /indexed inductive `IndexedPair` is not supported/,

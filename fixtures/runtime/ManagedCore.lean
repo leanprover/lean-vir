@@ -45,7 +45,7 @@ def summarize (values : Array Nat) : String :=
   let invokeLater ← LeanRef.fromJSL held
   invokeLater ()
 
-@[vir_js "managedCore.pureFailure"] opaque pureFailure (value : Js.Any) : Js.Any := value
-@[vir_export] def triggerTrap (value : Js.Any) : Js.Any := pureFailure value
+@[vir_js "managedCore.pureFailure"] opaque pureFailure (value : Js.Any) : Bool
+@[vir_export] def triggerTrap (value : Js.Any) : Bool := pureFailure value
 
 end ManagedCore

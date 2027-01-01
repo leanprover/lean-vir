@@ -151,8 +151,9 @@ async function checkProviders(name, input, { createBrowserHostBindings }) {
     assert.deepEqual(split.call("TypedCatch.checked", "{"), []);
     assert.equal(split.call("TypedCatch.parseURL", "https://example.com/").href, "https://example.com/");
     assert.ok(split.call("TypedCatch.parseURL", "not a url") instanceof TypeError);
-    // Constant strings stay live once converted. Repeated calls must add nothing.
-    const kept = split.hostState.resourceRootCounts().active;
+    // Only the constants "[]", "matched" and "caught" stay live.
+    const kept = 3;
+    assert.equal(split.hostState.resourceRootCounts().active, kept);
     for (let i = 0; i < 20; i++) {
       assert.equal(split.call("TypedCatch.selectorError", element(null), "div"), "matched");
       assert.equal(split.call("TypedCatch.selectorError",
@@ -364,12 +365,12 @@ async function check(name, input, { createBrowserHostBindings }) {
     assert.equal(wrappedCalls, 4);
     assert.equal(wrapped.failure, null);
     assert.deepEqual(wrapped.hostState.callFrames, []);
-    // Only the constant `js#"[]"` stays live, so repeating the calls adds nothing.
-    const kept = wrapped.hostState.resourceRootCounts().active;
+    // Only the constant "[]" stays live.
+    assert.equal(wrapped.hostState.resourceRootCounts().active, 1);
     assert.deepEqual(wrapped.call("TypedCatch.checked", "{"), []);
     assert.deepEqual(wrapped.call("TypedCatch.orElse", "{"), []);
     assert.equal(wrappedCalls, 8);
-    assert.equal(wrapped.hostState.resourceRootCounts().active, kept);
+    assert.equal(wrapped.hostState.resourceRootCounts().active, 1);
     assert.equal(wrapped.call("TypedCatch.plainLean"), true);
     assert.deepEqual(wrapped.call("TypedCatch.checked", "[1]"), [1]);
     assert.equal(wrappedCalls, 9);

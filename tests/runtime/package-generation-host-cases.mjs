@@ -237,6 +237,7 @@ export async function runHostPackageSmoke({ freshDir, wasmBytes }) {
   const proofFailure = new Error("proof-prefix host failure");
   let proofCalls = 0;
   let failProofCall = false;
+  const proofValue = Object.freeze({ exact: true });
   const jsObjectRuntime = await createVirRuntimeFactory({
     wasmBytes,
     hostBindings: {
@@ -250,7 +251,7 @@ export async function runHostPackageSmoke({ freshDir, wasmBytes }) {
       },
       "test.js.pureProofId": (...args) => {
         assert.equal(args.length, 1, "pure imports also skip the proof prefix");
-        return args[0];
+        return args[0] === proofValue;
       },
     },
   }).createRuntime({ irPackageSet: [await readFile(jsObjectPackage)] });
@@ -288,9 +289,8 @@ export async function runHostPackageSmoke({ freshDir, wasmBytes }) {
     assert.equal(entry?.effect, effect);
   }
   // Identity and error transport are independent of the phantom payload shape.
-  const proofValue = Object.freeze({ exact: true });
   assert.equal(jsObjectRuntime.call("freshProofId", proofValue), proofValue);
-  assert.equal(jsObjectRuntime.call("freshPureProofId", proofValue), proofValue);
+  assert.equal(jsObjectRuntime.call("freshPureProofId", proofValue), true);
   assert.equal(jsObjectRuntime.call("freshProofContinuation", proofValue), proofValue);
   assert.equal(proofCalls, 3);
   failProofCall = true;

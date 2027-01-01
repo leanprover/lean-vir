@@ -134,7 +134,7 @@
           }
         },
         "objects": {
-          "description": "TypeScript option objects, generated as `js_object` types with the same properties. Every property needs a type that VIR maps: a primitive, a string enum, or an object view. For any other type, `properties` gives the Lean type or leaves the property out, with a reason.",
+          "description": "TypeScript option objects, generated as `js_object` types with the same properties. Every property needs a type that VIR maps: a primitive, a string enum, or an object view. For any other type, `properties` gives the Lean type or leaves the property out, with a reason and the TypeScript type that was reviewed.",
           "type": "object",
           "additionalProperties": false,
           "required": ["output", "imports", "interfaces"],
@@ -147,8 +147,9 @@
               "additionalProperties": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["reason"],
+                "required": ["typescript", "reason"],
                 "properties": {
+                  "typescript": { "type": "string", "minLength": 1 },
                   "type": { "type": "string", "minLength": 1 },
                   "omit": { "const": true },
                   "reason": { "type": "string", "minLength": 1 }

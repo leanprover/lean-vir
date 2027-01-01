@@ -93,8 +93,15 @@ elab_rules : term
       throwErrorAt key "JSX key expects a native string, number or bigint, optionally null or undefined"
     return value
 
+private meta partial def isTextLiteral : Term → Bool
+  | `($_:str) => true
+  | `(($inner:term)) => isTextLiteral inner
+  | _ => false
+
 elab_rules : term
   | `(vir_native_child% $child) => do
+    let child ← if isTextLiteral child then Lean.Elab.liftMacroM (Lean.Vir.Js.liftConstructionString child)
+      else pure child
     let value ← Lean.Elab.Term.elabTerm child none
     Lean.Elab.Term.synthesizeSyntheticMVarsUsingDefault
     let type ← Lean.Meta.whnf (← Lean.Meta.inferType value)

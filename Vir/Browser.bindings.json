@@ -80,11 +80,11 @@
       "imports": ["Vir.Browser.Request"],
       "interfaces": ["FocusOptions", "ScrollOptions", "ScrollIntoViewOptions", "RequestInit"],
       "properties": {
-        "RequestInit.body": {"type": "BodyInit", "reason": "Leaving the property out does the same as null."},
-        "RequestInit.headers": {"type": "Headers", "reason": "Record and pair forms would need their own checked type."},
-        "RequestInit.method": {"type": "RequestMethod", "reason": "Completes the common methods and still takes any string."},
-        "RequestInit.signal": {"type": "AbortSignal", "reason": "Requests take a URL, so leaving the property out does the same as null."},
-        "RequestInit.window": {"omit": true, "reason": "TypeScript only allows null, which changes nothing for a web page."}
+        "RequestInit.body": {"typescript": "BodyInit | null", "type": "BodyInit", "reason": "Leaving the property out does the same as null."},
+        "RequestInit.headers": {"typescript": "HeadersInit", "type": "Headers", "reason": "Record and pair forms would need their own checked type."},
+        "RequestInit.method": {"typescript": "string", "type": "RequestMethod", "reason": "Completes the common methods and still takes any string."},
+        "RequestInit.signal": {"typescript": "AbortSignal | null", "type": "AbortSignal", "reason": "Requests take a URL, so leaving the property out does the same as null."},
+        "RequestInit.window": {"typescript": "null", "omit": true, "reason": "TypeScript only allows null, which changes nothing for a web page."}
       }
     },
     "families": {

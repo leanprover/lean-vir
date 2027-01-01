@@ -73,7 +73,7 @@ def Blob.create {α : Type} [BlobPart.Item α]
     | none => Js.UndefinedOr.undefined
     | some type => do
       let obj ← Js.Object.empty
-      obj.set (← JsValue.ofString "type") type
+      obj.set (JsValue.literal "type") type
       pure (Js.UndefinedOr.ofJs obj)
   Internal.createBlob (JsHandleView.unsafeCast parts) options
 

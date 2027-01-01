@@ -248,17 +248,21 @@ Until VIR ships a binding that passes the parameter, declare a target for the
 call you need:
 
 ```lean
-@[vir_js "app.focusWithOptions"]
-opaque focusWithOptions (element : @& Lean.Vir.Browser.HTMLElement)
-    (options : @& Lean.Vir.Js.Any) : Lean.Vir.Browser.DomM Unit
+js_object ContextOptions where
+  alpha? : Bool
+
+@[vir_js "app.getContext2D"]
+opaque getContext2DWith (canvas : @& Lean.Vir.Browser.HTMLCanvasElement) (options : @& ContextOptions) :
+    Lean.Vir.Browser.DomM (Lean.Vir.Js.Nullable Lean.Vir.Browser.CanvasRenderingContext2D)
 ```
 
 ```js
-hostBindings: { "app.focusWithOptions": (element, options) => element.focus(options) },
+hostBindings: { "app.getContext2D": (canvas, options) => canvas.getContext("2d", options) },
 ```
 
-Build the options object with the `Js.Object` operations, or pass a value
-received from JavaScript.
+Call it with `getContext2DWith canvas (← js%{ alpha := false })`. An import that
+returns a JavaScript value must be an effect, such as `RuntimeM` or `DomM`. Lean
+may run a pure import once and share its result.
 
 Validation suites: [HARNESS.md](../HARNESS.md#runtime-browser-and-analysis-work),
 [generation GC](../HARNESS.md#generation-gc-and-mocked-shell-lifetime), and

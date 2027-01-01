@@ -11,7 +11,9 @@
    `[js_optional]` to `title?`. `js_field%` and `js_optional` are removed (#450).
  - [js] `js#"text"` is a plain `Js.String`, which Lean converts once and keeps.
    Remove the `←` before it: `fetch js#"/api"`. Where an action is expected, write
-   `pure js#"text"`. In `js%{ }`, `js#[ ]` and JSX, `"text"` alone is enough (#450).
+   `pure js#"text"`. In `js%{ }`, `js#[ ]` and JSX, `"text"` alone is enough.
+   An `@[vir_js]` import that returns a JavaScript value must now be an effect,
+   such as `RuntimeM`. Hosts with their own bindings need `js.string.literal` (#450).
  - [browser] `fetch` and `scrollIntoView` take an options object, as in JavaScript.
    Change `fetch url (method := .post) (body := body)` to
    `fetch url (← js%{ method := .post, body })`, and
@@ -20,7 +22,7 @@
    `signal? := signal`. JavaScript gets exactly the options you write.
    `Fetch.fetchWithInit` is removed: `RequestInit` takes any method, as in
    `method := "PROPFIND"`, and `js_object MyInit extends RequestInit` adds
-   options. `element.focus` takes `preventScroll` and `focusVisible`.
+   options. `element.focus` takes `preventScroll` and `focusVisible` (#450).
  - [runtime] Support `UInt16.ofNatLT` and `USize.ofNat32`. Programs using
    these conversions need a Wasm runtime built with the new registrations.
  - [lean] The bindings no longer re-export the full `Lean` module or

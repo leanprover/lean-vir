@@ -94,6 +94,12 @@ js_object ButtonProps where
     (onPress : Js.Function1 SyntheticEvent Unit) : ReactM Node :=
   jsx%{<Button label={label} style={js%{ display := js#"grid" }} onPress={onPress}/>}
 
+/-! Constant text can be a child in braces, as in TypeScript. Lean text in a variable cannot. -/
+example : ReactM Node := jsx%{<b>{"bold"} {("text")}</b>}
+example (_text : String) : True := by
+  fail_if_success have _ : ReactM Node := jsx%{<b>{_text}</b>}
+  trivial
+
 /-- One object, passed twice. -/
 @[vir_export] def propsObject (label : Js.String) (style : ButtonStyle)
     (onPress : Js.Function1 SyntheticEvent Unit) : RuntimeM ButtonProps :=

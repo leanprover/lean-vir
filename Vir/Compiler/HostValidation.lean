@@ -22,6 +22,7 @@ open Vir.Interface
 public inductive HostImportBoundaryError where
   | unsupportedArgument (name : String) (type : InterfaceType)
   | unsupportedResult (type : InterfaceType)
+  | pureResource (type : InterfaceType)
   | invalidExplicitConversion (target : String)
   | invalidLeanReferenceIntrinsic (target : String)
   | invalidJsonSafeDecoderIntrinsic
@@ -66,6 +67,9 @@ public def HostImportBoundaryError.toMessageData : HostImportBoundaryError → L
       m!"unsupported JavaScript import argument `{name}`: {hostBoundaryTypeDiagnostic type}"
   | .unsupportedResult type =>
       m!"unsupported JavaScript import result: {hostBoundaryTypeDiagnostic type}"
+  | .pureResource type =>
+      m!"a JavaScript import that returns `{type.label}` is an effect; write its result as \
+        `RuntimeM {type.label}`, or use another effect such as `DomM`"
   | .invalidExplicitConversion target =>
       m!"declaration is marked with `@[vir_js_explicit_conversion]`, but `{target}` does not \
         convert between exactly one `Lean.Vir.Js ...` resource and one Lean value"
@@ -121,13 +125,13 @@ private def isJsBoundaryArgType : InterfaceType → Bool
 
 /-- Making a JavaScript string can be pure, since strings have no identity. Lean may then
 evaluate a constant once. Any other conversion is an effect. -/
-private def isPureStringConversion (signature : ClassifiedSignature) : Bool :=
-  signature.effect == .pure && signature.args.map (·.type) == #[.string] &&
+private def isPureStringConversion (target : String) (signature : ClassifiedSignature) : Bool :=
+  target == "js.string.literal" && signature.effect == .pure && signature.args.map (·.type) == #[.string] &&
     signature.result matches .resource `Lean.Vir.Js.String ..
 
-private def isJsValueConversionSignature (signature : ClassifiedSignature) : Bool :=
+private def isJsValueConversionSignature (target : String) (signature : ClassifiedSignature) : Bool :=
   if signature.effect != .runtime then
-    isPureStringConversion signature
+    isPureStringConversion target signature
   else
     match signature.args[0]? with
     | some arg =>
@@ -180,7 +184,7 @@ public def validateHostImportBoundary
   else
     match marker with
     | .explicitConversion =>
-        if isJsValueConversionSignature signature then
+        if isJsValueConversionSignature target signature then
           .ok .explicitConversion
         else
           .error (.invalidExplicitConversion target)
@@ -192,7 +196,10 @@ public def validateHostImportBoundary
               some (.unsupportedArgument arg.name arg.type) with
         | some error => .error error
         | none =>
-            if isJsBoundaryValueType signature.result then
+            -- Lean may run a pure import once and share its result.
+            if signature.effect == .pure && isJsResource signature.result then
+              .error (.pureResource signature.result)
+            else if isJsBoundaryValueType signature.result then
               .ok .hostResource
             else
               .error (.unsupportedResult signature.result)
