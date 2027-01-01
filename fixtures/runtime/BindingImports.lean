@@ -4,11 +4,12 @@ module
 import Vir
 
 -- Private compiler dependencies may still supply IR for attribute handlers.
--- Only loading the umbrella's declarations into the client is a regression.
+-- Their declarations should stay out of the application's environment.
 run_cmd do
   let env ← Lean.getEnv
-  if env.header.modules.any (fun m => m.module == `Lean && m.hasData) then
-    throwError "importing Vir loads the full Lean umbrella"
+  for name in [`Lean, `Vir.Compiler.HostValidation] do
+    if env.header.modules.any (fun m => m.module == name && m.hasData) then
+      throwError "importing Vir loads declarations from {name}"
 
 -- Importing the binding umbrella alone must leave the UI helpers opt-in.
 open Lean.Vir in
