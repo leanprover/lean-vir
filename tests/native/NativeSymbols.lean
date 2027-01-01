@@ -50,9 +50,14 @@ open Lean Vir.GeneratePackage Vir.GenerateNativeWrappers
     params := internal.params.map fun p => { p with borrow := !p.borrow } }]
   reject "result type tagged vs uint32" #[len, { internal with resultType := .uint32 }]
   let pos ← lookup `String.Pos.set
+  for name in #[`String.Pos.Raw.set, `String.set] do
+    let alias ← lookup name
+    unless alias.symbol == pos.symbol && lookupStem env alias != lookupStem env pos do
+      throwError "expected a distinct adapter for {name} sharing the String.Pos.set provider"
+    IO.ofExcept (check #[alias, pos])
+    IO.ofExcept (check #[pos, alias])
+    reject "parameter 2 ownership" #[pos, { alias with name := `Client.extra }]
   let raw ← lookup `String.Pos.Raw.set
-  IO.ofExcept (check #[raw, pos])
-  reject "parameter 2 ownership" #[pos, { raw with name := `Client.extra }]
   reject "parameter 2 ownership" #[pos, { raw with name := `Other.set }]
   reject "parameter 2 ownership" #[{ pos with symbol := "other" }, { raw with symbol := "other" }]
   reject "parameter 1 ownership" #[pos, { raw with

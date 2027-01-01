@@ -11,7 +11,12 @@ function cString(value) {
 const registryEntryRegex =
   /^\s*(X|X_CONST)\("([^"]+)",\s*"([^"]+)",\s*([A-Za-z0-9_&]+)\)\s*\\?$/gm;
 
-export function nativeSymbolRegistryEntry(nativeExtern) {
+// Only shim entries derive their lookup name from the provider. Lean names
+// compiler-generated adapters using the declaration's package and name.
+export function shimSymbolRegistryEntry(nativeExtern) {
+  if (nativeExtern.generateBoxedWrapper) {
+    throw new Error(`native extern ${nativeExtern.name} has a compiler-generated adapter`);
+  }
   if (typeof nativeExtern.nameKey !== "string") {
     throw new Error(`native extern ${nativeExtern.name ?? "<unknown>"} lacks a structural nameKey`);
   }
@@ -29,7 +34,7 @@ export function nativeSymbolRegistryEntry(nativeExtern) {
 }
 
 function registryMacro(nativeExtern) {
-  const entry = nativeSymbolRegistryEntry(nativeExtern);
+  const entry = shimSymbolRegistryEntry(nativeExtern);
   const target = entry.kind === "X_CONST" ? `&${entry.wrapper}` : entry.wrapper;
   return `${entry.kind}(${cString(entry.nameKey)}, ${cString(entry.symbol)}, ${target})`;
 }

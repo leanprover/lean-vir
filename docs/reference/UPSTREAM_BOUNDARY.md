@@ -79,15 +79,18 @@ overridden via `symbolOverride?`).
   report name the provider. Native constants still register addresses such
   as `l_ByteArray_empty`.
 - The [generator](../../tools/GenerateNativeWrappers.lean) rejects duplicate
-  lookup stems. Separately, it compares declarations that call the same C
-  provider, omitting void and erased parameters as Lean's C emitter does.
+  lookup stems, including those of handwritten adapters. When comparing
+  declarations that call the same C provider, it omits void and erased
+  parameters as Lean's C emitter does.
   Built-in adapters can pass through the same `lean_object*` result with
   `tagged` and `tobject` annotations. The proof-bearing `String.Pos.set`
   takes an owned, in-bounds position. `String.Pos.Raw.set` and `String.set`
   borrow a potentially out-of-bounds offset. The C provider
   `lean_string_utf8_set` borrows the index. Only this parameter may differ
   in ownership, and each adapter retains Lean's own reference handling.
-  Neither exception applies to client declarations.
+  Neither exception applies to [client declarations](CLIENT_NATIVE_EXTERNS.md#validation).
+  Agreement between declarations alone cannot verify the C implementation's
+  reference counting.
 - **Handwritten boxed allowlist (5 entries):** Only five handwritten `___boxed`
   adapters remain in [`native_symbols.cpp`](../../wasm/upstream_shim/runtime/native_symbols.cpp)
   (enforced by `scripts/native/inventory-native-wrappers.mjs`): the three

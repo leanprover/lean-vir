@@ -81,6 +81,12 @@ declares `increment` and `incrementWithProof`. The latter takes a leading
 proof. Both call `vir_client_native_increment(uint32_t)` because Lean erases
 that proof from the C call. A second `UInt32` argument would fail validation.
 
+The generator checks agreement between Lean declarations. The C provider
+author must honor the ownership contract. An owned argument and a borrowed
+argument can have the same C pointer type. Lean's boxed adapter releases
+a borrowed object after the call, so the provider must retain its own
+reference if it keeps that object.
+
 ```bash
 npm run check:client-native-externs
 node tests/native/client-native-provider-cache.mjs   # builds & executes; run npm run build:demo after to restore generic Wasm

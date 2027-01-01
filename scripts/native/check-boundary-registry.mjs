@@ -11,8 +11,8 @@ import { repositoryPath } from "../repository-paths.mjs";
 import { loadNativeExterns } from "./native-externs.mjs";
 import {
   generateNativeSymbolRegistry,
-  nativeSymbolRegistryEntry,
   parseNativeSymbolRegistry,
+  shimSymbolRegistryEntry,
 } from "./native-symbol-registry.mjs";
 
 const nativeSymbolsPath = repositoryPath("wasm", "upstream_shim", "runtime", "native_symbols.cpp");
@@ -63,7 +63,7 @@ for (const entry of nativeExterns) {
     continue;
   }
 
-  const expectedRegistryEntry = nativeSymbolRegistryEntry(entry);
+  const expectedRegistryEntry = shimSymbolRegistryEntry(entry);
   expectedDlsymSymbols.add(expectedRegistryEntry.dlsymSymbol);
   const wrapper = expectedRegistryEntry.kind === "X" ? expectedRegistryEntry.wrapper : null;
   if (wrapper) {

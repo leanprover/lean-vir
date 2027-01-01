@@ -88,8 +88,8 @@ def scalarPrimitiveFrontierScore : Nat :=
 def stringPrimitiveFrontierScore : Nat :=
   stringPrimitiveScore "Aé∀Z"
 
--- The typed position carries a proof. The raw position can be out of bounds
--- and must remain usable after the call, even when heap allocated on wasm32.
+-- Exercise both adapters and reuse the heap-allocated raw offset on wasm32.
+-- The score checks observable results, including the out-of-bounds case.
 @[noinline] private def checkStringSet (i : String.Pos.Raw) : Bool :=
   let s := "L∃∀N"
   let p := s.pos ⟨4⟩ (by decide)
