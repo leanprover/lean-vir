@@ -87,6 +87,7 @@ export const demoHostImportTargets = [
   "js.string",
   "js.string.interpolate",
   "js.string.length",
+  "js.string.literal",
   "js.string.value",
   "js.tuple2.first",
   "js.tuple2.second",

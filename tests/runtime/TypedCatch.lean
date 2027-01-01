@@ -17,7 +17,7 @@ open scoped Lean.Vir.Js
   try
     Js.JSON.parse text
   catch _ =>
-    Js.JSON.parse (← js#"[]")
+    Js.JSON.parse js#"[]"
 
 @[vir_export] def decode (text : Js.String) : RuntimeM Js.Any := do
   try
@@ -30,7 +30,7 @@ open scoped Lean.Vir.Js
   try
     Js.JSON.parse text
   catch _ =>
-    Js.JSON.parse (← js#"[]")
+    Js.JSON.parse js#"[]"
 
 @[vir_export] def rethrow (x : Js.Any) : RuntimeM Unit := do
   try
@@ -45,7 +45,7 @@ open scoped Lean.Vir.Js
     return x
   catch
     | .js value => return value
-    | .lean _ => Js.JSON.parse (← js#"42")
+    | .lean _ => Js.JSON.parse js#"42"
 
 @[vir_export] def plainLean : RuntimeM Bool := do
   try
@@ -55,16 +55,16 @@ open scoped Lean.Vir.Js
     | .js _ => return false
 
 @[vir_export] def orElse (text : Js.String) : RuntimeM Js.Any :=
-  Js.JSON.parse text <|> do Js.JSON.parse (← js#"[]")
+  Js.JSON.parse text <|> do Js.JSON.parse js#"[]"
 
 @[vir_export] def cleanup (text : Js.String) : RuntimeM Bool := do
   let flag ← RuntimeRef.new false
   try
     let _ ← Js.JSON.parse text
   catch _ =>
-    let _ ← Js.JSON.parse (← js#"null")
+    let _ ← Js.JSON.parse js#"null"
   finally
-    let _ ← Js.JSON.parse (← js#"true")
+    let _ ← Js.JSON.parse js#"true"
     flag.set true
   flag.get
 
@@ -112,7 +112,7 @@ open scoped Lean.Vir.Js
 @[vir_export] def thrownToJs (x : Js.Any) : RuntimeM Js.Any := do
   try
     throwValue x
-    return (← js#"no throw")
+    return js#"no throw"
   catch e => e.toJs
 
 @[vir_export] def nullOnSyntaxError (text : Js.String) : RuntimeM (Js.Nullable Js.Any) := do
@@ -193,7 +193,7 @@ abbrev AppM := RuntimeM
       let _ ← probe
     finally
       recordCleanup
-    Js.JSON.parse (← js#"true")
+    Js.JSON.parse js#"true"
   catch
     | .js value =>
       recordCatch
@@ -213,7 +213,7 @@ abbrev AppM := RuntimeM
         recordCleanup
     finally
       recordOuter
-    Js.JSON.parse (← js#"true")
+    Js.JSON.parse js#"true"
   catch
     | .js value =>
       recordCatch

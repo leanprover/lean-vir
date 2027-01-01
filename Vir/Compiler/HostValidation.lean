@@ -124,9 +124,15 @@ private def isJsBoundaryArgType : InterfaceType → Bool
       args.all (fun arg => isJsBoundaryValueType arg.type) && isJsBoundaryValueType result
   | type => isJsBoundaryValueType type
 
+/-- Making a JavaScript string can be pure, since strings have no identity. Lean may then
+evaluate a constant once. Any other conversion is an effect. -/
+private def isPureStringConversion (signature : ClassifiedSignature) : Bool :=
+  signature.effect == .pure && signature.args.map (·.type) == #[.string] &&
+    signature.result matches .resource `Lean.Vir.Js.String ..
+
 private def isJsValueConversionSignature (signature : ClassifiedSignature) : Bool :=
   if signature.effect != .runtime then
-    false
+    isPureStringConversion signature
   else
     match signature.args[0]? with
     | some arg =>

@@ -45,6 +45,12 @@ def open_ (receive : Js.Function1 PanelOptions Unit) (options : PanelOptions) : 
   let options : PanelOptions ← js%{ ...base, mode := ← change.call base }
   return options
 
+/-- Lean keeps the property names and the constant text after the first run, which the
+test checks by counting conversions. The object is new each time. -/
+@[vir_export] def constantText (options : PanelOptions) : RuntimeM PanelOptions := do
+  let _ ← options.delay
+  js%{ mode := "constant text", delay := 2 }
+
 /-- An open object takes the same values as a typed one. -/
 @[vir_export] def openValues (delay : Bool) : RuntimeM Js.Object :=
   js%{ flag := true, count := 1, low := -2.5, delay? := if delay then some 2.0 else none,
@@ -76,7 +82,7 @@ js_object ButtonProps where
   return component
 
 @[vir_export] def buttonStyle (border : Bool) : RuntimeM ButtonStyle := do
-  let solid ← js#"1px solid"
+  let solid := js#"1px solid"
   js%{ display := js#"grid", gap := js#"8px", opacity := 0.5,
        "--accent" := js#"red", border? := if border then some solid else none }
 
@@ -152,16 +158,19 @@ def unknownName (mode : Js.String) : RuntimeM PanelOptions := js%{ mode, onse :=
 #guard_msgs in
 def missing (label : Js.String) : RuntimeM ButtonProps := js%{ label }
 
+-- Lean text that is not a literal is converted by hand.
 /--
 error: Type mismatch
-  "text"
+  text
 has type
   String
 but is expected to have type
   Js.String
 -/
 #guard_msgs in
-def leanText : RuntimeM (Row Js.String) := js%{ item := "text" }
+def leanText (text : String) : RuntimeM (Row Js.String) := js%{ item := text }
+
+def literalText : RuntimeM (Row Js.String) := js%{ item := "text" }
 
 /-- error: property `item` of `Row` is required -/
 #guard_msgs in

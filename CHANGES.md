@@ -9,6 +9,9 @@
    `Js S` schemas: change `structure S` to `js_object S`, `Js S` to `S`,
    `js_field% props "title"` to `props.title`, and a field tagged
    `[js_optional]` to `title?`. `js_field%` and `js_optional` are removed (#450).
+ - [js] `js#"text"` is a plain `Js.String`, which Lean converts once and keeps.
+   Remove the `←` before it: `fetch js#"/api"`. Where an action is expected, write
+   `pure js#"text"`. In `js%{ }`, `js#[ ]` and JSX, `"text"` alone is enough (#450).
  - [browser] Narrow elements to `HTMLSelectElement` (`getValue`, `setValue`)
    and `HTMLOptionElement` (`getValue`, `getLabel`), with typed `"select"` and
    `"option"` element queries. Existing code with an explicit `Js.Nullable HTMLElement`

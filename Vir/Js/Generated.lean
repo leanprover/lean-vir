@@ -631,7 +631,7 @@ def arrayFromValues
 /--
 Generated binding for reviewed VIR protocol `javascript.construction.object-from-layout`.
 
-Compiler-only literal lowering: makes a fresh object with ordered own writable enumerable configurable data properties. The property names are one compile-time constant, which the host reads once and keeps.
+Compiler-only literal lowering: makes a fresh object with ordered own writable enumerable configurable data properties. The property names are one constant JavaScript string, which the host parses once.
 
 Binding contract: `generation.protocolOperations`.
 
@@ -641,7 +641,7 @@ This declaration is generated; edit the binding configuration.
 -/
 @[vir_js_explicit_conversion "js.construction.objectFromLayout"]
 opaque objectFromLayout
-    (literal : @& _root_.String × _root_.Array Lean.Vir.Js.Any × UInt32) :
+    (literal : @& Lean.Vir.Js.String × _root_.Array Lean.Vir.Js.Any × UInt32) :
     RuntimeM (Lean.Vir.Js.Object)
 
 /--
@@ -2951,6 +2951,22 @@ This declaration is generated; edit the binding configuration.
 opaque ofString
     (value : @& String) :
     RuntimeM (Js.String)
+
+/--
+Generated binding for reviewed VIR protocol `javascript.string.literal`.
+
+Makes the JavaScript string for a constant in the program. It is pure, since JavaScript strings have no identity, so Lean evaluates a constant once and keeps the result. Write `js#"text"`. For text computed at run time, use `String.toJs`, which shows that it converts.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value lean-owned/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js_explicit_conversion "js.string.literal"]
+opaque literal
+    (value : @& String) :
+    (Js.String)
 
 /--
 Generated binding for reviewed VIR protocol `javascript.string.value`.

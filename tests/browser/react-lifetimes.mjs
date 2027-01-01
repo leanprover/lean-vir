@@ -116,6 +116,10 @@ export async function smokeBrowserJsObjects(
   // The copy happens before the call that changes `count`.
   assert.deepEqual(result.order.js, { mode: "full", delay: 5, count: 6 });
   assert.deepEqual(result.order.lean, result.order.js);
+  // Lean shares equal constants between functions, so the first count is not fixed.
+  assert.ok(result.constants.conversions.shift() > 0);
+  assert.deepEqual(result.constants, { conversions: [0, 0], others: [0, 0, 0],
+    value: { mode: "constant text", delay: 2 }, fresh: true });
   const open = { flag: true, count: 1, low: -2.5, inner: { flag: false }, last: 3 };
   assert.deepEqual(result.open, [open, { ...open, delay: 2 }]);
   assert.deepEqual(result.style, { display: "grid", gap: "8px", opacity: 0.5, "--accent": "red" });

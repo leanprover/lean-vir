@@ -97,7 +97,7 @@ def Blob.create {α : Type} [BlobPart.Item α]
 
 open scoped Lean.Vir.Js in
 /-- Creates a `Blob` with the text in UTF-8, such as
-`Blob.ofString text (type := ← js#"text/csv")`. -/
+`Blob.ofString text (type := js#"text/csv")`. -/
 def Blob.ofString (text : String) (type : Option Js.String := none) : DomM Blob := do
   let part ← text.toJs
   Blob.create (← js#[part]) type
@@ -138,7 +138,7 @@ JavaScript code. Lean does not check its options:
 
 ```
 let init ← js%{"method" := js#"POST", "body" := ← text.toJs}
-let response ← Fetch.fetchWithInit (← js#"/api/items") init
+let response ← Fetch.fetchWithInit js#"/api/items" init
 ```
 -/
 @[inline] def Fetch.fetchWithInit (url : RequestTarget) (init : Js.Object) :
@@ -149,7 +149,7 @@ let response ← Fetch.fetchWithInit (← js#"/api/items") init
 Requests a resource, as `fetch(url, { ... })` does in JavaScript:
 
 ```
-let response ← fetch (← js#"/api/items") (method := .post) (body := ← text.toJs)
+let response ← fetch js#"/api/items" (method := .post) (body := ← text.toJs)
   (signal := signal)
 ```
 
