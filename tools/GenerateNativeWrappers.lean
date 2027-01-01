@@ -115,8 +115,13 @@ def validateNativeSymbols (env : Environment) (externs : Array NativeExtern) : E
   let mut stems : Std.HashMap String Name := {}
   let mut providers : Std.HashMap String (List NativeExtern) := {}
   for ext in externs do
-    if ext.generateBoxedWrapper && ext.params.isEmpty then
-      throw s!"native extern `{ext.name}` cannot generate a boxed wrapper for a constant"
+    -- The interpreter dereferences nullary entries as storage. Only this slot
+    -- is defined by native_symbols.cpp and initialized by interpreter_bridge.cpp.
+    if ext.params.isEmpty then
+      unless ext.origin == .builtin && !ext.generateBoxedWrapper &&
+          ext.name == `ByteArray.empty && ext.symbol == "l_ByteArray_empty" &&
+          ext.resultType == .object do
+        throw s!"unsupported native constant `{ext.name}` at `{ext.symbol}`"
     let stem := lookupStem env ext
     if let some prior := stems[stem]? then
       throw s!"native externs `{prior}` and `{ext.name}` share lookup stem `{stem}`"

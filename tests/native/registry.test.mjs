@@ -1,6 +1,7 @@
 /*
 Copyright (c) 2026 Lean FRO LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Author: Emilio J. Gallego Arias
 */
 
 import assert from "node:assert/strict";
@@ -38,4 +39,8 @@ test("registry rejects missing, duplicate and inconsistent entries", () => {
   check(source.replace("lp_pkg_D_f", "demo_run"), /lookup stem/);
   check(source.replace("demo_run", "demo_other"), /shim stem/);
   check(source.replace("&", ""), /constant registration/);
+  check(source + '\nX("unexpected", broken)', /malformed native registry row/);
+  assert.throws(() => checkNativeRegistry([
+    shim, { ...constant, generateBoxedWrapper: true }, generated,
+  ], source), /constant registration/);
 });

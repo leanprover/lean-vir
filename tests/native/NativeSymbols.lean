@@ -31,7 +31,18 @@ open Lean Vir.GeneratePackage Vir.GenerateNativeWrappers
     throwError "expected distinct adapters for one provider"
   let duplicate := { proof with generateBoxedWrapper := false, symbol := lookupStem env unary }
   reject "share lookup stem" #[unary, duplicate]
-  reject "boxed wrapper for a constant" #[{ unary with params := #[] }]
+  let slot ← lookup `ByteArray.empty
+  reject "unsupported native constant" #[{ unary with params := #[] }]
+  reject "unsupported native constant" #[{ slot with symbol := "demo_provider" }]
+  reject "unsupported native constant" #[{ slot with resultType := .uint32 }]
+
+  -- A consistent stem/target pair can still point at the wrong declaration.
+  let registry ← generatedRegistry externs
+  for name in #[`Nat.add, `Nat.sub, `USize.ofNat, `USize.ofNat32] do
+    let stem := getSymbolStem env name
+    let row := s!"X(\"{Vir.nameKey name}\", \"{stem}\", {mkMangledBoxedName stem})"
+    unless registry.contains row do
+      throwError "expected native registry row {row}"
   reject "parameter count 1 vs 2" #[unary, { proof with params := unary.params ++ unary.params }]
 
   for (a, b) in #[(`String.length, `String.Internal.length), (`UInt8.toNat, `UInt8.toBitVec),

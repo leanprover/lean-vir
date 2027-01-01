@@ -79,8 +79,9 @@ the catalog and the handwritten implementations.
   `getSymbolStem` for the declaration. For example, `USize.ofNat32` takes
   an erased proof and `USize.ofNat` takes just a Nat. Their distinct adapters
   both call the unary C provider `lean_usize_of_nat`. The catalog and package
-  report name the provider. Native constants still register addresses such
-  as `l_ByteArray_empty`.
+  report name the provider. The only supported native constant is
+  `ByteArray.empty`. Its registry entry points to the initialized object slot
+  `l_ByteArray_empty`. The interpreter dereferences that slot directly.
 - The [generator](../../tools/GenerateNativeWrappers.lean) rejects duplicate
   lookup stems, including those of handwritten adapters. When comparing
   declarations that call the same C provider, it omits void and erased

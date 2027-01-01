@@ -67,6 +67,8 @@ def NativeExternSpec.resolve (env : Environment) (spec : NativeExternSpec) : Exc
     if let some effect := Vir.InterfaceValidation.nativeResultEffect? env info.type then
       throw s!"native extern `{spec.name}` returns {effect.label}, which uses VIR's internal \
         error layout. Return an ordinary value, such as `Except String α`, and handle it in Lean."
+  if spec.origin == .client && decl.params.isEmpty then
+    throw s!"client-native extern `{spec.name}` must be a function with at least one IR parameter"
   let some symbol := spec.symbolOverride? <|> getExternNameFor env `c spec.name |
     throw s!"{spec.name}: no standard C extern symbol found and no VIR override was provided"
   return {

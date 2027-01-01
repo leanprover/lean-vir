@@ -52,8 +52,13 @@ export function checkNativeRegistry(externs, source) {
   }
   const targets = new Set();
   const result = { entries: [], constants: [], generated: [] };
-  const rows = /^\s*(X|X_CONST)\("([^"]+)", "([^"]+)", (&?)(\w+)\)/gm;
-  for (const [, kind, nameKey, stem, address, wrapper] of source.matchAll(rows)) {
+  const row = /^(X|X_CONST)\("([^"]+)",\s*"([^"]+)",\s*(&?)(\w+)\)\s*\\?$/;
+  for (const raw of source.split("\n")) {
+    const line = raw.trim();
+    if (!line.startsWith("X")) continue;
+    const match = row.exec(line);
+    if (!match) throw new Error("malformed native registry row " + line);
+    const [, kind, nameKey, stem, address, wrapper] = match;
     const ext = pending.get(nameKey);
     if (!ext) throw new Error(`unexpected or duplicate registry key ${nameKey}`);
     pending.delete(nameKey);

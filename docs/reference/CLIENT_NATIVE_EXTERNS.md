@@ -72,6 +72,10 @@ provider signature conflicts with built-ins, missing provider files/symbols, Was
 signature mismatches, and duplicate/unresolved symbols at strict link (native
 lookup stays closed to selected symbols only).
 
+Client externs must be functions with at least one Lean IR parameter. The
+interpreter reads nullary declarations from initialized storage, which the
+client provider interface does not supply.
+
 Each generated [boxed adapter](UPSTREAM_BOUNDARY.md#native-boxed-wrappers)
 has a unique lookup stem. If declarations share a C provider, its parameter
 types, borrow flags and result type must agree. Diagnostics count C arguments
