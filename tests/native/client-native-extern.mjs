@@ -64,6 +64,7 @@ async function expectManifestFailure(tempRoot, name, manifest, pattern) {
 }
 
 run("lake", virIrpkgLakeBuildArgs(["vir_native_wrappers"]));
+run("lake", ["env", "lean", "tests/native/SharedLookupStems.lean"]);
 const virIrpkgPath = resolveVirIrpkgPathSync();
 run("lake", ["-d", fixtureRoot, "build"]);
 

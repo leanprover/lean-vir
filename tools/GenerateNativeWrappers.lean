@@ -82,21 +82,34 @@ def generatedRegistry (externs : Array NativeExtern) : CoreM String := do
     lines := lines.push s!"    X(\"{Vir.nameKey ext.name}\", \"{ext.symbol}\", {boxedSymbol}){suffix}"
   return "\n".intercalate lines.toList ++ "\n"
 
-def sameBoxedAbi (lhs rhs : NativeExtern) : Bool :=
-  lhs.params.size == rhs.params.size && lhs.resultType == rhs.resultType &&
+-- These generated wrappers pass through the same provider's lean_object* result.
+-- Only one declaration records that it is always tagged. Keep other aliases strict.
+private def sharedTaggedResult (tagged general : NativeExtern) : Bool :=
+  tagged.generateBoxedWrapper && general.generateBoxedWrapper &&
+  tagged.resultType == .tagged && general.resultType == .tobject &&
+    match tagged.name, general.name, tagged.symbol with
+    | `String.length, `String.Internal.length, "lean_string_length"
+    | `UInt8.toNat, `UInt8.toBitVec, "lean_uint8_to_nat"
+    | `UInt16.toNat, `UInt16.toBitVec, "lean_uint16_to_nat" => true
+    | _, _, _ => false
+
+private def sameBoxedAbi (lhs rhs : NativeExtern) : Bool :=
+  lhs.params.size == rhs.params.size &&
+    (lhs.resultType == rhs.resultType || sharedTaggedResult lhs rhs || sharedTaggedResult rhs lhs) &&
     (lhs.params.zip rhs.params |>.all fun (lhs, rhs) =>
       lhs.borrow == rhs.borrow && lhs.ty == rhs.ty
     )
 
-def validateSharedLookupStems
-    (externs : Array NativeExtern) (clientNames : Array Name) : Except String Unit := do
+def validateSharedLookupStems (externs : Array NativeExtern) : Except String Unit := do
+  let mut byStem : Std.HashMap String (List NativeExtern) := {}
   for ext in externs do
-    for prior in externs do
-      if (clientNames.contains prior.name || clientNames.contains ext.name) &&
-          prior.name.toString < ext.name.toString && prior.symbol == ext.symbol &&
-          !sameBoxedAbi prior ext then
+    -- A third alias must agree with both members of a sharedTaggedResult pair.
+    let aliases := byStem.getD ext.symbol []
+    for prior in aliases do
+      unless sameBoxedAbi prior ext do
         throw <| s!"native externs `{prior.name}` and `{ext.name}` share lookup stem " ++
           s!"`{ext.symbol}` with incompatible boxed ABIs"
+    byStem := byStem.insert ext.symbol (ext :: aliases)
 
 unsafe def loadEnvironment (modules : Array Name := #[]) : IO Environment := do
   enableInitializersExecution
@@ -110,12 +123,9 @@ unsafe def loadEnvironment (modules : Array Name := #[]) : IO Environment := do
 
 def resolveNativeExternsIO
     (env : Environment) (extraNames : Array Name := #[]) : IO (Array NativeExtern) := do
-  match resolveNativeExternsWithExtras env extraNames with
-  | .ok externs =>
-      match validateSharedLookupStems externs extraNames with
-      | .ok _ => pure externs
-      | .error error => throw <| IO.userError error
-  | .error error => throw <| IO.userError error
+  let externs ← IO.ofExcept (resolveNativeExternsWithExtras env extraNames)
+  IO.ofExcept (validateSharedLookupStems externs)
+  return externs
 
 unsafe def generateCatalog : IO String := do
   let env ← loadEnvironment
