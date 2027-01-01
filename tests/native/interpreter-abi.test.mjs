@@ -50,6 +50,19 @@ const header = (lookups, floats, modules, exit, initMod = 0, reusableCaches = 0,
   "",
 ].join("\n");
 
+test("rejects borrowed lookup results and swapped scalar returns", () => {
+  for (const source of [legacyOwned, moduleBorrowed]) {
+    for (const [before, after] of [
+      ["object * lean_ir_find_env_decl(", "b_lean_obj_res lean_ir_find_env_decl("],
+      ["obj_res lean_mk_mangled_boxed_name(", "b_obj_res lean_mk_mangled_boxed_name("],
+      ["double lean_float_of_nat(", "float lean_float_of_nat("],
+      ["float lean_float32_of_nat(", "double lean_float32_of_nat("],
+    ]) {
+      assert.throws(() => interpreterAbiHeader(source.replace(before, after)), /unexpected return type/);
+    }
+  }
+});
+
 test("recognizes the pinned legacy hooks and owning arguments", () => {
   assert.equal(interpreterAbiHeader(legacyOwned), header(0, 0, 0, 0));
 });
@@ -122,6 +135,21 @@ test("requires fixed-owned interpreter hooks", () => {
       "lean_ir_format_fn_body_head(b_obj_arg b)",
     )), /expected owned interpreter argument for lean_ir_format_fn_body_head/);
   }
+});
+
+test("validates the optional nullary meta restriction hook independently of cache support", () => {
+  const withHook = declaration => interpreterAbiHeader(`${moduleBorrowed}\n${declaration}`);
+  const hook = 'extern "C" uint8 lean_is_meta_restricted();';
+  const expected = interpreterAbiHeader(moduleBorrowed);
+  assert.equal(withHook(hook), expected);
+  assert.equal(withHook('extern "C" uint8_t lean_is_meta_restricted( /* no args */ );'), expected);
+  assert.throws(() => withHook(hook.replace("uint8", "uint32_t")),
+    /unexpected return type for lean_is_meta_restricted: uint32_t/);
+  assert.throws(() => withHook(hook.replace("()", "(b_obj_arg env)")),
+    /expected 0 arguments for lean_is_meta_restricted, found 1/);
+  assert.throws(() => withHook(`${hook}\n${hook}`), /for lean_is_meta_restricted, found 2/);
+  assert.throws(() => withHook("if (lean_is_meta_restricted()) return;"),
+    /unsupported lean_is_meta_restricted declaration/);
 });
 
 test("detects module-scoped run_init and reusable interpreter caches", () => {
