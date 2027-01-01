@@ -34,7 +34,10 @@ const moduleOnly = new Set(moduleLookups.map(([name]) => name)
   .filter(name => !legacyLookups.some(([legacy]) => legacy === name)));
 const legacyOnly = new Set(legacyLookups.map(([name]) => name)
   .filter(name => !moduleLookups.some(([current]) => current === name)));
-const floatConversions = ["lean_float_of_nat", "lean_float32_of_nat"];
+const floatConversions = [
+  ["lean_float_of_nat", 1, /^double$/],
+  ["lean_float32_of_nat", 1, /^float$/],
+];
 const fixedOwnedHooks = [
   ["lean_mk_mangled_boxed_name", 1],
   ["lean_ir_format_fn_body_head", 1],
@@ -55,13 +58,19 @@ function parseDeclarations(source) {
   }));
 }
 
-function exactHook(declarations, [name, arity]) {
+// Ownership is erased in Wasm. Reject borrowed results even when the pointer type still links.
+const ownedResult = /^(?:object\s*\*|(?:lean_)?obj_res)$/;
+
+function exactHook(declarations, [name, arity, result = ownedResult]) {
   const matches = declarations.filter(declaration => declaration.name === name);
   if (matches.length !== 1) {
     throw new Error(`expected one interpreter declaration for ${name}, found ${matches.length}`);
   }
   if (matches[0].params.length !== arity) {
     throw new Error(`expected ${arity} arguments for ${name}, found ${matches[0].params.length}`);
+  }
+  if (!result.test(matches[0].returnType)) {
+    throw new Error(`unexpected return type for ${name}: ${matches[0].returnType}`);
   }
   return matches[0];
 }
@@ -128,10 +137,6 @@ function initModArgFlag(source, declarations, hasModuleLookup, lookupOwnership) 
     if (!hasModuleLookup) {
       throw new Error("interpreter source mixes module-scoped init hooks with legacy lookups");
     }
-    const hook = exactHook(declarations, ["lean_ir_get_sorry_dep_at", 3]);
-    if (!/^(?:object\s*\*|(?:lean_)?obj_res)$/.test(hook.returnType)) {
-      throw new Error(`unexpected return type for ${hook.name}: ${hook.returnType}`);
-    }
     if (ownershipFlag(declarations, [["lean_ir_get_sorry_dep_at", 3]], "lookup") !== lookupOwnership) {
       throw new Error("mixed argument ownership in lookup group at lean_ir_get_sorry_dep_at");
     }
@@ -170,10 +175,7 @@ function reusableCachesFlag(source, declarations) {
     }
     return 0;
   }
-  const hook = exactHook(declarations, ["lean_environment_imports_permanent", 1]);
-  if (!/^uint8(?:_t)?$/.test(hook.returnType)) {
-    throw new Error(`unexpected return type for ${hook.name}: ${hook.returnType}`);
-  }
+  const hook = exactHook(declarations, ["lean_environment_imports_permanent", 1, /^uint8(?:_t)?$/]);
   if (ownedArgument(hook.params[0], hook.name)) {
     throw new Error(`expected borrowed interpreter argument for ${hook.name}: ${hook.params[0]}`);
   }
@@ -262,8 +264,7 @@ export function interpreterAbiHeader(interpreterSource, runtimeHeader = "", lean
 
   const lookups = hasModuleLookup ? moduleLookups : legacyLookups;
   const lookupOwnership = ownershipFlag(declarations, lookups, "lookup");
-  const floatOwnership = ownershipFlag(declarations,
-    floatConversions.map(name => [name, 1]), "Float conversion");
+  const floatOwnership = ownershipFlag(declarations, floatConversions, "Float conversion");
   requireOwnedArguments(declarations, fixedOwnedHooks);
   const appModuleLookups = Number(hasModuleLookup);
   const initModArg = initModArgFlag(interpreterSource, declarations, hasModuleLookup, lookupOwnership);

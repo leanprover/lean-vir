@@ -50,6 +50,19 @@ const header = (lookups, floats, modules, exit, initMod = 0, reusableCaches = 0,
   "",
 ].join("\n");
 
+test("rejects borrowed lookup results and swapped scalar returns", () => {
+  for (const source of [legacyOwned, moduleBorrowed]) {
+    for (const [before, after] of [
+      ["object * lean_ir_find_env_decl(", "b_lean_obj_res lean_ir_find_env_decl("],
+      ["obj_res lean_mk_mangled_boxed_name(", "b_obj_res lean_mk_mangled_boxed_name("],
+      ["double lean_float_of_nat(", "float lean_float_of_nat("],
+      ["float lean_float32_of_nat(", "double lean_float32_of_nat("],
+    ]) {
+      assert.throws(() => interpreterAbiHeader(source.replace(before, after)), /unexpected return type/);
+    }
+  }
+});
+
 test("recognizes the pinned legacy hooks and owning arguments", () => {
   assert.equal(interpreterAbiHeader(legacyOwned), header(0, 0, 0, 0));
 });
