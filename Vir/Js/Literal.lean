@@ -26,8 +26,9 @@ open, so its names are not checked.
 
 namespace Lean.Vir.Js
 
-/-- An effectful JS string literal; expands to the explicit UTF-8 string conversion. -/
-scoped macro "js#" value:str : term => `(Lean.Vir.JsValue.ofString $value)
+/-- A JavaScript string literal. It is a plain `Js.String`, converted the first time it
+is used and then kept. -/
+scoped macro:max "js#" value:str : term => `(Lean.Vir.JsValue.literal $value)
 
 /-- Native template interpolation: embedded Js values undergo JavaScript ToString
 left-to-right, once each. Literal syntax uses Lean's interpolation escapes. -/
@@ -35,19 +36,19 @@ scoped syntax:max "js#!" interpolatedStr(term) : term
 
 macro_rules
   | `(js#! $text:interpolatedStr) => do
-    let mut result ← `(Lean.Vir.JsValue.ofString "")
+    let mut result ← `(pure (Lean.Vir.JsValue.literal ""))
     let mut started := false
     for chunk in text.raw.getArgs do
       match chunk.isInterpolatedStrLit? with
       | some literal =>
           if literal.isEmpty then continue
-          let literal ← `(Lean.Vir.JsValue.ofString $(Lean.quote literal))
+          let literal ← `(Lean.Vir.JsValue.literal $(Lean.quote literal))
           if !started then
-            result := literal
+            result ← `(pure $literal)
           else
             result ← `(do
               let text ← ($result)
-              Lean.Vir.Js.String.concat text (← ($literal)))
+              Lean.Vir.Js.String.concat text $literal)
           started := true
       | none =>
           let value : Lean.TSyntax `term := ⟨chunk⟩
@@ -88,12 +89,12 @@ class Property (α : Type) (view : outParam Type) where
 /-- A property that is always present. -/
 @[inline] def Property.Internal.read (α : Type) {view : Type} [Property α view] [JsHandleView view]
     (object : Js.Object) (name : _root_.String) : RuntimeM view := do
-  return JsHandleView.unsafeCast (← Js.Object.get object (← JsValue.ofString name))
+  return JsHandleView.unsafeCast (← Js.Object.get object (JsValue.literal name))
 
 /-- A property that may be absent, which JavaScript reads as `undefined`. -/
 @[inline] def Property.Internal.read? (α : Type) {view : Type} [Property α view] [JsHandleView view]
     (object : Js.Object) (name : _root_.String) : RuntimeM (Js.UndefinedOr view) := do
-  return JsHandleView.unsafeCast (← Js.Object.get object (← JsValue.ofString name))
+  return JsHandleView.unsafeCast (← Js.Object.get object (JsValue.literal name))
 
 /-- One property of a type declared with `js_object`. `type` abstracts the parameters
 of the object type. A name that ends in `*` stands for every name with that prefix. -/
@@ -361,12 +362,13 @@ properties it takes:
 With the type `Js.Object`, or `Js.Any`, the object is open: its names are not checked. -/
 scoped syntax (name := objectLiteral) "js%{" literalEntries "}" : term
 
-/-- Runs a literal that is written directly as a value. Other expressions keep their
-own effects. -/
+/-- Lowers a literal that is written directly as a value. A text literal is a JavaScript
+string here, as in TypeScript. Other expressions stay as they are, so Lean text held in a
+variable still needs `String.toJs`. -/
 meta partial def liftConstructionString (value : Lean.TSyntax `term) :
     Lean.MacroM (Lean.TSyntax `term) :=
   if value.raw.isOfKind ``objectLiteral then `(← $value:term) else match value with
-  | `(js# $literal:str) => `(← Lean.Vir.JsValue.ofString $literal)
+  | `($literal:str) => `(Lean.Vir.JsValue.literal $literal)
   | `(js#! $text:interpolatedStr) => `(← js#! $text)
   | `(($inner:term)) => liftConstructionString inner
   | _ => pure value
@@ -459,7 +461,7 @@ private meta def fieldsTerm (fields : _root_.Array FieldTerm) : Lean.Elab.Term.T
 
 /-- The host call for a run whose values are already in variables. -/
 private meta def Run.create (run : Run) : Lean.Elab.Term.TermElabM Lean.Term := do
-  let layout := Lean.quote (layoutConstant run.names)
+  let layout ← `(Lean.Vir.JsValue.literal $(Lean.quote (layoutConstant run.names)))
   if run.slots == 0 then
     let values := run.fields.filterMap fun | .always value => some value | _ => none
     `(Lean.Vir.Js.Construction.objectFromLayout ($layout, #[$values,*], 0))

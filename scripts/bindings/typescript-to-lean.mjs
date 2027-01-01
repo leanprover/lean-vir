@@ -83,15 +83,15 @@ function validateGenerationConfig(config, configPath) {
 }
 
 function renderSignature(name, typeParameters, proofParameters, args, effect, result, prefix) {
-  const effectResult = result === "Unit" ? result : `(${result})`;
+  const effectResult = (effect === "pure" ? "" : `${effect} `) + (result === "Unit" ? result : `(${result})`);
   const binders = [
     ...typeParameters.map((parameter) => `    {${parameter} : Type}`),
     ...proofParameters.map((parameter) => `    [${parameter}]`),
     ...args.map((arg) =>
       `    (${arg.name} : ${arg.modalities.passing === "borrowed" ? "@& " : ""}${arg.type})`),
   ];
-  if (binders.length === 0) return `${prefix}${name} : ${effect} ${effectResult}`;
-  return `${prefix}${name}\n${binders.join("\n")} :\n    ${effect} ${effectResult}`;
+  if (binders.length === 0) return `${prefix}${name} : ${effectResult}`;
+  return `${prefix}${name}\n${binders.join("\n")} :\n    ${effectResult}`;
 }
 
 const viewCast = "Lean.Vir.JsHandleView.unsafeCast";

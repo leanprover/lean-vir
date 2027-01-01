@@ -9,10 +9,13 @@ module
 
 public import Vir.ProofWidgets.Html
 public meta import Vir.Js.Literal
+public meta import Lean.Elab.SyntheticMVars
+public meta import Lean.PrettyPrinter.Formatter
+public meta import Lean.PrettyPrinter.Parenthesizer
 meta import Vir.Compiler.Interface.Classify.JsInterface
 public meta import Vir.Compiler.Interface.Classify.Reduce
 public meta import Lean.Data.Html.Syntax
-meta import Lean.Data.Html.Elab
+public meta import Lean.Data.Html.Elab
 
 public section
 
@@ -167,7 +170,7 @@ private meta def viewAttrs (attrs : Array Attr) : Lean.Elab.Term.TermElabM Attrs
         return .exact (← value.view).term
       let value ← match ← val.view with
         | .str text =>
-          withRef text `(← Lean.Vir.JsValue.ofString $(quote (← decodeCharacterReferences text)))
+          withRef text `(Lean.Vir.JsValue.literal $(quote (← decodeCharacterReferences text)))
         | .interp value =>
           Lean.Elab.liftMacroM (Lean.Vir.Js.liftConstructionString (← value.view).term)
       named := named.push { ref := attr, nameRef := nameStx, name, value }
@@ -302,7 +305,7 @@ private meta def childActions (elem : ElementView) : Lean.Elab.Term.TermElabM (A
       let value ← jsxText text
       if value.isEmpty then continue
       actions := actions.push
-        (← withRef text.getSyntax `(Lean.Vir.React.Node.text (← Lean.Vir.JsValue.ofString $(quote value))))
+        (← withRef text.getSyntax `(Lean.Vir.React.Node.text (Lean.Vir.JsValue.literal $(quote value))))
     | .interp false value =>
       actions := actions.push (← withRef value `(vir_native_child% $((← value.view).term)))
     | .interp true value =>
@@ -328,7 +331,7 @@ private meta def transformElement (elem : ElementView) (attrs : AttrsView)
     -- all attribute effects run before any field is defined. If definition
     -- fails, later attribute effects have already run; children have not.
     writes := writes.push <| ← `(doElem|
-      let $propsId ← Lean.Vir.Js.Construction.objectFromLayout ($(quote layout), #[$[$values],*], 0))
+      let $propsId ← Lean.Vir.Js.Construction.objectFromLayout (Lean.Vir.JsValue.literal $(quote layout), #[$[$values],*], 0))
   let childValues ← children.mapM fun action => `(← ($action))
   -- Likewise, all child effects run before structural lifting defines any
   -- child-array index. A lifting failure can follow later child effects than
@@ -345,7 +348,7 @@ private meta def transformElement (elem : ElementView) (attrs : AttrsView)
         (with_annotate_term $closingComponent $component) $props $childrenId)
     else
       `(Lean.Vir.React.Node.createElement
-        (← Lean.Vir.React.ElementType.tag (← Lean.Vir.JsValue.ofString $(quote tag)))
+        (← Lean.Vir.React.ElementType.tag (Lean.Vir.JsValue.literal $(quote tag)))
         $propsId $childrenId)
   `(show Lean.Vir.React.ReactM Lean.Vir.React.Node from do
     $[$writes:doElem]*

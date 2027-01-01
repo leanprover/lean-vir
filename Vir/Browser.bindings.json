@@ -1513,7 +1513,7 @@
       "id": "fetch",
       "title": "Fetch and Response",
       "targets": ["browser.fetch", "browser.response.*"],
-      "lean": {"public": ["Lean.Vir.Browser.fetch", "Lean.Vir.Browser.Fetch.fetchWithInit", "Lean.Vir.Browser.Response"]},
+      "lean": {"public": ["Lean.Vir.Browser.fetch", "Lean.Vir.Browser.Response"]},
       "upstream": {"kind": "typescript", "package": "typescript", "version": "6.0.3", "declarations": ["node_modules/typescript/lib/lib.dom.d.ts"], "sourceUrl": "https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts", "roots": ["fetch", "Response", "Body"]},
       "mappings": [
         {"typescript": "Response.headers", "accessors": {"get": {"target": "browser.response.getHeaders", "lean": "Lean.Vir.Browser.Response.getHeaders"}}},

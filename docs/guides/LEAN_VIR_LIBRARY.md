@@ -22,6 +22,13 @@ For JSON wire transport or Lean-side RPC decoding (`Js.decode?`), see
 
 ## Modules and effects
 
+Start application files with `module` so Lean can skip loading declarations
+used only by VIR's implementation. Import the bindings you use. If you also
+write metaprograms, import their Lean dependencies explicitly. For example,
+use `meta import Lean.Elab.Command` for command elaborators. If your code calls
+`Vir.HostValidation.analyzeHostImport`, add `import Vir.Compiler.HostValidation`.
+Declaring a binding with `@[vir_js]` needs no extra compiler import.
+
 | Import | Scope | Purpose |
 | --- | --- | --- |
 | `Vir.Attributes` / `Vir.ExternFallback` | Supported | `@[vir_export]`, `@[vir_startup]`, and `vir_extern_fallback` (meta-only). |
@@ -54,8 +61,9 @@ For JSON wire transport or Lean-side RPC decoding (`Js.decode?`), see
 
 Nominal views (`Js.String`, `Js.Object`, `Js.Array α`, `Js.Uint8Array`,
 `Element`, etc.) and parameterized `Js α` carry exact JavaScript values without
-copying. Use `js#"text"` for literals and `← name.toJs` for computed Lean
-strings (bind once when reused):
+copying. `js#"text"` is a plain `Js.String`, so it needs no `←`. Lean converts it
+the first time it is used and keeps it. Convert computed Lean strings with
+`← name.toJs`, which costs time each time it runs (bind once when reused):
 
 ```lean
 import Vir.Js
@@ -64,7 +72,7 @@ open scoped Lean.Vir.Js
 
 def labelProps (name : String) : RuntimeM Js.Object := do
   let label ← name.toJs
-  js%{ "role" := js#"note", "title" := label, "aria-label" := label }
+  js%{ "role" := "note", "title" := label, "aria-label" := label }
 ```
 
 Declare the type of an object with `js_object`, like a TypeScript `interface`.
@@ -120,8 +128,8 @@ Properties use `:=`, not `:`.
   object with a declared type, `base` needs a declared type too, and the properties that
   both have must agree on their types. As in TypeScript, the copy includes properties that
   the object has but its declared type does not mention.
-- **Property values:** JavaScript values, `Bool` and `Float` work directly. Text
-  needs `js#"..."` or `.toJs`. An instance of `Js.Property` adds a type of your
+- **Property values:** JavaScript values, `Bool` and `Float` work directly, and so
+  does a text literal: `title := "Save"`. A Lean string in a variable needs `.toJs`. An instance of `Js.Property` adds a type of your
   own: `instance : Js.Property Mode Js.String := ⟨Mode.toJs⟩`. It must not hide an
   expensive conversion.
 - **Reading:** `props.title` reads the property. An optional one gives

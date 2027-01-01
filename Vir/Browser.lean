@@ -314,7 +314,7 @@ def DOMStringMap.delete (map : DOMStringMap) (name : Js.String) : DomM Unit := d
   return options
 
 /-- Creates an event to dispatch, as `new Event(name, { bubbles: true })` does:
-`Event.create (← js#"change") (bubbles := true)`. -/
+`Event.create js#"change" (bubbles := true)`. -/
 def Event.create (name : Js.String) (bubbles cancelable composed : Bool := false) :
     DomM Event := do
   Internal.createEvent name (← eventOptions bubbles cancelable composed)
@@ -333,7 +333,7 @@ structure CustomEvent.Detail where
 does. Without a `detail`, or with `undefined`, `getDetail` gives `null`.
 
 ```
-let event ← CustomEvent.create (← js#"todo-added") (detail := title)
+let event ← CustomEvent.create js#"todo-added" (detail := title)
 discard <| target.dispatchEvent event
 ```
 

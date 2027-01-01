@@ -114,6 +114,8 @@ structure String where
 
 @[inline] def String.unsafeFromHandle (handle : JsHandle) : String := ⟨handle⟩
 
+instance : Nonempty String := (inferInstance : Nonempty JsHandle).elim fun handle => ⟨⟨handle⟩⟩
+
 @[inline] instance : JsHandleView String where
   toHandle := String.handle
   unsafeFromHandle := String.unsafeFromHandle

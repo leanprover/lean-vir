@@ -52,6 +52,12 @@ globalThis.runJsObjects = async (wasmBytes, packageBytes) => {
   result.order = { lean: call("copyThenRun", counter(), change), js: { ...base, mode: change(base) } };
   result.open = [false, true].map(delay => call("openValues", delay));
 
+  // Constant text and property names are converted once in a program.
+  const constants = [1, 2, 3].map(() => counted(() => call("constantText", { mode: "", delay: 1 })));
+  result.constants = { conversions: constants.map(({ calls }) => calls["js.string.literal"] ?? 0),
+    others: constants.map(({ calls }) => calls["js.string"] ?? 0),
+    value: constants[2].value, fresh: constants[1].value !== constants[2].value };
+
   // Styles.
   const styled = counted(() => call("buttonStyle", false));
   const style = styled.value;

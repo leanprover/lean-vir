@@ -13,8 +13,12 @@ public section
 
 namespace Lean.Vir
 
+private opaque JsHandlePointed : NonemptyType
+
 /-- Raw rooted JavaScript handle. -/
-opaque JsHandle : Type
+def JsHandle : Type := JsHandlePointed.type
+
+instance : Nonempty JsHandle := JsHandlePointed.property
 
 namespace Js
 

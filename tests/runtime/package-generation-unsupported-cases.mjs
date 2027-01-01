@@ -157,6 +157,29 @@ export async function runUnsupportedInterfaceSmoke(freshDir) {
     explicitConversionReason,
   ]);
 
+  // Only text to `Js.String` may be pure: other JavaScript values have identity or can change.
+  for (const [name, signature] of [
+    ["pureObject", "(text : String) : Lean.Vir.Js.Any"],
+    ["pureRead", "(value : @& Lean.Vir.Js.Any) : String"],
+    ["pureStringRead", "(value : @& Lean.Vir.Js.String) : String"],
+    ["pureNumber", "(value : Float) : Lean.Vir.Js.String"],
+  ]) {
+    await assertInvalidAttributeSource(freshDir, `InvalidPureConversion_${name}`, [
+      "module",
+      "public import Vir.Host",
+      "public import Vir.Js",
+      "",
+      "public section",
+      "",
+      "@[vir_js_explicit_conversion \"js.value.bad.action\"]",
+      `opaque ${name} ${signature}`,
+      "",
+    ], [
+      new RegExp(`invalid \`@\\[vir_js_explicit_conversion\\]\` declaration \`${name}\``),
+      explicitConversionReason,
+    ]);
+  }
+
   await assertUnsupportedInterfaceFixture(freshDir, "UnsupportedInterfaces.lean", [
     /indexedPairIdentity/,
     /indexed inductive `IndexedPair` is not supported/,
@@ -276,6 +299,7 @@ export async function runUnsupportedInterfaceSmoke(freshDir) {
   // Bypass the attribute callbacks to exercise the final package-time contract guards.
   await writeFile(packageFallbackMarkerSource, [
     "module",
+    "meta import Lean.Meta.Basic",
     "public meta import Vir.Attributes",
     "public import Vir.Browser",
     "",

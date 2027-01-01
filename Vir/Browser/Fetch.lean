@@ -79,7 +79,7 @@ def Blob.create {α : Type} [BlobPart.Item α]
 
 open scoped Lean.Vir.Js in
 /-- Creates a `Blob` with the text in UTF-8, such as
-`Blob.ofString text (type := ← js#"text/csv")`. -/
+`Blob.ofString text (type := js#"text/csv")`. -/
 def Blob.ofString (text : String) (type : Option Js.String := none) : DomM Blob := do
   let part ← text.toJs
   Blob.create (← js#[part]) type
@@ -94,7 +94,7 @@ def Blob.ofBytes (bytes : ByteArray) (type : Option Js.String := none) : DomM Bl
 Requests a resource, as `fetch(url, { ... })` does in JavaScript:
 
 ```
-let response ← fetch (← js#"/api/items") (← js%{ method := .post, body := ← text.toJs, signal })
+let response ← fetch js#"/api/items" (← js%{ method := .post, body := ← text.toJs, signal })
 ```
 
 The promise resolves for any HTTP status, so check `response.getOk`. It rejects

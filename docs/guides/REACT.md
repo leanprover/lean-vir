@@ -37,11 +37,11 @@ open scoped Lean.Vir.Js
 
 def greeting (name : String) : ReactM Node := do
   let props ← Lean.Vir.Js.Object.empty
-  Lean.Vir.Js.Object.set props (← js#"className") (← js#"greeting")
+  Lean.Vir.Js.Object.set props js#"className" js#"greeting"
   let text ← (s!"Hello, {name}").toJs
   let children ← Lean.Vir.Js.Array.empty
   let _ ← Lean.Vir.Js.Array.push children (← Node.text text)
-  Node.createElement (← ElementType.tag (← js#"section")) props children
+  Node.createElement (← ElementType.tag js#"section") props children
 ```
 
 - `Node.createElement` and `Node.fragment` take exact props and a native child
@@ -65,7 +65,7 @@ open Lean.Vir Lean.Vir.React
 open scoped Lean.Vir.Js
 
 def greeting (name : Js.String) : ReactM Node := do
-  let style ← js%{ "color" := js#"red" }
+  let style ← js%{ "color" := "red" }
   jsx%{<section className="greeting" style={style}>Hello, {name}</section>}
 
 def item (key text : String) : ReactM Node := do
@@ -81,10 +81,10 @@ def item (key text : String) : ReactM Node := do
   child actions before filling the child array—so a property-definition failure
   can occur after more actions than per-field construction
   ([semantic fidelity](../reference/HOST_BINDINGS.md#semantic-fidelity)).
-- **Explicit conversion:** `js#"..."` inserts its conversion automatically in
-  object fields, array literals, and JSX attributes, whereas `key.toJs` needs an
-  explicit `←`. Bare Lean strings are never converted implicitly (use `Html.text`
-  or `.toJs`). Events take native functions (`Js.Function.ofLeanVoid`).
+- **Explicit conversion:** A text literal is a JavaScript string in object
+  fields, array literals, and JSX attributes, and is converted only once. A Lean
+  string in a variable is never converted implicitly: write `← key.toJs`, or use
+  `Html.text`. Events take native functions (`Js.Function.ofLeanVoid`).
 - **Components, `@props`, and typed props:** Pass an already-typed props
   object as the sole attribute with `<Component @props={props}/>` (exact-object
   passing, not copy/spread). `{...props}` and `{...items}` spreads are rejected.
@@ -314,7 +314,7 @@ open scoped Lean.Vir.Js
 
 def usePicker (group anchor popup : Ref (Js.Nullable Browser.Element))
     (active : Bool) (close : Browser.DomM Unit) : ReactM Unit := do
-  UI.React.useRovingFocus group (← js#":scope > [data-item]")
+  UI.React.useRovingFocus group js#":scope > [data-item]"
   let popupPressed ← React.Hooks.useRef (← JsValue.ofBool false)
   UI.React.useDismiss anchor popup active close (pressState := some popupPressed)
   UI.React.useFloating anchor popup active close
