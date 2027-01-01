@@ -13,7 +13,7 @@ commands in [HARNESS.md](../../docs/HARNESS.md#native-and-host-boundaries):
   operations in `include/lean/lean.h` from the selected Lean source tree.
   The nightly runtime artifact includes the generated
   `upstream-probe/include/vir_interpreter_abi.h` and
-  `fixtures/boundary-io-ref-field.report.md`. The header records the available
+  `fixtures/boundary-st-ref-field.report.md`. The header records the available
   ABI. Look for `ST.Prim.Ref.getField` in the report to confirm Lean fused
   the projection. The fixture also reads a seed with `ST.Prim.Ref.get`.
 

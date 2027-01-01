@@ -232,7 +232,7 @@ jobs:
             build/artifacts/runtime/payloads/bundle.json
             build/artifacts/lean-vir-sdk.tar.gz
             build/fixtures/summary.json
-            build/fixtures/boundary-io-ref-field.report.md
+            build/fixtures/boundary-st-ref-field.report.md
             build/resource-client-*/*.log
             build/quickstart-*/*.log
             build/resources-browser/

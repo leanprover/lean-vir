@@ -705,11 +705,10 @@
       "unsafe": true
     },
     {
-      "id": "boundary-io-ref-field",
+      "id": "boundary-st-ref-field",
       "source": "fixtures/Boundary.lean",
-      "entry": "Vir.Fixtures.Boundary.ioRefFieldBoundaryScore",
-      "result": { "type": "Nat" },
-      "unsafe": true
+      "entry": "Vir.Fixtures.Boundary.stRefFieldBoundaryScore",
+      "result": { "type": "Nat" }
     },
     {
       "id": "boundary-io-ref-modify",
