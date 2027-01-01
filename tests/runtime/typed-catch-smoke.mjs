@@ -151,7 +151,18 @@ async function checkProviders(name, input, { createBrowserHostBindings }) {
     assert.deepEqual(split.call("TypedCatch.checked", "{"), []);
     assert.equal(split.call("TypedCatch.parseURL", "https://example.com/").href, "https://example.com/");
     assert.ok(split.call("TypedCatch.parseURL", "not a url") instanceof TypeError);
-    assert.equal(split.hostState.resourceRootCounts().active, 0);
+    // Constant strings stay live once converted. Repeated calls must add nothing.
+    const kept = split.hostState.resourceRootCounts().active;
+    for (let i = 0; i < 20; i++) {
+      assert.equal(split.call("TypedCatch.selectorError", element(null), "div"), "matched");
+      assert.equal(split.call("TypedCatch.selectorError",
+        element(new DOMException("bad selector", "SyntaxError")), "[["), "SyntaxError");
+      assert.throws(() => split.call("TypedCatch.selectorError", element(other), "[["), e => e === other);
+      assert.equal(split.call("TypedCatch.currentDocument"), "caught");
+      assert.deepEqual(split.call("TypedCatch.checked", "{"), []);
+      assert.ok(split.call("TypedCatch.parseURL", "not a url") instanceof TypeError);
+      assert.equal(split.hostState.resourceRootCounts().active, kept);
+    }
   } finally {
     split.dispose();
   }
@@ -353,10 +364,15 @@ async function check(name, input, { createBrowserHostBindings }) {
     assert.equal(wrappedCalls, 4);
     assert.equal(wrapped.failure, null);
     assert.deepEqual(wrapped.hostState.callFrames, []);
-    assert.equal(wrapped.hostState.resourceRootCounts().active, 0);
+    // Only the constant `js#"[]"` stays live, so repeating the calls adds nothing.
+    const kept = wrapped.hostState.resourceRootCounts().active;
+    assert.deepEqual(wrapped.call("TypedCatch.checked", "{"), []);
+    assert.deepEqual(wrapped.call("TypedCatch.orElse", "{"), []);
+    assert.equal(wrappedCalls, 8);
+    assert.equal(wrapped.hostState.resourceRootCounts().active, kept);
     assert.equal(wrapped.call("TypedCatch.plainLean"), true);
     assert.deepEqual(wrapped.call("TypedCatch.checked", "[1]"), [1]);
-    assert.equal(wrappedCalls, 5);
+    assert.equal(wrappedCalls, 9);
     console.log(name, "wrapped built-in is catchable and reusable PASS");
   } finally {
     wrapped.dispose();

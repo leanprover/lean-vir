@@ -33,7 +33,7 @@ private def makePanel (label : Js.String) : ReactM React.Node := do
     let id ← Hooks.useId
     js#let (clicks, setClicks) ← Hooks.useState js#"0"
     let onClick ← Js.Function.ofLeanVoid fun (_ : SyntheticEvent) => do
-      let next ← if (← JsValue.toString clicks) == "0" then js#"1" else js#"2"
+      let next := if (← JsValue.toString clicks) == "0" then js#"1" else js#"2"
       setClicks.callVoid (SetStateAction.ofValue next)
     jsx%{
       <section data-use-id={id}>
