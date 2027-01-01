@@ -5,23 +5,48 @@
    `js%{ title, delay? := value, ...base }`. Names, types and missing properties
    are checked, and editors complete names. `js%{ }` now takes its type from its
    use: annotate a `let` with `Js.Object` where that is not known. Duplicate
-   names are errors, also for JSX attributes. In JSX, component props declared with `js_object` replace
-   `Js S` schemas: change `structure S` to `js_object S`, `Js S` to `S`,
-   `js_field% props "title"` to `props.title`, and a field tagged
+   names are errors, also for JSX attributes. In JSX, component props declared
+   with `js_object` replace `Js S` schemas: change `structure S` to `js_object S`,
+   `Js S` to `S`, `js_field% props "title"` to `props.title`, and a field tagged
    `[js_optional]` to `title?`. `js_field%` and `js_optional` are removed (#450).
  - [js] `js#"text"` is a plain `Js.String`, which Lean converts once and keeps.
    Remove the `←` before it: `fetch js#"/api"`. Where an action is expected, write
    `pure js#"text"`. In `js%{ }`, `js#[ ]` and JSX, `"text"` alone is enough (#450).
+ - [runtime] Support `UInt16.ofNatLT` and `USize.ofNat32`. Programs using
+   these conversions need a Wasm runtime built with the new registrations.
+ - [lean] The bindings no longer re-export the full `Lean` module or
+   `Vir.Compiler.HostValidation`. Files using Lean compiler APIs or
+   `Vir.Compiler.HostValidation` through a VIR import should import those
+   modules directly (#446).
  - [browser] Narrow elements to `HTMLSelectElement` (`getValue`, `setValue`)
    and `HTMLOptionElement` (`getValue`, `getLabel`), with typed `"select"` and
    `"option"` element queries. Existing code with an explicit `Js.Nullable HTMLElement`
    or `Js.NodeList HTMLElement` annotation on `"select"`/`"option"` can pass
    `(as := HTMLElement)` or omit the annotation. Also aligns `browser.event.formValue`
    for cross-realm `<select>` and `<textarea>` elements (#441).
+ - [infoview] Prepare the runtime RPC response at build time so each Lean
+   worker can serve Wasm without encoding it again. Import `Vir.Resources.Runtime`
+   explicitly for the full bundle or `Vir.Resources.Members` for bundle
+   projections (#444).
+ - [infoview] Generated widgets reuse the verified Wasm module across edits
+   and reconnects when the embedded pack ID matches. Each program still gets
+   its own runtime. Explicit file paths and unpinned requests still read
+   their source (#449).
+ - [infoview] Use `Lean.Vir.Infoview.embeddedWidget` to keep a custom panel
+   mounted across program edits while reusing verified embedded Wasm. The
+   panel accepts dynamic props and still honors explicit project paths.
  - [interface] Expose `ExpectedSignature.toJsonValue`, `InterfaceType.toJsonValue`,
    `InterfaceEffect.toJsonValue`, `ClassifiedSignature.toExpectedSignatureJsonValue`,
    and `Lean.ToJson` instances so callers can embed the canonical wire projection
    as `Lean.Json` without parsing `toJson` (#443).
+ - [infoview] Lake precompiles the asset and package RPCs to speed up widget
+   edits. Clean builds now compile native dependencies. `VirInfoviewCore`
+   builds only the handle types. Use `VirInfoviewAssets` for asset serving
+   or `VirInfoviewServer` for package generation (#448).
+ - [resources] Overlap runtime module and Wasm downloads with streaming program
+   pack retrieval once the verified runtime manifest and canonical program
+   descriptor pass compatibility checks, cancelling outstanding downloads on
+   the first failure (#445).
  - [runtime] Register `isExclusiveUnsafe` (`lean_is_exclusive_obj`) in the
    built-in native extern table; programs using `isExclusiveUnsafe` require a
    Wasm runtime built from this revision or later (#442).
@@ -93,7 +118,7 @@
    (#409, #426).
  - [runtime] Programs can convert a `Float` with `toUInt16`, `toInt8`, `toInt16`,
    `toInt32`, `toUSize` and `toISize`. Before, packaging rejected them (#426).
- - [browser] Make requests with `fetch (← js#"/api") (method := .post)
+ - [browser] Make requests with `fetch js#"/api" (method := .post)
    (body := ← text.toJs)`. HTTP methods (`RequestMethod`) and other fixed
    options are checked by Lean, native constructors stay close to JS
    (`Headers.create`, `URLSearchParams.create`, `Blob.create`), and conversions
