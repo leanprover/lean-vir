@@ -137,6 +137,21 @@ test("requires fixed-owned interpreter hooks", () => {
   }
 });
 
+test("validates the optional nullary meta restriction hook independently of cache support", () => {
+  const withHook = declaration => interpreterAbiHeader(`${moduleBorrowed}\n${declaration}`);
+  const hook = 'extern "C" uint8 lean_is_meta_restricted();';
+  const expected = interpreterAbiHeader(moduleBorrowed);
+  assert.equal(withHook(hook), expected);
+  assert.equal(withHook('extern "C" uint8_t lean_is_meta_restricted( /* no args */ );'), expected);
+  assert.throws(() => withHook(hook.replace("uint8", "uint32_t")),
+    /unexpected return type for lean_is_meta_restricted: uint32_t/);
+  assert.throws(() => withHook(hook.replace("()", "(b_obj_arg env)")),
+    /expected 0 arguments for lean_is_meta_restricted, found 1/);
+  assert.throws(() => withHook(`${hook}\n${hook}`), /for lean_is_meta_restricted, found 2/);
+  assert.throws(() => withHook("if (lean_is_meta_restricted()) return;"),
+    /unsupported lean_is_meta_restricted declaration/);
+});
+
 test("detects module-scoped run_init and reusable interpreter caches", () => {
   const twoArgInit = `${moduleBorrowed}
 object * run_init(name const & decl, name const & init_decl) { return nullptr; }

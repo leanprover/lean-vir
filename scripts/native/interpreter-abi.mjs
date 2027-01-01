@@ -47,14 +47,13 @@ function stripComments(source) {
   return source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, " ");
 }
 
-function parseDeclarations(source) {
-  const code = stripComments(source);
+function parseDeclarations(code) {
   return [...code.matchAll(
     /^\s*extern\s+"C"\s+(?<returnType>object\s*\*|\w+)\s*(?<name>lean_\w+)\s*\((?<params>[^()]*)\)\s*;/gm,
   )].map(({ groups }) => ({
     returnType: groups.returnType.replace(/\s+/g, " ").trim(),
     name: groups.name,
-    params: groups.params.split(",").map(param => param.trim()),
+    params: groups.params.trim() === "" ? [] : groups.params.split(",").map(param => param.trim()),
   }));
 }
 
@@ -123,8 +122,7 @@ function runtimeExitFlag(runtimeHeader) {
   throw new Error("unsupported runtime exit hook declarations");
 }
 
-function initModArgFlag(source, declarations, hasModuleLookup, lookupOwnership) {
-  const code = stripComments(source);
+function initModArgFlag(code, declarations, hasModuleLookup, lookupOwnership) {
   const sorryAt = declarations.filter(({ name }) => name === "lean_ir_get_sorry_dep_at");
   if (sorryAt.length === 0 && /\blean_ir_get_sorry_dep_at\s*\(/.test(code)) {
     throw new Error("unsupported lean_ir_get_sorry_dep_at declaration");
@@ -166,24 +164,24 @@ function initModArgFlag(source, declarations, hasModuleLookup, lookupOwnership) 
   throw new Error(`unsupported interpreter::run_init arity: ${params.length}`);
 }
 
-function reusableCachesFlag(source, declarations) {
-  const code = stripComments(source);
-  const matches = declarations.filter(({ name }) => name === "lean_environment_imports_permanent");
-  if (matches.length === 0) {
-    if (/\blean_environment_imports_permanent\s*\(/.test(code)) {
-      throw new Error("unsupported lean_environment_imports_permanent declaration");
-    }
-    return 0;
+function optionalByteHook(code, declarations, name, arity) {
+  if (!new RegExp("\\b" + name + "\\s*\\(").test(code)) return null;
+  if (!declarations.some(hook => hook.name === name)) {
+    throw new Error("unsupported " + name + " declaration");
   }
-  const hook = exactHook(declarations, ["lean_environment_imports_permanent", 1, /^uint8(?:_t)?$/]);
+  return exactHook(declarations, [name, arity, /^uint8(?:_t)?$/]);
+}
+
+function reusableCachesFlag(code, declarations) {
+  const hook = optionalByteHook(code, declarations, "lean_environment_imports_permanent", 1);
+  if (!hook) return 0;
   if (ownedArgument(hook.params[0], hook.name)) {
     throw new Error(`expected borrowed interpreter argument for ${hook.name}: ${hook.params[0]}`);
   }
   return 1;
 }
 
-function floatLiteralsFlag(source) {
-  const code = stripComments(source);
+function floatLiteralsFlag(code) {
   const enumMatches = [...code.matchAll(/\benum\s+class\s+lit_val_kind\s*\{(?<body>[^}]*)\}\s*;/g)];
   const hasFloatGetter = /\blit_val_float_bits\s*\(/.test(code);
   const hasFloat32Getter = /\blit_val_float32_bits\s*\(/.test(code);
@@ -255,7 +253,8 @@ function inlineStRefFlag(leanHeader) {
 }
 
 export function interpreterAbiHeader(interpreterSource, runtimeHeader = "", leanHeader) {
-  const declarations = parseDeclarations(interpreterSource);
+  const code = stripComments(interpreterSource);
+  const declarations = parseDeclarations(code);
   const hasModuleLookup = declarations.some(({ name }) => moduleOnly.has(name));
   const hasLegacyLookup = declarations.some(({ name }) => legacyOnly.has(name));
   if (hasModuleLookup && hasLegacyLookup) {
@@ -267,9 +266,10 @@ export function interpreterAbiHeader(interpreterSource, runtimeHeader = "", lean
   const floatOwnership = ownershipFlag(declarations, floatConversions, "Float conversion");
   requireOwnedArguments(declarations, fixedOwnedHooks);
   const appModuleLookups = Number(hasModuleLookup);
-  const initModArg = initModArgFlag(interpreterSource, declarations, hasModuleLookup, lookupOwnership);
-  const reusableCaches = reusableCachesFlag(interpreterSource, declarations);
-  const floatLiterals = floatLiteralsFlag(interpreterSource);
+  const initModArg = initModArgFlag(code, declarations, hasModuleLookup, lookupOwnership);
+  optionalByteHook(code, declarations, "lean_is_meta_restricted", 0);
+  const reusableCaches = reusableCachesFlag(code, declarations);
+  const floatLiterals = floatLiteralsFlag(code);
   const runtimeExitHooks = runtimeExitFlag(runtimeHeader);
   const inlineStRef = leanHeader === undefined ? 0 : inlineStRefFlag(leanHeader);
 
