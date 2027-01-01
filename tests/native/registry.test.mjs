@@ -9,8 +9,8 @@ import test from "node:test";
 
 import {
   generateNativeSymbolRegistry,
-  nativeSymbolRegistryEntry,
   parseNativeSymbolRegistry,
+  shimSymbolRegistryEntry,
 } from "../../scripts/native/native-symbol-registry.mjs";
 
 test("native registry separates wrappers, constants, and compiler-owned entries", () => {
@@ -36,14 +36,14 @@ test("native registry separates wrappers, constants, and compiler-owned entries"
     generateBoxedWrapper: true,
   };
 
-  assert.deepEqual(nativeSymbolRegistryEntry(wrapper), {
+  assert.deepEqual(shimSymbolRegistryEntry(wrapper), {
     kind: "X",
     nameKey: "s44656d6f/s72756e/",
     symbol: "lean_demo_run",
     wrapper: "lean_demo_run___boxed",
     dlsymSymbol: "lean_demo_run___boxed",
   });
-  assert.deepEqual(nativeSymbolRegistryEntry(constant), {
+  assert.deepEqual(shimSymbolRegistryEntry(constant), {
     kind: "X_CONST",
     nameKey: "s44656d6f/s636f6e7374616e74/",
     symbol: "l_Demo_constant",
@@ -51,10 +51,11 @@ test("native registry separates wrappers, constants, and compiler-owned entries"
     dlsymSymbol: "l_Demo_constant",
   });
 
+  assert.throws(() => shimSymbolRegistryEntry(compilerOwned), /Demo\.compilerOwned.*compiler-generated/);
   const generated = generateNativeSymbolRegistry([wrapper, constant, compilerOwned]);
-  assert.doesNotMatch(generated, /Demo\.compilerOwned/);
+  assert.ok(!generated.includes(compilerOwned.nameKey));
   assert.deepEqual(parseNativeSymbolRegistry(generated), [
-    nativeSymbolRegistryEntry(wrapper),
-    nativeSymbolRegistryEntry(constant),
+    shimSymbolRegistryEntry(wrapper),
+    shimSymbolRegistryEntry(constant),
   ]);
 });
