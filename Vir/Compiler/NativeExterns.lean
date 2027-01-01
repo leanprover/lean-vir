@@ -21,11 +21,20 @@ namespace Vir.GeneratePackage
 
 open Lean.IR
 
+inductive NativeExternOrigin where
+  | builtin
+  | client
+  deriving BEq
+
 structure NativeExternSpec where
   name : Name
+  origin : NativeExternOrigin := .builtin
   symbolOverride? : Option String := none
   generateBoxedWrapper : Bool := false
   deps : Array Name := #[]
+
+def NativeExternSpec.client (name : Name) : NativeExternSpec :=
+  { name, origin := .client, generateBoxedWrapper := true }
 
 structure NativeExtern extends NativeExternSpec where
   params : Array Param
@@ -1230,8 +1239,7 @@ def resolveExtraNativeExterns (env : Environment) (builtins : Array NativeExtern
   for name in extraNames do
     if externs.any (·.name == name) then
       throw s!"extra native extern `{name}` is already registered"
-    let spec : NativeExternSpec := { name, generateBoxedWrapper := true }
-    externs := externs.push (← spec.resolve env)
+    externs := externs.push (← (NativeExternSpec.client name).resolve env)
   return externs
 
 def resolveNativeExternsWithExtras

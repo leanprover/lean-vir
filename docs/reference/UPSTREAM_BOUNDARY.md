@@ -68,7 +68,10 @@ disabled; ordinary allocator used; `githash.h` records the pinned commit).
 
 [`NativeExternSpec`](../../Vir/Compiler/NativeExterns.lean) holds VIR policy
 (Lean IR metadata supplies parameter borrow bits, types, and C symbols unless
-overridden via `symbolOverride?`).
+overridden via `symbolOverride?`). The Lean wrapper generator emits a single
+registry for handwritten adapters, constants and compiler-generated adapters.
+`npm run check:native-wrappers` checks the emitted lookup targets against
+the catalog and the handwritten implementations.
 
 - Set `generateBoxedWrapper := true` whenever Lean's normal `_boxed` adapter
   suffices (e.g. `ByteArray.usize`/`uset`/`beq`, `Float.toUInt8`/`toInt64`,

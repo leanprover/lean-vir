@@ -10,7 +10,9 @@ open Lean Vir.GeneratePackage Vir.GenerateNativeWrappers
 #eval show CoreM Unit from do
   let env ← getEnv
   let externs ← IO.ofExcept (resolveNativeExterns env)
-  let check (group : Array NativeExtern) := validateNativeSymbols env group #[`Client.extra]
+  let check := validateNativeSymbols env
+  let asClient (ext : NativeExtern) : NativeExtern :=
+    { ext with toNativeExternSpec := .client `Client.extra }
   IO.ofExcept (check externs)
   let lookup (name : Name) : CoreM NativeExtern := do
     let some ext := externs.find? (·.name == name) | throwError "missing extern {name}"
@@ -29,6 +31,7 @@ open Lean Vir.GeneratePackage Vir.GenerateNativeWrappers
     throwError "expected distinct adapters for one provider"
   let duplicate := { proof with generateBoxedWrapper := false, symbol := lookupStem env unary }
   reject "share lookup stem" #[unary, duplicate]
+  reject "boxed wrapper for a constant" #[{ unary with params := #[] }]
   reject "parameter count 1 vs 2" #[unary, { proof with params := unary.params ++ unary.params }]
 
   for (a, b) in #[(`String.length, `String.Internal.length), (`UInt8.toNat, `UInt8.toBitVec),
@@ -37,10 +40,11 @@ open Lean Vir.GeneratePackage Vir.GenerateNativeWrappers
     let general ← lookup b
     IO.ofExcept (check #[general, tagged])
     -- Matching just one signature is insufficient, in either registration order.
-    let client := { general with name := `Client.extra }
+    let client := asClient general
     IO.ofExcept (check #[general, client])
     reject "result type tagged vs tobject" #[tagged, general, client]
     reject "result type tagged vs tobject" #[general, tagged, client]
+    reject "result type tobject vs tagged" #[client, tagged]
 
   let len ← lookup `String.length
   let internal ← lookup `String.Internal.length
@@ -56,7 +60,7 @@ open Lean Vir.GeneratePackage Vir.GenerateNativeWrappers
       throwError "expected a distinct adapter for {name} sharing the String.Pos.set provider"
     IO.ofExcept (check #[alias, pos])
     IO.ofExcept (check #[pos, alias])
-    reject "parameter 2 ownership" #[pos, { alias with name := `Client.extra }]
+    reject "parameter 2 ownership" #[pos, asClient alias]
   let raw ← lookup `String.Pos.Raw.set
   reject "parameter 2 ownership" #[pos, { raw with name := `Other.set }]
   reject "parameter 2 ownership" #[{ pos with symbol := "other" }, { raw with symbol := "other" }]
