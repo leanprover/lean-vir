@@ -224,7 +224,35 @@ function floatLiteralsFlag(source) {
   return 1;
 }
 
-export function interpreterAbiHeader(interpreterSource, runtimeHeader = "") {
+// The generated wrappers borrow the ref, consume new values and pass a
+// UInt32 field index. Verify both profiles before selecting the WASI symbols.
+const stRefParams = {
+  get: ["b_lean_obj_arg"],
+  get_field: ["b_lean_obj_arg", "uint32_t"],
+  put: ["b_lean_obj_arg", "lean_obj_arg"],
+  take: ["b_lean_obj_arg"],
+  swap: ["b_lean_obj_arg", "lean_obj_arg"],
+};
+
+function inlineStRefFlag(leanHeader) {
+  const code = stripComments(leanHeader);
+  const inline = /\blean_st_ref_(?:\w+_mt|get_field)\s*\(/.test(code) ||
+    /\bstatic\s+inline\s+lean_obj_res\s+lean_st_ref_/.test(code);
+  for (const [op, types] of Object.entries(stRefParams)) {
+    if (!inline && op === "get_field") continue;
+    const name = "lean_st_ref_" + op;
+    const params = types.map(type => type + "(?:\\s+\\w+)?").join("\\s*,\\s*");
+    const args = "\\s*\\(\\s*" + params + "\\s*\\)\\s*";
+    const symbol = inline ? name + "_mt" : name;
+    const exported = new RegExp("\\bLEAN_EXPORT\\s+lean_obj_res\\s+" + symbol + args + ";");
+    const fastPath = new RegExp("\\bstatic\\s+inline\\s+lean_obj_res\\s+" + name + args + "\\{");
+    if (!exported.test(code) || (inline && !fastPath.test(code)))
+      throw new Error("unsupported ST.Ref header declarations for " + name);
+  }
+  return Number(inline);
+}
+
+export function interpreterAbiHeader(interpreterSource, runtimeHeader = "", leanHeader) {
   const declarations = parseDeclarations(interpreterSource);
   const hasModuleLookup = declarations.some(({ name }) => moduleOnly.has(name));
   const hasLegacyLookup = declarations.some(({ name }) => legacyOnly.has(name));
@@ -242,6 +270,7 @@ export function interpreterAbiHeader(interpreterSource, runtimeHeader = "") {
   const reusableCaches = reusableCachesFlag(interpreterSource, declarations);
   const floatLiterals = floatLiteralsFlag(interpreterSource);
   const runtimeExitHooks = runtimeExitFlag(runtimeHeader);
+  const inlineStRef = leanHeader === undefined ? 0 : inlineStRefFlag(leanHeader);
 
   return [
     "#pragma once",
@@ -252,18 +281,20 @@ export function interpreterAbiHeader(interpreterSource, runtimeHeader = "") {
     `#define VIR_IR_REUSABLE_CACHES ${reusableCaches}`,
     `#define VIR_IR_FLOAT_LITERALS ${floatLiterals}`,
     `#define VIR_RUNTIME_EXIT_HOOKS ${runtimeExitHooks}`,
+    `#define VIR_RUNTIME_INLINE_ST_REF ${inlineStRef}`,
     "",
   ].join("\n");
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
-  const [, , interpreterPath, runtimeHeaderPath, outputPath] = process.argv;
-  if (!interpreterPath || !runtimeHeaderPath || !outputPath) {
-    throw new Error("usage: interpreter-abi.mjs <ir_interpreter.cpp> <runtime/io.h> <header>");
+  const [, , interpreterPath, runtimeHeaderPath, leanHeaderPath, outputPath] = process.argv;
+  if (!interpreterPath || !runtimeHeaderPath || !leanHeaderPath || !outputPath) {
+    throw new Error("usage: interpreter-abi.mjs <ir_interpreter.cpp> <runtime/io.h> <lean/lean.h> <header>");
   }
-  const [interpreterSource, runtimeHeader] = await Promise.all([
+  const [interpreterSource, runtimeHeader, leanHeader] = await Promise.all([
     readFile(interpreterPath, "utf8"),
     readFile(runtimeHeaderPath, "utf8"),
+    readFile(leanHeaderPath, "utf8"),
   ]);
-  await writeTextIfChanged(outputPath, interpreterAbiHeader(interpreterSource, runtimeHeader));
+  await writeTextIfChanged(outputPath, interpreterAbiHeader(interpreterSource, runtimeHeader, leanHeader));
 }
