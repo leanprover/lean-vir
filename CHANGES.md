@@ -1,6 +1,10 @@
 # unreleased
 ------------------------------
 
+ - [lean] The bindings no longer re-export the full `Lean` module or
+   `Vir.Compiler.HostValidation`. Files using Lean compiler APIs or
+   `Vir.Compiler.HostValidation` through a VIR import should import those
+   modules directly (#446).
  - [browser] Narrow elements to `HTMLSelectElement` (`getValue`, `setValue`)
    and `HTMLOptionElement` (`getValue`, `getLabel`), with typed `"select"` and
    `"option"` element queries. Existing code with an explicit `Js.Nullable HTMLElement`

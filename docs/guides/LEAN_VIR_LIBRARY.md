@@ -22,6 +22,11 @@ For JSON wire transport or Lean-side RPC decoding (`Js.decode?`), see
 
 ## Modules and effects
 
+Start application files with `module` so Lean can skip loading declarations
+used only by VIR's implementation. Import the bindings you use. If you also
+write metaprograms, import their Lean dependencies explicitly. For example,
+use `meta import Lean.Elab.Command` for command elaborators.
+
 | Import | Scope | Purpose |
 | --- | --- | --- |
 | `Vir.Attributes` / `Vir.ExternFallback` | Supported | `@[vir_export]`, `@[vir_startup]`, and `vir_extern_fallback` (meta-only). |
