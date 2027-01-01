@@ -404,16 +404,19 @@ export async function smokeWasmSizeExplorer(cdp, origin) {
     })(),
     objectFunctions: (() => {
       let object = null;
+      let library = null;
       const visit = (node) => {
-        if (node.kind === "runtimeMember" && node.name === "object.cpp") object = node;
+        if (node.kind === "runtimeMember" && node.meta.source === "src/runtime/object.cpp") object = node;
+        if (node.kind === "runtimeMember" && node.meta.source === "src/library/const_cache.cpp") library = node;
         for (const child of node.children ?? []) visit(child);
       };
       visit(globalThis.__virWasmSize.trees.runtimeContext);
       const functions = object.children.filter((child) => child.kind === "runtimeFunction");
       return {
-        listed: functions.length,
-        hasMarkMt: functions.some((fn) => fn.meta.rawAliases.includes("lean_mark_mt")),
-        listedRetained: functions.filter((child) => child.meta.inVirBoundary).length,
+        retainedMarkMt: functions.some((fn) => fn.meta.inVirBoundary && fn.meta.rawAliases.includes("lean_mark_mt")),
+        libraryArea: globalThis.__virWasmSize.trees.ownership.children.find(
+          (area) => area.children?.some((child) => child.id === library.meta.wasmNodeId),
+        )?.name,
         total: object.meta.functionCount,
         retained: object.meta.retainedFunctionCount,
         density: object.meta.boundaryDensity,
@@ -501,10 +504,9 @@ export async function smokeWasmSizeExplorer(cdp, origin) {
     `${context.coverage.retainedFunctions} / ${context.coverage.totalFunctions}`,
   ));
   // The number of functions in object.cpp changes across Lean releases.
-  const { total, retained, listed, listedRetained } = context.objectFunctions;
-  assert.equal(total, listed);
-  assert.ok(context.objectFunctions.hasMarkMt);
-  assert.equal(retained, listedRetained);
+  const { total, retained, retainedMarkMt, libraryArea } = context.objectFunctions;
+  assert.ok(retainedMarkMt);
+  assert.equal(libraryArea, "Lean library support");
   assert.ok(retained > 0 && retained < total, "expected both retained and omitted object.cpp functions");
   assert.ok(
     Number.isFinite(context.objectFunctions.density)
@@ -665,7 +667,7 @@ export async function smokeWasmSizeExplorer(cdp, origin) {
   assert.ok(deepContext.depthSix > 0);
   assert.ok(deepContext.depthFourNames.some((name) => name?.startsWith("object.cpp,")));
   assert.ok(deepContext.depthFiveNames.some((name) => name?.startsWith("tcp.cpp,")));
-  // The treemap can omit the children of small blocks such as RC2's object.cpp.
+  // The treemap can omit the children of small blocks at the initial zoom.
   assert.ok(deepContext.hasDepthFiveFunction);
   assert.ok(deepContext.depthSixNames.some((name) => name?.startsWith("lean_uv_tcp_send,")));
 

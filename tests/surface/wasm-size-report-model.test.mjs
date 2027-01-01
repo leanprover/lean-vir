@@ -6,6 +6,7 @@ Author: Emilio J. Gallego Arias
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { leanObject } from "../../scripts/analysis/wasm-size-report/lean-object.mjs";
 
 import {
   annotateRuntimeContextTree,
@@ -53,6 +54,17 @@ test("binary and section models retain sizes and account for framing bytes", () 
       },
     ],
   });
+});
+
+test("Lean archive identity and grouping survive relocated source trees", () => {
+  for (const root of ["third_party_lean4-src", "._third_party_lean4-src", "_tmp_lean4", ".._lean4"]) {
+    assert.deepEqual(leanObject(`${root}_src_library_const_cache.cpp.o`), {
+      source: "src/library/const_cache.cpp",
+      label: "Lean/library/const_cache.cpp",
+      area: "Lean library support",
+    });
+  }
+  assert.equal(leanObject("wasm_upstream_shim_src_runtime_object.cpp.o"), null);
 });
 
 test("Lean object labels preserve source paths from relative and absolute build roots", () => {
