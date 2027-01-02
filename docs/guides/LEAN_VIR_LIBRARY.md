@@ -133,7 +133,8 @@ Properties use `:=`, not `:`.
   both have must agree on their types. As in TypeScript, the copy includes properties that
   the object has but its declared type does not mention. Such a property can replace one
   that you wrote before the spread, even with a value of another type, so write your own
-  properties after it: `js%{ ...base, count := 12 }`.
+  properties after it: `js%{ ...base, count := 12 }`. An optional property that you do not
+  write can also come from there.
 - **Property values:** JavaScript values, `Bool` and `Float` work directly. Write constant
   text as `title := js#"Save"`, and convert Lean text with `← text.toJs`. An instance of `Js.Property` adds a type of your
   own: `instance : Js.Property Seconds (Js Float) := ⟨(JsValue.ofFloat ·.value), fun n => return ⟨← JsValue.toFloat n⟩⟩`.

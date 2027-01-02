@@ -10,7 +10,8 @@
    `Js S` to `S`, `js_field% props "title"` to `props.title`, and a field tagged
    `[js_optional]` to `title?`. Reading gives `Bool` and `Float` as Lean values, and
    an `Option` for an optional property. Object properties, JSX attributes
-   and children take an `Option`, and `none` adds nothing. `js_field%` and `js_optional` are removed (#450).
+   and children take an `Option`, and `none` adds nothing. Attributes without a declared
+   type also take `Bool` and `Float`. `js_field%` and `js_optional` are removed (#450).
  - [js] `js#"text"` is a plain `Js.String`, which Lean converts once and keeps.
    Remove the `←` before it: `fetch js#"/api"`. Where an action is expected, write
    `pure js#"text"`. Inside `js%{ }`, `js#[ ]`, `deps#[ ]` and JSX braces, `"text"` is

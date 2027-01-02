@@ -41,8 +41,8 @@ def fromComponent? (value : @& Lean.Vir.Js.Any) : ReactM (Option ElementType) :=
 
 end ElementType
 
-/-- What an attribute without a declared type and a dependency accept: a JavaScript value,
-or an `Option` of one. As in TSX, a missing value is `undefined`. -/
+/-- What a dependency accepts: a JavaScript value, or an `Option` of one. A missing value
+is `undefined`, since the position in the list matters. -/
 class Value (α : Type) where
   toJs : α → RuntimeM Js.Any
 

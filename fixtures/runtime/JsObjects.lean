@@ -238,6 +238,32 @@ def optionalForms (late : Bool) (delay? : Option Float) (item : Js.String) : Run
   let _ : Row Js.String ← js%{ item, index := (delay?.map fun d => d * 2) <|> some 1 }
   let _ : Row Js.String ← js%{ item, index := delay?.getD 1 }
 
+structure Seconds where
+  value : Float
+
+instance : Js.Property Seconds (Js Float) := ⟨(JsValue.ofFloat ·.value), fun n => return ⟨← JsValue.toFloat n⟩⟩
+
+js_object Timing where
+  wait? : Seconds
+  mode? : RequestMode
+  row? : Row Js.String
+
+/-- Forms that need the declared type to be understood. -/
+def optionalHints (late : Bool) (item : Js.String) : RuntimeM Unit := do
+  let _ : Timing ← js%{ mode := some .cors }
+  let _ : Timing ← js%{ mode := if late then some .cors else none }
+  let _ : Timing ← js%{ mode := if late then .cors else .navigate, wait := ⟨1⟩ }
+  let _ : Timing ← js%{ wait := some ⟨1⟩ }
+  let _ : Timing ← js%{ row := some (← js%{ item }) }
+  let _ : Timing ← js%{ row := ← js%{ item } }
+
+/-- An optional property does not fix the types of the code around it. -/
+def otherTypes (delay : Option Float) (item : Js.String) : RuntimeM Float := do
+  let one ← pure 1
+  let next := fun x => x + 1
+  let _ : Row Js.String ← js%{ item, index := delay }
+  return next (one + 0.5)
+
 def genericItem [JsHandleView α] (item : α) (index : Option Float) : RuntimeM (Row α) := js%{ item, index }
 
 /-! Mistakes. -/
@@ -283,6 +309,21 @@ but is expected to have type
 -/
 #guard_msgs in
 def literalText : RuntimeM (Row Js.String) := js%{ item := "text" }
+
+/-- error: this is Lean text. Convert it with `← text.toJs`, or write `js#"text"` if it is constant -/
+#guard_msgs in
+def openVariable (text : String) : RuntimeM Js.Object := js%{ item := text }
+
+/--
+error: Type mismatch
+  index
+has type
+  Option Nat
+but is expected to have type
+  Option Float
+-/
+#guard_msgs in
+def wrongOption (item : Js.String) (index : Option Nat) : RuntimeM (Row Js.String) := js%{ item, index }
 
 /-- error: property `item` is given twice -/
 #guard_msgs in

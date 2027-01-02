@@ -77,16 +77,20 @@ open Lean Elab Term Meta in
     if value.isFVar && (← instantiateMVars (← inferType value)).getAppFn.isMVar then
       tryPostpone
       throwError "cannot tell the type of this value"
+    if (← whnfR (← instantiateMVars (← inferType value))).isConstOf ``_root_.String then
+      throwError "this is Lean text. Convert it with `← text.toJs`, or write `js#\"text\"` if it is constant"
     return ← write value
   let type ← elabType type
   let option := mkApp (mkConst ``Option [0]) type
   let withHint (hint : Expr) := do ensureHasType hint (← elabTerm value hint)
   -- `T` and `Option T` are different hints, so the value alone decides if it can. A
   -- function never is an `Option`, and elaborating nested ones twice would be slow.
+  let saved ← saveState
+  let wasOption ← IO.mkRef false
   let alone? ← if value.raw.isOfKind ``Parser.Term.fun then pure none else observing? <| withoutErrToSorry do
-    let alone ← elabTerm value none
-    synthesizeSyntheticMVars (postpone := .partial)
-    let alone ← instantiateMVars alone
+    -- Solve only what belongs to this value: the code around it may still fix other types.
+    let alone ← instantiateMVars (← withSynthesize (postpone := .partial) (elabTerm value none))
+    wasOption.set (← isOption alone)
     let found ← instantiateMVars (← inferType alone)
     if alone.hasExprMVar || found.hasExprMVar then
       unless ← isOption alone do failure
@@ -94,12 +98,15 @@ open Lean Elab Term Meta in
     return some (← ensureHasType (if ← isOption alone then option else type) alone)
   match alone? with
   | some (some value) => write value
-  | some none => write (← withHint option)
+  | some none =>
+    saved.restore
+    write (← withHint option)
   | none =>
     match ← observing? (withoutErrToSorry (withHint type)) with
     | some value => write value
     | none =>
-      let some value ← observing? (withoutErrToSorry (withHint option)) | write (← withHint type)
+      let some value ← observing? (withoutErrToSorry (withHint option)) |
+        write (← withHint (if ← wasOption.get then option else type))
       write value
 
 /-- One property of a type declared with `js_object`. `type` abstracts the parameters
