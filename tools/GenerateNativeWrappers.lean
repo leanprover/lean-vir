@@ -38,14 +38,19 @@ def readExtraNames (path : System.FilePath) : IO (Array Name) := do
     throw <| IO.userError s!"extra native extern file `{path}` is empty"
   return names
 
-def nativeExternCatalogJson (externs : Array NativeExtern) : String :=
+/-- The interpreter resolves the adapter by declaration, independently of its provider. -/
+def lookupStem (env : Environment) (ext : NativeExtern) : String :=
+  if ext.generateBoxedWrapper then getSymbolStem env ext.name else ext.symbol
+
+def nativeExternCatalogJson (env : Environment) (externs : Array NativeExtern) : String :=
   jsonObject #[
     ("format", jsonString "lean-vir-native-extern-catalog"),
-    ("version", jsonNat 2),
+    ("version", jsonNat 3),
     ("externs", jsonArray (externs.map fun ext => jsonObject #[
       ("name", jsonName ext.name),
       ("nameKey", jsonString (Vir.nameKey ext.name)),
       ("symbol", jsonString ext.symbol),
+      ("lookupStem", jsonString (lookupStem env ext)),
       ("generateBoxedWrapper", jsonBool ext.generateBoxedWrapper),
       ("params", jsonArray (ext.params.map fun param => jsonObject #[
         ("index", jsonNat param.x.idx),
@@ -56,10 +61,6 @@ def nativeExternCatalogJson (externs : Array NativeExtern) : String :=
       ("deps", jsonArray (ext.deps.map jsonName))
     ]))
   ]
-
-/-- The interpreter resolves the adapter by declaration, independently of its provider. -/
-def lookupStem (env : Environment) (ext : NativeExtern) : String :=
-  if ext.generateBoxedWrapper then getSymbolStem env ext.name else ext.symbol
 
 -- Preserve the shim-first order of the interpreter's lookup table.
 def generatedRegistry (externs : Array NativeExtern) : CoreM String := do
@@ -153,7 +154,7 @@ def resolveNativeExternsIO
 
 unsafe def generateCatalog : IO String := do
   let env ← loadEnvironment
-  return nativeExternCatalogJson (← resolveNativeExternsIO env) ++ "\n"
+  return nativeExternCatalogJson env (← resolveNativeExternsIO env) ++ "\n"
 
 unsafe def generateInEnvironment
     (env : Environment) (extraNames : Array Name := #[]) : IO (String × String × Array NativeExtern) := do

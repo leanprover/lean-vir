@@ -12,7 +12,8 @@ import { checkNativeRegistry } from "../../scripts/native/native-externs.mjs";
 const shim = { name: "D.run", nameKey: "s44/s72756e/", symbol: "demo_run", params: [{}] };
 const constant = { name: "D.c", nameKey: "s44/s63/", symbol: "l_D_c", params: [] };
 const generated = {
-  name: "D.f", nameKey: "s44/s66/", symbol: "demo_run", params: [{}], generateBoxedWrapper: true,
+  name: "D.f", nameKey: "s44/s66/", symbol: "demo_run", params: [{}],
+  generateBoxedWrapper: true, lookupStem: "lp_pkg_D_f",
 };
 const catalog = [shim, constant, generated];
 const source = [
@@ -37,10 +38,20 @@ test("registry rejects missing, duplicate and inconsistent entries", () => {
   assert.throws(() => checkNativeRegistry([...catalog, shim], source), /duplicate catalog/);
   check(source.replaceAll("lp_pkg_D_f", "demo_run"), /duplicate native target/);
   check(source.replace("lp_pkg_D_f", "demo_run"), /lookup stem/);
-  check(source.replace("demo_run", "demo_other"), /shim stem/);
+  check(source.replaceAll("demo_run", "demo_other"), /D\.run.*demo_other.*demo_run/);
   check(source.replace("&", ""), /constant registration/);
   check(source + '\nX("unexpected", broken)', /malformed native registry row/);
   assert.throws(() => checkNativeRegistry([
     shim, { ...constant, generateBoxedWrapper: true }, generated,
   ], source), /constant registration/);
+});
+
+test("registry rejects swapped compiler adapters even when both call the same provider", () => {
+  const other = { ...generated, name: "D.g", nameKey: "s44/s67/", lookupStem: "lp_pkg_D_g" };
+  const rows = source + '\nX("s44/s67/", "lp_pkg_D_g", lp_pkg_D_g___boxed)';
+  const both = [...catalog, other];
+  assert.equal(checkNativeRegistry(both, rows).generated.length, 2);
+  const swapped = rows.replaceAll(/lp_pkg_D_[fg]/g, (stem) =>
+    stem === generated.lookupStem ? other.lookupStem : generated.lookupStem);
+  assert.throws(() => checkNativeRegistry(both, swapped), /D\.f.*lp_pkg_D_g.*lp_pkg_D_f/);
 });

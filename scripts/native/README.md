@@ -3,7 +3,11 @@
 Repository-local tooling for the Lean-to-Wasm native boundary behind the npm
 commands in [HARNESS.md](../../docs/HARNESS.md#native-and-host-boundaries):
 
-- [Lean’s wrapper generator](../../tools/GenerateNativeWrappers.lean) emits one lookup table for generated and handwritten adapters and native constants. `native-externs.mjs` checks the emitted table against the catalog.
+- [Lean’s wrapper generator](../../tools/GenerateNativeWrappers.lean) emits one lookup table for generated and handwritten adapters and native constants.
+  `native-externs.mjs` matches each emitted row by structural declaration key.
+  The internal catalog distinguishes the C provider (`symbol`) from the
+  declaration’s adapter (`lookupStem`), even when several adapters call the
+  same provider.
 - `inventory-native-wrappers.mjs` — classifies shim boxed adapters and enforces the handwritten allowlist.
 - `check-ir-codec-tags.mjs`, `ir-codec-tags.mjs` — validate the IR tag map and generate its C++ header.
 - `demo-host-import-targets.mjs` — records the demo host-import surface.
