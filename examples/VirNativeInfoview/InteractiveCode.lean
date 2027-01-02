@@ -137,10 +137,10 @@ private def Tag : RuntimeM (FunctionComponent ((Props.WithData TagProps))) :=
     -- buttons handle Enter/Space themselves; Escape dismisses the popup.
     let popupKeyboard ← Js.Function.ofLeanVoid fun (event : Browser.Event) => Browser.DomM.toRuntime do
       Browser.Event.stopPropagation event
-      if (← optionalString (← Js.Object.get event "key")) == "Escape" then
+      if (← optionalString (← (Js.erase event).get "key")) == "Escape" then
         Hover.close hover
     let keyboard ← Js.Function.ofLeanVoid fun (event : Browser.Event) => Browser.DomM.toRuntime do
-      let key ← optionalString (← Js.Object.get event "key")
+      let key ← optionalString (← (Js.erase event).get "key")
       if key == "Escape" then
         Browser.Event.stopPropagation event
         Hover.close hover
@@ -169,7 +169,7 @@ private def Tag : RuntimeM (FunctionComponent ((Props.WithData TagProps))) :=
             "fontFamily" := js#"var(--vscode-editor-font-family, monospace)" })}>{code}</div>}
         contents ← Js.Array.empty
         let _ ← Js.Array.push contents wrapped
-        if let some value ← popupField (Js.UndefinedOr.ofJs (← Js.Object.get reply "doc")) then
+        if let some value ← popupField (Js.UndefinedOr.ofJs (← (Js.erase reply).get "doc")) then
           let doc ← Js.String.fromAny value
           if (← Js.String.length doc) != 0 then
             let _ ← Js.Array.push contents (← separator js#"doc-separator")
@@ -245,12 +245,12 @@ private partial def renderTaggedText (TagComponent : FunctionComponent ((Props.W
   if let some tag ← Js.UndefinedOr.toOption (← CodeWithInfos.tag fmt) then
     let data ← Js.Tuple2.first tag
     let body ← Js.Tuple2.second tag
-    let info ← Js.Object.get data "info"
+    let info ← data.get "info"
     if ← Js.UndefinedOr.isUndefined (Js.UndefinedOr.ofJs info) then
       if (← JsValue.toString (← Js.String.fromAny data)) == "highlighted" then
         return ← jsx%{<span className="highlighted-text">{renderTaggedText TagComponent session parent body}</span>}
       else return ← malformed
-    let diff ← optionalString (← Js.Object.get data "diffStatus")
+    let diff ← optionalString (← data.get "diffStatus")
     let props ← Props.WithData.make (← LeanRef.toJSL ({
       info, fmt := body, diff, session, parent, render := renderTaggedText TagComponent session } : TagProps))
     return ← jsx%{<TagComponent @props={props}/>}

@@ -102,6 +102,27 @@ def strictEqual
 
 end Js
 
+namespace Js.Any
+
+/--
+Generated binding for reviewed VIR protocol `javascript.object.get`.
+
+Reads an exact property value with an erased static shape, including undefined for missing properties. A dynamic field name provides no evidence for a caller-selected result type; typed reads require a declared field contract or an explicit narrow check.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; name js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "js.object.get"]
+opaque get
+    (value : @& Lean.Vir.Js.Any)
+    (name : @& Lean.Vir.Js.Name) :
+    RuntimeM (Lean.Vir.Js.Any)
+
+end Js.Any
+
 namespace Js.Array
 
 @[vir_js "js.array.isArray"]
@@ -1916,32 +1937,6 @@ def set
     (value : @& α) :
     RuntimeM Unit :=
   setRaw object name (Lean.Vir.JsHandleView.unsafeCast value)
-
-@[vir_js "js.object.get"]
-private opaque getRaw
-    (object : @& Lean.Vir.Js.Any)
-    (name : @& Lean.Vir.Js.Name) :
-    RuntimeM (Lean.Vir.Js.Any)
-
-/--
-Generated binding for reviewed VIR protocol `javascript.object.get`.
-
-Reads an exact property value with an erased static shape, including undefined for missing properties. A dynamic field name provides no evidence for a caller-selected result type; typed reads require a declared field contract or an explicit narrow check.
-
-Binding contract: `generation.protocolOperations`.
-
-ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; object js-resource/borrowed/call; name js-resource/borrowed/call; result js-resource/owned.
-
-This declaration is generated; edit the binding configuration.
--/
-@[inline]
-def get
-    {object : Type}
-    [Lean.Vir.JsHandleView object]
-    (object : @& object)
-    (name : @& Lean.Vir.Js.Name) :
-    RuntimeM (Lean.Vir.Js.Any) :=
-  getRaw (Lean.Vir.JsHandleView.unsafeCast object) name
 
 end Js.Object
 

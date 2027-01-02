@@ -38,11 +38,11 @@ def request (session : Infoview.RpcSession) (method : Js.String)
 
 /-- Both projections preserve the exact nested values registered by the RPC client. -/
 def reference (reply : Js Reply) : RuntimeM Js.Any := do
-  Js.Object.get reply "ref"
+  (Js.erase reply).get "ref"
 
 /-- Checks the projected primitive string; malformed fields fail without coercion. -/
 def message (reply : Js Reply) : RuntimeM Js.String := do
-  Js.String.fromAny (← Js.Object.get reply "message")
+  Js.String.fromAny (← (Js.erase reply).get "message")
 
 /-- Send the exact registered reference back to its owning RPC session. -/
 def readReference (session : Infoview.RpcSession) (reply : Js Reply) :
@@ -83,8 +83,8 @@ private def renderView (child : FunctionComponent ((Props.WithData (Js Reply))))
   js#let (revisionValue, revisionSetter) ← Hooks.useState (α := Js Nat) (← JsValue.ofNat 0)
   let one ← JsValue.ofNat 1
   let changed ← Js.Function.ofLeanVoid fun (params : Js.Any) => do
-    let document ← Js.Object.get params "textDocument"
-    let uri ← Js.String.fromAny (← Js.Object.get document "uri")
+    let document ← params.get "textDocument"
+    let uri ← Js.String.fromAny (← document.get "uri")
     if ← Js.String.equal uri input.uri then
       let update ← Js.Function.ofLean fun previous => Js.Nat.add previous one
       Js.Function.callVoid revisionSetter (React.SetStateAction.ofUpdater update)

@@ -18,10 +18,10 @@ open Lean.Vir
 set_option linter.unusedVariables false
 
 def dynamicField {object : Type} (value : Js object) (name : Js.String) : RuntimeM Js.Any :=
-  Js.Object.get value name
+  (Js.erase value).get name
 
 def checkedStringField {object : Type} (value : Js object) (name : Js.String) : RuntimeM Js.String := do
-  Js.String.fromAny (← Js.Object.get value name)
+  Js.String.fromAny (← (Js.erase value).get name)
 
 -- A concrete upstream field contract still provides a typed read directly.
 def declaredTitle (document : Browser.Document) : Browser.DomM Js.String :=

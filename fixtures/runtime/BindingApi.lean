@@ -1378,7 +1378,9 @@ example (element : HTMLElement) (style : CSSStyleDeclaration) (object : Js.Objec
   discard <| element.getAttribute "data-é😀\n"
   style.setProperty "--accent" (.ofJs value)
   object.set "title" value
-  discard <| Js.Object.get object "title"
+  discard <| object.get "title"
+  let uri : Js.Any ← (← object.get "textDocument").get "uri"
+  discard <| Js.String.fromAny uri
   storage.setItem storageKey value
   headers.set "Content-Type" value
   discard <| doc.getElementById "app"

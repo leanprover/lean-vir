@@ -49,6 +49,12 @@ end String
 
 namespace Object
 
+/-- Reads a property, as `object[name]` does: `object.get "title"`. A missing property gives
+`undefined`. Narrow the result, for example with `Js.String.fromAny`, or declare the
+type of the object with `js_object`. -/
+@[inline] def get (object : @& Lean.Vir.Js.Object) (name : @& Name) : RuntimeM Any :=
+  (erase object).get name
+
 /-- A reusable native property name for constructing own data properties. -/
 structure Key where
   private mk ::

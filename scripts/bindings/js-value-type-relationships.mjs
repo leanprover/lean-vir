@@ -138,8 +138,8 @@ export function validateJsValueTypeRelationships(protocol, symbols) {
     require(protocol.upstreamRelation.kind === "vir-owned", "must remain a VIR-owned dynamic operation");
     const any = resource("Lean.Vir.Js.Any");
     if (protocol.target === "js.object.get") {
-      require(parameters.length === 1, "only the receiver may be polymorphic; a dynamic key cannot determine a result parameter");
-      checkSignature([resource(parameters[0]), string], any);
+      require(parameters.length === 0, "a dynamic key cannot determine a result parameter");
+      checkSignature([any, string], any);
     } else {
       require(parameters.length === 0, "the predicate checks a fixed primitive only, never an arbitrary phantom");
       const result = {

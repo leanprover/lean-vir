@@ -52,7 +52,7 @@ def callMessage
   let pending ← callExact session request
   let projectMessage ← Lean.Vir.Js.Function.ofLean fun response => do
     let key ← Lean.Vir.JsValue.ofString "message"
-    Lean.Vir.Js.String.fromAny (← Lean.Vir.Js.Object.get response key)
+    Lean.Vir.Js.String.fromAny (← (Lean.Vir.Js.erase response).get key)
   Lean.Vir.Js.Promise.thenValue pending projectMessage
 
 /-- Recover a rejected native Promise with an exact caller-supplied object. -/

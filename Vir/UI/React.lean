@@ -449,7 +449,7 @@ private structure Floating where
 private def hasSelection (surface : Element) : DomM Bool := do
   let selection ← Js.Object.callMethod (← Window.current) "getSelection" (← js#[])
   if ← Js.strictEqual selection (← Js.Nullable.null (α := Js.Object)) then return false
-  let some collapsed ← Js.cast? (target := Js Bool) (← Js.Object.get selection "isCollapsed")
+  let some collapsed ← Js.cast? (target := Js Bool) (← selection.get "isCollapsed")
     | return false
   if ← JsValue.toBool collapsed then return false
   let result ← Js.Object.callMethod selection "containsNode"

@@ -77,7 +77,7 @@ def labelProps (name : String) : RuntimeM Js.Object := do
 
 A parameter that is a name, such as an attribute, a property or an event, has the type
 `Js.Name`. Write a constant name as plain text: `element.setAttribute "aria-label" label`
-or `Js.Object.get object "title"`. It is converted once and kept, like `js#"..."`. A
+or `object.get "title"`. It is converted once and kept, like `js#"..."`. A
 `Js.String` also works. Lean text that is not a constant needs `← text.toJs`. Your own
 functions can take a `Js.Name` too.
 
