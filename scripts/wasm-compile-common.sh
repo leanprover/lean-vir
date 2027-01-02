@@ -4,6 +4,7 @@
 
 # Keep the Lean checkout out of the linker input name. The size report joins
 # this path to native archive members, so directory separators are significant.
+# The session translation unit uses the upstream interpreter path it includes.
 wasm_object_path() {
   local dir="$1" lean_root="$2" source="$3"
   case "$source" in

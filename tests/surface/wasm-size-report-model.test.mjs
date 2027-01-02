@@ -5,10 +5,11 @@ Author: Emilio J. Gallego Arias
 */
 
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { runtimeSourceCandidates } from "../../scripts/analysis/wasm-size-report/lean-object.mjs";
 import { parseLinkMap } from "../../scripts/analysis/wasm-size-report.mjs";
 
 import {
@@ -22,6 +23,34 @@ import {
   indexSurfaceLinks,
   runtimeBoundaryObjects,
 } from "../../scripts/analysis/wasm-size-report/model.mjs";
+
+test("repeated Lean archive members retain their distinct sources in archive order", async (t) => {
+  const root = mkdtempSync(join(tmpdir(), "lean-archive-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const cases = [
+    ["libleanrt.a", "process.cpp", ["runtime", "runtime/uv"]],
+    ["libleancpp.a", "init_module.cpp", ["util", "kernel", "library", "library/constructions"]],
+  ];
+  mkdirSync(join(root, "src/initialize"), { recursive: true });
+  for (const [, file, groups] of cases) {
+    for (const group of groups) {
+      const dir = join(root, "src", group);
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, file), "");
+    }
+  }
+  const sources = await runtimeSourceCandidates(root, new Map());
+  await assert.rejects(
+    runtimeSourceCandidates(root, new Map([["src/runtime/uv/process.cpp", {}]])),
+    /ambiguous native archive member.*libleanrt\.a\/process\.cpp\.o/,
+  );
+  for (const [archive, file, groups] of cases) {
+    assert.deepEqual(
+      sources.get(`${archive}/${file}.o`).map((source) => source.path),
+      groups.map((group) => `src/${group}/${file}`),
+    );
+  }
+});
 
 test("binary and section models retain sizes and account for framing bytes", () => {
   const report = {
@@ -65,8 +94,8 @@ test("linker input paths distinguish Lean sources even when flattened names coll
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const path = join(dir, "link.map");
   const sources = [
-    "src/library/const_cache.cpp",
-    "src/library/const/cache.cpp",
+    "src/library/constructions_cache.cpp",
+    "src/library/constructions/cache.cpp",
     "src/runtime/object.cpp",
     "src/library/ir_interpreter.cpp",
     "stage0/stdlib/Lean/Data/KVMap.c",
@@ -85,8 +114,8 @@ test("linker input paths distinguish Lean sources even when flattened names coll
   const objects = tree.children.flatMap((area) => area.children);
   const byInput = new Map(objects.map((object) => [object.meta.input, object]));
   assert.deepEqual(inputs.map((input) => byInput.get(input).meta.source), [...sources, undefined]);
-  assert.equal(byInput.get(inputs[0]).name, "Lean/library/const_cache.cpp");
-  assert.equal(byInput.get(inputs[1]).name, "Lean/library/const/cache.cpp");
+  assert.equal(byInput.get(inputs[0]).name, "Lean/library/constructions_cache.cpp");
+  assert.equal(byInput.get(inputs[1]).name, "Lean/library/constructions/cache.cpp");
   assert.equal(byInput.get(inputs[4]).name, "Lean stage0/Lean/Data/KVMap.c");
   assert.equal(tree.children.find((area) => area.name === "Lean library support").bytes, 2);
   const native = runtimeBoundaryObjects(tree);
