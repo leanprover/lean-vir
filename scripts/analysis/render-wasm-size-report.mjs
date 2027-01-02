@@ -25,8 +25,8 @@ import {
   connectSurfaceLinks,
   countKind,
   indexSurfaceLinks,
+  runtimeBoundaryObjects,
   sumChildren,
-  visitTree,
 } from "./wasm-size-report/model.mjs";
 
 const HTML_FORMAT = "lean-vir-wasm-size-html";
@@ -195,6 +195,7 @@ async function buildRuntimeContext(
         );
       }
       const boundary = boundaryObjects.get(source.path);
+      boundaryObjects.delete(source.path);
       memberCount += 1;
       sourceMemberCount += 1;
       if (source.layer === "native") nativeMemberCount += 1;
@@ -270,6 +271,10 @@ async function buildRuntimeContext(
       archiveMembers.push(node);
       membersByArchive.set(file, archiveMembers);
     }
+  }
+
+  if (boundaryObjects.size) {
+    throw new Error(`Lean linker inputs missing from the native archives: ${[...boundaryObjects.keys()].join(", ")}`);
   }
 
   const archiveNodes = archiveFiles.map((archive) => {
@@ -787,14 +792,6 @@ function addSourceCandidate(result, archive, member, source) {
   const candidates = result.get(key) ?? [];
   candidates.push(source);
   result.set(key, candidates);
-}
-
-function runtimeBoundaryObjects(root) {
-  const result = new Map();
-  visitTree(root, (node) => {
-    if (node.kind === "object" && node.meta.source) result.set(node.meta.source, node);
-  });
-  return result;
 }
 
 function parseArArchive(buffer) {

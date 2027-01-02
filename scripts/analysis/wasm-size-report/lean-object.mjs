@@ -10,21 +10,23 @@ const areas = {
   library: "Lean library support",
 };
 
-// object_for_source flattens the checkout path together with the source path.
-// Match the source suffix so a relocated checkout keeps the same ownership.
-export function leanObject(name) {
-  if (name === "ir_interpreter.o") {
-    return { area: "Lean upstream IR interpreter", label: name, source: "src/library/ir_interpreter.cpp" };
+// wasm_object_path records the exact Lean-relative path in the linker input.
+// Only objects in that directory belong to Lean, regardless of their basename.
+export function leanObject(input) {
+  const match = /(?:^|\/)build\/upstream-probe\/obj\/lean\/(.+)\.o$/.exec(input);
+  if (!match) return null;
+  const source = match[1];
+  if (source.startsWith("stage0/stdlib/")) {
+    return {
+      source,
+      area: "Lean generated library support",
+      label: source.replace(/^stage0\/stdlib\//, "Lean stage0/"),
+    };
   }
-  if (name.startsWith("wasm_upstream_shim_")) return null;
-  const native = /_src_(runtime|kernel|util|library)_(.+\.cpp)\.o$/.exec(name);
-  if (native) {
-    const [, group, file] = native;
-    return { area: areas[group], label: `Lean/${group}/${file}`, source: `src/${group}/${file}` };
+  const [, group] = source.split("/");
+  if (!source.startsWith("src/") || !Object.hasOwn(areas, group)) {
+    throw new Error(`unclassified Lean object source ${source}`);
   }
-  const generated = /_stage0_stdlib_(.+\.c)\.o$/.exec(name);
-  if (generated) {
-    return { area: "Lean generated library support", label: `Lean stage0/${generated[1]}` };
-  }
-  return null;
+  const area = source === "src/library/ir_interpreter.cpp" ? "Lean upstream IR interpreter" : areas[group];
+  return { source, area, label: source.replace(/^src\//, "Lean/") };
 }

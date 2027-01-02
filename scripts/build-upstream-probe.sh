@@ -434,10 +434,7 @@ else
 fi
 
 object_for_source() {
-  local source="$1"
-  local stem="${source//\//_}"
-  stem="${stem//:/_}"
-  printf '%s/%s.o\n' "$obj_dir" "$stem"
+  wasm_object_path "$obj_dir" "$src" "$1"
 }
 
 # Decide which objects are stale in source order. The link lists below keep
@@ -457,6 +454,7 @@ compile_one() {
   local source="${compile_sources[$1]}"
   local object="${compile_objects[$1]}"
   local is_client_provider="${compile_clients[$1]}"
+  mkdir -p "${object%/*}" || return
   local language_flags=(-std=c++20)
   if [[ "$source" == *.c ]]; then
     if [ "$is_client_provider" = "1" ]; then
@@ -477,7 +475,8 @@ compile_one() {
 }
 
 compile_start=$SECONDS
-upstream_obj="$obj_dir/ir_interpreter.o"
+# The session translation unit includes the pinned interpreter implementation.
+upstream_obj="$(object_for_source "$upstream")"
 object_files=("$upstream_obj")
 queue_compile "$upstream_session" "$upstream_obj"
 
