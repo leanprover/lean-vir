@@ -32,7 +32,8 @@
    object, as in JavaScript. Change `target.addEventListener "click" (signal := signal) fun ...`
    to `target.addEventListener "click" (options := ← js%{ signal }) fun ...`, and
    `CustomEvent.create name (detail := value)` to
-   `CustomEvent.create name (← js%{ detail := value })`. `CustomEvent.Detail` is removed.
+   `CustomEvent.create name (← js%{ detail := value })`. `CustomEvent.Detail` is removed
+   (#467).
  - [browser] Choices such as `CanvasFillRule` and `InsertPosition` are JavaScript strings
    with a narrower type, as in TypeScript. `.evenodd` is unchanged, but `match`, `==` and
    `toString` are gone: compare with `← Js.strictEqual rule CanvasFillRule.evenodd`.
