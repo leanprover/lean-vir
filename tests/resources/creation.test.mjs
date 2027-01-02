@@ -37,9 +37,10 @@ const compiled = await build({
         builder.onLoad({ filter: /\/runtime\/ir-package\.js$/ }, () => ({
           contents:
             `export const IR_PACKAGE_VERSION = ${PACKAGE_FORMAT_VERSION};
-             export function validateIrPackageSetMembers() {
+             export function snapshotPackageBytes() { throw new Error("packed bytes are already private"); }
+             export function admitOwnedPackageSet(packages, packageInfo) {
                const { manifest } = globalThis.resourceCreationTest;
-               return { manifests: [manifest], root: { manifest } };
+               return { packages, packageInfo, root: { manifest } };
              }`,
         }));
       },
@@ -119,6 +120,15 @@ test("runtime distribution notices do not require startup retrieval", async () =
       program.dispose();
     }
     assert.equal(s.disposed, 1);
+  }));
+
+test("URL loading rejects a package from another Lean revision before instantiation", async () =>
+  fixture(async (s) => {
+    s.manifest.metadata.leanGithash = "another-revision";
+    s.creation.resolve(s.runtime);
+    await assert.rejects(createProgram(s.options), (error) =>
+      error.phase === "program-validation" && /compiled identity/.test(error.cause.message));
+    assert.equal(s.instances, 0);
   }));
 
 test("URL loading snapshots host options and forwards their original values to instantiation", async () =>
@@ -818,6 +828,9 @@ async function fixture(body) {
       failure: null,
       installIrPackageSetBytes(_packages, _info, root) {
         this.interfaceManifest = root.manifest;
+      },
+      findManifestEntry(name) {
+        return this.interfaceManifest.exports.find(entry => entry.entry === name) ?? null;
       },
       callEntry() {
         state.calls++;

@@ -190,6 +190,7 @@ async function fixture(options = {}) {
     state.installs++;
     if (state.installError) throw state.installError;
     this.interfaceManifest = root.manifest;
+    this.rebuildManifestExports();
   });
   mock.method(VirRuntime.prototype, "callEntry", function () {
     if (this.failure) throw this.failure;
@@ -248,6 +249,16 @@ test("private widget bytes are admitted before acquiring a host and roll back fa
       error.errors[1] === cleanup);
   assert.equal(created, 1);
   assert.equal(disposed, 1);
+});
+
+test("prepared creation reads a package getter once for validation and copying", async () => {
+  const { runtime } = await fixture();
+  let reads = 0;
+  const program = await runtime.createProgram({
+    get irPackageSet() { reads++; return [packageBytes()]; },
+  });
+  program.dispose();
+  assert.equal(reads, 1);
 });
 
 test("owned programs verify bytes, share only their module and restrict the facade to root entries", async () => {
@@ -314,6 +325,18 @@ for (const [name, modify, pattern] of [
   [
     "compiler",
     async (h) => ({ irPackageSet: [packageBytes("Root", "root", "other")] }),
+    /compiled identity/,
+  ],
+  [
+    "foreign dependency with a matching root",
+    async () => ({ irPackageSet: [packageBytes("Dependency", "dependency", "other"), packageBytes()] }),
+    /mixes metadata.leanGithash/,
+  ],
+  [
+    "foreign package set with consistent member identities",
+    async () => ({ irPackageSet: [
+      packageBytes("Dependency", "dependency", "other"), packageBytes("Root", "root", "other"),
+    ] }),
     /compiled identity/,
   ],
   [
