@@ -33,8 +33,20 @@ def RequestMethod.toJs : RequestMethod → RuntimeM Js.String
   | .options => pure (JsValue.Internal.literal "OPTIONS")
   | .custom name => pure name
 
+/-- The method for a JavaScript string, compared without converting it. -/
+def RequestMethod.ofJs (value : Js.Any) : RuntimeM RequestMethod := do
+  if ← Js.strictEqual value (JsValue.Internal.literal "GET") then return .get
+  if ← Js.strictEqual value (JsValue.Internal.literal "HEAD") then return .head
+  if ← Js.strictEqual value (JsValue.Internal.literal "POST") then return .post
+  if ← Js.strictEqual value (JsValue.Internal.literal "PUT") then return .put
+  if ← Js.strictEqual value (JsValue.Internal.literal "DELETE") then return .delete
+  if ← Js.strictEqual value (JsValue.Internal.literal "PATCH") then return .patch
+  if ← Js.strictEqual value (JsValue.Internal.literal "OPTIONS") then return .options
+  return .custom (JsHandleView.unsafeCast value)
+
 @[inline] instance : Js.Property RequestMethod Js.String :=
   ⟨RequestMethod.toJs⟩
+@[inline] instance : Js.Property.Read RequestMethod RequestMethod := ⟨RequestMethod.ofJs⟩
 
 /--
 The body of a request, as TypeScript's `BodyInit`: a `Js.String`, `FormData`,
@@ -61,5 +73,6 @@ structure BodyInit where
 @[inline] instance : Coe Js.ArrayBufferView BodyInit := ⟨BodyInit.ofArrayBufferView⟩
 
 @[inline] instance : Js.Property BodyInit Js.Any := ⟨fun body => pure body.toJs⟩
+@[no_expose] instance : Js.Property.Read BodyInit BodyInit := ⟨fun body => pure ⟨body⟩⟩
 
 end Lean.Vir.Browser

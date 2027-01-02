@@ -85,7 +85,13 @@ export function renderObjectTypes({ objects, enums }) {
 def «${name}».toJs : «${name}» → Lean.Vir.RuntimeM Lean.Vir.Js.String
 ${literals.map(({ value, lean }) => `  | .«${lean}» => pure (Lean.Vir.JsValue.Internal.literal ${JSON.stringify(value)})`).join("\n")}
 
-@[inline] instance : Lean.Vir.Js.Property «${name}» Lean.Vir.Js.String := ⟨«${name}».toJs⟩`),
+/-- The choice for a JavaScript string, compared without converting it. Any other value is an error. -/
+def «${name}».ofJs (value : Lean.Vir.Js.Any) : Lean.Vir.RuntimeM «${name}» := do
+${literals.map(({ value, lean }) => `  if ← Lean.Vir.Js.strictEqual value (Lean.Vir.JsValue.Internal.literal ${JSON.stringify(value)}) then return .«${lean}»`).join("\n")}
+  throw (.new "the value is not a ${name}")
+
+@[inline] instance : Lean.Vir.Js.Property «${name}» Lean.Vir.Js.String := ⟨«${name}».toJs⟩
+@[inline] instance : Lean.Vir.Js.Property.Read «${name}» «${name}» := ⟨«${name}».ofJs⟩`),
     ...objects.map(({ name, parent, properties }) =>
       `/-- TypeScript's \`${name}\`. Create one with \`js%{ ... }\`. -/
 js_object ${name}${parent === undefined ? "" : ` extends ${parent}`} where

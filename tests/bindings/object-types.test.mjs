@@ -32,7 +32,14 @@ def «Mode».toJs : «Mode» → Lean.Vir.RuntimeM Lean.Vir.Js.String
   | .«a» => pure (Lean.Vir.JsValue.Internal.literal "a")
   | .«b» => pure (Lean.Vir.JsValue.Internal.literal "b")
 
+/-- The choice for a JavaScript string, compared without converting it. Any other value is an error. -/
+def «Mode».ofJs (value : Lean.Vir.Js.Any) : Lean.Vir.RuntimeM «Mode» := do
+  if ← Lean.Vir.Js.strictEqual value (Lean.Vir.JsValue.Internal.literal "a") then return .«a»
+  if ← Lean.Vir.Js.strictEqual value (Lean.Vir.JsValue.Internal.literal "b") then return .«b»
+  throw (.new "the value is not a Mode")
+
 @[inline] instance : Lean.Vir.Js.Property «Mode» Lean.Vir.Js.String := ⟨«Mode».toJs⟩
+@[inline] instance : Lean.Vir.Js.Property.Read «Mode» «Mode» := ⟨«Mode».ofJs⟩
 
 /-- TypeScript's \`Base\`. Create one with \`js%{ ... }\`. -/
 js_object Base where

@@ -142,7 +142,7 @@
             "Vir.Fixtures.JsObjects.propsObject", "Vir.Fixtures.JsObjects.sameProps",
             "Vir.Fixtures.JsObjects.copyProps", "Vir.Fixtures.JsObjects.debugProps",
             "Vir.Fixtures.JsObjects.manyOptional", "Vir.Fixtures.JsObjects.rewritten",
-            "Vir.Fixtures.JsObjects.passOn"
+            "Vir.Fixtures.JsObjects.passOn", "Vir.Fixtures.JsObjects.copyRequest"
           ]
         },
         {

@@ -48,8 +48,9 @@ passed as `undefined`. -/
   | some value => write value
   | none => return Js.erase (← (Js.UndefinedOr.undefined : RuntimeM (Js.UndefinedOr Js.Any)))
 
-/-- How a declared property reads back. `Bool` and `Float` give Lean values. Any other type
-gives the JavaScript value that is stored, so reading never converts text. -/
+/-- How a declared property reads back. Without an instance for a type of your own, reading
+gives the JavaScript value that is stored. Like `Property`, an instance must cost O(1): compare
+text with constants through `Js.strictEqual` instead of converting it. -/
 class Property.Read (α : Type) (value : outParam Type) where
   fromProperty : Js.Any → RuntimeM value
 

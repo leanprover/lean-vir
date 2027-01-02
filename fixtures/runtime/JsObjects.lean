@@ -158,13 +158,16 @@ example (settings : Settings) : RuntimeM Float := settings.size
 example (settings : Settings) : RuntimeM (Js Float) := settings.raw
 example (settings : Settings) : RuntimeM (Option Js.String) := settings.label
 example (settings : Settings) : RuntimeM (Option Float) := settings.limit
--- Turning the text back into a `RequestMode` would convert it, so that stays visible.
-example (settings : Settings) : RuntimeM (Option Js.String) := settings.mode
+example (settings : Settings) : RuntimeM (Option RequestMode) := settings.mode
 example (settings : Settings) : RuntimeM (Js.UndefinedOr Js.String) := settings.maybe
 
 @[vir_export] def rewritten (settings : Settings) : RuntimeM Settings := do
   js%{ on := !(← settings.on), size := (← settings.size) + 1, raw := ← settings.raw,
-       label? := ← settings.label, limit? := (← settings.limit).map (· * 2), dark? := ← settings.dark }
+       label? := ← settings.label, limit? := (← settings.limit).map (· * 2), dark? := ← settings.dark,
+       mode? := ← settings.mode }
+
+@[vir_export] def copyRequest (init : RequestInit) : RuntimeM RequestInit := do
+  js%{ method? := ← init.method, body? := ← init.body, cache? := ← init.cache }
 
 /-- As in TSX, a prop that may be missing can be passed on. -/
 @[vir_export] def passOn (Target : FunctionComponent ButtonProps) (Untyped : FunctionComponent Js.Object)

@@ -25,7 +25,18 @@ def «RequestCache».toJs : «RequestCache» → Lean.Vir.RuntimeM Lean.Vir.Js.S
   | .«onlyIfCached» => pure (Lean.Vir.JsValue.Internal.literal "only-if-cached")
   | .«reload» => pure (Lean.Vir.JsValue.Internal.literal "reload")
 
+/-- The choice for a JavaScript string, compared without converting it. Any other value is an error. -/
+def «RequestCache».ofJs (value : Lean.Vir.Js.Any) : Lean.Vir.RuntimeM «RequestCache» := do
+  if ← Lean.Vir.Js.strictEqual value (Lean.Vir.JsValue.Internal.literal "default") then return .«default»
+  if ← Lean.Vir.Js.strictEqual value (Lean.Vir.JsValue.Internal.literal "force-cache") then return .«forceCache»
+  if ← Lean.Vir.Js.strictEqual value (Lean.Vir.JsValue.Internal.literal "no-cache") then return .«noCache»
+  if ← Lean.Vir.Js.strictEqual value (Lean.Vir.JsValue.Internal.literal "no-store") then return .«noStore»
+  if ← Lean.Vir.Js.strictEqual value (Lean.Vir.JsValue.Internal.literal "only-if-cached") then return .«onlyIfCached»
+  if ← Lean.Vir.Js.strictEqual value (Lean.Vir.JsValue.Internal.literal "reload") then return .«reload»
+  throw (.new "the value is not a RequestCache")
+
 @[inline] instance : Lean.Vir.Js.Property «RequestCache» Lean.Vir.Js.String := ⟨«RequestCache».toJs⟩
+@[inline] instance : Lean.Vir.Js.Property.Read «RequestCache» «RequestCache» := ⟨«RequestCache».ofJs⟩
 
 /-- The JavaScript string for this value, which Lean converts once and keeps. -/
 def «RequestCredentials».toJs : «RequestCredentials» → Lean.Vir.RuntimeM Lean.Vir.Js.String
@@ -33,7 +44,15 @@ def «RequestCredentials».toJs : «RequestCredentials» → Lean.Vir.RuntimeM L
   | .«omit» => pure (Lean.Vir.JsValue.Internal.literal "omit")
   | .«sameOrigin» => pure (Lean.Vir.JsValue.Internal.literal "same-origin")
 
+/-- The choice for a JavaScript string, compared without converting it. Any other value is an error. -/
+def «RequestCredentials».ofJs (value : Lean.Vir.Js.Any) : Lean.Vir.RuntimeM «RequestCredentials» := do
+  if ← Lean.Vir.Js.strictEqual value (Lean.Vir.JsValue.Internal.literal "include") then return .«include»
+  if ← Lean.Vir.Js.strictEqual value (Lean.Vir.JsValue.Internal.literal "omit") then return .«omit»
+  if ← Lean.Vir.Js.strictEqual value (Lean.Vir.JsValue.Internal.literal "same-origin") then return .«sameOrigin»
+  throw (.new "the value is not a RequestCredentials")
+
 @[inline] instance : Lean.Vir.Js.Property «RequestCredentials» Lean.Vir.Js.String := ⟨«RequestCredentials».toJs⟩
+@[inline] instance : Lean.Vir.Js.Property.Read «RequestCredentials» «RequestCredentials» := ⟨«RequestCredentials».ofJs⟩
 
 /-- The JavaScript string for this value, which Lean converts once and keeps. -/
 def «RequestMode».toJs : «RequestMode» → Lean.Vir.RuntimeM Lean.Vir.Js.String
@@ -42,7 +61,16 @@ def «RequestMode».toJs : «RequestMode» → Lean.Vir.RuntimeM Lean.Vir.Js.Str
   | .«noCors» => pure (Lean.Vir.JsValue.Internal.literal "no-cors")
   | .«sameOrigin» => pure (Lean.Vir.JsValue.Internal.literal "same-origin")
 
+/-- The choice for a JavaScript string, compared without converting it. Any other value is an error. -/
+def «RequestMode».ofJs (value : Lean.Vir.Js.Any) : Lean.Vir.RuntimeM «RequestMode» := do
+  if ← Lean.Vir.Js.strictEqual value (Lean.Vir.JsValue.Internal.literal "cors") then return .«cors»
+  if ← Lean.Vir.Js.strictEqual value (Lean.Vir.JsValue.Internal.literal "navigate") then return .«navigate»
+  if ← Lean.Vir.Js.strictEqual value (Lean.Vir.JsValue.Internal.literal "no-cors") then return .«noCors»
+  if ← Lean.Vir.Js.strictEqual value (Lean.Vir.JsValue.Internal.literal "same-origin") then return .«sameOrigin»
+  throw (.new "the value is not a RequestMode")
+
 @[inline] instance : Lean.Vir.Js.Property «RequestMode» Lean.Vir.Js.String := ⟨«RequestMode».toJs⟩
+@[inline] instance : Lean.Vir.Js.Property.Read «RequestMode» «RequestMode» := ⟨«RequestMode».ofJs⟩
 
 /-- The JavaScript string for this value, which Lean converts once and keeps. -/
 def «RequestPriority».toJs : «RequestPriority» → Lean.Vir.RuntimeM Lean.Vir.Js.String
@@ -50,7 +78,15 @@ def «RequestPriority».toJs : «RequestPriority» → Lean.Vir.RuntimeM Lean.Vi
   | .«high» => pure (Lean.Vir.JsValue.Internal.literal "high")
   | .«low» => pure (Lean.Vir.JsValue.Internal.literal "low")
 
+/-- The choice for a JavaScript string, compared without converting it. Any other value is an error. -/
+def «RequestPriority».ofJs (value : Lean.Vir.Js.Any) : Lean.Vir.RuntimeM «RequestPriority» := do
+  if ← Lean.Vir.Js.strictEqual value (Lean.Vir.JsValue.Internal.literal "auto") then return .«auto»
+  if ← Lean.Vir.Js.strictEqual value (Lean.Vir.JsValue.Internal.literal "high") then return .«high»
+  if ← Lean.Vir.Js.strictEqual value (Lean.Vir.JsValue.Internal.literal "low") then return .«low»
+  throw (.new "the value is not a RequestPriority")
+
 @[inline] instance : Lean.Vir.Js.Property «RequestPriority» Lean.Vir.Js.String := ⟨«RequestPriority».toJs⟩
+@[inline] instance : Lean.Vir.Js.Property.Read «RequestPriority» «RequestPriority» := ⟨«RequestPriority».ofJs⟩
 
 /-- The JavaScript string for this value, which Lean converts once and keeps. -/
 def «RequestRedirect».toJs : «RequestRedirect» → Lean.Vir.RuntimeM Lean.Vir.Js.String
@@ -58,7 +94,15 @@ def «RequestRedirect».toJs : «RequestRedirect» → Lean.Vir.RuntimeM Lean.Vi
   | .«follow» => pure (Lean.Vir.JsValue.Internal.literal "follow")
   | .«manual» => pure (Lean.Vir.JsValue.Internal.literal "manual")
 
+/-- The choice for a JavaScript string, compared without converting it. Any other value is an error. -/
+def «RequestRedirect».ofJs (value : Lean.Vir.Js.Any) : Lean.Vir.RuntimeM «RequestRedirect» := do
+  if ← Lean.Vir.Js.strictEqual value (Lean.Vir.JsValue.Internal.literal "error") then return .«error»
+  if ← Lean.Vir.Js.strictEqual value (Lean.Vir.JsValue.Internal.literal "follow") then return .«follow»
+  if ← Lean.Vir.Js.strictEqual value (Lean.Vir.JsValue.Internal.literal "manual") then return .«manual»
+  throw (.new "the value is not a RequestRedirect")
+
 @[inline] instance : Lean.Vir.Js.Property «RequestRedirect» Lean.Vir.Js.String := ⟨«RequestRedirect».toJs⟩
+@[inline] instance : Lean.Vir.Js.Property.Read «RequestRedirect» «RequestRedirect» := ⟨«RequestRedirect».ofJs⟩
 
 /-- The JavaScript string for this value, which Lean converts once and keeps. -/
 def «ReferrerPolicy».toJs : «ReferrerPolicy» → Lean.Vir.RuntimeM Lean.Vir.Js.String
@@ -72,7 +116,21 @@ def «ReferrerPolicy».toJs : «ReferrerPolicy» → Lean.Vir.RuntimeM Lean.Vir.
   | .«strictOriginWhenCrossOrigin» => pure (Lean.Vir.JsValue.Internal.literal "strict-origin-when-cross-origin")
   | .«unsafeUrl» => pure (Lean.Vir.JsValue.Internal.literal "unsafe-url")
 
+/-- The choice for a JavaScript string, compared without converting it. Any other value is an error. -/
+def «ReferrerPolicy».ofJs (value : Lean.Vir.Js.Any) : Lean.Vir.RuntimeM «ReferrerPolicy» := do
+  if ← Lean.Vir.Js.strictEqual value (Lean.Vir.JsValue.Internal.literal "") then return .«empty»
+  if ← Lean.Vir.Js.strictEqual value (Lean.Vir.JsValue.Internal.literal "no-referrer") then return .«noReferrer»
+  if ← Lean.Vir.Js.strictEqual value (Lean.Vir.JsValue.Internal.literal "no-referrer-when-downgrade") then return .«noReferrerWhenDowngrade»
+  if ← Lean.Vir.Js.strictEqual value (Lean.Vir.JsValue.Internal.literal "origin") then return .«origin»
+  if ← Lean.Vir.Js.strictEqual value (Lean.Vir.JsValue.Internal.literal "origin-when-cross-origin") then return .«originWhenCrossOrigin»
+  if ← Lean.Vir.Js.strictEqual value (Lean.Vir.JsValue.Internal.literal "same-origin") then return .«sameOrigin»
+  if ← Lean.Vir.Js.strictEqual value (Lean.Vir.JsValue.Internal.literal "strict-origin") then return .«strictOrigin»
+  if ← Lean.Vir.Js.strictEqual value (Lean.Vir.JsValue.Internal.literal "strict-origin-when-cross-origin") then return .«strictOriginWhenCrossOrigin»
+  if ← Lean.Vir.Js.strictEqual value (Lean.Vir.JsValue.Internal.literal "unsafe-url") then return .«unsafeUrl»
+  throw (.new "the value is not a ReferrerPolicy")
+
 @[inline] instance : Lean.Vir.Js.Property «ReferrerPolicy» Lean.Vir.Js.String := ⟨«ReferrerPolicy».toJs⟩
+@[inline] instance : Lean.Vir.Js.Property.Read «ReferrerPolicy» «ReferrerPolicy» := ⟨«ReferrerPolicy».ofJs⟩
 
 /-- The JavaScript string for this value, which Lean converts once and keeps. -/
 def «ScrollBehavior».toJs : «ScrollBehavior» → Lean.Vir.RuntimeM Lean.Vir.Js.String
@@ -80,7 +138,15 @@ def «ScrollBehavior».toJs : «ScrollBehavior» → Lean.Vir.RuntimeM Lean.Vir.
   | .«instant» => pure (Lean.Vir.JsValue.Internal.literal "instant")
   | .«smooth» => pure (Lean.Vir.JsValue.Internal.literal "smooth")
 
+/-- The choice for a JavaScript string, compared without converting it. Any other value is an error. -/
+def «ScrollBehavior».ofJs (value : Lean.Vir.Js.Any) : Lean.Vir.RuntimeM «ScrollBehavior» := do
+  if ← Lean.Vir.Js.strictEqual value (Lean.Vir.JsValue.Internal.literal "auto") then return .«auto»
+  if ← Lean.Vir.Js.strictEqual value (Lean.Vir.JsValue.Internal.literal "instant") then return .«instant»
+  if ← Lean.Vir.Js.strictEqual value (Lean.Vir.JsValue.Internal.literal "smooth") then return .«smooth»
+  throw (.new "the value is not a ScrollBehavior")
+
 @[inline] instance : Lean.Vir.Js.Property «ScrollBehavior» Lean.Vir.Js.String := ⟨«ScrollBehavior».toJs⟩
+@[inline] instance : Lean.Vir.Js.Property.Read «ScrollBehavior» «ScrollBehavior» := ⟨«ScrollBehavior».ofJs⟩
 
 /-- The JavaScript string for this value, which Lean converts once and keeps. -/
 def «ScrollLogicalPosition».toJs : «ScrollLogicalPosition» → Lean.Vir.RuntimeM Lean.Vir.Js.String
@@ -89,7 +155,16 @@ def «ScrollLogicalPosition».toJs : «ScrollLogicalPosition» → Lean.Vir.Runt
   | .«nearest» => pure (Lean.Vir.JsValue.Internal.literal "nearest")
   | .«start» => pure (Lean.Vir.JsValue.Internal.literal "start")
 
+/-- The choice for a JavaScript string, compared without converting it. Any other value is an error. -/
+def «ScrollLogicalPosition».ofJs (value : Lean.Vir.Js.Any) : Lean.Vir.RuntimeM «ScrollLogicalPosition» := do
+  if ← Lean.Vir.Js.strictEqual value (Lean.Vir.JsValue.Internal.literal "center") then return .«center»
+  if ← Lean.Vir.Js.strictEqual value (Lean.Vir.JsValue.Internal.literal "end") then return .«end»
+  if ← Lean.Vir.Js.strictEqual value (Lean.Vir.JsValue.Internal.literal "nearest") then return .«nearest»
+  if ← Lean.Vir.Js.strictEqual value (Lean.Vir.JsValue.Internal.literal "start") then return .«start»
+  throw (.new "the value is not a ScrollLogicalPosition")
+
 @[inline] instance : Lean.Vir.Js.Property «ScrollLogicalPosition» Lean.Vir.Js.String := ⟨«ScrollLogicalPosition».toJs⟩
+@[inline] instance : Lean.Vir.Js.Property.Read «ScrollLogicalPosition» «ScrollLogicalPosition» := ⟨«ScrollLogicalPosition».ofJs⟩
 
 /-- TypeScript's `FocusOptions`. Create one with `js%{ ... }`. -/
 js_object FocusOptions where

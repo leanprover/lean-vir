@@ -77,7 +77,11 @@ globalThis.runJsObjects = async (wasmBytes, packageBytes) => {
     objects: debug.calls["js.construction.objectFromLayout"] };
 
   const settings = { on: true, size: 2, raw: 7, label: "x", dark: false };
-  result.rewritten = [settings, { ...settings, limit: 4, label: undefined }].map(value => call("rewritten", value));
+  result.rewritten = [settings, { ...settings, limit: 4, label: undefined, mode: "no-cors" }].map(value => call("rewritten", value));
+  const requests = [{}, { method: "POST", body: "x", cache: "no-store" }, { method: "PROPFIND" }];
+  result.requests = requests.map(init => call("copyRequest", init));
+  result.sameRequests = requests;
+  try { call("copyRequest", { cache: "other" }); } catch (error) { result.badCache = error.message; }
 
   result.many = [0n, 33n, 99n].map(skip => Object.keys(call("manyOptional", "x", skip)));
 
