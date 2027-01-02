@@ -9,7 +9,7 @@ import { instantiateRuntimeModule } from "./runtime/instance.js";
 import { runtimePackageSetInfo, validateIrPackageSetDescriptor } from "./runtime/factory-core.js";
 import { requireSha256 } from "./runtime/vir-codec.js";
 import {
-  creationError, openOwnedProgram, readOwnedProgramRoot, runProgramOperation,
+  creationError, hostKeys, openOwnedProgram, readOwnedProgramRoot, runProgramOperation, snapshotHostOptions,
 } from "./resources/owned-program.js";
 import {
   decodeResourcePack, parseJson, RESOURCE_PACK_LIMIT, validateEnvelope, verifyResourceFile, watchPackDescriptor,
@@ -275,7 +275,6 @@ function programUrls(options, operation) {
 
 const urlOptions = ["runtimeManifestUrl", "programPackUrl"];
 const progressOptions = ["signal", "onProgress"];
-const hostKeys = ["hostBindings", "defaultHostBindings", "requireHostBindings", "imports"];
 
 function requireOptions(options, allowed, message) {
   if (!options || typeof options !== "object" || Array.isArray(options) ||
@@ -388,12 +387,7 @@ export async function createProgram(options) {
       throw creationError("program-validation", cause);
     }
     const urls = usePrepared ? null : programUrls(options);
-    const hostOptions = {};
-    for (const key of hostKeys) {
-      if (Object.hasOwn(options, key)) hostOptions[key] = options[key];
-    }
-    if (hostOptions.defaultHostBindings === undefined)
-      hostOptions.defaultHostBindings = createBrowserHostBindings;
+    const hostOptions = snapshotHostOptions(options, createBrowserHostBindings);
     return await openOwnedProgram({
       signal,
       expected,

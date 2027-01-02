@@ -496,6 +496,30 @@ for (const [label, prepare] of [["browser", prepareRuntime], ["Node", prepareNod
   });
 }
 
+test("preparation snapshots non-enumerable own host options before awaiting", async () => {
+  const runtimeManifest = await envelope();
+  const stopped = new Error("stop before installation");
+  const observed = [];
+  const options = Object.create({ hostBindings: { unexpected: true } });
+  Object.assign(options, {
+    wasmBytes: wasm, runtimeManifest, expectedRuntimeContentId: runtimeManifest.contentId,
+    imports(_module, host) {
+      observed.push(host.requireHostBindings, host.userBindings, Object.keys(host.defaultBindings));
+      throw stopped;
+    },
+  });
+  Object.defineProperties(options, {
+    requireHostBindings: { value: true, writable: true },
+    defaultHostBindings: { value: null },
+  });
+  const pending = prepareRuntime(options);
+  options.requireHostBindings = false;
+  const creator = await pending;
+  await assert.rejects(creator.createProgram({ irPackageSet: [packageBytes()] }),
+    error => error.cause === stopped);
+  assert.deepEqual(observed, [true, null, []]);
+});
+
 test("both public preparation entries reject invalid inputs through their promises", async () => {
   for (const prepare of [prepareRuntime, prepareNodeRuntime]) {
     for (const input of [null, [], "runtime", 0]) {

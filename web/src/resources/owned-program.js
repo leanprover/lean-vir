@@ -7,6 +7,19 @@ import { validateIrPackageSetMembers } from "../runtime/ir-package.js";
 import { ProgramCreationError } from "../runtime/errors.js";
 import { resolveProgramExports } from "./program-exports.js";
 
+export const hostKeys = ["hostBindings", "defaultHostBindings", "requireHostBindings", "imports"];
+
+// Snapshot own options before acquisition. An explicit null disables the provider.
+export function snapshotHostOptions(options, defaultHostBindings) {
+  const host = {};
+  for (const key of hostKeys) {
+    if (Object.hasOwn(options, key)) host[key] = options[key];
+  }
+  if (host.defaultHostBindings === undefined)
+    host.defaultHostBindings = defaultHostBindings;
+  return host;
+}
+
 export function creationError(phase, cause, context = {}, name = undefined, operation = "program creation") {
   return new ProgramCreationError(`${operation} failed during ${phase}`, { phase, context, cause, name });
 }

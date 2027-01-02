@@ -8,7 +8,9 @@ import { asBytes, requireSha256 } from "../runtime/vir-codec.js";
 import { runtimeWasmFile, validateEnvelope, verifyResourceFile } from "./descriptor.js";
 import { assertResourceCompatibility } from "./compatibility.js";
 import { snapshotExpectedExports } from "./program-exports.js";
-import { creationError, openOwnedProgram, readOwnedProgramRoot } from "./owned-program.js";
+import {
+  creationError, hostKeys, openOwnedProgram, readOwnedProgramRoot, snapshotHostOptions,
+} from "./owned-program.js";
 
 function preparationError(phase, cause, name = undefined) {
   return creationError(phase, cause, {}, name, "runtime preparation");
@@ -90,10 +92,7 @@ export async function prepareRuntime(options = {}, defaultHostBindings = null) {
           "expectedRuntimeContentId",
           "preparedRuntime",
           "signal",
-          "imports",
-          "hostBindings",
-          "defaultHostBindings",
-          "requireHostBindings",
+          ...hostKeys,
         ].includes(key),
     )
   )
@@ -106,10 +105,8 @@ export async function prepareRuntime(options = {}, defaultHostBindings = null) {
     expectedRuntimeContentId,
     preparedRuntime: sharedRuntime,
     signal,
-    ...hostOptions
   } = options;
-  if (hostOptions.defaultHostBindings === undefined)
-    hostOptions.defaultHostBindings = defaultHostBindings;
+  const hostOptions = snapshotHostOptions(options, defaultHostBindings);
   if (typeof expectedRuntimeContentId !== "string" || !/^[0-9a-f]{64}$/.test(expectedRuntimeContentId))
     throw new TypeError(
       "prepareRuntime requires expectedRuntimeContentId",
