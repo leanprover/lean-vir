@@ -39,7 +39,7 @@
    They have the type `Js.Name`, which also takes a `Js.String`. Lean converts the
    constant once and keeps it, now also for event and tag names. `addEventListener` and
    `createElement` no longer take a `String` that is not a constant: pass `← name.toJs`,
-   or make the parameter a `Js.Name`.
+   or make the parameter a `Js.Name` (#468).
  - [browser] Choices such as `CanvasFillRule` and `InsertPosition` are JavaScript strings
    with a narrower type, as in TypeScript. `.evenodd` is unchanged, but `match`, `==` and
    `toString` are gone: compare with `← Js.strictEqual rule CanvasFillRule.evenodd`.
