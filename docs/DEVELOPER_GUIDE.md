@@ -26,25 +26,37 @@ experimental.
 
 A compiled Wasm module may serve many programs. Each program gets a fresh
 instance, host state and Lean heap. The raw factory owns optional Wasm
-fetching, compilation and retries. The resource loaders already acquire their
-module, so they call `instantiateRuntimeModule` in `instance.js` directly.
-It runs the reactor initializer and cleans up a fresh provider if setup fails.
-On the resource paths, `openOwnedProgram` owns the instance through installation
-and the final cancellation check. The returned program then owns disposal.
+fetching, compilation and retries. The resource loaders and Infoview already
+have a module. All three use `instantiateRuntimeModule` in `instance.js` to
+run the reactor initializer and release a fresh provider if setup fails.
 
-Both routes instantiate one flat `VirRuntime`. `core.js` installs methods
+- `admitOwnedPackageSet` validates a private snapshot and keeps the root
+  manifest with its exact bytes. Copy caller-owned input before awaiting.
+  Verified pack members and freshly decoded Infoview RPC bytes are already
+  private. A deferred public load reads the installed manifest afresh.
+- The raw factory and built-in widget use `installInitialPackageSet` to
+  dispose a fresh instance if installation fails. The widget reuses a healthy
+  service only when the compiled module and full package digest still match.
+- On the resource paths, `openOwnedProgram` owns the instance through
+  installation and the final cancellation check. The program takes ownership
+  on success and uses the installed runtime's export index. It detaches the
+  runtime before invoking any cleanup, so reentrant disposal is safe.
+- Before Lean initializers run, installation can abort an open package
+  transaction. Once initialization begins, Lean may have published values.
+  Failure at that point retires the instance. Use a fresh instance to retry.
+
+These paths instantiate one flat `VirRuntime`. `core.js` installs methods
 from `object-core.js`, `primitive-values.js`, `object-values.js`, and
 `expr-values.js` once onto `VirRuntime.prototype`. Browser and Node entries
-select their default binding providers declaratively (`tests/runtime/entry-composition.test.mjs` verifies the
-Node entry omits browser/Infoview providers).
+select their default binding providers. The composition tests in
+`tests/runtime/entry-composition.test.mjs` check that Node excludes browser
+providers and owned loaders exclude the raw factory.
 
-- **Admission & caching:** Both routes validate a private package snapshot before
-  initializers run, checking format version, manifest bytes, and
-  `vir_validate_package_contract`. Codecs consume the validated, deeply frozen
-  manifest directly (`value-interfaces.js` owns descriptor-shape validation);
-  layout plans and constructor lookups are cached per immutable manifest owner,
-  while each conversion still allocates fresh Lean object slots and checks
-  runtime value shapes, bounds, tags, and handle liveness.
+- Before running initializers, the runtime verifies the format version and
+  manifest bytes and calls `vir_validate_package_contract`. Codecs consume the
+  deeply frozen manifest directly. Layout plans and constructor lookups are
+  cached per immutable manifest owner. Each conversion still allocates fresh
+  Lean object slots and checks value shapes, bounds, tags and handle liveness.
 - **Unified retained-value registry:** `JSL` objects and converted Lean
   callbacks share one ownership cell, finalizer, and retirement table in
   `object-core.js` / `host-state.js`; `core.js` owns consuming named calls and

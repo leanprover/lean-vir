@@ -190,6 +190,7 @@ async function fixture(options = {}) {
     state.installs++;
     if (state.installError) throw state.installError;
     this.interfaceManifest = root.manifest;
+    this.rebuildManifestExports();
   });
   mock.method(VirRuntime.prototype, "callEntry", function () {
     if (this.failure) throw this.failure;

@@ -100,7 +100,7 @@ export function openOwnedProgram({ expected, prepare, ...options }) {
       const { packages, packageInfo, root } = packageSet;
       checkStopped();
       setPhase("program-validation");
-      const declarations = resolveProgramExports(root.manifest.exports, expected);
+      resolveProgramExports(root.manifest.exports, expected);
       // Assign before the post-await abort check so a late owned instance cannot
       // escape cleanup. Creation itself may be non-preemptible.
       await perform("runtime-creation", async () => {
@@ -117,43 +117,12 @@ export function openOwnedProgram({ expected, prepare, ...options }) {
         throw new Error("installed program exports differ from the validated root");
       checkStopped();
       detach(); // Final check and ownership handoff have no intervening await.
-      return Object.freeze({
-        get status() {
-          return runtime === null
-            ? "disposed"
-            : runtime.failure === null
-              ? "active"
-              : "failed";
-        },
-        call(declaration, ...args) {
-          if (runtime === null) throw new Error("program has been disposed");
-          const entry = declarations.get(declaration);
-          if (entry === undefined)
-            throw new Error(`unknown program export ${declaration}`);
-          return runtime.callEntry(entry, args);
-        },
-        callWith(options, declaration, ...args) {
-          if (runtime === null) throw new Error("program has been disposed");
-          if (!declarations.has(declaration))
-            throw new Error(`unknown program export ${declaration}`);
-          return runtime.callWith(options, declaration, ...args);
-        },
-        dispose() {
-          const owned = runtime;
-          if (owned === null) return;
-          // Detach before cleanup so reentrant calls cannot reacquire ownership.
-          runtime = null;
-          declarations.clear();
-          owned.dispose();
-        },
-      });
+      return programFacade(runtime);
     } catch (error) {
       const failure = fail(error);
-      const owned = runtime;
-      runtime = null; // Detach before invoking arbitrary cleanup, even on throw.
-      if (owned !== null) {
+      if (runtime !== null) {
         try {
-          owned.dispose();
+          runtime.dispose();
         } catch (cleanupError) {
           Object.defineProperty(failure, "cleanupError", {
             value: cleanupError,
@@ -163,5 +132,36 @@ export function openOwnedProgram({ expected, prepare, ...options }) {
       }
       throw failure;
     }
+  });
+}
+
+// Retain only the installed runtime. The preflight map, acquisition callbacks
+// and private byte snapshot have no role in the published program.
+function programFacade(runtime) {
+  function requireEntry(declaration) {
+    if (runtime === null) throw new Error("program has been disposed");
+    const entry = runtime.findManifestEntry(declaration);
+    if (entry === null) throw new Error(`unknown program export ${declaration}`);
+    return entry;
+  }
+
+  return Object.freeze({
+    get status() {
+      if (runtime === null) return "disposed";
+      return runtime.failure === null ? "active" : "failed";
+    },
+    call(declaration, ...args) {
+      const entry = requireEntry(declaration);
+      return runtime.callEntry(entry, args);
+    },
+    callWith(options, declaration, ...args) {
+      requireEntry(declaration);
+      return runtime.callWith(options, declaration, ...args);
+    },
+    dispose() {
+      const owned = runtime;
+      runtime = null; // Detach before cleanup, including reentrant disposal.
+      owned?.dispose();
+    },
   });
 }

@@ -820,6 +820,9 @@ async function fixture(body) {
       installIrPackageSetBytes(_packages, _info, root) {
         this.interfaceManifest = root.manifest;
       },
+      findManifestEntry(name) {
+        return this.interfaceManifest.exports.find(entry => entry.entry === name) ?? null;
+      },
       callEntry() {
         state.calls++;
         return 42n;
