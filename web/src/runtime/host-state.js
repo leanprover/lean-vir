@@ -56,7 +56,7 @@ export const hostKeys = Object.freeze(["hostBindings", "defaultHostBindings", "r
 
 // Snapshot own options before acquisition. An explicit null disables the provider.
 export function snapshotHostOptions(options, defaultHostBindings) {
-  const host = {};
+  const host = Object.create(null);
   for (const key of hostKeys) {
     if (Object.hasOwn(options, key)) host[key] = options[key];
   }
