@@ -77,7 +77,9 @@ open Lean Elab Term Meta in
     if value.isFVar && (← instantiateMVars (← inferType value)).getAppFn.isMVar then
       tryPostpone
       throwError "cannot tell the type of this value"
-    if (← whnfR (← instantiateMVars (← inferType value))).isConstOf ``_root_.String then
+    let type ← whnfR (← instantiateMVars (← inferType value))
+    let type ← if type.isAppOfArity ``Option 1 then whnfR type.appArg! else pure type
+    if type.isConstOf ``_root_.String then
       throwError "this is Lean text. Convert it with `← text.toJs`, or write `js#\"text\"` if it is constant"
     return ← write value
   let type ← elabType type
@@ -89,6 +91,13 @@ open Lean Elab Term Meta in
   let wasOption ← IO.mkRef false
   let alone? ← if value.raw.isOfKind ``Parser.Term.fun then pure none else observing? <| withoutErrToSorry do
     -- Solve only what belongs to this value: the code around it may still fix other types.
+    let light ← instantiateMVars (← withSynthesizeLight (elabTerm value none))
+    let lightType ← instantiateMVars (← inferType light)
+    unless lightType.hasExprMVar do
+      wasOption.set (← isOption light)
+      return some (← ensureHasType (if ← isOption light then option else type) light)
+    saved.restore
+    -- The type is still open, so a number may take its default type.
     let alone ← instantiateMVars (← withSynthesize (postpone := .partial) (elabTerm value none))
     wasOption.set (← isOption alone)
     let found ← instantiateMVars (← inferType alone)
