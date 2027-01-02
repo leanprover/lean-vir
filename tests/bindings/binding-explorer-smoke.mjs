@@ -405,7 +405,7 @@ const generatedGetAttribute = elementRoot?.generatedOperations.find((operation) 
   operation.typescript.member === "Element.getAttribute");
 assert.equal(generatedGetAttribute?.typescript.signaturePolicy.selection, "unique");
 assert.match(generatedGetAttribute?.typescript.documentation, /MDN Reference/u);
-assert.equal(generatedGetAttribute?.arguments[0].type, "Lean.Vir.Js.String");
+assert.equal(generatedGetAttribute?.arguments[0].type, "Lean.Vir.Js.Name");
 assert.equal(generatedGetAttribute?.result.lean, "Lean.Vir.Js.Nullable Lean.Vir.Js.String");
 assert.equal(generatedGetAttribute?.semantics.relation, "preserving");
 const eventRoot = roots.find((root) => root.library === "browser" && root.id === "event");

@@ -34,6 +34,16 @@
    `CustomEvent.create name (detail := value)` to
    `CustomEvent.create name (← js%{ detail := value })`. `CustomEvent.Detail` is removed
    (#467).
+ - [js] Names take a constant as plain text: `element.setAttribute "aria-label" label`,
+   `object.get "title"`, `storage.getItem "todos"`, `Event.create "change"`.
+   They have the type `Js.Name`, which also takes a `Js.String`. Lean converts the
+   constant once and keeps it, now also for event and tag names. `addEventListener` and
+   `createElement` no longer take a `String` that is not a constant: pass `← name.toJs`,
+   or make the parameter a `Js.Name` (#468).
+ - [js] Read a property of a `Js.Object` or `Js.Any` with `value.get "title"`, which also
+   chains: `(← params.get "textDocument").get "uri"`. `Js.Object.get` takes only a
+   `Js.Object`. Change `Js.Object.get value name` to `value.get name` for a `Js.Any`, or to
+   `(Js.erase value).get name` for another view (#468).
  - [browser] Choices such as `CanvasFillRule` and `InsertPosition` are JavaScript strings
    with a narrower type, as in TypeScript. `.evenodd` is unchanged, but `match`, `==` and
    `toString` are gone: compare with `← Js.strictEqual rule CanvasFillRule.evenodd`.

@@ -95,7 +95,7 @@ public def Vir.Resources.Test.stopWorker (worker : @& Worker) : DomM Unit :=
 public def Vir.Resources.Test.captureMessageData (target : @& EventTarget)
     (capture : @& Js.Object) : DomM Unit := do
   target.addEventListener "message" fun (event : MessageEvent) => do
-    capture.set js#"last" (← MessageEvent.getData event)
+    capture.set "last" (← MessageEvent.getData event)
 
 @[vir_export]
 public def Vir.Resources.Test.closePort (port : @& MessagePort) : DomM Unit :=
@@ -267,7 +267,7 @@ public def loopLists (root : @& Element) (live : Js.NodeList DOMNode) (values : 
     DomM (Js.Array Js.Any) := do
   let seen : Js.Array Js.Any ← Js.Array.empty
   for image in ← root.querySelectorAll "img" do
-    if ← image.hasAttribute js#"skip" then continue
+    if ← image.hasAttribute "skip" then continue
     discard <| seen.push image
   for node in live do
     discard <| seen.push node
@@ -318,19 +318,19 @@ public def appMarkup (root : Element) : DomM Js.Object := do
   root.insertAdjacentHTML .beforeend js#"<i>last</i>"
   let some item := (← root.querySelector "p").toOption | throw (.new "missing test paragraph")
   let classes ← item.getClassList
-  let opened ← classes.toggle js#"open"
-  let forcedOn ← classes.toggle js#"open" (force := true)
-  let forcedOff ← classes.toggle js#"open" (force := false)
-  let stillOff ← classes.toggle js#"done" (force := false)
+  let opened ← classes.toggle "open"
+  let forcedOn ← classes.toggle "open" (force := true)
+  let forcedOff ← classes.toggle "open" (force := false)
+  let stillOff ← classes.toggle "done" (force := false)
   let dataset ← item.getDataset
-  let itemId ← dataset.get js#"itemId"
-  let inherited ← dataset.get js#"toString"
-  dataset.set js#"toString" js#"own"
-  let ownEntry ← dataset.get js#"toString"
-  dataset.delete js#"toString"
-  dataset.set js#"itemId" js#"8"
-  dataset.set js#"newName" js#"x"
-  dataset.delete js#"old"
+  let itemId ← dataset.get "itemId"
+  let inherited ← dataset.get "toString"
+  dataset.set "toString" js#"own"
+  let ownEntry ← dataset.get "toString"
+  dataset.delete "toString"
+  dataset.set "itemId" js#"8"
+  dataset.set "newName" js#"x"
+  dataset.delete "old"
   js%{
     "opened" := ← JsValue.ofBool opened,
     "forcedOn" := ← JsValue.ofBool forcedOn,
@@ -339,7 +339,7 @@ public def appMarkup (root : Element) : DomM Js.Object := do
     "itemId" := itemId,
     "inherited" := inherited,
     "ownEntry" := ownEntry,
-    "badEntry" := ← thrownBy (do dataset.set js#"item-id" js#"invalid")
+    "badEntry" := ← thrownBy (do dataset.set "item-id" js#"invalid")
   }
 
 @[vir_export]
@@ -384,12 +384,12 @@ public def customEvents (element : HTMLElement) (detail : Js.Any)
     ev.preventDefault
   let send (event : Event) : DomM Unit := do
     report.callVoid (← JsValue.ofBool (← target.dispatchEvent event))
-  send (← CustomEvent.create js#"todo-added" (← js%{ detail := detail }))
-  send (← CustomEvent.create js#"todo-added" (← js%{ cancelable := true }))
+  send (← CustomEvent.create "todo-added" (← js%{ detail := detail }))
+  send (← CustomEvent.create "todo-added" (← js%{ cancelable := true }))
   -- A plain event does not pass the cast.
-  send (← Event.create js#"todo-added")
-  discard <| element.dispatchEvent (← Event.create js#"vir-plain" (← js%{ bubbles := true }))
-  let event ← CustomEvent.create js#"vir-custom" (← js%{ bubbles := true, composed := true })
+  send (← Event.create "todo-added")
+  discard <| element.dispatchEvent (← Event.create "vir-plain" (← js%{ bubbles := true }))
+  let event ← CustomEvent.create "vir-custom" (← js%{ bubbles := true, composed := true })
   discard <| element.dispatchEvent event
   report.callVoid event
 
@@ -528,10 +528,10 @@ public def domPromisePipeline (element : Element) (value : Js.String) (reason : 
     if ← Js.strictEqual (← error.toJs) reason then return value
     throw error
   let tag ← recovered.then fun text => do
-    element.setAttribute js#"data-value" text
+    element.setAttribute "data-value" text
     element.getTagName
   let tag ← tag.then fun name => Js.Promise.resolve name
-  tag.then fun name => do element.setAttribute js#"data-tag" name
+  tag.then fun name => do element.setAttribute "data-tag" name
 
 /-- Each kind of `then` and `catch` callback, for comparison with JavaScript. -/
 @[vir_export]
@@ -584,27 +584,27 @@ public def fetchRequests (address : Js.String) (url : URL) (form : HTMLFormEleme
     (headers : Headers) (buffer : Js.ArrayBuffer) (view : Js.Uint8Array) (signal slow : AbortSignal) :
     DomM (Js.Array (Js.Promise Js.Any)) := do
   let jsonHeaders ← Headers.create
-  jsonHeaders.append js#"Content-Type" js#"application/json"
-  jsonHeaders.append js#"X-A" js#"1"
-  jsonHeaders.append js#"X-A" js#"2"
+  jsonHeaders.append "Content-Type" js#"application/json"
+  jsonHeaders.append "X-A" js#"1"
+  jsonHeaders.append "X-A" js#"2"
   let pairHeaders ← Headers.create
-  pairHeaders.append js#"X-A" js#"1"
-  pairHeaders.append js#"X-A" js#"2"
+  pairHeaders.append "X-A" js#"1"
+  pairHeaders.append "X-A" js#"2"
   let params ← URLSearchParams.create
-  params.append js#"q" js#"a b&c"
-  params.append js#"q" js#"é"
+  params.append "q" js#"a b&c"
+  params.append "q" js#"é"
   let listHeaders ← Headers.create
-  listHeaders.append js#"X-A" js#"list"
+  listHeaders.append "X-A" js#"list"
   let data ← FormData.create
-  data.append js#"k" js#"v"
+  data.append "k" js#"v"
   let files ← FormData.create
   let csv ← Blob.ofString "a,b" (← js%{ type := js#"text/csv" })
-  files.append js#"k" js#"old"
-  files.set js#"k" csv
-  files.append js#"k" csv
-  files.appendFile js#"k" csv js#"é.csv"
-  files.append js#"other" js#"old"
-  files.setFile js#"other" csv js#"b.csv"
+  files.append "k" js#"old"
+  files.set "k" csv
+  files.append "k" csv
+  files.appendFile "k" csv js#"é.csv"
+  files.append "other" js#"old"
+  files.setFile "other" csv js#"b.csv"
   let empty : Option AbortSignal := none
   js#[
     ← reply <| fetch address,
@@ -639,28 +639,28 @@ public def fetchRequests (address : Js.String) (url : URL) (form : HTMLFormEleme
 @[vir_export]
 public def requestObjects (blob : Blob) : DomM (Js.Array Js.Any) := do
   let headers ← Headers.create
-  headers.append js#"X-A" js#"1"
-  headers.append js#"x-a" js#"2"
-  headers.set js#"X-B" js#"b"
-  headers.append js#"X-B" js#"c"
-  headers.delete js#"X-C"
+  headers.append "X-A" js#"1"
+  headers.append "x-a" js#"2"
+  headers.set "X-B" js#"b"
+  headers.append "X-B" js#"c"
+  headers.delete "X-C"
   let emptyParams ← URLSearchParams.create
   let params ← URLSearchParams.parse js#"?b=2&a=1&a=3"
-  params.append js#"c" js#"é "
+  params.append "c" js#"é "
   params.sort
   let data ← FormData.create
-  data.set js#"k" js#"v"
+  data.set "k" js#"v"
   let nativeBlobParts : Js.Array BlobPart ← js#[js#"!", blob]
   let nativeBlob ← Blob.create nativeBlobParts
   let failed ← try
-    headers.append js#"not valid" js#"1"
+    headers.append "not valid" js#"1"
     pure false
   catch _ => pure true
-  js#[(← headers.get js#"X-A"), (← headers.get js#"X-B"),
-    (← headers.get js#"X-C"), (← JsValue.ofBool (← headers.has js#"x-b")),
-    (← params.toString), (← params.getAll js#"a"),
-    (← params.get js#"none"), (← JsValue.ofFloat (← params.getSize)),
-    (← JsValue.ofBool (← data.has js#"k")), (← blob.getType),
+  js#[(← headers.get "X-A"), (← headers.get "X-B"),
+    (← headers.get "X-C"), (← JsValue.ofBool (← headers.has "x-b")),
+    (← params.toString), (← params.getAll "a"),
+    (← params.get "none"), (← JsValue.ofFloat (← params.getSize)),
+    (← JsValue.ofBool (← data.has "k")), (← blob.getType),
     (← JsValue.ofFloat (← blob.getSize)), (← blob.text), (← JsValue.ofBool failed),
     (← JsValue.ofFloat (← emptyParams.getSize)), (← nativeBlob.getType),
     (← nativeBlob.text)]
@@ -673,9 +673,9 @@ public def readResponse (response : Response) : DomM (Js.Array Js.Any) := do
   let used ← response.clone
   discard <| used.text
   let failed ← try discard <| used.clone; pure "done" catch e => e.message
-  let fixed ← try (← response.getHeaders).set js#"x-a" js#"1"; pure "done" catch e => e.message
-  js#[(← (← response.getHeaders).get js#"x-reply"),
-    (← (← response.getHeaders).get js#"x-none"),
+  let fixed ← try (← response.getHeaders).set "x-a" js#"1"; pure "done" catch e => e.message
+  js#[(← (← response.getHeaders).get "x-reply"),
+    (← (← response.getHeaders).get "x-none"),
     (← response.getUrl), (← JsValue.ofBool (← response.getRedirected)),
     (← response.getStatusText), (← response.getType),
     (← (← (← response.clone).arrayBuffer).then fun b => do size (← b.toBytes)),

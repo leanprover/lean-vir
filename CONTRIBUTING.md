@@ -47,18 +47,21 @@ Follow three rules for Lean↔JavaScript conversions in `Vir`:
    when direct `.append` or `js#[...]` avoids them. Auxiliary options on
    explicit converters still take JavaScript types (such as the
    `BlobPropertyBag` of `Blob.ofString`).
+   One coercion from Lean text exists: `Js.Name` takes a constant such as
+   `"aria-label"`, which Lean converts once and keeps. Use `Js.Name` for a parameter
+   that names an attribute, property, event or similar (`names` in a
+   `*.bindings.json` file), and `Js.String` for values.
 3. **Bounded constant keys and enum tags are separate from caller conversions.**
-   Small O(1) internal key/enum string conversions in wrappers such as
-   `addEventListener`, and of choices such as `.post` in option objects, are kept simple for now and tracked separately as a
+   Small O(1) internal key/enum string conversions in wrappers, and of choices such as `.post` in option objects, are kept simple for now and tracked separately as a
    future runtime/codegen optimization once core infrastructure stabilizes.
 
 `BindingApi.lean` carries targeted regression tripwires scanning imported
 `Vir` coercions (Rule 1) and public effectful `Vir.Js`/`Vir.Browser`/`Vir.React`/`Vir.UI`
 parameters (Rule 2) for costly Lean source heads (these are targeted regression
 checks, not a general cost analyzer, and do not scan separate Infoview or
-resource libraries). Element, selector and event names still take a Lean
-`String` because a literal selects the result type (computed `String` selectors
-and event names remain a known gap under that exception).
+resource libraries). Selectors still take a Lean `String` because a literal
+selects the result type (computed `String` selectors remain a known gap under
+that exception). Element and event names take constants only.
 
 For each new required input, explain who produces it, how a public caller
 obtains it, and where ownership transfers. Examples should work through that

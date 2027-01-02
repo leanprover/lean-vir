@@ -102,6 +102,27 @@ def strictEqual
 
 end Js
 
+namespace Js.Any
+
+/--
+Generated binding for reviewed VIR protocol `javascript.object.get`.
+
+Reads an exact property value with an erased static shape, including undefined for missing properties. A dynamic field name provides no evidence for a caller-selected result type; typed reads require a declared field contract or an explicit narrow check.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value js-resource/borrowed/call; name js-resource/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js "js.object.get"]
+opaque get
+    (value : @& Lean.Vir.Js.Any)
+    (name : @& Lean.Vir.Js.Name) :
+    RuntimeM (Lean.Vir.Js.Any)
+
+end Js.Any
+
 namespace Js.Array
 
 @[vir_js "js.array.isArray"]
@@ -1821,7 +1842,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js "js.object.callMethod"]
 opaque callMethod
     (receiver : @& Lean.Vir.Js.Any)
-    (key : @& Lean.Vir.Js.String)
+    (key : @& Lean.Vir.Js.Name)
     (args : @& Lean.Vir.Js.Array Lean.Vir.Js.Any) :
     RuntimeM (Lean.Vir.Js.Any)
 
@@ -1852,7 +1873,7 @@ def keys
 @[vir_js "js.object.hasOwn"]
 private opaque hasOwnRaw
     (object : @& Lean.Vir.Js.Any)
-    (key : @& Lean.Vir.Js.String) :
+    (key : @& Lean.Vir.Js.Name) :
     RuntimeM (Bool)
 
 /--
@@ -1871,7 +1892,7 @@ def hasOwn
     {α : Type}
     [Lean.Vir.JsHandleView α]
     (object : @& α)
-    (key : @& Lean.Vir.Js.String) :
+    (key : @& Lean.Vir.Js.Name) :
     RuntimeM (Bool) :=
   hasOwnRaw (Lean.Vir.JsHandleView.unsafeCast object) key
 
@@ -1892,7 +1913,7 @@ opaque empty : RuntimeM (Lean.Vir.Js.Object)
 @[vir_js "js.object.set"]
 private opaque setRaw
     (object : @& Lean.Vir.Js.Object)
-    (name : @& Lean.Vir.Js.String)
+    (name : @& Lean.Vir.Js.Name)
     (value : @& Lean.Vir.Js.Any) :
     RuntimeM Unit
 
@@ -1912,36 +1933,10 @@ def set
     {α : Type}
     [Lean.Vir.JsHandleView α]
     (object : @& Lean.Vir.Js.Object)
-    (name : @& Lean.Vir.Js.String)
+    (name : @& Lean.Vir.Js.Name)
     (value : @& α) :
     RuntimeM Unit :=
   setRaw object name (Lean.Vir.JsHandleView.unsafeCast value)
-
-@[vir_js "js.object.get"]
-private opaque getRaw
-    (object : @& Lean.Vir.Js.Any)
-    (name : @& Lean.Vir.Js.String) :
-    RuntimeM (Lean.Vir.Js.Any)
-
-/--
-Generated binding for reviewed VIR protocol `javascript.object.get`.
-
-Reads an exact property value with an erased static shape, including undefined for missing properties. A dynamic field name provides no evidence for a caller-selected result type; typed reads require a declared field contract or an explicit narrow check.
-
-Binding contract: `generation.protocolOperations`.
-
-ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; object js-resource/borrowed/call; name js-resource/borrowed/call; result js-resource/owned.
-
-This declaration is generated; edit the binding configuration.
--/
-@[inline]
-def get
-    {object : Type}
-    [Lean.Vir.JsHandleView object]
-    (object : @& object)
-    (name : @& Lean.Vir.Js.String) :
-    RuntimeM (Lean.Vir.Js.Any) :=
-  getRaw (Lean.Vir.JsHandleView.unsafeCast object) name
 
 end Js.Object
 

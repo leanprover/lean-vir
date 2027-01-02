@@ -65,7 +65,7 @@ and upstream descriptors):
   view from `Js.NodeList α` to `Js.Array α`.
 - Generated polymorphic wrappers use `JsHandleView` for Lean-side conversion
   and call private imports with concrete resource signatures.
-- For VIR-owned dynamic `Object.get`, the checker enforces an erased `Js.Any`
+- For VIR-owned dynamic `Any.get`, the checker enforces an erased `Js.Any`
   result rather than a caller-chosen type parameter. `Js.String.fromAny` is
   closed (no type parameters, returns only `Js.String`). No generic narrowing
   from `Js.Any` to `Js α` or `JSL α` is supplied.

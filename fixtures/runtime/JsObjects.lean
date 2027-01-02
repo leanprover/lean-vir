@@ -484,14 +484,14 @@ js_object Twice where
   a : Js.String
 
 /--
-error: Lean uses `Reserved.handle` for the object itself. Write `set_option js_object.accessors false in` before `js_object`, and read properties with `Js.Object.get`
+error: Lean uses `Reserved.handle` for the object itself. Write `set_option js_object.accessors false in` before `js_object`, and read properties with `(Js.erase object).get "name"`
 -/
 #guard_msgs in
 js_object Reserved where
   handle : Js.String
 
 /--
-error: Lean uses `ReservedParent.toLabelled` for the object itself. Write `set_option js_object.accessors false in` before `js_object`, and read properties with `Js.Object.get`
+error: Lean uses `ReservedParent.toLabelled` for the object itself. Write `set_option js_object.accessors false in` before `js_object`, and read properties with `(Js.erase object).get "name"`
 -/
 #guard_msgs in
 js_object ReservedParent extends Labelled where

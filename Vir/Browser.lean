@@ -141,16 +141,18 @@ name, but an XML document or an SVG `<a>` can give an element of another type. -
   Internal.narrow "element" (pure tag) element.toObjectRef
 
 /-- The view `createElement` returns for a tag name. A name in `HTMLTag` gives its
-own view, as `HTMLElementTagNameMap` does in TypeScript. Any other Lean or
+own view, as `HTMLElementTagNameMap` does in TypeScript. Any other constant or
 JavaScript string gives an `Element`. -/
 class TagName {σ : Type} (tag : σ) (view : outParam Type) where
-  name : RuntimeM Js.String
+  name : Js.String
   narrow : Element → DomM view
 
-instance (priority := low) (tag : String) : TagName tag Element := ⟨tag.toJs, pure⟩
-instance (tag : Js.String) : TagName tag Element := ⟨pure tag, pure⟩
+instance (priority := low) (tag : String) [Js.IsLiteral tag] : TagName tag Element :=
+  ⟨JsValue.Internal.literal tag, pure⟩
+instance (tag : Js.String) : TagName tag Element := ⟨tag, pure⟩
+instance (tag : Js.Name) : TagName tag Element := ⟨tag, pure⟩
 instance (tag : String) [HTMLTag tag view] [JsHandleView view] [Js.Cast DomM view] :
-    TagName tag view := ⟨tag.toJs, Internal.narrowTag tag⟩
+    TagName tag view := ⟨JsValue.Internal.literal tag, Internal.narrowTag tag⟩
 
 /-- The view that a selector gives when you do not name one with `(as := T)`. A bare tag name
 gives the view of its HTML element, or else of its SVG element. Any other Lean or JavaScript
@@ -200,7 +202,7 @@ invalid tag name, or a TypeError if the element has another type, as in a
 document that is not HTML. -/
 def Document.createElement {σ : Type} (document : Document) (tag : σ) {view : Type}
     [tagName : TagName tag view] : DomM view := do
-  tagName.narrow (← Internal.createElement document (← tagName.name))
+  tagName.narrow (← Internal.createElement document tagName.name)
 
 /-- A namespace for `createElementNS`: a Lean or JavaScript string, or null. -/
 class Internal.Namespace (σ : Type) where
@@ -211,31 +213,33 @@ instance : Internal.Namespace Js.String := ⟨fun uri => return .ofJs uri⟩
 instance : Internal.Namespace (Js.Nullable Js.String) := ⟨pure⟩
 
 /-- The view `createElementNS` returns for a namespace and a tag name, as the
-TypeScript overloads do: the view of an SVG tag, `SVGElement` for any other Lean
-string in the SVG namespace, and `HTMLElement` in the HTML namespace. The namespace
+TypeScript overloads do: the view of an SVG tag, `SVGElement` for any other constant
+in the SVG namespace, and `HTMLElement` in the HTML namespace. The namespace
 must be a literal or an `abbrev`. Any other namespace, or a `Js.String` name, gives
 an `Element`. -/
 class ElementNS {σ τ : Type} (namespaceURI : σ) (tag : τ) (view : outParam Type) where
   uri : RuntimeM (Js.Nullable Js.String)
-  name : RuntimeM Js.String
+  name : Js.String
   narrow : Element → DomM view
 
-instance (priority := low) [ns : Internal.Namespace σ] (uri : σ) (tag : String) :
-    ElementNS uri tag Element := ⟨ns.toJs uri, tag.toJs, pure⟩
+instance (priority := low) [ns : Internal.Namespace σ] (uri : σ) (tag : String) [Js.IsLiteral tag] :
+    ElementNS uri tag Element := ⟨ns.toJs uri, JsValue.Internal.literal tag, pure⟩
 instance [ns : Internal.Namespace σ] (uri : σ) (tag : Js.String) :
-    ElementNS uri tag Element := ⟨ns.toJs uri, pure tag, pure⟩
+    ElementNS uri tag Element := ⟨ns.toJs uri, tag, pure⟩
+instance [ns : Internal.Namespace σ] (uri : σ) (tag : Js.Name) :
+    ElementNS uri tag Element := ⟨ns.toJs uri, tag, pure⟩
 -- These two give `(← Js.Nullable.null)` its type.
-@[default_instance] instance (uri : Js.Nullable Js.String) (tag : String) :
-    ElementNS uri tag Element := ⟨pure uri, tag.toJs, pure⟩
+@[default_instance] instance (uri : Js.Nullable Js.String) (tag : String) [Js.IsLiteral tag] :
+    ElementNS uri tag Element := ⟨pure uri, JsValue.Internal.literal tag, pure⟩
 @[default_instance] instance (uri : Js.Nullable Js.String) (tag : Js.String) :
-    ElementNS uri tag Element := ⟨pure uri, pure tag, pure⟩
-instance (tag : String) : ElementNS "http://www.w3.org/1999/xhtml" tag HTMLElement :=
-  ⟨Internal.Namespace.toJs "http://www.w3.org/1999/xhtml", tag.toJs, Internal.narrowTag tag⟩
-instance (tag : String) : ElementNS "http://www.w3.org/2000/svg" tag SVGElement :=
-  ⟨Internal.Namespace.toJs "http://www.w3.org/2000/svg", tag.toJs, Internal.narrowTag tag⟩
+    ElementNS uri tag Element := ⟨pure uri, tag, pure⟩
+instance (tag : String) [Js.IsLiteral tag] : ElementNS "http://www.w3.org/1999/xhtml" tag HTMLElement :=
+  ⟨pure (.ofJs (JsValue.Internal.literal "http://www.w3.org/1999/xhtml")), JsValue.Internal.literal tag, Internal.narrowTag tag⟩
+instance (tag : String) [Js.IsLiteral tag] : ElementNS "http://www.w3.org/2000/svg" tag SVGElement :=
+  ⟨pure (.ofJs (JsValue.Internal.literal "http://www.w3.org/2000/svg")), JsValue.Internal.literal tag, Internal.narrowTag tag⟩
 instance (priority := high) (tag : String) [SVGTag tag view] [JsHandleView view]
     [Js.Cast DomM view] : ElementNS "http://www.w3.org/2000/svg" tag view :=
-  ⟨Internal.Namespace.toJs "http://www.w3.org/2000/svg", tag.toJs, Internal.narrowTag tag⟩
+  ⟨pure (.ofJs (JsValue.Internal.literal "http://www.w3.org/2000/svg")), JsValue.Internal.literal tag, Internal.narrowTag tag⟩
 
 /-- Creates an element in a namespace, typed by both names:
 `doc.createElementNS "http://www.w3.org/2000/svg" "image"` gives an
@@ -243,7 +247,7 @@ instance (priority := high) (tag : String) [SVGTag tag view] [JsHandleView view]
 for an invalid tag name or namespace. -/
 def Document.createElementNS {σ τ : Type} (document : Document) (namespaceURI : σ) (tag : τ)
     {view : Type} [names : ElementNS namespaceURI tag view] : DomM view := do
-  names.narrow (← Internal.createElementNS document (← names.uri) (← names.name))
+  names.narrow (← Internal.createElementNS document (← names.uri) names.name)
 
 /-- Returns the first match or null, typed by a tag name: `doc.querySelector "canvas"`
 gives a `Js.Nullable HTMLCanvasElement`. For another selector, name the type:
@@ -301,16 +305,16 @@ def Element.insertAdjacentHTML (element : Element) (position : InsertPosition)
 /-- Writes an entry, as `element.dataset.itemId = value` does. Throws a SyntaxError
 DOMException for a name with a hyphen before a lowercase letter, such as `item-id`, or an
 InvalidCharacterError DOMException for a name that is not valid in an attribute. -/
-def DOMStringMap.set (map : DOMStringMap) (name value : Js.String) : DomM Unit := do
+def DOMStringMap.set (map : DOMStringMap) (name : Js.Name) (value : Js.String) : DomM Unit := do
   Js.Object.set map.toObject name value
 
 /-- Removes an entry and its attribute, as `delete element.dataset.itemId` does. -/
-def DOMStringMap.delete (map : DOMStringMap) (name : Js.String) : DomM Unit := do
+def DOMStringMap.delete (map : DOMStringMap) (name : Js.Name) : DomM Unit := do
   discard <| Internal.deleteDatasetEntry map name
 
 /-- Creates an event to dispatch, as `new Event(name, { bubbles: true })` does:
-`Event.create js#"change" (← js%{ bubbles := true })`. -/
-def Event.create (name : Js.String) (options : Option EventInit := none) : DomM Event := do
+`Event.create "change" (← js%{ bubbles := true })`. -/
+def Event.create (name : Js.Name) (options : Option EventInit := none) : DomM Event := do
   Internal.createEvent name (← Js.UndefinedOr.ofOption options)
 
 open scoped Lean.Vir.Js in
@@ -323,7 +327,7 @@ js_object CustomEventInit extends EventInit where
 does. Without a `detail`, or with `undefined`, `getDetail` gives `null`.
 
 ```
-let event ← CustomEvent.create js#"todo-added" (← js%{ detail := title })
+let event ← CustomEvent.create "todo-added" (← js%{ detail := title })
 discard <| target.dispatchEvent event
 ```
 
@@ -335,22 +339,26 @@ target.addEventListener "todo-added" fun ev => do
   let some title ← (← ev.getDetail).as? Js.String | return
 ```
 -/
-def CustomEvent.create (name : Js.String) (options : Option CustomEventInit := none) :
+def CustomEvent.create (name : Js.Name) (options : Option CustomEventInit := none) :
     DomM CustomEvent := do
   Internal.createCustomEvent name
     (← Js.UndefinedOr.ofOption (options.map fun options => (options : EventInit)))
 
 /-- The event a listener receives for a name. A name in `EventMap` gives its own
-view, as TypeScript's event maps do. Any other Lean or JavaScript string gives
+view, as TypeScript's event maps do. Any other constant or JavaScript string gives
 an `Event`. -/
 class EventName {σ : Type} (name : σ) (event : outParam Type) where
-  text : RuntimeM Js.String
+  text : Js.Name
   narrow : Event → DomM event
 
-instance (priority := low) (name : String) : EventName name Event := ⟨name.toJs, pure⟩
-instance (name : Js.String) : EventName name Event := ⟨pure name, pure⟩
+instance (priority := low) (name : String) [Js.IsLiteral name] : EventName name Event :=
+  ⟨⟨JsValue.Internal.literal name⟩, pure⟩
+instance (name : Js.String) : EventName name Event := ⟨name, pure⟩
+instance (name : Js.Name) : EventName name Event := ⟨name, pure⟩
 instance (name : String) [EventMap name event] [JsHandleView event] [Js.Cast DomM event] :
-    EventName name event := ⟨name.toJs, fun event => Internal.narrow "event" (pure name) event.toObjectRef⟩
+    EventName name event where
+  text := ⟨JsValue.Internal.literal name⟩
+  narrow event := Internal.narrow "event" (pure name) event.toObjectRef
 
 /-- What a listener for an `event` may take: the event itself, or a base type, as
 in TypeScript. A listener that takes an `Event` skips the check. -/
@@ -378,7 +386,7 @@ its options. -/
 @[inline] def addEventListenerHandle {σ : Type} (target : @& EventTarget) (name : σ)
     {event : Type} [eventName : EventName name event] (listener : @& EventListener)
     (options : Option AddEventListenerOptions := none) : DomM Unit := do
-  Internal.addEventListener target (← eventName.text) listener (← Js.UndefinedOr.ofOption options)
+  Internal.addEventListener target eventName.text listener (← Js.UndefinedOr.ofOption options)
 
 /-- Listens with a Lean function, typed by the event name: in
 `input.addEventListener "keydown" fun ev => ...`, `ev` is a `KeyboardEvent`.
@@ -404,14 +412,14 @@ def addEventListener {σ : Type} (target : EventTarget) (name : σ) {event arg :
     listener (← handler.fromEvent eventName.narrow event)
   if let some options := options then
     if let some signal ← options.signal then callback ← signal.unlessAborted callback
-  target.addEventListenerHandle (← eventName.text) (JsHandleView.unsafeCast callback) options
+  target.addEventListenerHandle eventName.text (JsHandleView.unsafeCast callback) options
 
 /-- Removes the exact listener registered with the same event name and `capture` option.
 The options given to `addEventListenerHandle` work here too. -/
 @[inline] def removeEventListener {σ : Type} (target : @& EventTarget) (name : σ)
     {event : Type} [eventName : EventName name event] (listener : @& EventListener)
     (options : Option EventListenerOptions := none) : DomM Unit := do
-  Internal.removeEventListener target (← eventName.text) listener (← Js.UndefinedOr.ofOption options)
+  Internal.removeEventListener target eventName.text listener (← Js.UndefinedOr.ofOption options)
 
 end EventTarget
 

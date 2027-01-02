@@ -21,6 +21,11 @@
       "receiver": { "default": { "passing": "borrowed", "retention": "call" }, "globalTypes": {} }
     },
     "resources": {},
+    "names": {
+      "infoview.rpcSession.call": "method",
+      "infoview.rpcSession.callWithOptions": "method",
+      "infoview.useClientNotificationEffect": "method"
+    },
     "protocolOperations": [
       {
         "id": "infoview.client-notification-effect", "group": "client-notifications", "target": "infoview.useClientNotificationEffect",

@@ -159,7 +159,7 @@ namespace FormData
 @[vir_js "browser.formData.append"]
 opaque append
     (formData : @& FormData)
-    (name : @& Lean.Vir.Js.String)
+    (name : @& Lean.Vir.Js.Name)
     (value : @& FormDataValue) :
     DomM Unit
 
@@ -167,21 +167,21 @@ opaque append
 @[vir_js "browser.formData.delete"]
 opaque delete
     (formData : @& FormData)
-    (name : @& Lean.Vir.Js.String) :
+    (name : @& Lean.Vir.Js.Name) :
     DomM Unit
 
 /-- Native method `FormData.has`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L15068). -/
 @[vir_js "browser.formData.has"]
 opaque has
     (formData : @& FormData)
-    (name : @& Lean.Vir.Js.String) :
+    (name : @& Lean.Vir.Js.Name) :
     DomM (Bool)
 
 /-- Call policy: Takes a string or a Blob. `setFile` also takes a file name. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L15074). -/
 @[vir_js "browser.formData.set"]
 opaque set
     (formData : @& FormData)
-    (name : @& Lean.Vir.Js.String)
+    (name : @& Lean.Vir.Js.Name)
     (value : @& FormDataValue) :
     DomM Unit
 
@@ -199,7 +199,7 @@ opaque ofForm
 @[vir_js "browser.formData.appendFile"]
 opaque appendFile
     (formData : @& FormData)
-    (name : @& Lean.Vir.Js.String)
+    (name : @& Lean.Vir.Js.Name)
     (blobValue : @& Blob)
     (filename : @& Lean.Vir.Js.String) :
     DomM Unit
@@ -208,7 +208,7 @@ opaque appendFile
 @[vir_js "browser.formData.setFile"]
 opaque setFile
     (formData : @& FormData)
-    (name : @& Lean.Vir.Js.String)
+    (name : @& Lean.Vir.Js.Name)
     (blobValue : @& Blob)
     (filename : @& Lean.Vir.Js.String) :
     DomM Unit
@@ -221,7 +221,7 @@ namespace Headers
 @[vir_js "browser.headers.append"]
 opaque append
     (headers : @& Headers)
-    (name : @& Lean.Vir.Js.String)
+    (name : @& Lean.Vir.Js.Name)
     (value : @& Lean.Vir.Js.String) :
     DomM Unit
 
@@ -229,28 +229,28 @@ opaque append
 @[vir_js "browser.headers.delete"]
 opaque delete
     (headers : @& Headers)
-    (name : @& Lean.Vir.Js.String) :
+    (name : @& Lean.Vir.Js.Name) :
     DomM Unit
 
 /-- Native method `Headers.get`. Throws a TypeError for an invalid header name. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L21842). -/
 @[vir_js "browser.headers.get"]
 opaque get
     (headers : @& Headers)
-    (name : @& Lean.Vir.Js.String) :
+    (name : @& Lean.Vir.Js.Name) :
     DomM (Lean.Vir.Js.Nullable Lean.Vir.Js.String)
 
 /-- Native method `Headers.has`. Throws a TypeError for an invalid header name. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L21854). -/
 @[vir_js "browser.headers.has"]
 opaque has
     (headers : @& Headers)
-    (name : @& Lean.Vir.Js.String) :
+    (name : @& Lean.Vir.Js.Name) :
     DomM (Bool)
 
 /-- Native method `Headers.set`. Throws a TypeError for an invalid header name or value, or for the headers of a fetched response. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L21860). -/
 @[vir_js "browser.headers.set"]
 opaque set
     (headers : @& Headers)
-    (name : @& Lean.Vir.Js.String)
+    (name : @& Lean.Vir.Js.Name)
     (value : @& Lean.Vir.Js.String) :
     DomM Unit
 
@@ -639,7 +639,7 @@ opaque clear
 @[vir_js "browser.storage.getItem"]
 opaque getItem
     (storage : @& Storage)
-    (key : @& Lean.Vir.Js.String) :
+    (key : @& Lean.Vir.Js.Name) :
     DomM (Lean.Vir.Js.Nullable Lean.Vir.Js.String)
 
 /-- Native method `Storage.key`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L35946). -/
@@ -659,14 +659,14 @@ opaque getLength
 @[vir_js "browser.storage.removeItem"]
 opaque removeItem
     (storage : @& Storage)
-    (key : @& Lean.Vir.Js.String) :
+    (key : @& Lean.Vir.Js.Name) :
     DomM Unit
 
 /-- Native method `Storage.setItem`. Throws a QuotaExceededError when the storage is full. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L35958). -/
 @[vir_js "browser.storage.setItem"]
 opaque setItem
     (storage : @& Storage)
-    (key : @& Lean.Vir.Js.String)
+    (key : @& Lean.Vir.Js.Name)
     (value : @& Lean.Vir.Js.String) :
     DomM Unit
 
@@ -786,7 +786,7 @@ namespace URLSearchParams
 @[vir_js "browser.urlSearchParams.append"]
 opaque append
     (urlSearchParams : @& URLSearchParams)
-    (name : @& Lean.Vir.Js.String)
+    (name : @& Lean.Vir.Js.Name)
     (value : @& Lean.Vir.Js.String) :
     DomM Unit
 
@@ -807,7 +807,7 @@ private opaque deleteWithValueRaw
 @[inline]
 def delete
     (urlSearchParams : @& URLSearchParams)
-    (name : @& Lean.Vir.Js.String)
+    (name : @& Lean.Vir.Js.Name)
     (value : Option Lean.Vir.Js.String := _root_.Option.none) :
     DomM Unit := do
   if let .some value := value then
@@ -818,14 +818,14 @@ def delete
 @[vir_js "browser.urlSearchParams.get"]
 opaque get
     (urlSearchParams : @& URLSearchParams)
-    (name : @& Lean.Vir.Js.String) :
+    (name : @& Lean.Vir.Js.Name) :
     DomM (Lean.Vir.Js.Nullable Lean.Vir.Js.String)
 
 /-- Specialization policy: Returns the native array of strings. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L37543). -/
 @[vir_js "browser.urlSearchParams.getAll"]
 opaque getAll
     (urlSearchParams : @& URLSearchParams)
-    (name : @& Lean.Vir.Js.String) :
+    (name : @& Lean.Vir.Js.Name) :
     DomM (Lean.Vir.Js.Array Lean.Vir.Js.String)
 
 @[vir_js "browser.urlSearchParams.has"]
@@ -845,7 +845,7 @@ private opaque hasWithValueRaw
 @[inline]
 def has
     (urlSearchParams : @& URLSearchParams)
-    (name : @& Lean.Vir.Js.String)
+    (name : @& Lean.Vir.Js.Name)
     (value : Option Lean.Vir.Js.String := _root_.Option.none) :
     DomM (Bool) := do
   if let .some value := value then
@@ -856,7 +856,7 @@ def has
 @[vir_js "browser.urlSearchParams.set"]
 opaque set
     (urlSearchParams : @& URLSearchParams)
-    (name : @& Lean.Vir.Js.String)
+    (name : @& Lean.Vir.Js.Name)
     (value : @& Lean.Vir.Js.String) :
     DomM Unit
 

@@ -129,7 +129,7 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   event type that TypeScript declares, or its closest base class with a native
   check. For example, `drop` gives a `MouseEvent`, since `DragEvent` has no Lean view
   yet. A name with no such class gives an `Event`, and so does a name that is not in
-  the maps, computed at runtime, or a `Js.String`.
+  the maps, or a `Js.String`. Convert a name that you compute in Lean with `← name.toJs`.
   `click`, `auxclick` and `contextmenu` give a `MouseEvent`, since browsers do not
   all deliver a `PointerEvent`. `input`, `error` and `abort` give an `Event`,
   since some targets, such as a checkbox or a failed image, deliver a plain one.
@@ -155,7 +155,7 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   onEach buttons "keydown" fun ev => do
     discard <| ev.getKey  -- ev : KeyboardEvent
   ```
-  With `(name : String)` and no `EventName`, `ev` is only an `Event`.
+  With `(name : Js.Name)` and no `EventName`, `ev` is only an `Event`.
 - **Listener objects:** To remove a listener without a signal, create it with
   `EventListener.ofLean`. Then pass it to `addEventListenerHandle` and
   `removeEventListener` with the same target, event name and `capture`
@@ -163,7 +163,7 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
 - **Your own events:** Create a target with `EventTarget.create`, or use an element.
   A `CustomEvent` carries a JavaScript value:
   ```lean
-  let event ← CustomEvent.create js#"todo-added" (← js%{ detail := title })
+  let event ← CustomEvent.create "todo-added" (← js%{ detail := title })
   discard <| target.dispatchEvent event
   ```
   Its listener receives an `Event`. Narrow it to read the value. For a listener owned
@@ -174,9 +174,9 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
     let some title ← (← ev.getDetail).as? Js.String | return
     render title
   ```
-  `Event.create` makes a plain event, such as `Event.create js#"change" (← js%{ bubbles := true })`.
+  `Event.create` makes a plain event, such as `Event.create "change" (← js%{ bubbles := true })`.
 - **Classes, dataset and markup:** `classList.toggle name (force := isDone)` adds or
-  removes a class. `(← element.getDataset).get js#"itemId"` reads the `data-item-id`
+  removes a class. `(← element.getDataset).get "itemId"` reads the `data-item-id`
   attribute, and `set` and `delete` change it.
   `list.insertAdjacentHTML .beforeend html` parses HTML, so escape any text that comes
   from a user or a server.
@@ -190,8 +190,8 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   `Js.JSON.stringify` and `Js.JSON.parse` convert JavaScript values:
   ```lean
   let storage ← (← Window.current).getLocalStorage
-  storage.setItem js#"todos" (← Js.JSON.stringify todos)
-  let some text := (← storage.getItem js#"todos").toOption | return
+  storage.setItem "todos" (← Js.JSON.stringify todos)
+  let some text := (← storage.getItem "todos").toOption | return
   ```
   `setItem` throws a `QuotaExceededError` when the storage is full, and
   `getLocalStorage` throws a `SecurityError` if the browser blocks storage.
@@ -242,7 +242,7 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
 - **Requests:** `fetch` takes an options object, as in JavaScript:
   ```lean
   let headers ← Headers.create
-  headers.set js#"Content-Type" js#"application/json"
+  headers.set "Content-Type" js#"application/json"
   let response ← fetch js#"/api/items" (← js%{
     method := .post, body := ← text.toJs, headers, credentials := .include, signal })
   let data ← response.then fun r => do
@@ -277,7 +277,7 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   `let data ← FormData.ofForm form`. `data.append` and `data.set` take a
   `Js.String` or a `Blob`. To name the file, use
   `data.appendFile name blob filename` or `data.setFile`.
-- **Responses:** read a header with `(← response.getHeaders).get js#"content-type"`,
+- **Responses:** read a header with `(← response.getHeaders).get "content-type"`,
   which is null if the header is missing. As in JavaScript, changing these headers
   throws a `TypeError`. Read the body with `text`, `json`, `blob`,
   `arrayBuffer` or `bytes`, and convert the last two with `toBytes`. As in

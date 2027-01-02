@@ -14,7 +14,7 @@ namespace Lean.Vir.Infoview
 
 /-- Reads the exact native goals array from the upstream RPC result. -/
 def InteractiveGoals.goals (result : @& InteractiveGoals) : RuntimeM (Js.Array InteractiveGoal) := do
-  let value ← Js.Object.get result (← JsValue.ofString "goals")
+  let value ← (Js.erase result).get "goals"
   return JsHandleView.unsafeCast value
 
 end Lean.Vir.Infoview

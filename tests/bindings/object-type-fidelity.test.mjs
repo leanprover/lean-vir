@@ -29,18 +29,19 @@ test("a receiver type parameter cannot capture the fixed String key type", () =>
 
 test("dynamic property reads generate only an erased result; String narrowing is closed", async () => {
   const text = render();
-  const getter = /def get\s+\{object : Type\}\s+\[Lean\.Vir\.JsHandleView object\]\s+\(object : @& object\)\s+\(name : @& Lean\.Vir\.Js\.String\) :\s+RuntimeM \(Lean\.Vir\.Js\.Any\)/u;
+  // The full configuration also gives the key the type `Js.Name`.
+  const getter = /opaque get\s+\(value : @& Lean\.Vir\.Js\.Any\)\s+\(name : @& Lean\.Vir\.Js\.(String|Name)\) :\s+RuntimeM \(Lean\.Vir\.Js\.Any\)/u;
   const stringCheck = /opaque fromAny\s+\(value : @& Lean\.Vir\.Js\.Any\) :\s+RuntimeM \(Lean\.Vir\.Js\.String\)/u;
-  assert.match(text, getter);
+  assert.equal(text.match(getter)?.[1], "String");
   assert.match(text, stringCheck);
   const shipped = await readFile(new URL("../../Vir/Js/Generated.lean", import.meta.url), "utf8");
-  assert.match(shipped, getter);
+  assert.equal(shipped.match(getter)?.[1], "Name");
   assert.match(shipped, stringCheck);
 });
 
 for (const [label, mutate] of [
   ["unconstrained result parameter", (op) => {
-    op.typeParameters.push("α");
+    op.typeParameters = op.viewParameters = ["α"];
     op.result.type = { lean: "Lean.Vir.Js α", representation: "js-resource" };
   }],
   ["concrete but unjustified JSL result", (op) => {

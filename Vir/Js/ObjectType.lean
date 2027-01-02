@@ -49,12 +49,12 @@ class Property (α : Type) (view : outParam Type) where
 /-- A property that is always present. -/
 @[inline] def Property.Internal.read {α view : Type} [Property α view] [JsHandleView view]
     (object : Js.Object) (name : _root_.String) : RuntimeM α := do
-  Property.fromProperty (view := view) (JsHandleView.unsafeCast (← Js.Object.get object (JsValue.Internal.literal name)))
+  Property.fromProperty (view := view) (JsHandleView.unsafeCast (← (Js.erase object).get (JsValue.Internal.literal name)))
 
 /-- A property that may be absent, which JavaScript reads as `undefined`. -/
 @[inline] def Property.Internal.read? {α view : Type} [Property α view] [JsHandleView view]
     (object : Js.Object) (name : _root_.String) : RuntimeM (Option α) := do
-  let stored ← Js.Object.get object (JsValue.Internal.literal name)
+  let stored ← (Js.erase object).get (JsValue.Internal.literal name)
   if ← Js.UndefinedOr.isUndefined (JsHandleView.unsafeCast stored : Js.UndefinedOr Js.Any) then return none
   return some (← Property.fromProperty (view := view) (JsHandleView.unsafeCast stored))
 
@@ -300,7 +300,7 @@ open Lean Elab Command in
   let fullName := if name.getId.getRoot == `_root_ then name
     else mkIdentFrom name (`_root_ ++ currNamespace ++ name.getId)
   let self ← `($fullName $args*)
-  let sub (suffix : Name) := mkIdentFrom name (fullName.getId ++ suffix)
+  let sub (suffix : Lean.Name) := mkIdentFrom name (fullName.getId ++ suffix)
   let ofHandle := sub `unsafeFromHandle
   -- The constructor of a private structure is private already.
   if vis?.any (·.raw.isOfKind ``Parser.Command.private) then
@@ -377,7 +377,7 @@ open Lean Elab Command in
       if text.endsWith "*" then continue
       if reserved.contains text then
         throwErrorAt nameStx "Lean uses `{name}.{text}` for the object itself. Write \
-          `set_option js_object.accessors false in` before `js_object`, and read properties with `Js.Object.get`"
+          `set_option js_object.accessors false in` before `js_object`, and read properties with `(Js.erase object).get \"name\"`"
       let accessor := mkIdentFrom nameStx (fullName.getId ++ .str .anonymous text)
       -- Not the type as written: inside `T.name`, names from `T` would come first.
       let type ← `(vir_js_property_type% $self $(quote text))

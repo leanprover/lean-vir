@@ -429,7 +429,7 @@ liveness. Passive fields may be projected into Lean as long as server references
 stay rooted in their original JS objects.
 
 Phantom response types do not validate untrusted replies; narrow untyped fields
-explicitly (e.g. `Js.Object.get` + `Js.String.fromAny`) or use `Js.decode?`.
+explicitly (e.g. `value.get` + `Js.String.fromAny`) or use `Js.decode?`.
 
 ## Cancellation and UI cleanup
 

@@ -75,6 +75,12 @@ def labelProps (name : String) : RuntimeM Js.Object := do
   js%{ "role" := js#"note", "title" := label, "aria-label" := label }
 ```
 
+A parameter that is a name, such as an attribute, a property or an event, has the type
+`Js.Name`. Write a constant name as plain text: `element.setAttribute "aria-label" label`
+or `object.get "title"`. It is converted once and kept, like `js#"..."`. A
+`Js.String` also works. Lean text that is not a constant needs `← text.toJs`. Your own
+functions can take a `Js.Name` too.
+
 Declare the type of an object with `js_object`, like a TypeScript `interface`.
 Names, types and missing properties are then checked, and the editor completes
 names inside `js%{ }`:

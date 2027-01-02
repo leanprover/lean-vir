@@ -9,6 +9,7 @@ import { basename, relative, resolve } from "node:path";
 import { repositoryRoot } from "../repository-paths.mjs";
 import { discoverBindingConfigPaths, generatedFamilyPath, loadBindingConfig } from "./binding-config.mjs";
 import {
+  applyNames,
   buildGeneratedOperations,
   validateGenerationProfile,
 } from "./binding-modalities.mjs";
@@ -467,7 +468,7 @@ export async function loadGeneratedOperations(configPath) {
     config,
     generation,
     descriptorsByRoot,
-    operations: buildGeneratedOperations(config, generation, descriptorsByRoot),
+    operations: applyNames(buildGeneratedOperations(config, generation, descriptorsByRoot), generation.names),
   };
 }
 

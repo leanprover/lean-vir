@@ -79,7 +79,7 @@ private def Goal (code : CodeWithInfos → Html) : RuntimeM (FunctionComponent (
     for hypothesis in visible do
       let hypProps ← Props.WithData.make (← LeanRef.toJSL
         ({ hypothesis, showValue := props.settings.showLetValue } : HypProps))
-      Js.Object.set (Props.WithData.asProps hypProps) js#"key"
+      Js.Object.set (Props.WithData.asProps hypProps) "key"
         (← JsValue.ofString (toString hypothesis.sourceIndex))
       let _ ← Js.Array.push hypotheses (← jsx%{<Hyp @props={hypProps}/>})
     let target : Html := jsx%{<div key="target" className="vir-native-infoview-target" data-is-goal={(← JsValue.ofBool true)}>
@@ -213,7 +213,7 @@ def withCode (code : CodeWithInfos → Html) : RuntimeM (FunctionComponent Panel
         removed := ← nativeFlag (← InteractiveGoal.isRemoved goal)
         name, goalPrefix, key, index, settings }
       let props ← Props.WithData.make (← LeanRef.toJSL data)
-      Js.Object.set (Props.WithData.asProps props) js#"key" (← JsValue.ofString ("tactic:" ++ key))
+      Js.Object.set (Props.WithData.asProps props) "key" (← JsValue.ofString ("tactic:" ++ key))
       let _ ← Js.Array.push cards (← jsx%{<GoalCard @props={props}/>})
     if let some term := term? then
       let data : GoalProps := {
@@ -221,7 +221,7 @@ def withCode (code : CodeWithInfos → Html) : RuntimeM (FunctionComponent Panel
         target := ← InteractiveTermGoal.type term
         name := "", goalPrefix := js#"⊢ ", key := "term", index := 0, settings, term := true }
       let props ← Props.WithData.make (← LeanRef.toJSL data)
-      Js.Object.set (Props.WithData.asProps props) js#"key" js#"term"
+      Js.Object.set (Props.WithData.asProps props) "key" js#"term"
       let _ ← Js.Array.push cards (← jsx%{<GoalCard @props={props}/>})
     let controls ← js#[
       ← setting settingsValue settingsSetter "Display target before assumptions" (·.reverse) fun s => { s with reverse := !s.reverse },

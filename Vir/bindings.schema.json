@@ -205,6 +205,11 @@
             }
           }
         },
+        "names": {
+          "description": "The argument of a binding that is a name, such as an attribute, keyed by host target. It gets the type Js.Name, which takes a constant as plain text.",
+          "type": "object",
+          "additionalProperties": { "type": "string", "minLength": 1 }
+        },
         "protocolOperations": {
           "type": "array",
           "uniqueItems": true,

@@ -122,6 +122,19 @@ theorem String.nonempty : Nonempty String := JsHandle.nonempty.elim fun handle =
   toHandle := String.handle
   unsafeFromHandle := String.unsafeFromHandle
 
+/-- The name of a property, attribute, event or similar: a JavaScript string. A constant
+can be written as plain text, as in `element.getAttribute "aria-label"`. It is converted once
+and kept, like `js#"aria-label"`. Any other Lean text needs `← text.toJs`. -/
+@[vir_js_interface]
+structure Name extends toJs : String where
+
+@[inline] instance : JsHandleView Name where
+  toHandle value := value.handle
+  unsafeFromHandle handle := ⟨String.unsafeFromHandle handle⟩
+
+@[inline] instance : Coe String Name := ⟨Name.mk⟩
+@[inline] instance : CoeOut Name String := ⟨Name.toJs⟩
+
 /-- Exact JavaScript value or undefined, indexed by its present view. -/
 @[vir_js_interface]
 structure UndefinedOr (α : Type) where
