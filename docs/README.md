@@ -81,6 +81,7 @@ itself.
 - [CONTRIBUTING.md](../CONTRIBUTING.md): branch, PR, API-change, and
   documentation rules.
 - [Harness](HARNESS.md): local setup, smallest useful checks, and CI workflows.
+- [Lean upstream request for completion names from elaborators](roadmap/cards/UPC-0005-term-completion-names/README.md).
 - [Review assumptions](development/REVIEW_ASSUMPTIONS.md): supported-input
   assumptions and validation boundaries.
 - [Examples and fixtures](development/EXAMPLES_AND_FIXTURES.md): example layout
