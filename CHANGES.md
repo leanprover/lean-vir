@@ -15,7 +15,8 @@
    Remove the `←` before it: `fetch js#"/api"`. Where an action is expected, write
    `pure js#"text"`. Inside `js%{ }`, `js#[ ]`, `deps#[ ]` and JSX braces, `"text"` is
    Lean text: write `js#"text"` there too.
-   Hosts with their own bindings need `js.string.literal` (#450).
+   Hosts with their own bindings need `js.string.literal`. Resource compatibility
+   advances to 28, so rebuild existing packages (#450).
  - [browser] `fetch` and `scrollIntoView` take an options object, as in JavaScript.
    Change `fetch url (method := .post) (body := body)` to
    `fetch url (← js%{ method := .post, body })`, and
@@ -25,6 +26,8 @@
    `Fetch.fetchWithInit` is removed: `RequestInit` takes any method, as in
    `method := js#"PROPFIND"`, and `js_object MyInit extends RequestInit` adds
    options. `element.focus` takes `preventScroll` and `focusVisible` (#450).
+ - [lean] Use Lean 4.38.0-rc2 with the matching VIR SDK and browser runtime.
+   Package format 14, runtime ABI 5 and interface manifest 17 stay unchanged.
  - [runtime] Support `UInt16.ofNatLT` and `USize.ofNat32`. Programs using
    these conversions need a Wasm runtime built with the new registrations.
  - [lean] The bindings no longer re-export the full `Lean` module or
