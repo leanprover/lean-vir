@@ -56,10 +56,8 @@ function argumentError(error, name, index) {
     error.cause === undefined ? undefined : { cause: error.cause });
 }
 
-// Runtime for one Wasm instance; applications construct it through the public
-// factory, which always supplies hostState and owns instance setup/retirement.
-// Omitted state/partial exports support focused ABI harness fixtures, not the
-// factory's complete lifecycle contract for arbitrary constructor combinations.
+// Production instances come from instantiateRuntimeModule with a host state.
+// Partial exports and omitted state support focused ABI harness fixtures.
 export class VirRuntime {
   constructor(
     exports,

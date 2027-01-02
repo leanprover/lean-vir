@@ -2,7 +2,8 @@
 import assert from "node:assert/strict";
 import test, { afterEach, mock } from "node:test";
 import { prepareRuntime, createVirRuntimeFactory } from "../../web/src/vir-runtime.js";
-import { VirRuntimeFactory } from "../../web/src/runtime/factory.js";
+import { VirHostState } from "../../web/src/runtime/host-state.js";
+import { VirRuntime } from "../../web/src/runtime/core.js";
 import { prepareRuntime as prepareNodeRuntime } from "../../web/src/vir-runtime-node.js";
 import {
   descriptorContentId,
@@ -24,8 +25,8 @@ import { primitiveBoundary } from "../support/interface-fixtures.mjs";
 
 afterEach(() => mock.restoreAll());
 
-// Valid real Wasm compilation and actual envelope/package admission. Runtime
-// initialization/installation/calls are modeled here; the smoke uses Lean/Wasm.
+// Compile and instantiate a real Wasm module with memory. Model the Lean
+// package installation and entry calls; the smoke uses the full reactor.
 const wasm = Uint8Array.of(
   0,
   97,
@@ -169,41 +170,39 @@ async function fixture(options = {}) {
   const runtimeManifest = await envelope();
   const wasmBytes = Uint8Array.from(wasm);
   const state = {
-    started: deferred(),
     initialized: 0,
     disposed: 0,
     modules: [],
     runtimes: [],
     installs: 0,
   };
-  mock.method(VirRuntimeFactory.prototype, "instantiateModule", (module) => {
+  const attach = VirHostState.prototype.attachRuntime;
+  mock.method(VirHostState.prototype, "attachRuntime", function (runtime, retire) {
+    attach.call(this, runtime, retire);
     state.initialized++;
-    state.started.resolve();
-    state.modules.push(module);
-    const runtime = {
-      failure: null,
-      interfaceManifest: null,
-      installIrPackageSetBytes(_bytes, _info, root) {
-        state.installs++;
-        if (state.installError) throw state.installError;
-        this.interfaceManifest = root.manifest;
-      },
-      callEntry() {
-        if (this.failure) throw this.failure;
-        return 42n;
-      },
-      callWith(opts, name) {
-        assert.equal(name, "Root.run");
-        return opts.resultRepresentation === "json-safe-v1" ? "42" : 42n;
-      },
-      dispose() {
-        state.disposed++;
-        state.onDispose?.();
-        if (state.cleanupError) throw state.cleanupError;
-      },
-    };
+    state.modules.push(runtime.module);
     state.runtimes.push(runtime);
-    return state.late ? state.late.promise.then(() => runtime) : runtime;
+    state.onInitialize?.();
+  });
+  mock.method(VirRuntime.prototype, "installIrPackageSetBytes", function (_bytes, _info, root) {
+    state.installs++;
+    if (state.installError) throw state.installError;
+    this.interfaceManifest = root.manifest;
+  });
+  mock.method(VirRuntime.prototype, "callEntry", function () {
+    if (this.failure) throw this.failure;
+    return 42n;
+  });
+  mock.method(VirRuntime.prototype, "callWith", (opts, name) => {
+    assert.equal(name, "Root.run");
+    return opts.resultRepresentation === "json-safe-v1" ? "42" : 42n;
+  });
+  const dispose = VirRuntime.prototype.dispose;
+  mock.method(VirRuntime.prototype, "dispose", function () {
+    state.disposed++;
+    dispose.call(this);
+    state.onDispose?.();
+    if (state.cleanupError) throw state.cleanupError;
   });
   const preparation = prepareRuntime({
     wasmBytes,
@@ -242,7 +241,7 @@ test("owned programs verify bytes, share only their module and restrict the faca
   assert.equal(h.state.modules[0], h.state.modules[1]);
   assert.deepEqual(Object.keys(h.runtime), ["share", "createProgram"]);
   assert.ok(Object.isFrozen(h.runtime));
-  h.state.runtimes[0].failure = new Error("fatal");
+  h.state.runtimes[0].hostState.retireRuntime(new Error("fatal"));
   assert.equal(a.status, "failed");
   assert.equal(b.status, "active");
   a.dispose();
@@ -380,13 +379,13 @@ test("preparation replaces conditional factory mode and rejects bare modules or 
 test("a program with missing required host bindings names them in the creation error", async () => {
   const runtimeManifest = await envelope();
   const missing = new TypeError("Vir host import binding not found: app.missing");
-  mock.method(VirRuntimeFactory.prototype, "instantiateModule", function () {
-    assert.equal(this.requireHostBindings, true);
-    throw missing;
-  });
   const runtime = await prepareRuntime({
     wasmBytes: wasm, runtimeManifest, expectedRuntimeContentId: runtimeManifest.contentId,
     requireHostBindings: true,
+    imports(_module, host) {
+      assert.equal(host.requireHostBindings, true);
+      throw missing;
+    },
   });
   await assert.rejects(runtime.createProgram({ irPackageSet: [packageBytes()] }),
     error => error.phase === "runtime-creation" && error.cause === missing);
@@ -613,20 +612,13 @@ test("pre-aborted program creation does not read package or signature inputs", a
   assert.equal(h.state.initialized, 0);
 });
 
-test("modeled shared-owner late creation preserves primary abort and cleanup errors", async () => {
+test("cancellation during initialization preserves primary abort and cleanup errors", async () => {
   const h = await fixture();
-  const late = deferred();
-  // The shared owner also serves asynchronous URL instantiation. The prepared
-  // factory's real instantiateModule is synchronous; only this boundary is modeled.
-  h.state.late = late;
   const abort = new AbortController(),
     cleanup = new Error("cleanup");
   h.state.cleanupError = cleanup;
+  h.state.onInitialize = () => queueMicrotask(() => abort.abort("late"));
   const opening = h.open({ signal: abort.signal });
-  // Wait for the modeled instantiator, not a timing-dependent sleep.
-  await Promise.race([h.state.started.promise, opening]);
-  abort.abort("late");
-  late.resolve();
   await assert.rejects(
     opening,
     (error) =>

@@ -4,7 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
-import { createVirRuntimeFactory } from "./vir-runtime.js";
+import { createBrowserHostBindings } from "./vir-host-bindings.js";
+import { instantiateRuntimeModule } from "./runtime/instance.js";
 import { runtimePackageSetInfo, validateIrPackageSetDescriptor } from "./runtime/factory-core.js";
 import { requireSha256 } from "./runtime/vir-codec.js";
 import {
@@ -391,6 +392,8 @@ export async function createProgram(options) {
     for (const key of hostKeys) {
       if (Object.hasOwn(options, key)) hostOptions[key] = options[key];
     }
+    if (hostOptions.defaultHostBindings === undefined)
+      hostOptions.defaultHostBindings = createBrowserHostBindings;
     return await openOwnedProgram({
       signal,
       expected,
@@ -414,7 +417,7 @@ export async function createProgram(options) {
             const wasmModule = assets.module ?? await compileRuntime(assets.wasmBytes, report, state);
             report?.("instantiate");
             state.checkStopped();
-            return createVirRuntimeFactory({ ...hostOptions, wasmModule }).instantiate();
+            return instantiateRuntimeModule(wasmModule, hostOptions);
           },
         };
       },
