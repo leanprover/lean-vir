@@ -3,16 +3,14 @@ Copyright (c) 2026 Lean FRO LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 */
 
-import { admitOwnedPackageSet, snapshotPackageBytes } from "../runtime/ir-package.js";
+import { snapshotPackageBytes } from "../runtime/ir-package.js";
 import { hostKeys, snapshotHostOptions } from "../runtime/host-state.js";
 import { instantiateRuntimeModule } from "../runtime/instance.js";
 import { asBytes, requireSha256 } from "../runtime/vir-codec.js";
 import { runtimeWasmFile, validateEnvelope, verifyResourceFile } from "./descriptor.js";
 import { assertResourceCompatibility } from "./compatibility.js";
 import { snapshotExpectedExports } from "./program-exports.js";
-import {
-  creationError, openOwnedProgram,
-} from "./owned-program.js";
+import { admitProgramPackages, creationError, openOwnedProgram } from "./owned-program.js";
 
 function preparationError(phase, cause, name = undefined) {
   return creationError(phase, cause, {}, name, "runtime preparation");
@@ -53,15 +51,13 @@ function preparedRuntimeCreator(module, compatibility, runtimeContentId, hostOpt
       let expected, packages;
       try {
         expected = snapshotExpectedExports(options.expectedExports);
-        if (
-          !Array.isArray(options.irPackageSet) ||
-          options.irPackageSet.length === 0
-        )
+        const { irPackageSet } = options;
+        if (!Array.isArray(irPackageSet) || irPackageSet.length === 0)
           throw new TypeError(
             "owned programs require a non-empty package byte array, dependencies first and root last",
           );
         // No await precedes either operation-input snapshot.
-        packages = snapshotPackageBytes(options.irPackageSet);
+        packages = snapshotPackageBytes(irPackageSet);
       } catch (cause) {
         throw creationError("program-validation", cause);
       }
@@ -69,7 +65,7 @@ function preparedRuntimeCreator(module, compatibility, runtimeContentId, hostOpt
         signal,
         expected,
         prepare: () => ({
-          packageSet: admitOwnedPackageSet(packages, null, compatibility),
+          packageSet: admitProgramPackages(compatibility.leanRevision, packages),
           instantiate: () => instantiateRuntimeModule(module, hostOptions),
         }),
       });

@@ -5,13 +5,12 @@ Author: Emilio J. Gallego Arias
 */
 
 import { createBrowserHostBindings } from "./vir-host-bindings.js";
-import { admitOwnedPackageSet } from "./runtime/ir-package.js";
 import { hostKeys, snapshotHostOptions } from "./runtime/host-state.js";
 import { instantiateRuntimeModule } from "./runtime/instance.js";
 import { runtimePackageSetInfo, validateIrPackageSetDescriptor } from "./runtime/factory-core.js";
 import { requireSha256 } from "./runtime/vir-codec.js";
 import {
-  creationError, openOwnedProgram, runProgramOperation,
+  admitProgramPackages, creationError, openOwnedProgram, runProgramOperation,
 } from "./resources/owned-program.js";
 import {
   decodeResourcePack, parseJson, RESOURCE_PACK_LIMIT, validateEnvelope, verifyResourceFile, watchPackDescriptor,
@@ -175,7 +174,7 @@ async function fetchRuntimePayloads({ descriptor }, url, { signal, perform }, re
   return new Map(entries).get(wasmPath);
 }
 
-function admitProgramPack(pack, programUrl, compatibility) {
+function admitProgramPack(pack, programUrl, leanRevision) {
   const setPath = rolePath(pack.descriptor, "programSet");
   const setUrl = new URL(setPath, programUrl);
   const prefix = setPath.slice(0, setPath.lastIndexOf("/") + 1);
@@ -193,10 +192,10 @@ function admitProgramPack(pack, programUrl, compatibility) {
       throw new Error("program member does not match verified inventory: " + path);
     return { ...member, url: new URL(member.path, setUrl), bytes };
   });
-  return admitOwnedPackageSet(
+  return admitProgramPackages(
+    leanRevision,
     members.map((member) => member.bytes),
     runtimePackageSetInfo({ ...descriptor, descriptorUrl: setUrl, members }),
-    compatibility,
   );
 }
 
@@ -238,7 +237,7 @@ async function acquireProgram(runtimeUrl, programUrl, operation, report) {
     if (wasmInfo.mediaType !== "application/wasm")
       throw new Error("wasm role requires application/wasm");
 
-    return { compatibility, ...admitProgramPack(program, programUrl, compatibility), wasmBytes };
+    return { compatibility, ...admitProgramPack(program, programUrl, compatibility.leanRevision), wasmBytes };
   });
 }
 

@@ -33,14 +33,16 @@ run the reactor initializer and release a fresh provider if setup fails.
 - `admitOwnedPackageSet` validates a private snapshot and keeps the root
   manifest with its exact bytes. Copy caller-owned input before awaiting.
   Verified pack members and freshly decoded Infoview RPC bytes are already
-  private. A deferred public load reads the installed manifest afresh.
+  private. Resource loaders also check that the compiler revision matches
+  the selected runtime before instantiation. A deferred public load reads
+  the installed manifest afresh.
 - The raw factory and built-in widget use `installInitialPackageSet` to
   dispose a fresh instance if installation fails. The widget reuses a healthy
   service only when the compiled module and full package digest still match.
 - On the resource paths, `openOwnedProgram` owns the instance through
   installation and the final cancellation check. The program takes ownership
-  on success and uses the installed runtime's export index. It detaches the
-  runtime before invoking any cleanup, so reentrant disposal is safe.
+  on success and uses the installed runtime's export index. Its `dispose`
+  method detaches the runtime before cleanup, so reentrant disposal is safe.
 - Before Lean initializers run, installation can abort an open package
   transaction. Once initialization begins, Lean may have published values.
   Failure at that point retires the instance. Use a fresh instance to retry.
@@ -52,9 +54,9 @@ select their default binding providers. The composition tests in
 `tests/runtime/entry-composition.test.mjs` check that Node excludes browser
 providers and owned loaders exclude the raw factory.
 
-- Before running initializers, the runtime verifies the format version and
-  manifest bytes and calls `vir_validate_package_contract`. Codecs consume the
-  deeply frozen manifest directly. Layout plans and constructor lookups are
+- **Admission and caching.** Before running initializers, the runtime verifies
+  the format version and manifest bytes, then calls `vir_validate_package_contract`.
+  Codecs consume the deeply frozen manifest directly. Layout plans and constructor lookups are
   cached per immutable manifest owner. Each conversion still allocates fresh
   Lean object slots and checks value shapes, bounds, tags and handle liveness.
 - **Unified retained-value registry:** `JSL` objects and converted Lean

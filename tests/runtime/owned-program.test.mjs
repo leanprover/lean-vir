@@ -251,6 +251,16 @@ test("private widget bytes are admitted before acquiring a host and roll back fa
   assert.equal(disposed, 1);
 });
 
+test("prepared creation reads a package getter once for validation and copying", async () => {
+  const { runtime } = await fixture();
+  let reads = 0;
+  const program = await runtime.createProgram({
+    get irPackageSet() { reads++; return [packageBytes()]; },
+  });
+  program.dispose();
+  assert.equal(reads, 1);
+});
+
 test("owned programs verify bytes, share only their module and restrict the facade to root entries", async () => {
   const h = await fixture();
   const dependency = packageBytes("Dependency", "dependency");

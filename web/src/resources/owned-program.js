@@ -3,8 +3,18 @@ Copyright (c) 2026 Lean FRO LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 */
 
+import { admitOwnedPackageSet } from "../runtime/ir-package.js";
 import { ProgramCreationError } from "../runtime/errors.js";
 import { resolveProgramExports } from "./program-exports.js";
+
+// All members agree on the compiler identity after package admission.
+// Both resource routes must also match the selected runtime.
+export function admitProgramPackages(leanRevision, packages, packageInfo = null) {
+  const snapshot = admitOwnedPackageSet(packages, packageInfo);
+  if (snapshot.root.manifest.metadata.leanGithash !== leanRevision)
+    throw new Error("program compiled identity does not match resource compatibility");
+  return snapshot;
+}
 
 export function creationError(phase, cause, context = {}, name = undefined, operation = "program creation") {
   return new ProgramCreationError(`${operation} failed during ${phase}`, { phase, context, cause, name });
@@ -100,7 +110,8 @@ export function openOwnedProgram({ expected, prepare, ...options }) {
       const { packages, packageInfo, root } = packageSet;
       checkStopped();
       setPhase("program-validation");
-      resolveProgramExports(root.manifest.exports, expected);
+      // Admission already checked that the root export names are unique.
+      if (expected?.size) resolveProgramExports(root.manifest.exports, expected);
       // Assign before the post-await abort check so a late owned instance cannot
       // escape cleanup. Creation itself may be non-preemptible.
       await perform("runtime-creation", async () => {

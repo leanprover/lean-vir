@@ -57,12 +57,10 @@ export function snapshotPackageBytes(packages) {
 
 // Only an exclusively owned snapshot may carry its root into installation.
 // Member validation establishes one Lean revision across the whole set.
-export function admitOwnedPackageSet(packages, packageInfo = null, compatibility = null) {
+export function admitOwnedPackageSet(packages, packageInfo = null) {
   const { bytes, root } = validateIrPackageSetMembers(packages, {
     members: packageInfo?.members ?? null,
   });
-  if (compatibility && root.manifest.metadata.leanGithash !== compatibility.leanRevision)
-    throw new Error("program compiled identity does not match resource compatibility");
   return { packages: bytes, packageInfo, root };
 }
 

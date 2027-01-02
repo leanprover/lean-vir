@@ -122,6 +122,15 @@ test("runtime distribution notices do not require startup retrieval", async () =
     assert.equal(s.disposed, 1);
   }));
 
+test("URL loading rejects a package from another Lean revision before instantiation", async () =>
+  fixture(async (s) => {
+    s.manifest.metadata.leanGithash = "another-revision";
+    s.creation.resolve(s.runtime);
+    await assert.rejects(createProgram(s.options), (error) =>
+      error.phase === "program-validation" && /compiled identity/.test(error.cause.message));
+    assert.equal(s.instances, 0);
+  }));
+
 test("URL loading snapshots host options and forwards their original values to instantiation", async () =>
   fixture(async (s) => {
     const hostBindings = { "test.label": () => "user" };
