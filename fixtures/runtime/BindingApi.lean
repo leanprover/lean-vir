@@ -318,7 +318,7 @@ example (value : Js.Object) : RuntimeM Js.Object :=
   js%{ "constructor" := value, "prototype" := value }
 
 example (object value : Js.Object) : RuntimeM Unit := do
-  Js.Object.set object js#"__proto__" value
+  Js.Object.set object "__proto__" value
 
 example (first second : Js.String) : RuntimeM (Js.Array Js.String) :=
   js#[first, second]
@@ -1051,10 +1051,10 @@ example (_p : Js.Promise Js.String) (_el : Element) : True := by
 
 example (text token : String) (signal : AbortSignal) : DomM (Js.Promise Js.Any) := do
   let headers ← Headers.create
-  headers.append js#"Content-Type" js#"application/json"
-  headers.set js#"Authorization" (← s!"Bearer {token}".toJs)
+  headers.append "Content-Type" js#"application/json"
+  headers.set "Authorization" (← s!"Bearer {token}".toJs)
   let params ← URLSearchParams.create
-  params.append js#"q" js#"lean"
+  params.append "q" js#"lean"
   let response ← fetch js#"/api/items" (← js%{
     method := .post, body := ← text.toJs, headers, signal, credentials := .include, cache := .noStore })
   response.then fun r => r.json
@@ -1119,7 +1119,7 @@ example (_form : FormData) (_name _text : Js.String) (_el : Element) : True := b
   trivial
 
 example (response : Js.Promise Response) : DomM (Js.Promise (Js.Nullable Js.String)) :=
-  response.then fun r => do (← r.getHeaders).get js#"content-type"
+  response.then fun r => do (← r.getHeaders).get "content-type"
 example (response : Response) (save : ByteArray → DomM Unit) : DomM Unit := do
   discard <| (← response.arrayBuffer).then fun buffer => do save (← buffer.toBytes)
 
@@ -1152,8 +1152,8 @@ example (_doc : Document) (_el : Element) : True := by
 example (el : Element) (html : Js.String) (done : Bool) : DomM Bool := do
   el.insertAdjacentHTML .beforeend html
   let classes ← el.getClassList
-  let _ ← classes.toggle js#"open"
-  classes.toggle js#"done" (force := done)
+  let _ ← classes.toggle "open"
+  classes.toggle "done" (force := done)
 example (_el : Element) (_html : Js.String) (_text : String) : True := by
   fail_if_success have _ := _el.insertAdjacentHTML .beforeEnd _html
   have _ : RuntimeM ScrollIntoViewOptions := js%{ block := .nearest }
@@ -1163,14 +1163,14 @@ example (_el : Element) (_html : Js.String) (_text : String) : True := by
 
 example (el : HTMLElement) (id : Js.String) : DomM (Option Js.String) := do
   let dataset ← el.getDataset
-  dataset.set js#"itemId" id
-  dataset.delete js#"old"
-  (← dataset.get js#"itemId").toOption
+  dataset.set "itemId" id
+  dataset.delete "old"
+  (← dataset.get "itemId").toOption
 
 example : DomM Unit := do
   let storage ← (← Window.current).getLocalStorage
-  let some text := (← storage.getItem js#"todos").toOption | return
-  storage.setItem js#"todos" (← Js.JSON.stringify (← Js.JSON.parse text))
+  let some text := (← storage.getItem "todos").toOption | return
+  storage.setItem "todos" (← Js.JSON.stringify (← Js.JSON.parse text))
 example (storage : Storage) (value : Js.Any) : DomM (Option Js.String) := do
   if (← storage.getLength) == 0 then storage.clear
   let some key := (← storage.key 0).toOption | return none
@@ -1186,8 +1186,8 @@ example (title : Js.String) (render : Js.String → DomM Unit) : DomM Bool := do
     let some ev ← ev.as? CustomEvent | return
     let some title ← (← ev.getDetail).as? Js.String | return
     render title
-  let _ ← target.dispatchEvent (← Event.create js#"change" (← js%{ bubbles := true }))
-  target.dispatchEvent (← CustomEvent.create js#"todo-added" (← js%{ detail := title }))
+  let _ ← target.dispatchEvent (← Event.create "change" (← js%{ bubbles := true }))
+  target.dispatchEvent (← CustomEvent.create "todo-added" (← js%{ detail := title }))
 example (name : Js.String) (any : Js.Any) (value : Js.Object) (send : Bool) : DomM CustomEvent := do
   let _ ← CustomEvent.create name
   let _ ← CustomEvent.create name (← js%{ detail := any })
@@ -1261,7 +1261,7 @@ do. Any other string gives an `Element`. -/
 
 abbrev svgNS := "http://www.w3.org/2000/svg"
 
-example (doc : Document) (root : Element) (tag : String) (name : Js.String) : DomM Unit := do
+example (doc : Document) (root : Element) (tag : Js.Name) (name : Js.String) : DomM Unit := do
   let _ := (← (← doc.createElement "canvas").getContext2D).toOption
   let _ : HTMLInputElement ← doc.createElement "input"
   let _ : HTMLSelectElement ← doc.createElement "select"
@@ -1271,7 +1271,7 @@ example (doc : Document) (root : Element) (tag : String) (name : Js.String) : Do
   let _ : Element ← doc.createElement "svg"
   let _ : Element ← doc.createElement tag
   let _ : Element ← doc.createElement name
-  let _ : Element ← doc.createElement js#"canvas"
+  let _ : Element ← doc.createElement "canvas"
   let _ : Js.Nullable HTMLCanvasElement ← doc.querySelector "canvas"
   let _ : Js.Nullable SVGSVGElement ← root.querySelector "svg"
   let _ : Js.Nullable HTMLAnchorElement ← root.closest "a"
@@ -1294,9 +1294,10 @@ example (doc : Document) (root : Element) (tag : String) (name : Js.String) : Do
   let _ : Js.NodeList HTMLElement ← doc.querySelectorAll "option" (as := HTMLElement)
   for rect in ← root.getClientRects do discard <| rect.getWidth
   let _ : SVGSVGElement ← doc.createElementNS "http://www.w3.org/2000/svg" "svg"
-  let _ : SVGElement ← doc.createElementNS "http://www.w3.org/2000/svg" tag
+  let _ : SVGElement ← doc.createElementNS "http://www.w3.org/2000/svg" "my-shape"
+  let _ : Element ← doc.createElementNS "http://www.w3.org/2000/svg" tag
   let _ : HTMLElement ← doc.createElementNS "http://www.w3.org/1999/xhtml" "canvas"
-  let _ : Element ← doc.createElementNS tag "svg"
+  let _ : Element ← doc.createElementNS name "svg"
   let _ : Element ← doc.createElementNS (Js.Nullable.ofJs name) name
   -- Without an expected type, null and a named namespace still give the right view.
   let bare ← doc.createElementNS (← Js.Nullable.null) "name"
@@ -1309,7 +1310,7 @@ example (doc : Document) (root : Element) (tag : String) (name : Js.String) : Do
 -- A loop also runs under a monad transformer.
 example (root : Element) : StateT Nat DomM Unit := do
   for input in ← root.querySelectorAll "input" do
-    if ← input.hasAttribute js#"checked" then modify (· + 1)
+    if ← input.hasAttribute "checked" then modify (· + 1)
 
 example (_doc : Document) : True := by
   fail_if_success have _ : DomM HTMLInputElement := _doc.createElement "canvas"
@@ -1330,7 +1331,7 @@ example (Widget : Type) [JsHandleView Widget] [Js.Cast DomM Widget] (doc : Docum
 maps do. A listener may also take a base type. -/
 
 example (input : HTMLInputElement) (win : Window) (target : EventTarget) (signal : AbortSignal)
-    (name : String) (general : Event → DomM Unit) (mouse : MouseEvent → DomM Unit)
+    (name : Js.Name) (general : Event → DomM Unit) (mouse : MouseEvent → DomM Unit)
     (listener : EventListener) : DomM Unit := do
   input.addEventListener "keydown" (options := ← js%{ signal }) fun ev => do
     let _ ← ev.getKey
@@ -1350,7 +1351,7 @@ example (input : HTMLInputElement) (win : Window) (target : EventTarget) (signal
   input.addEventListener "input" fun (ev : Event) => ev.preventDefault
   input.addEventListener "my-event" fun (ev : Event) => ev.preventDefault
   input.addEventListener name fun (ev : Event) => ev.preventDefault
-  input.addEventListener js#"click" fun (ev : Event) => ev.preventDefault
+  input.addEventListener "click" fun (ev : Event) => ev.preventDefault
   input.addEventListenerHandle "click" listener
   input.removeEventListener "click" listener
   -- As in JavaScript, one object serves for adding and removing.
@@ -1358,6 +1359,43 @@ example (input : HTMLInputElement) (win : Window) (target : EventTarget) (signal
   input.addEventListenerHandle "click" listener options
   input.removeEventListener "click" listener options
   input.addEventListener "keydown" (options := ← js%{ signal := some signal }) general
+
+/-! A name takes a constant as plain text, or a JavaScript string. Lean text that is not a
+constant is not converted, because that costs time on each call. -/
+
+abbrev storageKey := "todos"
+
+def labelled (element : Element) (name : Js.Name) (value : Js.String) : DomM Unit :=
+  element.setAttribute name value
+
+example (element : HTMLElement) (style : CSSStyleDeclaration) (object : Js.Object) (storage : Storage)
+    (headers : Headers) (doc : Document) (name value : Js.String) : DomM Unit := do
+  element.setAttribute "aria-label" value
+  element.setAttribute name value
+  labelled element "aria-label" value
+  labelled element name value
+  discard <| element.getAttribute ""
+  discard <| element.getAttribute "data-é😀\n"
+  style.setProperty "--accent" (.ofJs value)
+  object.set "title" value
+  discard <| Js.Object.get object "title"
+  storage.setItem storageKey value
+  headers.set "Content-Type" value
+  discard <| doc.getElementById "app"
+  discard <| (← element.getDataset).get "itemId"
+  (← element.getClassList).add "active"
+  discard <| Event.create "change"
+
+example (_element : Element) (_target : EventTarget) (_doc : Document) (_text : String) (_value : Js.String)
+    (_listener : EventListener) : True := by
+  fail_if_success have _ : DomM Unit := _element.setAttribute _text _value
+  fail_if_success have _ : DomM Unit := _element.setAttribute ("data-" ++ _text) _value
+  fail_if_success have _ : DomM Unit := _element.setAttribute s!"data-{_text}" _value
+  fail_if_success have _ : DomM Unit := _element.setAttribute "title" _text
+  fail_if_success have _ : DomM Event := Event.create _text
+  fail_if_success have _ : DomM Unit := _target.addEventListenerHandle _text _listener
+  fail_if_success have _ : DomM Element := _doc.createElement _text
+  trivial
 
 /-- A helper of your own, as in docs/guides/BROWSER.md. -/
 def onEach {σ event : Type} (elements : Array HTMLElement) (name : σ) [EventName name event]
@@ -1508,7 +1546,12 @@ run_meta do
   if wrapped.isEmpty then
     throwError "coercionsFrom positive control matched no Vir coercions from Js.String"
   let costly := #[``String, ``Substring.Raw, ``ByteArray, ``FloatArray, ``Array, ``List, ``Nat, ``Int, ``Lean.Json]
+  -- `Js.IsLiteral` limits this one to constants, which are converted once and kept.
+  let constantName := ``Js.instCoeDepStringNameOfIsLiteral
   let found ← coercionsFrom costly
+  unless found.contains constantName do
+    throwError "coercionsFrom did not find the coercion of constant names"
+  let found := found.erase constantName
   unless found.isEmpty do
     throwError "these coercions convert Lean data implicitly (see CONTRIBUTING.md): {found}"
   -- Positive control (Rule 2): verify camelCase naming and named-converter detection.
@@ -1554,7 +1597,7 @@ example (controller : AbortController) (error : Js.Error) (port sent : MessagePo
 -- A typed local gives a mixed argument list its element type.
 example (selection : Js.Any) (element : Element) : DomM Js.Any := do
   let args : Js.Array Js.Any ← js#[element, (← JsValue.ofBool true)]
-  Js.Object.callMethod selection js#"containsNode" args
+  Js.Object.callMethod selection "containsNode" args
 
 -- Lean values are never converted, a mutable array keeps its element type, and
 -- `Js.Any` does not narrow back by itself.

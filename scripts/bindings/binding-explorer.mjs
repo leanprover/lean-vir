@@ -15,7 +15,7 @@ import {
   loadBindingConfig,
   unsupportedEntryCoversSymbol,
 } from "./binding-config.mjs";
-import { buildGeneratedOperations } from "./binding-modalities.mjs";
+import { applyNames, buildGeneratedOperations } from "./binding-modalities.mjs";
 import { hostCalls } from "./optional-parameters.mjs";
 import { generateDescriptorFile } from "./typescript-descriptors.mjs";
 import { emitGeneratedFile, requiredValue } from "./tool-utils.mjs";
@@ -1010,10 +1010,9 @@ export function buildBindingExplorerReport(coverage, configs, typeScriptSurfaces
         const descriptor = typeScriptSurfaces.get(`${config.id}/${bindingRoot.id}`);
         return descriptor === undefined ? [] : [[bindingRoot.id, descriptor]];
       }));
-      for (const operation of buildGeneratedOperations(
-        config,
-        config.generation,
-        descriptorsByRoot,
+      for (const operation of applyNames(
+        buildGeneratedOperations(config, config.generation, descriptorsByRoot),
+        config.generation.names,
       )) {
         const operations = generatedByGroup.get(operation.group) ?? [];
         operations.push(operation);

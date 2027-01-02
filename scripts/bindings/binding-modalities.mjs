@@ -1237,6 +1237,24 @@ function functionOperation(config, root, mapping, symbol, generation, profile, t
   };
 }
 
+// A constant name, such as an attribute, is written as plain text. `Js.Name` accepts it.
+export function applyNames(operations, names = {}) {
+  const unused = new Set(Object.keys(names));
+  const named = operations.map((operation) => {
+    const name = names[operation.host.target];
+    if (name === undefined) return operation;
+    unused.delete(operation.host.target);
+    const index = operation.arguments.findIndex((argument) => argument.name === name);
+    if (operation.arguments[index]?.type !== "Lean.Vir.Js.String") {
+      throw new Error(`${operation.host.target} has no Js.String argument ${name}`);
+    }
+    const argument = { ...operation.arguments[index], type: "Lean.Vir.Js.Name" };
+    return { ...operation, arguments: operation.arguments.with(index, argument) };
+  });
+  if (unused.size !== 0) throw new Error(`names for unknown targets: ${[...unused].join(", ")}`);
+  return named;
+}
+
 export function buildGeneratedOperations(config, generation, descriptorsByRoot) {
   const profile = validateGenerationProfile(generation, `${config.id} generation`);
   const generatedMembers = new Set(generation.members);

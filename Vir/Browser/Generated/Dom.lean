@@ -20,14 +20,14 @@ namespace CSSStyleDeclaration
 @[vir_js "browser.cssStyleDeclaration.getPropertyValue"]
 opaque getPropertyValue
     (cssStyleDeclaration : @& CSSStyleDeclaration)
-    (property : @& Lean.Vir.Js.String) :
+    (property : @& Lean.Vir.Js.Name) :
     DomM (Lean.Vir.Js.String)
 
 /-- Native method `CSSStyleDeclaration.removeProperty`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L6582). -/
 @[vir_js "browser.cssStyleDeclaration.removeProperty"]
 opaque removeProperty
     (cssStyleDeclaration : @& CSSStyleDeclaration)
-    (property : @& Lean.Vir.Js.String) :
+    (property : @& Lean.Vir.Js.Name) :
     DomM (Lean.Vir.Js.String)
 
 @[vir_js "browser.cssStyleDeclaration.setProperty"]
@@ -49,7 +49,7 @@ private opaque setPropertyWithPriorityRaw
 @[inline]
 def setProperty
     (declaration : @& CSSStyleDeclaration)
-    (property : @& Lean.Vir.Js.String)
+    (property : @& Lean.Vir.Js.Name)
     (value : @& Lean.Vir.Js.Nullable Lean.Vir.Js.String)
     (priority : Option Lean.Vir.Js.String := _root_.Option.none) :
     DomM Unit := do
@@ -77,7 +77,7 @@ opaque getDocumentElement
 @[vir_js "browser.document.getElementById"]
 opaque getElementById
     (document : @& Document)
-    (elementId : @& Lean.Vir.Js.String) :
+    (elementId : @& Lean.Vir.Js.Name) :
     DomM (Lean.Vir.Js.Nullable (Element))
 
 /-- Native getter `Document.title`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12848). -/
@@ -245,7 +245,7 @@ namespace DOMStringMap
 @[vir_js "browser.domStringMap.get"]
 opaque get
     (map : @& DOMStringMap)
-    (name : @& Lean.Vir.Js.String) :
+    (name : @& Lean.Vir.Js.Name) :
     DomM (Lean.Vir.Js.UndefinedOr Lean.Vir.Js.String)
 
 end DOMStringMap
@@ -256,21 +256,21 @@ namespace DOMTokenList
 @[vir_js "browser.domTokenList.add"]
 opaque add
     (tokenList : @& DOMTokenList)
-    (className : @& Lean.Vir.Js.String) :
+    (className : @& Lean.Vir.Js.Name) :
     DomM Unit
 
 /-- Native method `DOMTokenList.contains`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12171). -/
 @[vir_js "browser.domTokenList.contains"]
 opaque contains
     (domTokenList : @& DOMTokenList)
-    (token : @& Lean.Vir.Js.String) :
+    (token : @& Lean.Vir.Js.Name) :
     DomM (Bool)
 
 /-- Call policy: The selected one-token call passes the exact DOMTokenList receiver and token unchanged; additional variadic tokens remain an explicit coverage gap. Throws a SyntaxError DOMException for an empty token, or an InvalidCharacterError DOMException for a token with ASCII whitespace. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L12183). -/
 @[vir_js "browser.domTokenList.remove"]
 opaque remove
     (tokenList : @& DOMTokenList)
-    (className : @& Lean.Vir.Js.String) :
+    (className : @& Lean.Vir.Js.Name) :
     DomM Unit
 
 @[vir_js "browser.domTokenList.toggle"]
@@ -290,7 +290,7 @@ private opaque toggleForceRaw
 @[inline]
 def toggle
     (tokenList : @& DOMTokenList)
-    (token : @& Lean.Vir.Js.String)
+    (token : @& Lean.Vir.Js.Name)
     (force : Option Bool := _root_.Option.none) :
     DomM (Bool) := do
   if let .some force := force then
@@ -330,7 +330,7 @@ opaque getClientTop
 @[vir_js "browser.element.getAttribute"]
 opaque getAttribute
     (element : @& Element)
-    (qualifiedName : @& Lean.Vir.Js.String) :
+    (qualifiedName : @& Lean.Vir.Js.Name) :
     DomM (Lean.Vir.Js.Nullable Lean.Vir.Js.String)
 
 /-- Specialization policy: Returns the exact native array of attribute names. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13693). -/
@@ -355,7 +355,7 @@ opaque getClientRects
 @[vir_js "browser.element.hasAttribute"]
 opaque hasAttribute
     (element : @& Element)
-    (qualifiedName : @& Lean.Vir.Js.String) :
+    (qualifiedName : @& Lean.Vir.Js.Name) :
     DomM (Bool)
 
 /-- Native getter `Element.innerHTML`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L13570). -/
@@ -401,7 +401,7 @@ opaque remove
 @[vir_js "browser.element.removeAttribute"]
 opaque removeAttribute
     (element : @& Element)
-    (qualifiedName : @& Lean.Vir.Js.String) :
+    (qualifiedName : @& Lean.Vir.Js.Name) :
     DomM Unit
 
 @[vir_js "browser.element.scrollIntoViewWithoutOptions"]
@@ -441,7 +441,7 @@ opaque getScrollTop
 @[vir_js "browser.element.setAttribute"]
 opaque setAttribute
     (element : @& Element)
-    (qualifiedName : @& Lean.Vir.Js.String)
+    (qualifiedName : @& Lean.Vir.Js.Name)
     (value : @& Lean.Vir.Js.String) :
     DomM Unit
 
@@ -1047,7 +1047,7 @@ opaque insertBefore
 @[vir_js "browser.domStringMap.delete"]
 opaque deleteDatasetEntry
     (map : @& DOMStringMap)
-    (name : @& Lean.Vir.Js.String) :
+    (name : @& Lean.Vir.Js.Name) :
     DomM (Bool)
 
 end Internal

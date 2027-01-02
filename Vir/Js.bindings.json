@@ -39,6 +39,12 @@
       }
     },
     "resources": {},
+    "names": {
+      "js.object.callMethod": "key",
+      "js.object.get": "name",
+      "js.object.hasOwn": "key",
+      "js.object.set": "name"
+    },
     "protocolOperations": [
       {
         "id": "js.string.indexOf", "group": "string", "target": "js.string.indexOf",

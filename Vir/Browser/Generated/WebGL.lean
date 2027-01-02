@@ -1295,7 +1295,7 @@ opaque enableVertexAttribArray
 opaque getAttribLocation
     (webGL2RenderingContext : @& WebGL2RenderingContext)
     (program : @& WebGLProgram)
-    (name : @& Lean.Vir.Js.String) :
+    (name : @& Lean.Vir.Js.Name) :
     DomM (Float)
 
 /-- Native method `WebGL2RenderingContext.getError`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L40232). -/
@@ -1339,7 +1339,7 @@ opaque getShaderParameter
 opaque getUniformLocation
     (webGL2RenderingContext : @& WebGL2RenderingContext)
     (program : @& WebGLProgram)
-    (name : @& Lean.Vir.Js.String) :
+    (name : @& Lean.Vir.Js.Name) :
     DomM (Lean.Vir.Js.Nullable WebGLUniformLocation)
 
 /-- Native method `WebGL2RenderingContext.linkProgram`. [TypeScript](https://unpkg.com/typescript@6.0.3/lib/lib.dom.d.ts#L40320). -/

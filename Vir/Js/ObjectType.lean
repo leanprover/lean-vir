@@ -300,7 +300,7 @@ open Lean Elab Command in
   let fullName := if name.getId.getRoot == `_root_ then name
     else mkIdentFrom name (`_root_ ++ currNamespace ++ name.getId)
   let self ← `($fullName $args*)
-  let sub (suffix : Name) := mkIdentFrom name (fullName.getId ++ suffix)
+  let sub (suffix : Lean.Name) := mkIdentFrom name (fullName.getId ++ suffix)
   let ofHandle := sub `unsafeFromHandle
   -- The constructor of a private structure is private already.
   if vis?.any (·.raw.isOfKind ``Parser.Command.private) then

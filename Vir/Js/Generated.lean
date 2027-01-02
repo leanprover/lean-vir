@@ -1821,7 +1821,7 @@ This declaration is generated; edit the binding configuration.
 @[vir_js "js.object.callMethod"]
 opaque callMethod
     (receiver : @& Lean.Vir.Js.Any)
-    (key : @& Lean.Vir.Js.String)
+    (key : @& Lean.Vir.Js.Name)
     (args : @& Lean.Vir.Js.Array Lean.Vir.Js.Any) :
     RuntimeM (Lean.Vir.Js.Any)
 
@@ -1852,7 +1852,7 @@ def keys
 @[vir_js "js.object.hasOwn"]
 private opaque hasOwnRaw
     (object : @& Lean.Vir.Js.Any)
-    (key : @& Lean.Vir.Js.String) :
+    (key : @& Lean.Vir.Js.Name) :
     RuntimeM (Bool)
 
 /--
@@ -1871,7 +1871,7 @@ def hasOwn
     {α : Type}
     [Lean.Vir.JsHandleView α]
     (object : @& α)
-    (key : @& Lean.Vir.Js.String) :
+    (key : @& Lean.Vir.Js.Name) :
     RuntimeM (Bool) :=
   hasOwnRaw (Lean.Vir.JsHandleView.unsafeCast object) key
 
@@ -1892,7 +1892,7 @@ opaque empty : RuntimeM (Lean.Vir.Js.Object)
 @[vir_js "js.object.set"]
 private opaque setRaw
     (object : @& Lean.Vir.Js.Object)
-    (name : @& Lean.Vir.Js.String)
+    (name : @& Lean.Vir.Js.Name)
     (value : @& Lean.Vir.Js.Any) :
     RuntimeM Unit
 
@@ -1912,7 +1912,7 @@ def set
     {α : Type}
     [Lean.Vir.JsHandleView α]
     (object : @& Lean.Vir.Js.Object)
-    (name : @& Lean.Vir.Js.String)
+    (name : @& Lean.Vir.Js.Name)
     (value : @& α) :
     RuntimeM Unit :=
   setRaw object name (Lean.Vir.JsHandleView.unsafeCast value)
@@ -1920,7 +1920,7 @@ def set
 @[vir_js "js.object.get"]
 private opaque getRaw
     (object : @& Lean.Vir.Js.Any)
-    (name : @& Lean.Vir.Js.String) :
+    (name : @& Lean.Vir.Js.Name) :
     RuntimeM (Lean.Vir.Js.Any)
 
 /--
@@ -1939,7 +1939,7 @@ def get
     {object : Type}
     [Lean.Vir.JsHandleView object]
     (object : @& object)
-    (name : @& Lean.Vir.Js.String) :
+    (name : @& Lean.Vir.Js.Name) :
     RuntimeM (Lean.Vir.Js.Any) :=
   getRaw (Lean.Vir.JsHandleView.unsafeCast object) name
 

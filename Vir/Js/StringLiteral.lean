@@ -18,6 +18,20 @@ namespace Lean.Vir.Js
 is used and then kept. -/
 scoped macro:max "js#" value:str : term => `(Lean.Vir.JsValue.Internal.literal $value)
 
+/-- The bytes are known while compiling. Lean computes those of a text literal only. -/
+class Internal.KnownBytes (bytes : List UInt8) : Prop where
+
+instance : Internal.KnownBytes (no_index []) := ⟨⟩
+instance (byte : UInt8) (bytes : List UInt8) : Internal.KnownBytes (no_index (byte :: bytes)) := ⟨⟩
+
+/-- `text` is a literal such as `"title"`, and not a variable or a computed text. -/
+class IsLiteral (text : _root_.String) : Prop where
+
+instance (text : _root_.String) [Internal.KnownBytes text.toByteArray.data.toList] : IsLiteral text := ⟨⟩
+
+@[inline] instance (text : _root_.String) [IsLiteral text] : CoeDep _root_.String text Name :=
+  ⟨⟨Lean.Vir.JsValue.Internal.literal text⟩⟩
+
 /-- Native template interpolation: embedded Js values undergo JavaScript ToString
 left-to-right, once each. Literal syntax uses Lean's interpolation escapes. -/
 scoped syntax:max "js#!" interpolatedStr(term) : term

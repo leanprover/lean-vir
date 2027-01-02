@@ -349,7 +349,7 @@ def uiRenameFromDom : DomM PetState := do
 open Lean.Vir.Browser (AbortSignal Document)
 open scoped Lean.Vir.Js
 
-private def mountCallback (signal : AbortSignal) (selector event : String)
+private def mountCallback (signal : AbortSignal) (selector : String) (event : Lean.Vir.Js.Name)
     (callback : DomM PetState) : DomM Unit := do
   let doc ← Document.current
   let some element := Lean.Vir.Js.Nullable.toOption (← doc.querySelector selector)
@@ -574,11 +574,11 @@ def eyeStyleFor (state : Tamagotchi.PetState) (screen : String) (left : Bool) : 
     "position" := js#"absolute", "top" := (← JsValue.ofString baseTop)
   }
   Js.Object.set style (← JsValue.ofString horizontal) (← JsValue.ofString horizontalValue)
-  Js.Object.set style js#"background" (← JsValue.ofString screen)
-  Js.Object.set style js#"borderRadius" js#"1px"
-  Js.Object.set style js#"width" (← JsValue.ofString width)
-  Js.Object.set style js#"height" (← JsValue.ofString height)
-  if !transform.isEmpty then Js.Object.set style js#"transform" (← JsValue.ofString transform)
+  Js.Object.set style "background" (← JsValue.ofString screen)
+  Js.Object.set style "borderRadius" js#"1px"
+  Js.Object.set style "width" (← JsValue.ofString width)
+  Js.Object.set style "height" (← JsValue.ofString height)
+  if !transform.isEmpty then Js.Object.set style "transform" (← JsValue.ofString transform)
   pure style
 
 def mouthStyleFor (state : Tamagotchi.PetState) (screen : String) : RuntimeM Js.Object := do
@@ -597,9 +597,9 @@ def mouthStyleFor (state : Tamagotchi.PetState) (screen : String) : RuntimeM Js.
       (baseLeft, baseTop, "11px", "6px", none, some ("2px solid " ++ screen), "0 0 8px 8px")
   let style ← js%{ "position" := js#"absolute", "left" := (← JsValue.ofString left), "top" := (← JsValue.ofString top),
     "width" := (← JsValue.ofString width), "height" := (← JsValue.ofString height) }
-  if let some border := border then Js.Object.set style js#"border" (← JsValue.ofString border)
-  if let some borderBottom := borderBottom then Js.Object.set style js#"borderBottom" (← JsValue.ofString borderBottom)
-  Js.Object.set style js#"borderRadius" (← JsValue.ofString borderRadius)
+  if let some border := border then Js.Object.set style "border" (← JsValue.ofString border)
+  if let some borderBottom := borderBottom then Js.Object.set style "borderBottom" (← JsValue.ofString borderBottom)
+  Js.Object.set style "borderRadius" (← JsValue.ofString borderRadius)
   pure style
 
 def signalText : Tamagotchi.Mood → String
@@ -669,8 +669,8 @@ def deviceButtonStyle (left right : Option String) : RuntimeM Js.Object := do
     "height" := js#"16px", "border" := js#"2px solid #6d2b34", "borderRadius" := js#"50%",
     "background" := js#"#ffe6c9", "boxShadow" := js#"inset 0 -3px 0 rgba(109, 43, 52, 0.16)" }
   match left, right with
-  | some value, _ => Js.Object.set style js#"left" (← JsValue.ofString value)
-  | none, some value => Js.Object.set style js#"right" (← JsValue.ofString value)
+  | some value, _ => Js.Object.set style "left" (← JsValue.ofString value)
+  | none, some value => Js.Object.set style "right" (← JsValue.ofString value)
   | none, none => pure ()
   pure style
 

@@ -38,17 +38,17 @@ def request (session : Infoview.RpcSession) (method : Js.String)
 
 /-- Both projections preserve the exact nested values registered by the RPC client. -/
 def reference (reply : Js Reply) : RuntimeM Js.Any := do
-  Js.Object.get reply js#"ref"
+  Js.Object.get reply "ref"
 
 /-- Checks the projected primitive string; malformed fields fail without coercion. -/
 def message (reply : Js Reply) : RuntimeM Js.String := do
-  Js.String.fromAny (← Js.Object.get reply js#"message")
+  Js.String.fromAny (← Js.Object.get reply "message")
 
 /-- Send the exact registered reference back to its owning RPC session. -/
 def readReference (session : Infoview.RpcSession) (reply : Js Reply) :
     RuntimeM (Js.Promise Js.String) := do
   let params ← Js.Object.empty
-  Js.Object.set params js#"ref" (← reference reply)
+  Js.Object.set params "ref" (← reference reply)
   Infoview.RpcSession.call session js#"RpcBrowserServer.read" params
 
 /-- A native React function component; constructing it once preserves hook identity. -/
@@ -83,8 +83,8 @@ private def renderView (child : FunctionComponent ((Props.WithData (Js Reply))))
   js#let (revisionValue, revisionSetter) ← Hooks.useState (α := Js Nat) (← JsValue.ofNat 0)
   let one ← JsValue.ofNat 1
   let changed ← Js.Function.ofLeanVoid fun (params : Js.Any) => do
-    let document ← Js.Object.get params js#"textDocument"
-    let uri ← Js.String.fromAny (← Js.Object.get document js#"uri")
+    let document ← Js.Object.get params "textDocument"
+    let uri ← Js.String.fromAny (← Js.Object.get document "uri")
     if ← Js.String.equal uri input.uri then
       let update ← Js.Function.ofLean fun previous => Js.Nat.add previous one
       Js.Function.callVoid revisionSetter (React.SetStateAction.ofUpdater update)
@@ -155,9 +155,9 @@ def render (component : FunctionComponent ((Props.WithData Input))) (input : Inp
 def WidgetView : RuntimeM (FunctionComponent Infoview.PanelWidgetProps) := do
   let child ← ResponseView
   let query ← Js.Object.empty
-  Js.Object.set query js#"message" js#"Hello from Lean"
-  Js.Object.set query js#"fail" (← JsValue.ofBool false)
-  Js.Object.set query js#"waitForCancellation" (← JsValue.ofBool false)
+  Js.Object.set query "message" js#"Hello from Lean"
+  Js.Object.set query "fail" (← JsValue.ofBool false)
+  Js.Object.set query "waitForCancellation" (← JsValue.ofBool false)
   FunctionComponent.ofLean fun props => do
     let session ← Infoview.useRpcSession
     let pos ← Infoview.PanelWidgetProps.pos props

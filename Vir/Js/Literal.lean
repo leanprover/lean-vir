@@ -170,7 +170,7 @@ private meta def finishRun (object : Lean.Ident) (always := false) :
 
 open Lean Elab Term Meta in
 /-- Offers property names wherever a name can be written, before any error is reported. -/
-private meta def completeEntries (type : Name) (opening list closing : Syntax) : TermElabM Unit := do
+private meta def completeEntries (type : Lean.Name) (opening list closing : Syntax) : TermElabM Unit := do
   let mut start? := opening.getTailPos?
   for item in list.getArgs do
     if item.isAtom then
