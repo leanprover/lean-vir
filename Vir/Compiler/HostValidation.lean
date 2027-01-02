@@ -22,7 +22,6 @@ open Vir.Interface
 public inductive HostImportBoundaryError where
   | unsupportedArgument (name : String) (type : InterfaceType)
   | unsupportedResult (type : InterfaceType)
-  | pureResource (target : String)
   | invalidExplicitConversion (target : String)
   | invalidLeanReferenceIntrinsic (target : String)
   | invalidJsonSafeDecoderIntrinsic
@@ -67,9 +66,6 @@ public def HostImportBoundaryError.toMessageData : HostImportBoundaryError → L
       m!"unsupported JavaScript import argument `{name}`: {hostBoundaryTypeDiagnostic type}"
   | .unsupportedResult type =>
       m!"unsupported JavaScript import result: {hostBoundaryTypeDiagnostic type}"
-  | .pureResource target =>
-      m!"`{target}` returns a JavaScript value, so its result type must be an action such as \
-        `Lean.Vir.RuntimeM`. Lean may evaluate a pure import once and reuse the value"
   | .invalidExplicitConversion target =>
       m!"declaration is marked with `@[vir_js_explicit_conversion]`, but `{target}` does not \
         convert between exactly one `Lean.Vir.Js ...` resource and one Lean value"
@@ -196,9 +192,7 @@ public def validateHostImportBoundary
               some (.unsupportedArgument arg.name arg.type) with
         | some error => .error error
         | none =>
-            if signature.effect == .pure && isJsResource signature.result then
-              .error (.pureResource target)
-            else if isJsBoundaryValueType signature.result then
+            if isJsBoundaryValueType signature.result then
               .ok .hostResource
             else
               .error (.unsupportedResult signature.result)

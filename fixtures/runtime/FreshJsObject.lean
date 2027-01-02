@@ -20,15 +20,15 @@ private instance : ShapeEvidence Lean.Vir.Js.Object := ⟨True.intro⟩
 private opaque proofId {α : Type} [ShapeEvidence α] (_h : True)
     (value : @& Lean.Vir.Js.Object) : Lean.Vir.RuntimeM Lean.Vir.Js.Object
 
-@[vir_js "test.js.pureProofCheck"]
-private opaque pureProofCheck {α : Type} [ShapeEvidence α]
-    (value : @& Lean.Vir.Js.Object) : Bool
+@[vir_js "test.js.pureProofId"]
+private opaque pureProofId {α : Type} [ShapeEvidence α]
+    (value : @& Lean.Vir.Js.Object) : Lean.Vir.Js.Object := value
 
 def freshProofId (value : Lean.Vir.Js.Object) : Lean.Vir.RuntimeM Lean.Vir.Js.Object :=
   proofId (α := Lean.Vir.Js.Object) True.intro value
 
-def freshPureProofCheck (value : Lean.Vir.Js.Object) : Bool :=
-  pureProofCheck (α := Lean.Vir.Js.Object) value
+def freshPureProofId (value : Lean.Vir.Js.Object) : Lean.Vir.Js.Object :=
+  pureProofId (α := Lean.Vir.Js.Object) value
 
 def freshProofContinuation (value : Lean.Vir.Js.Object) : Lean.Vir.RuntimeM Lean.Vir.Js.Object := do
   let result ← freshProofId value

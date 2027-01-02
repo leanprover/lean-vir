@@ -248,9 +248,9 @@ export async function runHostPackageSmoke({ freshDir, wasmBytes }) {
         if (failProofCall) throw proofFailure;
         return args[0];
       },
-      "test.js.pureProofCheck": (...args) => {
+      "test.js.pureProofId": (...args) => {
         assert.equal(args.length, 1, "pure imports also skip the proof prefix");
-        return args[0].exact;
+        return args[0];
       },
     },
   }).createRuntime({ irPackageSet: [await readFile(jsObjectPackage)] });
@@ -279,7 +279,7 @@ export async function runHostPackageSmoke({ freshDir, wasmBytes }) {
   assert.equal(jsObjectRuntime.call("freshJsLengthNatArray", jsArray), 3n);
   for (const [target, prefix, arity, effect] of [
     ["test.js.proofId", 3, 5, "runtime"],
-    ["test.js.pureProofCheck", 2, 3, "pure"],
+    ["test.js.pureProofId", 2, 3, "pure"],
   ]) {
     const entry = jsObjectRuntime.interfaceManifest.hostImports.find(entry => entry.target === target);
     assert.equal(entry?.erasedPrefixArgs, prefix);
@@ -290,7 +290,7 @@ export async function runHostPackageSmoke({ freshDir, wasmBytes }) {
   // Identity and error transport are independent of the phantom payload shape.
   const proofValue = Object.freeze({ exact: true });
   assert.equal(jsObjectRuntime.call("freshProofId", proofValue), proofValue);
-  assert.equal(jsObjectRuntime.call("freshPureProofCheck", proofValue), true);
+  assert.equal(jsObjectRuntime.call("freshPureProofId", proofValue), proofValue);
   assert.equal(jsObjectRuntime.call("freshProofContinuation", proofValue), proofValue);
   assert.equal(proofCalls, 3);
   failProofCall = true;
