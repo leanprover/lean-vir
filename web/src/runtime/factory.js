@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
+import { hostKeys, snapshotHostOptions } from "./host-state.js";
 import { asBytes } from "./vir-codec.js";
 import { fetchIrPackageSet, resolvePackageSetInput } from "./factory-core.js";
 import { installInitialPackageSet, instantiateRuntimeModule } from "./instance.js";
@@ -53,6 +54,23 @@ export function debugWasmUrlFor(wasmUrl = VIR_WASM_RELEASE_FILE) {
     );
   }
   return `${value.slice(0, match.index)}.dev.wasm${match[2] ?? ""}`;
+}
+
+// Both SDK entry points use the same host selection as resource loaders.
+// Preserve the factory's existing validation of enumerable transport options.
+export function snapshotFactoryOptions(options, defaults, omit) {
+  const snapshot = snapshotHostOptions(options, defaults);
+  for (const key of Object.keys(options)) {
+    if (key !== omit && !hostKeys.includes(key)) snapshot[key] = options[key];
+  }
+  return snapshot;
+}
+
+export async function createRuntime(options, defaults) {
+  // A package belongs to a single runtime, never to the reusable factory.
+  const { irPackageSet } = options;
+  const factoryOptions = snapshotFactoryOptions(options, defaults, "irPackageSet");
+  return new VirRuntimeFactory(factoryOptions).createRuntime({ irPackageSet });
 }
 
 export class VirRuntimeFactory {
