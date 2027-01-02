@@ -262,6 +262,7 @@ def otherTypes (delay : Option Float) (item : Js.String) : RuntimeM Float := do
   let one ← pure 1
   let next := fun x => x + 1
   let _ : Row Js.String ← js%{ item, index := delay }
+  let _ : PanelOptions ← js%{ mode := item, once := one == 1 }
   return next (one + 0.5)
 
 def genericItem [JsHandleView α] (item : α) (index : Option Float) : RuntimeM (Row α) := js%{ item, index }
@@ -313,6 +314,10 @@ def literalText : RuntimeM (Row Js.String) := js%{ item := "text" }
 /-- error: this is Lean text. Convert it with `← text.toJs`, or write `js#"text"` if it is constant -/
 #guard_msgs in
 def openVariable (text : String) : RuntimeM Js.Object := js%{ item := text }
+
+/-- error: this is Lean text. Convert it with `← text.toJs`, or write `js#"text"` if it is constant -/
+#guard_msgs in
+def openOption (text : Option String) : RuntimeM Js.Object := js%{ item := text }
 
 /--
 error: Type mismatch

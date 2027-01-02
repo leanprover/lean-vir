@@ -45,8 +45,8 @@ Follow three rules for Lean↔JavaScript conversions in `Vir`:
    in their name (`Blob.ofString`, `Blob.ofBytes`, `Js.Array.ofArray`,
    `Js.Uint8Array.ofBytes`) and must not allocate nested throwaway `Js.Array`s
    when direct `.append` or `js#[...]` avoids them. Auxiliary options on
-   explicit converters still take JavaScript types (such as `Blob.ofString`'s
-   optional MIME `type : Option Js.String`).
+   explicit converters still take JavaScript types (such as the
+   `BlobPropertyBag` of `Blob.ofString`).
 3. **Bounded constant keys and enum tags are separate from caller conversions.**
    Small O(1) internal key/enum string conversions in wrappers such as
    `addEventListener`, and of choices such as `.post` in option objects, are kept simple for now and tracked separately as a

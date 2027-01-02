@@ -10,6 +10,8 @@ public import Vir.Js
 public import Vir.Browser.Generated
 public import Vir.Browser.Fetch
 public import Vir.Browser.Workers
+public meta import Vir.Js.Literal
+meta import Vir.Host
 
 public section
 
@@ -306,29 +308,22 @@ def DOMStringMap.set (map : DOMStringMap) (name value : Js.String) : DomM Unit :
 def DOMStringMap.delete (map : DOMStringMap) (name : Js.String) : DomM Unit := do
   discard <| Internal.deleteDatasetEntry map name
 
-open scoped Lean.Vir.Js in
 /-- Creates an event to dispatch, as `new Event(name, { bubbles: true })` does:
-`Event.create js#"change" (bubbles := true)`. -/
-def Event.create (name : Js.String) (bubbles cancelable composed : Bool := false) :
-    DomM Event := do
-  Internal.createEvent name (← js%{ bubbles, cancelable, composed })
-
-/-- The value of a `CustomEvent`: any JavaScript value, passed on without a copy. -/
-structure CustomEvent.Detail where
-  private mk ::
-  toJs : Js.Any
-
-@[inline] def CustomEvent.Detail.ofJs [JsHandleView α] (value : α) : CustomEvent.Detail :=
-  ⟨Js.erase value⟩
-
-@[inline] instance [JsHandleView α] : CoeHead α CustomEvent.Detail := ⟨CustomEvent.Detail.ofJs⟩
+`Event.create js#"change" (← js%{ bubbles := true })`. -/
+def Event.create (name : Js.String) (options : Option EventInit := none) : DomM Event := do
+  Internal.createEvent name (← Js.UndefinedOr.ofOption options)
 
 open scoped Lean.Vir.Js in
+/-- TypeScript's `CustomEventInit`. The detail is any JavaScript value, passed on without
+a copy. Create one with `js%{ ... }`. -/
+js_object CustomEventInit extends EventInit where
+  detail? : Js.Any
+
 /-- Creates an event that carries a JavaScript value, as `new CustomEvent(name, { detail })`
 does. Without a `detail`, or with `undefined`, `getDetail` gives `null`.
 
 ```
-let event ← CustomEvent.create js#"todo-added" (detail := title)
+let event ← CustomEvent.create js#"todo-added" (← js%{ detail := title })
 discard <| target.dispatchEvent event
 ```
 
@@ -340,10 +335,10 @@ target.addEventListener "todo-added" fun ev => do
   let some title ← (← ev.getDetail).as? Js.String | return
 ```
 -/
-def CustomEvent.create (name : Js.String) (detail : Option CustomEvent.Detail := none)
-    (bubbles cancelable composed : Bool := false) : DomM CustomEvent := do
+def CustomEvent.create (name : Js.String) (options : Option CustomEventInit := none) :
+    DomM CustomEvent := do
   Internal.createCustomEvent name
-    (← js%{ bubbles, cancelable, composed, detail := detail.map (·.toJs) })
+    (← Js.UndefinedOr.ofOption (options.map fun options => (options : EventInit)))
 
 /-- The event a listener receives for a name. A name in `EventMap` gives its own
 view, as TypeScript's event maps do. Any other Lean or JavaScript string gives
@@ -376,30 +371,25 @@ custom `Symbol.iterator` is ignored. -/
 
 namespace EventTarget
 
-open scoped Lean.Vir.Js
-
 /-- Registers a listener object, which `removeEventListener` can take later. Use
-`addEventListener` for a Lean function. Pass a native signal to have the browser
-remove it on abort. As in JavaScript, repeating the same event, listener and capture
-does not create a second registration or change its options. For `once` and
-`passive`, see `addEventListener`. -/
+`addEventListener` for a Lean function, and for the options. As in JavaScript, repeating
+the same event, listener and `capture` does not create a second registration or change
+its options. -/
 @[inline] def addEventListenerHandle {σ : Type} (target : @& EventTarget) (name : σ)
     {event : Type} [eventName : EventName name event] (listener : @& EventListener)
-    (capture : Bool := false) (signal : Option AbortSignal := none) (once : Bool := false)
-    (passive : Option Bool := none) : DomM Unit := do
-  let options : Js.Any ← js%{
-    capture, signal := signal, once := if once then some true else none, passive := passive }
-  Internal.addEventListener target (← eventName.text) listener options
+    (options : Option AddEventListenerOptions := none) : DomM Unit := do
+  Internal.addEventListener target (← eventName.text) listener (← Js.UndefinedOr.ofOption options)
 
 /-- Listens with a Lean function, typed by the event name: in
 `input.addEventListener "keydown" fun ev => ...`, `ev` is a `KeyboardEvent`.
 The function may also take a base type such as `Event`. Without an annotation, a
 body that passes `ev` to a function on `Event` makes `ev` an `Event`, so write
-`fun (ev : KeyboardEvent) => ...` there. Pass a signal to stop
-listening on abort: `el.addEventListener "click" (signal := signal) fun ev => ...`.
-With `(once := true)` the browser removes the listener after its first event. With
-`(passive := true)` the listener promises not to call `preventDefault`. Pass
-`(passive := false)` to call it for `wheel` or touch events on the window or the
+`fun (ev : KeyboardEvent) => ...` there.
+The options are an object, as in JavaScript. They come last, or before a long function
+by name: `el.addEventListener "click" (options := ← js%{ signal }) fun ev => ...`.
+A `signal` stops listening on abort. With `once := true` the browser removes the
+listener after its first event. With `passive := true` the listener promises not to call
+`preventDefault`. Write `passive := false` to call it for `wheel` or touch events on the window or the
 page body, where browsers assume a passive listener.
 Unlike in JavaScript, passing the same function twice listens twice, because each
 call makes a new listener. To avoid that, or to remove the listener by hand, make one with
@@ -408,20 +398,20 @@ An event of another type, such as `new Event("click")` from a script, throws a
 `TypeError` that the browser reports, and the function does not run. -/
 def addEventListener {σ : Type} (target : EventTarget) (name : σ) {event arg : Type}
     [eventName : EventName name event] [handler : HandlerArg event arg]
-    (listener : arg → DomM Unit) (capture : Bool := false)
-    (signal : Option AbortSignal := none) (once : Bool := false)
-    (passive : Option Bool := none) : DomM Unit := do
+    (listener : arg → DomM Unit) (options : Option AddEventListenerOptions := none) :
+    DomM Unit := do
   let mut callback ← DomM.domCallback fun event => do
     listener (← handler.fromEvent eventName.narrow event)
-  if let some signal := signal then callback ← signal.unlessAborted callback
-  target.addEventListenerHandle (← eventName.text) (JsHandleView.unsafeCast callback) capture signal
-    once passive
+  if let some options := options then
+    if let some signal ← options.signal then callback ← signal.unlessAborted callback
+  target.addEventListenerHandle (← eventName.text) (JsHandleView.unsafeCast callback) options
 
-/-- Removes the exact listener registered with the same event name and capture flag. -/
+/-- Removes the exact listener registered with the same event name and `capture` option.
+The options given to `addEventListenerHandle` work here too. -/
 @[inline] def removeEventListener {σ : Type} (target : @& EventTarget) (name : σ)
     {event : Type} [eventName : EventName name event] (listener : @& EventListener)
-    (capture : Bool := false) : DomM Unit := do
-  Internal.removeEventListener target (← eventName.text) listener capture
+    (options : Option EventListenerOptions := none) : DomM Unit := do
+  Internal.removeEventListener target (← eventName.text) listener (← Js.UndefinedOr.ofOption options)
 
 end EventTarget
 

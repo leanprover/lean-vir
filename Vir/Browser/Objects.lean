@@ -46,4 +46,25 @@ js_object RequestInit where
   referrerPolicy? : ReferrerPolicy
   signal? : AbortSignal
 
+/-- TypeScript's `EventListenerOptions`. Create one with `js%{ ... }`. -/
+js_object EventListenerOptions where
+  capture? : Bool
+
+/-- TypeScript's `AddEventListenerOptions`. Create one with `js%{ ... }`. -/
+js_object AddEventListenerOptions extends EventListenerOptions where
+  once? : Bool
+  passive? : Bool
+  signal? : AbortSignal
+
+/-- TypeScript's `EventInit`. Create one with `js%{ ... }`. -/
+js_object EventInit where
+  bubbles? : Bool
+  cancelable? : Bool
+  composed? : Bool
+
+/-- TypeScript's `BlobPropertyBag`. Create one with `js%{ ... }`. -/
+js_object BlobPropertyBag where
+  endings? : EndingType
+  type? : Lean.Vir.Js.String
+
 end Lean.Vir.Browser

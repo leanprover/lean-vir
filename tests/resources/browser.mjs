@@ -697,7 +697,7 @@ try {
       const optionLog = [], optionReports = [];
       const nativeAdd = optionTarget.addEventListener;
       optionTarget.addEventListener = function (type, handler, options) {
-        optionLog.push([type, Object.entries(options).map(([key, value]) => key + '=' + (value instanceof AbortSignal ? 'signal' : value)).join()]);
+        optionLog.push([type, options && Object.entries(options).map(([key, value]) => key + '=' + (value instanceof AbortSignal ? 'signal' : value)).join()]);
         return nativeAdd.call(this, type, handler, options);
       };
       let clicks = 0;
@@ -714,10 +714,10 @@ try {
       // Repeating a listener does not change its options, so it keeps running.
       const listenerOptions = optionReports.join() === 'a' && prevented && !preventedAfter && clicks === 2 &&
         JSON.stringify(optionLog) === JSON.stringify([
-          ['keydown', 'capture=false,once=true'], ['wheel', 'capture=false,passive=true'],
-          ['wheel', 'capture=true,signal=signal,passive=false'],
-          ['keyup', 'capture=false,signal=signal,once=true'], ['click', 'capture=false'],
-          ['click', 'capture=false,once=true,passive=true']]);
+          ['keydown', 'once=true'], ['wheel', 'passive=true'],
+          ['wheel', 'passive=false,capture=true,signal=signal'],
+          ['keyup', 'once=true,signal=signal'], ['click', undefined],
+          ['click', 'once=true,passive=true']]);
 
       const typedTarget = new EventTarget();
       const typedController = new AbortController();

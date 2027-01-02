@@ -369,7 +369,7 @@ namespace Internal
 @[vir_js "browser.blob.create"]
 opaque createBlob
     (parts : @& Lean.Vir.Js.Array Lean.Vir.Js.Any)
-    (options : @& Lean.Vir.Js.UndefinedOr Lean.Vir.Js.Object) :
+    (options : @& Lean.Vir.Js.UndefinedOr BlobPropertyBag) :
     DomM (Blob)
 
 /-- Native protocol operation `browser.fetch`. -/

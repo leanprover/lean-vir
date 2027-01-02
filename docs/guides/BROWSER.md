@@ -118,12 +118,13 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
 - **Event listeners** take a Lean function whose argument is typed by the event
   name, as TypeScript's event maps do:
   ```lean
-  input.addEventListener "keydown" (signal := signal) fun ev => do
+  input.addEventListener "keydown" (options := ← js%{ signal }) fun ev => do
     if (← JsValue.toString (← ev.getKey)) == "Enter" then ev.preventDefault
   ```
-  The browser removes the listener when the signal aborts, or after its first event with
-  `(once := true)`. `(passive := true)` and `(capture := true)` work as in JavaScript.
-  Pass `(passive := false)` to call `preventDefault` in a `wheel` or touch listener on
+  The options are an object, as in JavaScript. They come last, or before a long function
+  by name, as here. The browser removes the listener when the signal aborts, or after its
+  first event with `once := true`. `passive` and `capture` work as in JavaScript.
+  Write `passive := false` to call `preventDefault` in a `wheel` or touch listener on
   the window or the page body. A literal name gives the
   event type that TypeScript declares, or its closest base class with a native
   check. For example, `drop` gives a `MouseEvent`, since `DragEvent` has no Lean view
@@ -157,23 +158,23 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   With `(name : String)` and no `EventName`, `ev` is only an `Event`.
 - **Listener objects:** To remove a listener without a signal, create it with
   `EventListener.ofLean`. Then pass it to `addEventListenerHandle` and
-  `removeEventListener` with the same target, event name and capture flag
-  (default `false`). Native duplicate registration rules apply.
+  `removeEventListener` with the same target, event name and `capture`
+  option. You can pass both the same options object. Native duplicate registration rules apply.
 - **Your own events:** Create a target with `EventTarget.create`, or use an element.
   A `CustomEvent` carries a JavaScript value:
   ```lean
-  let event ← CustomEvent.create js#"todo-added" (detail := title)
+  let event ← CustomEvent.create js#"todo-added" (← js%{ detail := title })
   discard <| target.dispatchEvent event
   ```
   Its listener receives an `Event`. Narrow it to read the value. For a listener owned
   by a component, pass its abort signal so unmounting removes the listener.
   ```lean
-  target.addEventListener "todo-added" (signal := signal) fun ev => do
+  target.addEventListener "todo-added" (options := ← js%{ signal }) fun ev => do
     let some ev ← ev.as? CustomEvent | return
     let some title ← (← ev.getDetail).as? Js.String | return
     render title
   ```
-  `Event.create` makes a plain event, such as `Event.create js#"change" (bubbles := true)`.
+  `Event.create` makes a plain event, such as `Event.create js#"change" (← js%{ bubbles := true })`.
 - **Classes, dataset and markup:** `classList.toggle name (force := isDone)` adds or
   removes a class. `(← element.getDataset).get js#"itemId"` reads the `data-item-id`
   attribute, and `set` and `delete` change it.
@@ -266,9 +267,9 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   `FormData.create` (matching JavaScript's zero-argument constructors) and add
   entries with `append` or `set` (or parse a query string with
   `URLSearchParams.parse`). Build a `Blob` from native JavaScript parts with
-  `Blob.create (← js#[part1, part2]) (type := js#"text/csv")` (for mixed
+  `Blob.create (← js#[part1, part2]) (← js%{ type := js#"text/csv" })` (for mixed
   part types, annotate `let parts : Js.Array BlobPart ← js#[text, blob]`),
-  or convert Lean data explicitly with `Blob.ofString text (type := js#"text/csv")`
+  or convert Lean data explicitly with `Blob.ofString text (← js%{ type := js#"text/csv" })`
   and `Blob.ofBytes bytes`. Invalid header names or values throw a `TypeError`
   synchronously in `Headers.append` and `Headers.set` (wrap dynamic header
   updates in `try`), whereas network or invalid-request errors reject the

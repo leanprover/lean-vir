@@ -289,7 +289,7 @@ def useRovingFocus (group : Ref (Js.Nullable Element)) (items : Js.String) : Rea
       let skip := js#"-1"
       for item in members do
         item.setAttribute tab (if ← Js.strictEqual item current then zero else skip)
-      root.addEventListener "keydown" (signal := signal) fun event => do
+      root.addEventListener "keydown" (options := ← js%{ signal }) fun event => do
         let key ← JsValue.toString (← event.getKey)
         unless key ∈ ["ArrowLeft", "ArrowRight", "Home", "End"] do return
         -- Holding an arrow should keep moving focus. Activation owns repeat policy.
@@ -308,7 +308,7 @@ def useRovingFocus (group : Ref (Js.Nullable Element)) (items : Js.String) : Rea
         let some html ← item.as? HTMLElement | return
         event.preventDefault
         html.focus
-      root.addEventListener "focusin" (signal := signal) fun event => do
+      root.addEventListener "focusin" (options := ← js%{ signal }) fun event => do
         let some target ← (← event.getTarget).as? Element | return
         if (← itemIndex? members target).isNone then return
         if let some prior := Js.Nullable.toOption (← Ref.get stop) then
@@ -405,9 +405,9 @@ def useDismiss (anchor popup : Ref (Js.Nullable Element)) (active : Bool)
               if ← DOMNode.contains target origin then return false
       return true
     discard <| UI.addDismissLayer doc signal onDismiss (onOutside := onOutside)
-    doc.addEventListener "pointerdown" press (capture := true) (signal := signal)
-    doc.addEventListener "pointerup" release (capture := true) (signal := signal)
-    doc.addEventListener "pointercancel" release (capture := true) (signal := signal)
+    doc.addEventListener "pointerdown" press (← js%{ capture := true, signal })
+    doc.addEventListener "pointerup" release (← js%{ capture := true, signal })
+    doc.addEventListener "pointercancel" release (← js%{ capture := true, signal })
 
 private def setPixels (style : CSSStyleDeclaration) (name : Js.String) (n : Float) : DomM Unit := do
   style.setProperty name (Js.Nullable.ofJs (← JsValue.ofString s!"{n}px"))
@@ -501,12 +501,12 @@ private def attachFloating (signal : AbortSignal) (dispose : Js.Function0 Unit)
       unless ← hasSelection surface do schedule
   let window := (← Window.current).toEventTarget
   for target in #[origin.toEventTarget, surface.toEventTarget] do
-    target.addEventListener "pointerenter" (signal := signal) fun (_ : Event) => cancel
-    target.addEventListener "pointerleave" (signal := signal) fun (_ : Event) => schedule
-  surface.addEventListener "pointerdown" (capture := true) (signal := signal) fun (_ : Event) =>
+    target.addEventListener "pointerenter" (options := ← js%{ signal }) fun (_ : Event) => cancel
+    target.addEventListener "pointerleave" (options := ← js%{ signal }) fun (_ : Event) => schedule
+  surface.addEventListener "pointerdown" (options := ← js%{ capture := true, signal }) fun (_ : Event) =>
     pressed.set true
-  window.addEventListener "pointerup" up (capture := true) (signal := signal)
-  window.addEventListener "pointercancel" up (capture := true) (signal := signal)
+  window.addEventListener "pointerup" up (← js%{ capture := true, signal })
+  window.addEventListener "pointercancel" up (← js%{ capture := true, signal })
   -- The pointer may have left before this effect ran. Apply the same grace
   -- period as a normal exit, once per opening, never on an unrelated render.
   let checkEntry : DomM Unit := do

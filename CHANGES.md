@@ -27,6 +27,13 @@
    `Fetch.fetchWithInit` is removed: `RequestInit` takes any method, as in
    `method := js#"PROPFIND"`, and `js_object MyInit extends RequestInit` adds
    options. `element.focus` takes `preventScroll` and `focusVisible` (#450).
+ - [browser] `addEventListener`, `addEventListenerHandle`, `removeEventListener`,
+   `Event.create`, `CustomEvent.create` and the `Blob` constructors take an options
+   object, as in JavaScript. Change `target.addEventListener "click" (signal := signal) fun ...`
+   to `target.addEventListener "click" (options := ← js%{ signal }) fun ...`, and
+   `CustomEvent.create name (detail := value)` to
+   `CustomEvent.create name (← js%{ detail := value })`. `CustomEvent.Detail` is removed
+   (#467).
  - [browser] Choices such as `CanvasFillRule` and `InsertPosition` are JavaScript strings
    with a narrower type, as in TypeScript. `.evenodd` is unchanged, but `match`, `==` and
    `toString` are gone: compare with `← Js.strictEqual rule CanvasFillRule.evenodd`.

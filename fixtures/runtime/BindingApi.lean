@@ -1063,7 +1063,7 @@ example (part : Js.String) (bytes : Js.Uint8Array) (blob : Blob) : DomM Blob := 
   let _ ← Blob.create (← js#[bytes])
   let _ ← Blob.create (← js#[])
   let parts : Js.Array BlobPart ← js#[part, bytes, blob]
-  Blob.create parts (type := js#"application/octet-stream")
+  Blob.create parts (← js%{ type := js#"application/octet-stream" })
 example (url : URL) (body : Js.Uint8Array) (headers : Headers) : DomM (Js.Promise Response) := do
   fetch url (← js%{ body, headers })
 example : DomM (Js.Promise Response) := do
@@ -1102,8 +1102,7 @@ example (_url : URL) (_text : String) (_bytes : ByteArray) (_jsText : Js.String)
   fail_if_success have _ := URLSearchParams.create #[(_jsText, _jsText)]
   fail_if_success have _ := Blob.create #[_jsText]
   fail_if_success have _ : DomM Blob := do Blob.create (← js#[_text])
-  fail_if_success have _ := Blob.ofString _text (type := _text)
-  fail_if_success have _ := Blob.ofBytes _bytes (type := _text)
+  fail_if_success have _ : RuntimeM BlobPropertyBag := js%{ type := _text }
   fail_if_success have _ : RequestTarget := ⟨Js.erase _el⟩
   fail_if_success have _ : BlobPart := ⟨Js.erase _el⟩
   fail_if_success have _ : BodyInit := ⟨Js.erase _el⟩
@@ -1187,16 +1186,16 @@ example (title : Js.String) (render : Js.String → DomM Unit) : DomM Bool := do
     let some ev ← ev.as? CustomEvent | return
     let some title ← (← ev.getDetail).as? Js.String | return
     render title
-  let _ ← target.dispatchEvent (← Event.create js#"change" (bubbles := true))
-  target.dispatchEvent (← CustomEvent.create js#"todo-added" (detail := title))
+  let _ ← target.dispatchEvent (← Event.create js#"change" (← js%{ bubbles := true }))
+  target.dispatchEvent (← CustomEvent.create js#"todo-added" (← js%{ detail := title }))
 example (name : Js.String) (any : Js.Any) (value : Js.Object) (send : Bool) : DomM CustomEvent := do
   let _ ← CustomEvent.create name
-  let _ ← CustomEvent.create name (detail := any)
-  let _ ← CustomEvent.create name (detail := js#"text")
-  CustomEvent.create name (detail := if send then some value else none) (cancelable := true)
+  let _ ← CustomEvent.create name (← js%{ detail := any })
+  let _ ← CustomEvent.create name (← js%{ detail := js#"text" })
+  CustomEvent.create name (← js%{ detail := if send then some value else none, cancelable := true })
 example (_name : Js.String) (_text : String) (_items : Array Js.String) : True := by
-  fail_if_success have _ := CustomEvent.create _name (detail := _text)
-  fail_if_success have _ := CustomEvent.create _name (detail := _items)
+  fail_if_success have _ : RuntimeM CustomEventInit := js%{ detail := _text }
+  fail_if_success have _ : RuntimeM CustomEventInit := js%{ detail := _items }
   trivial
 example : RuntimeM Float := Js.Date.now
 
@@ -1333,14 +1332,14 @@ maps do. A listener may also take a base type. -/
 example (input : HTMLInputElement) (win : Window) (target : EventTarget) (signal : AbortSignal)
     (name : String) (general : Event → DomM Unit) (mouse : MouseEvent → DomM Unit)
     (listener : EventListener) : DomM Unit := do
-  input.addEventListener "keydown" (signal := signal) fun ev => do
+  input.addEventListener "keydown" (options := ← js%{ signal }) fun ev => do
     let _ ← ev.getKey
     ev.preventDefault
   input.addEventListener "click" fun ev => do let _ ← ev.getClientX
   win.addEventListener "popstate" fun ev => do let _ ← ev.getState
-  target.addEventListener "wheel" (capture := true) fun ev => do let _ ← ev.getDeltaY
-  target.addEventListener "wheel" (passive := false) fun ev => ev.preventDefault
-  input.addEventListener "click" (once := true) (signal := signal) fun _ => pure ()
+  target.addEventListener "wheel" (options := ← js%{ capture := true }) fun ev => do let _ ← ev.getDeltaY
+  target.addEventListener "wheel" (options := ← js%{ passive := false }) fun ev => ev.preventDefault
+  input.addEventListener "click" (options := ← js%{ once := true, signal }) fun _ => pure ()
   input.addEventListener "keydown" general
   -- A function on `Event` makes an unannotated argument an `Event`.
   input.addEventListener "keydown" fun ev => general ev
@@ -1354,6 +1353,11 @@ example (input : HTMLInputElement) (win : Window) (target : EventTarget) (signal
   input.addEventListener js#"click" fun (ev : Event) => ev.preventDefault
   input.addEventListenerHandle "click" listener
   input.removeEventListener "click" listener
+  -- As in JavaScript, one object serves for adding and removing.
+  let options : AddEventListenerOptions ← js%{ capture := true, once := true }
+  input.addEventListenerHandle "click" listener options
+  input.removeEventListener "click" listener options
+  input.addEventListener "keydown" (options := ← js%{ signal := some signal }) general
 
 /-- A helper of your own, as in docs/guides/BROWSER.md. -/
 def onEach {σ event : Type} (elements : Array HTMLElement) (name : σ) [EventName name event]

@@ -126,7 +126,7 @@ opaque addEventListener
     (target : @& EventTarget)
     (event : @& Lean.Vir.Js.String)
     (listener : @& EventListener)
-    (options : @& Lean.Vir.Js.Any) :
+    (options : @& Lean.Vir.Js.UndefinedOr AddEventListenerOptions) :
     DomM Unit
 
 /-- Native protocol operation `browser.eventTarget.removeEventListener`. -/
@@ -135,21 +135,21 @@ opaque removeEventListener
     (target : @& EventTarget)
     (event : @& Lean.Vir.Js.String)
     (listener : @& EventListener)
-    (capture : Bool) :
+    (options : @& Lean.Vir.Js.UndefinedOr EventListenerOptions) :
     DomM Unit
 
 /-- Native protocol operation `browser.event.create`. -/
 @[vir_js "browser.event.create"]
 opaque createEvent
     (type : @& Lean.Vir.Js.String)
-    (options : @& Lean.Vir.Js.Object) :
+    (options : @& Lean.Vir.Js.UndefinedOr EventInit) :
     DomM (Event)
 
 /-- Native protocol operation `browser.customEvent.create`. -/
 @[vir_js "browser.customEvent.create"]
 opaque createCustomEvent
     (type : @& Lean.Vir.Js.String)
-    (options : @& Lean.Vir.Js.Object) :
+    (options : @& Lean.Vir.Js.UndefinedOr EventInit) :
     DomM (CustomEvent)
 
 end Internal
