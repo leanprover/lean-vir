@@ -6,7 +6,8 @@ Author: Emilio J. Gallego Arias
 
 import { VirHostState } from "./host-state.js";
 import { VirRuntime } from "./core.js";
-import { collectCleanupError, throwCollectedErrors } from "./cleanup.js";
+import { validateIrPackageSetMembers } from "./ir-package.js";
+import { collectCleanupError, throwCollectedErrors, throwWithCleanup } from "./cleanup.js";
 import { disposeHostBindings } from "../host-boundary.js";
 
 // The caller owns module acquisition. Each invocation owns its new host state
@@ -53,6 +54,24 @@ export function instantiateRuntimeModule(module, host) {
       "VirRuntime instantiation failed during cleanup",
     );
   }
+}
+
+// A fresh instance belongs to this operation until installation succeeds.
+// Deferred loads on caller-owned instances have different rollback semantics.
+export function installInitialPackageSet(runtime, { bytes, info, root }) {
+  try {
+    runtime.installIrPackageSetBytes(bytes, info, root);
+    return runtime;
+  } catch (error) {
+    throwWithCleanup(error, () => runtime.dispose(), "VirRuntime creation failed during cleanup");
+  }
+}
+
+// The widget owns the decoded RPC bytes exclusively. Validate before acquiring
+// a host, then install those exact bytes without another copy or fetch.
+export function createRuntimeFromPackage(module, packageBytes, host) {
+  const packageSet = validateIrPackageSetMembers([packageBytes]);
+  return installInitialPackageSet(instantiateRuntimeModule(module, host), packageSet);
 }
 
 export function createVirImports(module, overrides = {}, hostState = null) {

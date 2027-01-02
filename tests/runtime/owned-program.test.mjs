@@ -2,6 +2,8 @@
 import assert from "node:assert/strict";
 import test, { afterEach, mock } from "node:test";
 import { prepareRuntime, createVirRuntimeFactory } from "../../web/src/vir-runtime.js";
+import { createRuntimeFromPackage } from "../../web/src/runtime/instance.js";
+import { VIR_HOST_DISPOSE } from "../../web/src/host-boundary.js";
 import { VirHostState } from "../../web/src/runtime/host-state.js";
 import { VirRuntime } from "../../web/src/runtime/core.js";
 import { prepareRuntime as prepareNodeRuntime } from "../../web/src/vir-runtime-node.js";
@@ -226,6 +228,27 @@ async function fixture(options = {}) {
       }),
   };
 }
+
+test("private widget bytes are admitted before acquiring a host and roll back failed installation", () => {
+  const module = new WebAssembly.Module(wasm);
+  let created = 0, disposed = 0;
+  const cleanup = new Error("widget cleanup");
+  const host = {
+    defaultHostBindings() {
+      created++;
+      return { [VIR_HOST_DISPOSE]() { disposed++; throw cleanup; } };
+    },
+  };
+  assert.throws(() => createRuntimeFromPackage(module, Uint8Array.of(0), host), /member 1 is invalid/);
+  assert.equal(created, 0);
+  // This real module exports memory, but lacks the interpreter's package API.
+  assert.throws(() => createRuntimeFromPackage(module, packageBytes(), host),
+    error => error instanceof AggregateError &&
+      /vir_begin_ir_package_set/.test(error.errors[0].message) &&
+      error.errors[1] === cleanup);
+  assert.equal(created, 1);
+  assert.equal(disposed, 1);
+});
 
 test("owned programs verify bytes, share only their module and restrict the facade to root entries", async () => {
   const h = await fixture();

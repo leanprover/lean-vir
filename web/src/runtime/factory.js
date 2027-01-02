@@ -6,8 +6,7 @@ Author: Emilio J. Gallego Arias
 
 import { asBytes } from "./vir-codec.js";
 import { fetchIrPackageSet, resolvePackageSetInput } from "./factory-core.js";
-import { collectCleanupError, throwCollectedErrors } from "./cleanup.js";
-import { instantiateRuntimeModule } from "./instance.js";
+import { installInitialPackageSet, instantiateRuntimeModule } from "./instance.js";
 
 export { createVirImports } from "./instance.js";
 export {
@@ -132,19 +131,7 @@ export class VirRuntimeFactory {
         ? null
         : await resolvePackageSetInput(this, irPackageSet);
     const runtime = await this.instantiate();
-    try {
-      if (packageSet !== null) {
-        // The factory owns this snapshot and already validated every member.
-        // Install directly on the fresh runtime; raw/deferred public loads
-        // still enter through loadIrPackageSetBytes and validate their input.
-        runtime.installIrPackageSetBytes(packageSet.bytes, packageSet.info, packageSet.root);
-      }
-      return runtime;
-    } catch (error) {
-      const errors = [error];
-      collectCleanupError(errors, () => runtime.dispose());
-      throwCollectedErrors(errors, "VirRuntime creation failed during cleanup");
-    }
+    return packageSet === null ? runtime : installInitialPackageSet(runtime, packageSet);
   }
 
   fetchIrPackageSet(descriptorUrl) {
