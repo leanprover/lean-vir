@@ -67,13 +67,12 @@ export function checkNativeRegistry(externs, source) {
         (constant && ext.generateBoxedWrapper)) {
       throw new Error(`${ext.name}: incorrect native constant registration`);
     }
-    if (wrapper !== (constant ? stem : `${stem}___boxed`)) {
-      throw new Error(`${ext.name}: lookup stem ${stem} does not match target ${wrapper}`);
-    }
     if (targets.has(wrapper)) throw new Error(`duplicate native target ${wrapper}`);
-    const expectedStem = ext.generateBoxedWrapper ? ext.lookupStem : ext.symbol;
-    if (stem !== expectedStem) {
-      throw new Error(`${ext.name}: found lookup stem ${stem}, expected ${expectedStem}`);
+    if (stem !== ext.lookupStem) {
+      throw new Error(`${ext.name}: found lookup stem ${stem}, expected ${ext.lookupStem}`);
+    }
+    if (wrapper !== ext.lookupTarget) {
+      throw new Error(`${ext.name}: found target ${wrapper}, expected ${ext.lookupTarget}`);
     }
     targets.add(wrapper);
     const group = constant ? result.constants : ext.generateBoxedWrapper ? result.generated : result.entries;
