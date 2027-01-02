@@ -3,13 +3,14 @@ Copyright (c) 2026 Lean FRO LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 */
 
+import { hostKeys, snapshotHostOptions } from "../runtime/host-state.js";
 import { instantiateRuntimeModule } from "../runtime/instance.js";
 import { asBytes, requireSha256 } from "../runtime/vir-codec.js";
 import { runtimeWasmFile, validateEnvelope, verifyResourceFile } from "./descriptor.js";
 import { assertResourceCompatibility } from "./compatibility.js";
 import { snapshotExpectedExports } from "./program-exports.js";
 import {
-  creationError, hostKeys, openOwnedProgram, readOwnedProgramRoot, snapshotHostOptions,
+  creationError, openOwnedProgram, readOwnedProgramRoot,
 } from "./owned-program.js";
 
 function preparationError(phase, cause, name = undefined) {

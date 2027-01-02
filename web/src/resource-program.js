@@ -5,11 +5,12 @@ Author: Emilio J. Gallego Arias
 */
 
 import { createBrowserHostBindings } from "./vir-host-bindings.js";
+import { hostKeys, snapshotHostOptions } from "./runtime/host-state.js";
 import { instantiateRuntimeModule } from "./runtime/instance.js";
 import { runtimePackageSetInfo, validateIrPackageSetDescriptor } from "./runtime/factory-core.js";
 import { requireSha256 } from "./runtime/vir-codec.js";
 import {
-  creationError, hostKeys, openOwnedProgram, readOwnedProgramRoot, runProgramOperation, snapshotHostOptions,
+  creationError, openOwnedProgram, readOwnedProgramRoot, runProgramOperation,
 } from "./resources/owned-program.js";
 import {
   decodeResourcePack, parseJson, RESOURCE_PACK_LIMIT, validateEnvelope, verifyResourceFile, watchPackDescriptor,
