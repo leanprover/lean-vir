@@ -176,7 +176,7 @@ public def inspectDOM (parent : @& HTMLElement) (child : @& HTMLElement) :
   let focused ← Document.getActiveElement doc
   HTMLElement.blur child
   let blurred ← Document.getActiveElement doc
-  HTMLElement.setHidden parent (← HiddenState.untilFound)
+  HTMLElement.setHidden parent HiddenState.untilFound
   let hidden ← HTMLElement.getHidden parent
   HTMLElement.setHidden parent (← JsValue.ofBool false)
   let hostHash ← Location.getHash (← Window.getLocation (← Window.current))
@@ -903,7 +903,7 @@ public def unionNarrowing (canvas : @& HTMLCanvasElement) : DomM (Js.Array Js.An
   let gradientText ← same.as? Js.String
   ctx.setFillStyle js#"#ff0000"
   let some color ← (← ctx.getFillStyle).as? Js.String | return ← Js.Array.empty
-  let literal ← (← HiddenState.untilFound).as? (Js Bool)
+  let literal ← HiddenState.untilFound.as? (Js Bool)
   let hidden ← (← canvas.getHidden).as? (Js Bool)
   js#[gradient, same, (← JsValue.ofBool gradientText.isNone), color,
     (← JsValue.ofBool literal.isNone), (← JsValue.ofBool hidden.isSome)]

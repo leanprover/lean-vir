@@ -159,6 +159,12 @@ example (settings : Settings) : RuntimeM (Js Float) := settings.raw
 example (settings : Settings) : RuntimeM (Option Js.String) := settings.label
 example (settings : Settings) : RuntimeM (Option Float) := settings.limit
 example (settings : Settings) : RuntimeM (Option RequestMode) := settings.mode
+-- A choice is the JavaScript string, as in TypeScript: it compares like one, and text is not a choice.
+example (mode : RequestMode) : RuntimeM Bool := Js.strictEqual mode RequestMode.sameOrigin
+example (mode : RequestMode) : Js.String := mode
+example (_text : Js.String) : True := by
+  fail_if_success have _ : RequestMode := _text
+  trivial
 example (settings : Settings) : RuntimeM (Js.UndefinedOr Js.String) := settings.maybe
 
 @[vir_export] def rewritten (settings : Settings) : RuntimeM Settings := do

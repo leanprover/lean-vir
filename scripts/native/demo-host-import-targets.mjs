@@ -84,7 +84,6 @@ export const demoHostImportTargets = [
   "js.object.empty",
   "js.object.get",
   "js.object.set",
-  "js.strictEqual",
   "js.string",
   "js.string.interpolate",
   "js.string.length",

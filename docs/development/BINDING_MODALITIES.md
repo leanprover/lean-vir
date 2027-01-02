@@ -270,13 +270,11 @@ A `Coe` instance is not enough, because it can return another value.
 
 ### String choices
 
-A union of string literals that a program only passes to JavaScript can become
-a Lean inductive type instead. List its TypeScript alias in
-`generation.views.stringEnums`. `RequestCredentials` gives the constructors
-`.include`, `.omit` and `.sameOrigin`, and a `toString` with the JavaScript
-strings. The empty string gives `.empty`. A generated [object type](#option-objects)
-converts them when it creates the object, and an optional parameter converts them
-before the call.
+A union of string literals becomes a view of `Js.String` with a constant for each
+choice. List its TypeScript alias in `generation.views.stringEnums`.
+`RequestCredentials` gives `.include`, `.omit` and `.sameOrigin`, and the empty
+string gives `.empty`. A value is the JavaScript string itself, so passing or reading
+one converts nothing. As in TypeScript, the type is not checked at run time.
 
 ### Option objects
 

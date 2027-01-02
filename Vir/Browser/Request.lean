@@ -14,39 +14,30 @@ namespace Lean.Vir.Browser
 
 /-! The types of the `RequestInit` properties `method` and `body`. -/
 
-/-- The method of a request: `.post`, or a `Js.String` for any other verb. -/
-inductive RequestMethod where
-  | get | head | post | put | delete | patch | options
-  /-- Any other method, such as `PROPFIND`. -/
-  | custom (name : Js.String)
+/-- The method of a request: `.post`, or a `Js.String` for any other verb, such as
+`js#"PROPFIND"`. A value is the JavaScript string, and `toJs` gives it as a `Js.String`. -/
+@[vir_js_interface]
+structure RequestMethod extends toJs : Js.String where
+  private mk ::
 
-@[inline] instance : Coe Js.String RequestMethod := ⟨.custom⟩
+@[inline] def RequestMethod.unsafeFromHandle (handle : JsHandle) : RequestMethod :=
+  ⟨Js.String.unsafeFromHandle handle⟩
 
-/-- The string JavaScript uses for this method. -/
-def RequestMethod.toJs : RequestMethod → RuntimeM Js.String
-  | .get => pure (JsValue.Internal.literal "GET")
-  | .head => pure (JsValue.Internal.literal "HEAD")
-  | .post => pure (JsValue.Internal.literal "POST")
-  | .put => pure (JsValue.Internal.literal "PUT")
-  | .delete => pure (JsValue.Internal.literal "DELETE")
-  | .patch => pure (JsValue.Internal.literal "PATCH")
-  | .options => pure (JsValue.Internal.literal "OPTIONS")
-  | .custom name => pure name
+@[inline] instance : JsHandleView RequestMethod where
+  toHandle value := value.handle
+  unsafeFromHandle := RequestMethod.unsafeFromHandle
 
-/-- The method for a JavaScript string, compared without converting it. -/
-def RequestMethod.ofJs (value : Js.Any) : RuntimeM RequestMethod := do
-  if ← Js.strictEqual value (JsValue.Internal.literal "GET") then return .get
-  if ← Js.strictEqual value (JsValue.Internal.literal "HEAD") then return .head
-  if ← Js.strictEqual value (JsValue.Internal.literal "POST") then return .post
-  if ← Js.strictEqual value (JsValue.Internal.literal "PUT") then return .put
-  if ← Js.strictEqual value (JsValue.Internal.literal "DELETE") then return .delete
-  if ← Js.strictEqual value (JsValue.Internal.literal "PATCH") then return .patch
-  if ← Js.strictEqual value (JsValue.Internal.literal "OPTIONS") then return .options
-  return .custom (JsHandleView.unsafeCast value)
+@[inline] instance : CoeOut RequestMethod Js.String := ⟨RequestMethod.toJs⟩
+@[inline] instance : Coe Js.String RequestMethod := ⟨JsHandleView.unsafeCast⟩
+instance : Js.Extends RequestMethod Js.String := .unsafeIntro
 
-@[inline] instance : Js.Property RequestMethod Js.String :=
-  ⟨RequestMethod.toJs⟩
-@[inline] instance : Js.Property.Read RequestMethod RequestMethod := ⟨RequestMethod.ofJs⟩
+@[inline] def RequestMethod.get : RequestMethod := JsHandleView.unsafeCast (JsValue.Internal.literal "GET")
+@[inline] def RequestMethod.head : RequestMethod := JsHandleView.unsafeCast (JsValue.Internal.literal "HEAD")
+@[inline] def RequestMethod.post : RequestMethod := JsHandleView.unsafeCast (JsValue.Internal.literal "POST")
+@[inline] def RequestMethod.put : RequestMethod := JsHandleView.unsafeCast (JsValue.Internal.literal "PUT")
+@[inline] def RequestMethod.delete : RequestMethod := JsHandleView.unsafeCast (JsValue.Internal.literal "DELETE")
+@[inline] def RequestMethod.patch : RequestMethod := JsHandleView.unsafeCast (JsValue.Internal.literal "PATCH")
+@[inline] def RequestMethod.options : RequestMethod := JsHandleView.unsafeCast (JsValue.Internal.literal "OPTIONS")
 
 /--
 The body of a request, as TypeScript's `BodyInit`: a `Js.String`, `FormData`,

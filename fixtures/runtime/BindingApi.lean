@@ -1207,7 +1207,7 @@ example (ctx : CanvasRenderingContext2D) (gradient : CanvasGradient) : DomM Unit
 example (ctx : CanvasRenderingContext2D) : DomM Unit := do ctx.setStrokeStyle js#"#0f172a"
 example (ctx : CanvasRenderingContext2D) (canvas : HTMLCanvasElement) : DomM Unit := ctx.drawImage canvas 0 0
 example (element : HTMLElement) (hidden : Bool) : DomM Unit := do element.setHidden (← JsValue.ofBool hidden)
-example (element : HTMLElement) : DomM Unit := do element.setHidden (← HiddenState.untilFound)
+example (element : HTMLElement) : DomM Unit := do element.setHidden HiddenState.untilFound
 example (link : HTMLAnchorElement) : NodeOrText := link
 example (ctx : CanvasRenderingContext2D) : DomM (Option Js.String) := do (← ctx.getFillStyle).as? Js.String
 

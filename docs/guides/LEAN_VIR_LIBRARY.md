@@ -135,10 +135,12 @@ Properties use `:=`, not `:`.
   own: `instance : Js.Property Mode Js.String := ⟨Mode.toJs⟩`. It must not hide an
   expensive conversion.
 - **Reading:** `← props.title` gives the declared type, and an `Option` for an optional
-  property, so `delay? := ← props.delay` passes it on. A choice such as `RequestMode` reads
-  back as one, and a value that is none of the choices is an error. A property with a type of
+  property, so `delay? := ← props.delay` passes it on. A property with a type of
   your own gives the stored JavaScript value, unless you define `Js.Property.Read`. Reading does
-  not check other data that came from outside, or that was written through `Js.Object.set`.
+  not check data that came from outside, or that was written through `Js.Object.set`.
+- **Choices:** a type such as `RequestMode`, TypeScript's `"cors" | "no-cors" | ...`, has a
+  constant for each choice, as in `mode := .cors`. A value is the JavaScript string itself, so
+  compare it with `← Js.strictEqual mode RequestMode.cors`.
 - **String interpolation:** With `open scoped Lean.Vir.Js`,
   `js#!"Count: {count}"` formats native `Js` values using JS template-string
   conversion left-to-right (no Lean `ToString`; `{← action}` for effectful

@@ -108,7 +108,6 @@ export async function smokeBrowserJsObjects(
   const rewritten = { on: false, size: 3, raw: 7, dark: false };
   assert.deepEqual(result.rewritten, [{ ...rewritten, label: "x" }, { ...rewritten, limit: 8, mode: "no-cors" }]);
   assert.deepEqual(result.requests, result.sameRequests);
-  assert.equal(result.badCache, "the value is not a RequestCache");
   assert.deepEqual(result.passOn, { missing: true, given: true });
   assert.equal(result.passOnHtml[0], "<div>nonenone</div>");
   assert.match(result.passOnHtml[1], /^<div style="display: grid;.*">childnone<\/div>$/u);

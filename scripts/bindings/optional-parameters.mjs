@@ -127,9 +127,9 @@ export function optionalWrapper(operation, args) {
     type: `${argument.publicType} := _root_.Option.none`,
   });
   const value = ({ name, optional: { enum: choice } }) =>
-    choice === undefined ? name : `(← Lean.Vir.JsValue.ofString ${name}.toString)`;
+    choice === undefined ? name : `${name}.toJs`;
   const maybe = ({ name, optional: { enum: choice } }) =>
-    `(← Lean.Vir.Js.UndefinedOr.ofOption ${choice === undefined ? name : `(← ${name}.mapM (Lean.Vir.JsValue.ofString ·.toString))`})`;
+    `(← Lean.Vir.Js.UndefinedOr.ofOption ${choice === undefined ? name : `(${name}.map (·.toJs))`})`;
   let body = "";
   for (let count = optional.length; count > 0; count--) {
     const last = optional[count - 1];

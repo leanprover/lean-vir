@@ -11,7 +11,6 @@ Author: Emilio J. Gallego Arias
 
 import ts from "typescript";
 import { leanBinderIdentifier, validateLeanIdentifier } from "./lean-syntax.mjs";
-import { planStringEnums } from "./unions.mjs";
 
 const primitives = new Map([
   [ts.SyntaxKind.StringKeyword, "string"],
@@ -74,27 +73,12 @@ export function planObjectTypes(generation, sources) {
   });
   const unused = Object.keys(reviewed).filter((key) => !used.has(key));
   if (unused.length > 0) throw new Error(`reviewed object properties do not exist: ${unused.join(", ")}`);
-  const types = new Set(objects.flatMap(({ properties }) => properties.map(({ type }) => type)));
-  const stringEnums = (generation.views?.stringEnums ?? []).filter((name) => types.has(name));
-  return { objects, enums: planStringEnums({ views: { stringEnums } }, sources, new Map()) };
+  return { objects };
 }
 
-export function renderObjectTypes({ objects, enums }) {
-  return [
-    ...enums.map(({ name, literals }) => `/-- The JavaScript string for this value, which Lean converts once and keeps. -/
-def «${name}».toJs : «${name}» → Lean.Vir.RuntimeM Lean.Vir.Js.String
-${literals.map(({ value, lean }) => `  | .«${lean}» => pure (Lean.Vir.JsValue.Internal.literal ${JSON.stringify(value)})`).join("\n")}
-
-/-- The choice for a JavaScript string, compared without converting it. Any other value is an error. -/
-def «${name}».ofJs (value : Lean.Vir.Js.Any) : Lean.Vir.RuntimeM «${name}» := do
-${literals.map(({ value, lean }) => `  if ← Lean.Vir.Js.strictEqual value (Lean.Vir.JsValue.Internal.literal ${JSON.stringify(value)}) then return .«${lean}»`).join("\n")}
-  throw (.new "the value is not a ${name}")
-
-@[inline] instance : Lean.Vir.Js.Property «${name}» Lean.Vir.Js.String := ⟨«${name}».toJs⟩
-@[inline] instance : Lean.Vir.Js.Property.Read «${name}» «${name}» := ⟨«${name}».ofJs⟩`),
-    ...objects.map(({ name, parent, properties }) =>
-      `/-- TypeScript's \`${name}\`. Create one with \`js%{ ... }\`. -/
+export function renderObjectTypes({ objects }) {
+  return objects.map(({ name, parent, properties }) =>
+    `/-- TypeScript's \`${name}\`. Create one with \`js%{ ... }\`. -/
 js_object ${name}${parent === undefined ? "" : ` extends ${parent}`} where
-${properties.map((property) => `  ${leanBinderIdentifier(property.name, "object property")}${property.optional ? "?" : ""} : ${property.type}`).join("\n")}`),
-  ].join("\n\n");
+${properties.map((property) => `  ${leanBinderIdentifier(property.name, "object property")}${property.optional ? "?" : ""} : ${property.type}`).join("\n")}`).join("\n\n");
 }

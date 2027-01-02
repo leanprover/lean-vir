@@ -23,6 +23,7 @@ const cases = [
   ["a type in this file", "js_object Local where\n  someTitle : Js.String\n\ndef t : RuntimeM Local := js%{ some| }", ["someTitle"]],
   ["a component prop", "js_object BP where\n  someTitle : Js.String\n\ndef t (B : FunctionComponent BP) (x : Js.String) : ReactM Node := jsx%{<B someT|={x}/>}", ["someTitle"]],
   ["the space for a prop", "js_object BP where\n  someTitle : Js.String\n\ndef t (B : FunctionComponent BP) : ReactM Node := jsx%{<B |/>}", ["someTitle"]],
+  ["a choice", "open Lean.Vir.Browser in\ndef t : RuntimeM RequestInit := js%{ mode := .same| }", ["sameOrigin"]],
   ["a private type", "private js_object Hidden where\n  someTitle : Js.String\n\nprivate def t : RuntimeM Hidden := js%{ some| }", ["someTitle"]],
 ];
 

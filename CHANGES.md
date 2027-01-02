@@ -26,6 +26,10 @@
    `Fetch.fetchWithInit` is removed: `RequestInit` takes any method, as in
    `method := js#"PROPFIND"`, and `js_object MyInit extends RequestInit` adds
    options. `element.focus` takes `preventScroll` and `focusVisible` (#450).
+ - [browser] Choices such as `CanvasFillRule` and `InsertPosition` are JavaScript strings
+   with a narrower type, as in TypeScript. `.evenodd` is unchanged, but `match`, `==` and
+   `toString` are gone: compare with `← Js.strictEqual rule CanvasFillRule.evenodd`.
+   `HiddenState.untilFound` needs no `←` (#450).
  - [lean] Use Lean 4.38.0-rc2 with the matching VIR SDK and browser runtime.
    Package format 14, runtime ABI 5 and interface manifest 17 stay unchanged.
  - [runtime] Support `UInt16.ofNatLT` and `USize.ofNat32`. Programs using

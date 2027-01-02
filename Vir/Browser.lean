@@ -294,7 +294,7 @@ beside an element that has no parent or is the root of a document, a SyntaxError
 in an XML document, or a TypeError when Trusted Types enforcement rejects the string. -/
 def Element.insertAdjacentHTML (element : Element) (position : InsertPosition)
     (html : Js.String) : DomM Unit := do
-  Internal.insertAdjacentHTML element (← position.toString.toJs) html
+  Internal.insertAdjacentHTML element position html
 
 /-- Writes an entry, as `element.dataset.itemId = value` does. Throws a SyntaxError
 DOMException for a name with a hyphen before a lowercase letter, such as `item-id`, or an
