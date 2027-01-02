@@ -317,6 +317,18 @@ for (const [name, modify, pattern] of [
     /compiled identity/,
   ],
   [
+    "foreign dependency with a matching root",
+    async () => ({ irPackageSet: [packageBytes("Dependency", "dependency", "other"), packageBytes()] }),
+    /mixes metadata.leanGithash/,
+  ],
+  [
+    "foreign package set with consistent member identities",
+    async () => ({ irPackageSet: [
+      packageBytes("Dependency", "dependency", "other"), packageBytes("Root", "root", "other"),
+    ] }),
+    /compiled identity/,
+  ],
+  [
     "member order",
     async (h) => ({
       irPackageSet: [packageBytes(), packageBytes("Dependency", "dependency")],

@@ -37,9 +37,10 @@ const compiled = await build({
         builder.onLoad({ filter: /\/runtime\/ir-package\.js$/ }, () => ({
           contents:
             `export const IR_PACKAGE_VERSION = ${PACKAGE_FORMAT_VERSION};
-             export function validateIrPackageSetMembers() {
+             export function snapshotPackageBytes() { throw new Error("packed bytes are already private"); }
+             export function admitOwnedPackageSet(packages, packageInfo) {
                const { manifest } = globalThis.resourceCreationTest;
-               return { manifests: [manifest], root: { manifest } };
+               return { packages, packageInfo, root: { manifest } };
              }`,
         }));
       },

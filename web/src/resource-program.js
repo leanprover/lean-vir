@@ -5,12 +5,13 @@ Author: Emilio J. Gallego Arias
 */
 
 import { createBrowserHostBindings } from "./vir-host-bindings.js";
+import { admitOwnedPackageSet } from "./runtime/ir-package.js";
 import { hostKeys, snapshotHostOptions } from "./runtime/host-state.js";
 import { instantiateRuntimeModule } from "./runtime/instance.js";
 import { runtimePackageSetInfo, validateIrPackageSetDescriptor } from "./runtime/factory-core.js";
 import { requireSha256 } from "./runtime/vir-codec.js";
 import {
-  creationError, openOwnedProgram, readOwnedProgramRoot, runProgramOperation,
+  creationError, openOwnedProgram, runProgramOperation,
 } from "./resources/owned-program.js";
 import {
   decodeResourcePack, parseJson, RESOURCE_PACK_LIMIT, validateEnvelope, verifyResourceFile, watchPackDescriptor,
@@ -174,7 +175,7 @@ async function fetchRuntimePayloads({ descriptor }, url, { signal, perform }, re
   return new Map(entries).get(wasmPath);
 }
 
-function programMembers(pack, programUrl) {
+function admitProgramPack(pack, programUrl, compatibility) {
   const setPath = rolePath(pack.descriptor, "programSet");
   const setUrl = new URL(setPath, programUrl);
   const prefix = setPath.slice(0, setPath.lastIndexOf("/") + 1);
@@ -192,10 +193,11 @@ function programMembers(pack, programUrl) {
       throw new Error("program member does not match verified inventory: " + path);
     return { ...member, url: new URL(member.path, setUrl), bytes };
   });
-  return {
-    packages: members.map((member) => member.bytes),
-    packageInfo: runtimePackageSetInfo({ ...descriptor, descriptorUrl: setUrl, members }),
-  };
+  return admitOwnedPackageSet(
+    members.map((member) => member.bytes),
+    runtimePackageSetInfo({ ...descriptor, descriptorUrl: setUrl, members }),
+    compatibility,
+  );
 }
 
 async function acquireRuntime(engine, program, runtimeUrl, operation, report) {
@@ -236,9 +238,7 @@ async function acquireProgram(runtimeUrl, programUrl, operation, report) {
     if (wasmInfo.mediaType !== "application/wasm")
       throw new Error("wasm role requires application/wasm");
 
-    const { packages, packageInfo } = programMembers(program, programUrl);
-    const root = readOwnedProgramRoot(compatibility, packages, packageInfo);
-    return { compatibility, packages, packageInfo, root, wasmBytes };
+    return { compatibility, ...admitProgramPack(program, programUrl, compatibility), wasmBytes };
   });
 }
 
@@ -405,9 +405,7 @@ export async function createProgram(options) {
           assets = await acquireProgram(...urls, state, report);
         }
         return {
-          packages: assets.packages,
-          packageInfo: assets.packageInfo,
-          root: assets.root,
+          packageSet: assets,
           async instantiate() {
             const wasmModule = assets.module ?? await compileRuntime(assets.wasmBytes, report, state);
             report?.("instantiate");

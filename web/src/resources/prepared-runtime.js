@@ -3,6 +3,7 @@ Copyright (c) 2026 Lean FRO LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 */
 
+import { admitOwnedPackageSet, snapshotPackageBytes } from "../runtime/ir-package.js";
 import { hostKeys, snapshotHostOptions } from "../runtime/host-state.js";
 import { instantiateRuntimeModule } from "../runtime/instance.js";
 import { asBytes, requireSha256 } from "../runtime/vir-codec.js";
@@ -10,7 +11,7 @@ import { runtimeWasmFile, validateEnvelope, verifyResourceFile } from "./descrip
 import { assertResourceCompatibility } from "./compatibility.js";
 import { snapshotExpectedExports } from "./program-exports.js";
 import {
-  creationError, openOwnedProgram, readOwnedProgramRoot,
+  creationError, openOwnedProgram,
 } from "./owned-program.js";
 
 function preparationError(phase, cause, name = undefined) {
@@ -60,9 +61,7 @@ function preparedRuntimeCreator(module, compatibility, runtimeContentId, hostOpt
             "owned programs require a non-empty package byte array, dependencies first and root last",
           );
         // No await precedes either operation-input snapshot.
-        packages = options.irPackageSet.map((bytes, index) =>
-          Uint8Array.from(asBytes(bytes, `IR package-set member ${index + 1}`)),
-        );
+        packages = snapshotPackageBytes(options.irPackageSet);
       } catch (cause) {
         throw creationError("program-validation", cause);
       }
@@ -70,8 +69,7 @@ function preparedRuntimeCreator(module, compatibility, runtimeContentId, hostOpt
         signal,
         expected,
         prepare: () => ({
-          root: readOwnedProgramRoot(compatibility, packages),
-          packages,
+          packageSet: admitOwnedPackageSet(packages, null, compatibility),
           instantiate: () => instantiateRuntimeModule(module, hostOptions),
         }),
       });

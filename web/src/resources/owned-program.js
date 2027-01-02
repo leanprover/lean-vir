@@ -3,7 +3,6 @@ Copyright (c) 2026 Lean FRO LLC. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 */
 
-import { validateIrPackageSetMembers } from "../runtime/ir-package.js";
 import { ProgramCreationError } from "../runtime/errors.js";
 import { resolveProgramExports } from "./program-exports.js";
 
@@ -91,27 +90,14 @@ export async function runProgramOperation({
   }
 }
 
-export function readOwnedProgramRoot(compatibility, packages, packageInfo) {
-  const { manifests, root } = validateIrPackageSetMembers(packages, {
-    members: packageInfo?.members ?? null,
-  });
-  for (const manifest of manifests) {
-    if (manifest.metadata.leanGithash !== compatibility.leanRevision) {
-      throw new Error(
-        "program compiled identity does not match resource compatibility",
-      );
-    }
-  }
-  return root;
-}
-
 // prepare supplies private, verified bytes and an instantiator.
 export function openOwnedProgram({ expected, prepare, ...options }) {
   return runProgramOperation(options, async (operation) => {
     const { perform, checkStopped, fail, detach, setPhase } = operation;
     let runtime = null;
     try {
-      const { packages, packageInfo = null, root, instantiate } = await prepare(operation);
+      const { packageSet, instantiate } = await prepare(operation);
+      const { packages, packageInfo, root } = packageSet;
       checkStopped();
       setPhase("program-validation");
       const declarations = resolveProgramExports(root.manifest.exports, expected);
