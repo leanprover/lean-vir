@@ -343,7 +343,7 @@ target.addEventListener "todo-added" fun ev => do
 def CustomEvent.create (name : Js.String) (detail : Option CustomEvent.Detail := none)
     (bubbles cancelable composed : Bool := false) : DomM CustomEvent := do
   Internal.createCustomEvent name
-    (← js%{ bubbles, cancelable, composed, detail? := detail.map (·.toJs) })
+    (← js%{ bubbles, cancelable, composed, detail := detail.map (·.toJs) })
 
 /-- The event a listener receives for a name. A name in `EventMap` gives its own
 view, as TypeScript's event maps do. Any other Lean or JavaScript string gives
@@ -388,7 +388,7 @@ does not create a second registration or change its options. For `once` and
     (capture : Bool := false) (signal : Option AbortSignal := none) (once : Bool := false)
     (passive : Option Bool := none) : DomM Unit := do
   let options : Js.Any ← js%{
-    capture, signal? := signal, once? := if once then some true else none, passive? := passive }
+    capture, signal := signal, once := if once then some true else none, passive := passive }
   Internal.addEventListener target (← eventName.text) listener options
 
 /-- Listens with a Lean function, typed by the event name: in

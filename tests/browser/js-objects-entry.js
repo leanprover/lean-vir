@@ -122,14 +122,14 @@ globalThis.runJsObjects = async (wasmBytes, packageBytes) => {
   result.inlineRenders = renders.length;
   show(null);
 
-  // Passing on a prop that may be missing gives `undefined`, as in TSX.
+  // Passing on a missing prop writes no property.
   const passed = [];
   const Target = props => { passed.push(props); return props.children ?? "none"; };
   for (const extra of [{}, { style, children: "child" }]) {
     show(call("passOn", Target, Target, { label: "Feed", onPress, ...extra }));
     result.passOnHtml = (result.passOnHtml ?? []).concat(host.innerHTML);
   }
-  result.passOn = { missing: passed.slice(0, 2).every(value => value.style === undefined),
+  result.passOn = { missing: passed.slice(0, 2).every(value => !("style" in value)),
     given: passed.slice(2).every(value => value.style === style) };
   show(null);
   result.errors = errors;

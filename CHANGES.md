@@ -2,15 +2,15 @@
 ------------------------------
 
  - [js] Declare JavaScript object types with `js_object`, and create them with
-   `js%{ title, delay? := value, ...base }`. Names, types and missing properties
+   `js%{ title, delay := value, ...base }`. Names, types and missing properties
    are checked, and editors complete names. `js%{ }` now takes its type from its
    use: annotate a `let` with `Js.Object` where that is not known. Duplicate
    names are errors, also for JSX attributes. In JSX, component props declared
    with `js_object` replace `Js S` schemas: change `structure S` to `js_object S`,
    `Js S` to `S`, `js_field% props "title"` to `props.title`, and a field tagged
    `[js_optional]` to `title?`. Reading gives `Bool` and `Float` as Lean values, and
-   an `Option` for an optional property. JSX attributes and children take an `Option`,
-   with `none` as `undefined`. `js_field%` and `js_optional` are removed (#450).
+   an `Option` for an optional property. Object properties, JSX attributes
+   and children take an `Option`, and `none` adds nothing. `js_field%` and `js_optional` are removed (#450).
  - [js] `js#"text"` is a plain `Js.String`, which Lean converts once and keeps.
    Remove the `←` before it: `fetch js#"/api"`. Where an action is expected, write
    `pure js#"text"`. Inside `js%{ }`, `js#[ ]`, `deps#[ ]` and JSX braces, `"text"` is
@@ -21,8 +21,8 @@
    Change `fetch url (method := .post) (body := body)` to
    `fetch url (← js%{ method := .post, body })`, and
    `element.scrollIntoView (block := .nearest)` to
-   `element.scrollIntoView (← js%{ block := .nearest })`. Write an `Option` value as
-   `signal? := signal`. JavaScript gets exactly the options you write.
+   `element.scrollIntoView (← js%{ block := .nearest })`. An option may be an `Option` value,
+   and `none` leaves it out. JavaScript gets exactly the options you write.
    `Fetch.fetchWithInit` is removed: `RequestInit` takes any method, as in
    `method := js#"PROPFIND"`, and `js_object MyInit extends RequestInit` adds
    options. `element.focus` takes `preventScroll` and `focusVisible` (#450).

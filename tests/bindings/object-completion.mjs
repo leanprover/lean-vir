@@ -16,7 +16,7 @@ const cases = [
   ["after a comma", "def t : RuntimeM Options := js%{ preventScroll := true, | }", ["focusVisible"]],
   ["a new line", "def t : RuntimeM Options := js%{\n  preventScroll := true,\n  |\n}", ["focusVisible"]],
   ["an inherited name", "def t : RuntimeM Options := js%{ beh| }", ["behavior"]],
-  ["an optional name", "def t (v : Option Bool) : RuntimeM Options := js%{ prevent|? := v }", ["preventScroll"]],
+  ["a value that may be missing", "def t (v : Option Bool) : RuntimeM Options := js%{ prevent| := v }", ["preventScroll"]],
   ["through `←`", "def t (e : Js.Object) : RuntimeM Unit := do\n  let o : Options ← js%{ prev| }\n  discard (pure (e, o))", ["preventScroll"]],
   ["as an argument", "def f (_ : Options) : RuntimeM Unit := pure ()\n\ndef t : RuntimeM Unit := do\n  f (← js%{ prev| })", ["preventScroll"]],
   ["an optional argument", "def t (e : HTMLElement) : DomM Unit := do\n  e.focus (← js%{ prev| })", ["preventScroll"]],

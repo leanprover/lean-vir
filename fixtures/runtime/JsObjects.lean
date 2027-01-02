@@ -37,7 +37,7 @@ def open_ (receive : Js.Function1 PanelOptions Unit) (options : PanelOptions) : 
 
 /-- An optional property in another effect. -/
 @[vir_export] def openLater (receive : Js.Function1 PanelOptions Unit) (late : Bool) : DomM Unit := do
-  open_ receive (← js%{ mode := js#"side", delay? := if late then some 2 else none })
+  open_ receive (← js%{ mode := js#"side", delay := if late then some 2 else none })
 
 /-- As in JavaScript, `...base` copies before the next value runs. -/
 @[vir_export] def copyThenRun (base : PanelOptions) (change : Js.Function1 PanelOptions Js.String) :
@@ -53,7 +53,7 @@ test checks by counting conversions. The object is new each time. -/
 
 /-- An open object takes the same values as a typed one. -/
 @[vir_export] def openValues (delay : Bool) : RuntimeM Js.Object :=
-  js%{ flag := true, count := 1, low := -2.5, delay? := if delay then some 2.0 else none,
+  js%{ flag := true, count := 1, low := -2.5, delay := if delay then some 2.0 else none,
        inner := js%{ flag := false }, ...(js%{ last := 3 }) }
 
 /-! A memoized component whose props are a typed object. -/
@@ -84,7 +84,7 @@ js_object ButtonProps where
 @[vir_export] def buttonStyle (border : Bool) : RuntimeM ButtonStyle := do
   let solid := js#"1px solid"
   js%{ display := js#"grid", gap := js#"8px", opacity := 0.5,
-       "--accent" := js#"red", border? := if border then some solid else none }
+       "--accent" := js#"red", border := if border then some solid else none }
 
 @[vir_export] def withHeldStyle (Button : FunctionComponent ButtonProps) (label : Js.String)
     (style : ButtonStyle) (onPress : Js.Function1 SyntheticEvent Unit) : ReactM Node :=
@@ -136,7 +136,7 @@ def openObject (value : Js.String) : RuntimeM Js.Object := js%{ "any name" := va
 @[vir_export] def debugProps (debug : Bool) (convert : Js.Function0 Js.String)
     (kind : Js.String) (onPress : Js.Function1 SyntheticEvent Unit) : RuntimeM ButtonProps := do
   let mut props : ButtonProps ← js%{
-    label := js#"part", onPress, "data-kind"? := if debug then none else some kind }
+    label := js#"part", onPress, "data-kind" := if debug then none else some kind }
   if debug then
     props ← js%{ ...props, "data-id" := ← convert.call, style := js%{ opacity := 1 } }
   return props
@@ -169,13 +169,13 @@ example (settings : Settings) : RuntimeM (Js.UndefinedOr Js.String) := settings.
 
 @[vir_export] def rewritten (settings : Settings) : RuntimeM Settings := do
   js%{ on := !(← settings.on), size := (← settings.size) + 1, raw := ← settings.raw,
-       label? := ← settings.label, limit? := (← settings.limit).map (· * 2), dark? := ← settings.dark,
-       mode? := ← settings.mode }
+       label := ← settings.label, limit := (← settings.limit).map (· * 2), dark := ← settings.dark,
+       mode := ← settings.mode }
 
 @[vir_export] def copyRequest (init : RequestInit) : RuntimeM RequestInit := do
-  js%{ method? := ← init.method, body? := ← init.body, cache? := ← init.cache }
+  js%{ method := ← init.method, body := ← init.body, cache := ← init.cache }
 
-/-- As in TSX, a prop that may be missing can be passed on. -/
+/-- A prop that may be missing can be passed on, and stays missing. -/
 @[vir_export] def passOn (Target : FunctionComponent ButtonProps) (Untyped : FunctionComponent Js.Object)
     (props : ButtonProps) : ReactM Node := do
   let style ← props.style
@@ -191,9 +191,16 @@ example (Target : FunctionComponent ButtonProps) (props : ButtonProps) (id : Opt
     ReactM Node :=
   jsx%{<Target key={id} label={← props.label} onPress={← props.onPress}/>}
 
-/-- error: property `mode` of `PanelOptions` is required -/
+/--
+error: Type mismatch
+  mode
+has type
+  Option Js.String
+but is expected to have type
+  Js.String
+-/
 #guard_msgs in
-def optionForRequired (mode : Option Js.String) : RuntimeM PanelOptions := js%{ mode? := mode }
+def optionForRequired (mode : Option Js.String) : RuntimeM PanelOptions := js%{ mode := mode }
 
 -- `fail_if_success` hides the uses it checks.
 set_option linter.unusedVariables false in
@@ -207,18 +214,40 @@ example (Target : FunctionComponent ButtonProps) (label : Option Js.String) (sty
 @[vir_export] def manyOptional (value : Js.String) (skip : Nat) : RuntimeM Js.Object :=
   let pick (index : Nat) : Option Js.String := if index == skip then none else some value
   js%{ first := value,
-       p0? := pick 0, p1? := pick 1, p2? := pick 2, p3? := pick 3, p4? := pick 4, p5? := pick 5,
-       p6? := pick 6, p7? := pick 7, p8? := pick 8, p9? := pick 9, p10? := pick 10, p11? := pick 11,
-       p12? := pick 12, p13? := pick 13, p14? := pick 14, p15? := pick 15, p16? := pick 16, p17? := pick 17,
-       p18? := pick 18, p19? := pick 19, p20? := pick 20, p21? := pick 21, p22? := pick 22, p23? := pick 23,
-       p24? := pick 24, p25? := pick 25, p26? := pick 26, p27? := pick 27, p28? := pick 28, p29? := pick 29,
-       p30? := pick 30, p31? := pick 31, p32? := pick 32, p33? := pick 33,
+       p0 := pick 0, p1 := pick 1, p2 := pick 2, p3 := pick 3, p4 := pick 4, p5 := pick 5,
+       p6 := pick 6, p7 := pick 7, p8 := pick 8, p9 := pick 9, p10 := pick 10, p11 := pick 11,
+       p12 := pick 12, p13 := pick 13, p14 := pick 14, p15 := pick 15, p16 := pick 16, p17 := pick 17,
+       p18 := pick 18, p19 := pick 19, p20 := pick 20, p21 := pick 21, p22 := pick 22, p23 := pick 23,
+       p24 := pick 24, p25 := pick 25, p26 := pick 26, p27 := pick 27, p28 := pick 28, p29 := pick 29,
+       p30 := pick 30, p31 := pick 31, p32 := pick 32, p33 := pick 33,
        last := value }
 
 def optionalShorthand (item : Js.String) (index? : Option Float) : RuntimeM (Row Js.String) :=
-  js%{ item, index? }
+  js%{ item, index := index? }
+
+/-! The type of a value decides whether it may be missing, however it is written. -/
+
+def optionalForms (late : Bool) (delay? : Option Float) (item : Js.String) : RuntimeM Unit := do
+  let _ : Row Js.String ← js%{ item, index := 2 }
+  let _ : Row Js.String ← js%{ item, index := none }
+  let _ : Row Js.String ← js%{ item, index := some 2 }
+  let _ : Row Js.String ← js%{ item, index := if late then 1 else 2 }
+  let _ : Row Js.String ← js%{ item, index := if late then none else some 2 }
+  let _ : Row Js.String ← js%{ item, index := match delay? with | none => none | some d => some (d + 1) }
+  let _ : Row Js.String ← js%{ item, index := do let delay ← delay?; guard (delay > 1); return delay }
+  let _ : Row Js.String ← js%{ item, index := (delay?.map fun d => d * 2) <|> some 1 }
+  let _ : Row Js.String ← js%{ item, index := delay?.getD 1 }
+
+def genericItem [JsHandleView α] (item : α) (index : Option Float) : RuntimeM (Row α) := js%{ item, index }
 
 /-! Mistakes. -/
+
+/--
+error: `toString` cannot be optional: every JavaScript object inherits a value with this name, so a missing one cannot be seen
+-/
+#guard_msgs in
+js_object Inherited where
+  toString? : Js.String
 
 /-- error: `onse` is not a property of `PanelOptions`. Did you mean `once`? -/
 #guard_msgs in
@@ -263,6 +292,28 @@ def twice (item : Js.String) : RuntimeM (Row Js.String) := js%{ item, item }
 #guard_msgs in
 def noType (value : Js.String) : RuntimeM Unit := do
   let _ ← js%{ value }
+
+/--
+error: cannot tell which object this is. Give it a type, such as `let options : Options ← js%{ ... }`, or `Js.Object` for an open object
+---
+error: cannot tell the type of this value
+-/
+#guard_msgs in
+def noNestedType (color : Js.String) : RuntimeM Js.Object := do
+  let style ← js%{ color, width := 2 }
+  js%{ style }
+
+/--
+error: write `item := ...`: `?` belongs in the type of an object, and the value may be an `Option`. Write `"item?"` for a name that ends in `?`
+-/
+#guard_msgs in
+def markedName (item : Option Js.String) : RuntimeM Js.Object := js%{ item? := item }
+
+/--
+error: write `item := item?`: `?` belongs in the type of an object, and the value may be an `Option`. Write `"item?"` for a name that ends in `?`
+-/
+#guard_msgs in
+def markedShorthand (item? : Option Js.String) : RuntimeM Js.Object := js%{ item? }
 
 /-! A type declares each property once, and a value of it is a value of its parent. -/
 
@@ -378,7 +429,7 @@ but is expected to have type
   RuntimeM Js.String
 -/
 #guard_msgs in
-instance : Js.Property Nat Js.String := ⟨fun _ => JsValue.ofFloat 1⟩
+instance : Js.Property Nat Js.String := ⟨fun _ => JsValue.ofFloat 1, fun _ => pure 1⟩
 
 /-- error: property `a` is declared twice -/
 #guard_msgs in

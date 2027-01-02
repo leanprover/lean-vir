@@ -37,7 +37,7 @@ scoped macro "js#let" "(" first:ident "," second:ident ")" " := " value:term : d
 
 declare_syntax_cat jsEntry
 syntax (name := jsSpread) "..." term:max : jsEntry
-syntax (name := jsNamed) (ident <|> str) (noWs "?")? (" := " term)? : jsEntry
+syntax (name := jsNamed) (ident <|> str) (" := " term)? : jsEntry
 
 /-- The entries of a literal. The node has the kind of a `do` sequence, since Lean leaves
 a `←` inside one where it is. Otherwise a surrounding `do` block would run it before the
@@ -50,11 +50,10 @@ meta def literalEntries : Lean.Parser.Parser :=
 /-- Creates one JavaScript object each time it runs. The expected type says which
 properties it takes:
 
-* `name := value` sets a property, and `name` alone is `name := name`.
-* `name? := value` takes an `Option` and leaves the property out for `none`; `name?` alone is
-  `name? := name?`.
-* `"data-name"? := value` is the same for a quoted name.
-* `...base` copies the properties of `base`, which may be an `Option`: `none` adds nothing.
+* `name := value` sets a property, and `name` alone is `name := name`. The value of an
+  optional property may be an `Option`: `none` adds nothing.
+* `"data-name" := value` is the same for a quoted name.
+* `...base` copies the properties of `base`, which may also be an `Option`.
 
 With the type `Js.Object`, or `Js.Any`, the object is open: its names are not checked. -/
 scoped syntax (name := objectLiteral) "js%{" literalEntries "}" : term
@@ -106,15 +105,41 @@ meta def layoutConstant (names : _root_.Array (_root_.String × Option Nat)) : _
   (Lean.Json.arr <| names.map fun (name, slot?) =>
     .arr (#[.str name] ++ (slot?.map (fun slot => (slot : Lean.Json))).toArray)).compress
 
-private meta inductive FieldTerm where
-  | always (value : Lean.Term)
-  | optional (slot : Nat) (value : Lean.Term)
+-- One host call that creates an object with the named properties, whose values are in
+-- variables. Only their types say which ones may be missing, so it is elaborated late.
+syntax (name := createObject) "vir_js_create% " "[" str,* "] " "[" term,* "]" : term
 
-/-- Properties that one host call defines. -/
+open Lean Elab Term Meta in
+@[term_elab createObject] meta def elabCreateObject : TermElab := fun stx expected? => do
+  let `(vir_js_create% [$names,*] [$values,*]) := stx | throwUnsupportedSyntax
+  let mut layout := #[]
+  let mut leading := #[]
+  let mut later := #[]
+  let mut slots := 0
+  for name in names.getElems, value in values.getElems do
+    let type ← whnfR (← instantiateMVars (← inferType (← elabTerm value none)))
+    if type.getAppFn.isMVar then tryPostpone
+    let mayBeMissing := type.isAppOfArity ``Option 1
+    layout := layout.push (name.getString, if mayBeMissing then some slots else none)
+    if mayBeMissing then
+      if slots == 32 then throwError "one element takes at most 32 attributes that may be missing"
+      later := later.push fun all => `(Lean.Vir.Js.Construction.Fields.optional $all $(quote (2 ^ slots)) $value)
+      slots := slots + 1
+    else if slots == 0 then leading := leading.push value
+    else later := later.push fun all => `(Lean.Vir.Js.Construction.Fields.always $all $value)
+  let constant ← `(Lean.Vir.JsValue.Internal.literal $(quote (layoutConstant layout)))
+  let create ← if slots == 0 then
+      `(Lean.Vir.Js.Construction.objectFromLayout ($constant, #[$leading,*], 0))
+    else do
+      let fields ← later.foldlM (fun all add => add all) (← `(Lean.Vir.Js.Construction.Fields.mk #[$leading,*] 0))
+      `((fun fields : Lean.Vir.Js.Construction.Fields =>
+        Lean.Vir.Js.Construction.objectFromLayout ($constant, fields.values, fields.present)) $fields)
+  elabTerm create expected?
+
+/-- Properties that one host call defines, with the variables that hold their values. -/
 private meta structure Run where
-  names : _root_.Array (_root_.String × Option Nat) := #[]
-  fields : _root_.Array FieldTerm := #[]
-  slots : Nat := 0
+  names : _root_.Array _root_.String := #[]
+  values : _root_.Array Lean.Ident := #[]
 
 private meta structure LiteralState where
   statements : _root_.Array (Lean.TSyntax `doElem) := #[]
@@ -123,38 +148,21 @@ private meta structure LiteralState where
   created : _root_.Bool := false
   /-- The objects copied with `...`. -/
   sources : _root_.Array Lean.Ident := #[]
-  /-- Names given so far. -/
+  /-- Names given so far. A required property never takes an `Option`, so it is present. -/
   seen : _root_.Array _root_.String := #[]
-  /-- Names that are certainly present. -/
-  present : _root_.Array _root_.String := #[]
 
-private meta def slotBit (slot : Nat) : Lean.Term := Lean.quote (2 ^ slot)
-
-private meta def fieldsTerm (fields : _root_.Array FieldTerm) : Lean.Elab.Term.TermElabM Lean.Term := do
-  let leading := fields.takeWhile (· matches .always _)
-  let values := leading.filterMap fun | .always value => some value | _ => none
-  let start ← `(Lean.Vir.Js.Construction.Fields.mk #[$values,*] 0)
-  (fields.extract leading.size fields.size).foldlM (init := start) fun all field => match field with
-    | .always value => `(Lean.Vir.Js.Construction.Fields.always $all $value)
-    | .optional slot value => `(Lean.Vir.Js.Construction.Fields.optional $all $(slotBit slot) $value)
-
-/-- The host call for a run whose values are already in variables. -/
-private meta def Run.create (run : Run) : Lean.Elab.Term.TermElabM Lean.Term := do
-  let layout ← `(Lean.Vir.JsValue.Internal.literal $(Lean.quote (layoutConstant run.names)))
-  if run.slots == 0 then
-    let values := run.fields.filterMap fun | .always value => some value | _ => none
-    `(Lean.Vir.Js.Construction.objectFromLayout ($layout, #[$values,*], 0))
-  else
-    `((fun fields : Lean.Vir.Js.Construction.Fields =>
-      Lean.Vir.Js.Construction.objectFromLayout ($layout, fields.values, fields.present))
-        $(← fieldsTerm run.fields))
+/-- The host call for properties whose values are already in variables. -/
+meta def createObjectTerm (names : _root_.Array _root_.String) (values : _root_.Array Lean.Ident) :
+    Lean.Elab.Term.TermElabM Lean.Term :=
+  let names := names.map fun name => Lean.Syntax.mkStrLit name
+  `(vir_js_create% [$names,*] [$values,*])
 
 /-- Ends the run: the statements that follow see the object with its properties. -/
 private meta def finishRun (object : Lean.Ident) (always := false) :
     StateT LiteralState Lean.Elab.Term.TermElabM Unit := do
   let state ← get
-  if state.run.fields.isEmpty && (state.created || !always) then return
-  let call ← if state.run.fields.isEmpty then `(Lean.Vir.Js.Object.empty) else state.run.create
+  if state.run.names.isEmpty && (state.created || !always) then return
+  let call ← if state.run.names.isEmpty then `(Lean.Vir.Js.Object.empty) else createObjectTerm state.run.names state.run.values
   let statement ← if state.created then
       `(doElem| Lean.Vir.Js.Construction.spread $object (← $call:term))
     else `(doElem| let $object:ident : Lean.Vir.Js.Object ← $call:term)
@@ -172,8 +180,7 @@ private meta def completeEntries (type : Name) (opening list closing : Syntax) :
         if start < stop then addGapCompletion start stop type
       start? := none
       if item.isOfKind ``jsNamed && item[0].isIdent then
-        let typed := item[0].getId.eraseMacroScopes.toString
-        addPropertyCompletion item[0] (typed.dropEndWhile (· == '?')).toString type
+        addPropertyCompletion item[0] item[0].getId.eraseMacroScopes.toString type
   if let (some start, some stop) := (start?, closing.getPos?) then
     addGapCompletion start stop type
 
@@ -197,17 +204,17 @@ private meta def elabEntries (result : Ident) (object : ObjectType) (entries : _
       continue
     if entry.isOfKind ``jsNamed then
       let nameStx := entry[0]
-      let written ← propertyName nameStx
-      let suffixed := nameStx.isIdent && written.endsWith "?"
-      let mayBeAbsent := suffixed || !entry[1].isNone
-      let name := if suffixed then (written.dropEnd 1).toString else written
+      let name ← propertyName nameStx
+      if nameStx.isIdent && name.endsWith "?" then
+        let plain := name.dropEnd 1
+        throwErrorAt nameStx "write `{plain} := {if entry[1].isNone then name else "..."}`: `?` belongs in the \
+          type of an object, and the value may be an `Option`. Write `\"{name}\"` for a name that ends in `?`"
       if name == "__proto__" then throwErrorAt nameStx "an object literal cannot set `__proto__`"
       if (← get).seen.contains name then throwErrorAt nameStx "property `{name}` is given twice"
-      let value : Term ← if entry[2].isNone then
-          unless nameStx.isIdent do
-            throwErrorAt nameStx "`{written}` needs a value: `{written} := ...`"
+      let value : Term ← if entry[1].isNone then
+          unless nameStx.isIdent do throwErrorAt nameStx "`{name}` needs a value: `{name} := ...`"
           pure ⟨nameStx⟩
-        else lift ⟨entry[2][1]⟩
+        else lift ⟨entry[1][1]⟩
       let statement ← withRef value <| match object with
         | some (typeName, table) => do
           let some info := findProperty? table name |
@@ -216,31 +223,20 @@ private meta def elabEntries (result : Ident) (object : ObjectType) (entries : _
           if nameStx.isIdent && (← getEnv).contains accessor then
             addConstInfo nameStx accessor
           let type ← exprToSyntax info.type
-          if mayBeAbsent then
-            unless info.optional do throwErrorAt nameStx "property `{name}` of `{.ofConstName typeName}` is required"
-            `(doElem| let $local_:ident ←
-              Option.mapM (m := Lean.Vir.RuntimeM) Lean.Vir.Js.Property.Internal.write ($value : Option $type))
+          if info.optional then `(doElem| let $local_:ident ← vir_js_optional% $value $type)
           else `(doElem| let $local_:ident ← Lean.Vir.Js.Property.Internal.write ($value : $type))
         | none => do
           if value.raw.isStrLit?.isSome then
             throwErrorAt value "`{value}` is Lean text. Write `js#{value}` for JavaScript text"
-          if mayBeAbsent then
-            `(doElem| let $local_:ident ←
-              Option.mapM (m := Lean.Vir.RuntimeM) Lean.Vir.Js.Property.Internal.write $value)
-          else
-            let nested := !entry[2].isNone && isObjectLiteral entry[2][1]
-            let value ← if nested then `(($value : Lean.Vir.Js.Object)) else pure value
-            `(doElem| let $local_:ident ← Lean.Vir.Js.Property.Internal.write $value)
+          let nested := !entry[1].isNone && isObjectLiteral entry[1][1]
+          let value ← if nested then `(($value : Lean.Vir.Js.Object)) else pure value
+          `(doElem| let $local_:ident ← vir_js_optional% $value _)
       -- The bits of one host call are a `UInt32`.
-      if mayBeAbsent && (← get).run.slots == 32 then finishRun result
-      modify fun s =>
-        let run := if mayBeAbsent then
-            { names := s.run.names.push (name, some s.run.slots)
-              fields := s.run.fields.push (.optional s.run.slots local_), slots := s.run.slots + 1 }
-          else { s.run with names := s.run.names.push (name, none), fields := s.run.fields.push (.always local_) }
-        { s with
-          statements := s.statements.push statement, run, seen := s.seen.push name
-          present := if mayBeAbsent then s.present else s.present.push name }
+      if (← get).run.names.size == 32 then finishRun result
+      modify fun s => { s with
+        statements := s.statements.push statement
+        run := { names := s.run.names.push name, values := s.run.values.push local_ }
+        seen := s.seen.push name }
     else throwUnsupportedSyntax
 
 /-- Checks the spreads of a literal, once their types are known, and that together with
@@ -326,13 +322,13 @@ open Lean Elab Term Meta in
     finishRun result (always := true)).run {}
   let sources := state.sources
   if sources.isEmpty then
-    if let some (typeName, table) := table? then checkMissing typeName table state.present
+    if let some (typeName, table) := table? then checkMissing typeName table state.seen
   let statements := state.statements
   let objectStx ← exprToSyntax object
   let wrappedStx ← exprToSyntax wrapped
   let mut value ← `((Lean.Vir.JsHandleView.unsafeCast $result : $objectStx))
   unless sources.isEmpty do
-    let provided := state.present.map fun name => Syntax.mkStrLit name
+    let provided := state.seen.map fun name => Syntax.mkStrLit name
     value ← `(vir_js_checked% ($objectStx; $provided,*; $sources,*) $value)
   value ← wrap value
   let term ← `(do

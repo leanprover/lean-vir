@@ -26,50 +26,81 @@ namespace Lean.Vir.Js
 /-- How a value written in an object literal becomes a JavaScript property. `view` is
 the type of the stored value. Every instance must
 cost O(1): JavaScript values are stored as they are, and text needs an explicit
-`Js.String`. -/
+`Js.String`. Reading gives back an `α`, and throws for a stored value that is not one. -/
 class Property (α : Type) (view : outParam Type) where
   toProperty : α → RuntimeM view
+  fromProperty : view → RuntimeM α
 
-@[inline] instance [JsHandleView α] : Property α α := ⟨fun value => pure value⟩
-@[inline] instance : Property Bool (Js Bool) := ⟨JsValue.ofBool⟩
+@[inline] instance [JsHandleView α] : Property α α := ⟨pure, pure⟩
+@[inline] instance : Property Bool (Js Bool) := ⟨JsValue.ofBool, JsValue.toBool⟩
 -- The default, so that `count := 1` works in an open object.
-@[default_instance high, inline] instance : Property Float (Js Float) := ⟨JsValue.ofFloat⟩
+@[default_instance high, inline] instance : Property Float (Js Float) := ⟨JsValue.ofFloat, JsValue.toFloat⟩
 
 /-- The value to store for a property. -/
 @[inline] def Property.Internal.write {α view : Type} [Property α view] [JsHandleView view] (value : α) :
     RuntimeM Js.Any := do
   return Js.erase (← Property.toProperty value)
 
-/-- The value to store for an optional JSX attribute. As in TSX, a missing value is
-passed as `undefined`. -/
+/-- The value to store for a property that may be missing. -/
 @[inline] def Property.Internal.writeOption {α view : Type} [Property α view] [JsHandleView view]
-    (value? : Option α) : RuntimeM Js.Any := do
-  match value? with
-  | some value => write value
-  | none => return Js.erase (← (Js.UndefinedOr.undefined : RuntimeM (Js.UndefinedOr Js.Any)))
-
-/-- How a declared property reads back. Without an instance for a type of your own, reading
-gives the JavaScript value that is stored. Like `Property`, an instance must cost O(1): compare
-text with constants through `Js.strictEqual` instead of converting it. -/
-class Property.Read (α : Type) (value : outParam Type) where
-  fromProperty : Js.Any → RuntimeM value
-
-@[inline] instance (priority := low) [Property α view] [JsHandleView view] : Property.Read α view :=
-  ⟨fun stored => pure (JsHandleView.unsafeCast stored)⟩
-@[inline] instance : Property.Read Bool Bool := ⟨fun stored => JsValue.toBool (JsHandleView.unsafeCast stored)⟩
-@[inline] instance : Property.Read Float Float := ⟨fun stored => JsValue.toFloat (JsHandleView.unsafeCast stored)⟩
+    (value? : Option α) : RuntimeM (Option Js.Any) :=
+  value?.mapM write
 
 /-- A property that is always present. -/
-@[inline] def Property.Internal.read (α : Type) {value : Type} [Property.Read α value]
-    (object : Js.Object) (name : _root_.String) : RuntimeM value := do
-  Property.Read.fromProperty α (← Js.Object.get object (JsValue.Internal.literal name))
+@[inline] def Property.Internal.read {α view : Type} [Property α view] [JsHandleView view]
+    (object : Js.Object) (name : _root_.String) : RuntimeM α := do
+  Property.fromProperty (view := view) (JsHandleView.unsafeCast (← Js.Object.get object (JsValue.Internal.literal name)))
 
 /-- A property that may be absent, which JavaScript reads as `undefined`. -/
-@[inline] def Property.Internal.read? (α : Type) {value : Type} [Property.Read α value]
-    (object : Js.Object) (name : _root_.String) : RuntimeM (Option value) := do
+@[inline] def Property.Internal.read? {α view : Type} [Property α view] [JsHandleView view]
+    (object : Js.Object) (name : _root_.String) : RuntimeM (Option α) := do
   let stored ← Js.Object.get object (JsValue.Internal.literal name)
   if ← Js.UndefinedOr.isUndefined (JsHandleView.unsafeCast stored : Js.UndefinedOr Js.Any) then return none
-  return some (← Property.Read.fromProperty α stored)
+  return some (← Property.fromProperty (view := view) (JsHandleView.unsafeCast stored))
+
+-- Stores the value of a property that may be missing. The action gives a `Js.Any` for a
+-- plain value and an `Option Js.Any` for an `Option`, which `vir_js_create%` tells apart.
+syntax (name := optionalProperty) "vir_js_optional% " term:max ppSpace term:max : term
+
+open Lean Elab Term Meta in
+@[term_elab optionalProperty] meta def elabOptionalProperty : TermElab := fun stx expected? => do
+  let `(vir_js_optional% $value $type) := stx | throwUnsupportedSyntax
+  let isOption (value : Expr) : TermElabM _root_.Bool := do
+    return (← whnfR (← instantiateMVars (← inferType value))).isAppOfArity ``Option 1
+  let write (value : Expr) : TermElabM Expr := do
+    let stored ← exprToSyntax value
+    elabTerm (← if ← isOption value then `(Lean.Vir.Js.Property.Internal.writeOption $stored)
+      else `(Lean.Vir.Js.Property.Internal.write $stored)) expected?
+  if type.raw.isOfKind ``Parser.Term.hole then
+    let value ← elabTerm value none
+    -- A variable of unknown type gets it from its own definition, not from this use.
+    if value.isFVar && (← instantiateMVars (← inferType value)).getAppFn.isMVar then
+      tryPostpone
+      throwError "cannot tell the type of this value"
+    return ← write value
+  let type ← elabType type
+  let option := mkApp (mkConst ``Option [0]) type
+  let withHint (hint : Expr) := do ensureHasType hint (← elabTerm value hint)
+  -- `T` and `Option T` are different hints, so the value alone decides if it can. A
+  -- function never is an `Option`, and elaborating nested ones twice would be slow.
+  let alone? ← if value.raw.isOfKind ``Parser.Term.fun then pure none else observing? <| withoutErrToSorry do
+    let alone ← elabTerm value none
+    synthesizeSyntheticMVars (postpone := .partial)
+    let alone ← instantiateMVars alone
+    let found ← instantiateMVars (← inferType alone)
+    if alone.hasExprMVar || found.hasExprMVar then
+      unless ← isOption alone do failure
+      return none
+    return some (← ensureHasType (if ← isOption alone then option else type) alone)
+  match alone? with
+  | some (some value) => write value
+  | some none => write (← withHint option)
+  | none =>
+    match ← observing? (withoutErrToSorry (withHint type)) with
+    | some value => write value
+    | none =>
+      let some value ← observing? (withoutErrToSorry (withHint option)) | write (← withHint type)
+      write value
 
 /-- One property of a type declared with `js_object`. `type` abstracts the parameters
 of the object type. A name that ends in `*` stands for every name with that prefix. -/
@@ -98,6 +129,12 @@ meta def nameCovers (general specific : _root_.String) : _root_.Bool :=
 /-- Whether one property can have both names. -/
 meta def namesOverlap (left right : _root_.String) : _root_.Bool :=
   nameCovers left right || nameCovers right left
+
+/-- Names that every JavaScript object inherits from `Object.prototype`. Reading a missing
+property with such a name gives the inherited value. -/
+private meta def inheritedNames : _root_.Array _root_.String := #["constructor", "hasOwnProperty",
+  "isPrototypeOf", "propertyIsEnumerable", "toLocaleString", "toString", "valueOf",
+  "__defineGetter__", "__defineSetter__", "__lookupGetter__", "__lookupSetter__"]
 
 /-- The declaration that applies to `name`: its own, or the longest matching `*` name. -/
 meta def findProperty? (table : _root_.Array PropertyInfo) (name : _root_.String) : Option PropertyInfo :=
@@ -279,6 +316,9 @@ open Lean Elab Command in
       if declared.contains text then throwErrorAt nameStx "property `{text}` is declared twice"
       declared := declared.push text
       if text == "__proto__" then throwErrorAt nameStx "`__proto__` cannot be a property"
+      if optional && inheritedNames.contains text then
+        throwErrorAt nameStx "`{text}` cannot be optional: every JavaScript object inherits a value \
+          with this name, so a missing one cannot be seen"
       let type ← Term.elabType type
       Term.synthesizeSyntheticMVarsNoPostponing
       let type ← instantiateMVars type
@@ -331,10 +371,13 @@ open Lean Elab Command in
         let some info := findProperty? table text | return false
         return (← Meta.whnfR info.type).isAppOfArity ``Js.UndefinedOr 1)
       let read ← if optional then `(Lean.Vir.Js.Property.Internal.read?) else `(Lean.Vir.Js.Property.Internal.read)
-      -- A property may have a parameter's type, whose reading is only known at the use.
+      -- A property may have a parameter's type, whose view is only known at the use.
       let views ← if params.isEmpty then pure #[] else pure #[
-        ← `(bracketedBinder| {value : Type}), ← `(bracketedBinder| [Lean.Vir.Js.Property.Read $type value])]
-      elabGenerated (← `(@[inline] $[$vis?:visibility]? def $accessor $implicits* $views* (object : $self) :=
-        $read $type (Lean.Vir.JsHandleView.unsafeCast object) $(quote text)))
+        ← `(bracketedBinder| {view : Type}), ← `(bracketedBinder| [Lean.Vir.Js.Property $type view]),
+        ← `(bracketedBinder| [Lean.Vir.JsHandleView view])]
+      let result ← if optional then `(Option $type) else pure type
+      elabGenerated (← `(@[inline] $[$vis?:visibility]? def $accessor $implicits* $views* (object : $self) :
+          Lean.Vir.RuntimeM $result :=
+        $read (Lean.Vir.JsHandleView.unsafeCast object) $(quote text)))
 
 end Lean.Vir.Js

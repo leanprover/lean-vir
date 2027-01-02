@@ -609,7 +609,7 @@ public def fetchRequests (address : Js.String) (url : URL) (form : HTMLFormEleme
   js#[
     ← reply <| fetch address,
     ← reply <| fetch address (← js%{ method := .get, integrity := js#"" }),
-    ← reply <| fetch address (← js%{ method := .delete, signal? := empty }),
+    ← reply <| fetch address (← js%{ method := .delete, signal := empty }),
     ← reply <| fetch url (← js%{ method := .post, body := js#"{\"é\":1}", headers := jsonHeaders, signal }),
     ← reply <| fetch url (← js%{ method := .post, body := ← FormData.ofForm form }),
     ← reply <| fetch url (← js%{ method := .post, body := data, headers }),

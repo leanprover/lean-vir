@@ -74,18 +74,6 @@ elab_rules : term
       discard <| Lean.Meta.isDefEq (← Lean.Meta.inferType value) (mkConst ``Lean.Vir.Js.Object)
     return value
 
--- The value of an optional property, as an `Option` of the declared type.
-syntax (name := nativeOptional) "vir_native_optional% " term:max ppSpace term:max : term
-
-elab_rules : term
-  | `(vir_native_optional% $value $expected) => do
-    let expected ← Lean.Elab.Term.elabType expected
-    let option := Lean.mkApp (Lean.mkConst ``Option [0]) expected
-    let value ← Lean.Elab.Term.elabTerm value expected
-    let type ← Lean.Meta.whnfR (← Lean.instantiateMVars (← Lean.Meta.inferType value))
-    if type.isAppOfArity ``Option 1 then Lean.Elab.Term.ensureHasType option value
-    else return Lean.mkApp2 (Lean.mkConst ``Option.some [0]) expected (← Lean.Elab.Term.ensureHasType expected value)
-
 private meta partial def isNativeKeyShape (type : Lean.Expr) : Lean.MetaM Bool := do
   let type ← Lean.Meta.whnf type
   if type.isConstOf ``Lean.Vir.Js.String || type.isConstOf ``Lean.Vir.Js.Undefined then
@@ -163,6 +151,8 @@ private meta structure NamedAttr where
   value : Term
   /-- Written without a value, which means `true`. -/
   isFlag : Bool := false
+  /-- The declared type, for a property of a `js_object`. -/
+  declared? : Option Lean.Vir.Js.PropertyInfo := none
 
 /-- The props written on a start tag. -/
 private meta inductive AttrsView where
@@ -251,13 +241,9 @@ private meta def tableAttributes (type : Name) (table : Array Lean.Vir.Js.Proper
     if name == "children" then throwErrorAt attr.ref "supply children between the JSX tags"
     let some info := Lean.Vir.Js.findProperty? table name |
       throwErrorAt attr.ref "`{name}` is not a property of `{.ofConstName type}`{Lean.Vir.Js.suggestProperty table name}"
-    let expected ← Lean.Elab.Term.exprToSyntax info.type
-    let written ← if attr.isFlag && (← Lean.Meta.whnfR info.type).isConstOf ``Bool then `(true)
+    let value ← if attr.isFlag && (← Lean.Meta.whnfR info.type).isConstOf ``Bool then `(true)
       else pure attr.value
-    let value ← withRef attr.ref <| if info.optional then
-        `(← Lean.Vir.Js.Property.Internal.writeOption (vir_native_optional% $written $expected))
-      else `(← Lean.Vir.Js.Property.Internal.write ($written : $expected))
-    checked := checked.push { attr with value }
+    checked := checked.push { attr with value, declared? := some info }
   Lean.Vir.Js.checkMissing type table (if hasChildren then names.push "children" else names)
   return checked
 
@@ -336,13 +322,21 @@ private meta def transformElement (elem : ElementView) (attrs : AttrsView)
   | .exact value =>
     writes := writes.push <| ← `(doElem| let $propsId := $value)
   | .named attrs =>
-    let values ← attrs.mapM fun attr => `(term| (← Lean.Vir.React.Value.toJs $(attr.value)))
-    let layout := Lean.Vir.Js.layoutConstant (attrs.map fun attr => (attr.name, none))
+    let mut values := #[]
+    for attr in attrs do
+      let value := mkIdent (← MonadQuotation.addMacroScope (.mkSimple s!"attr{values.size}"))
+      writes := writes.push <| ← withRef attr.ref do match attr.declared? with
+        | some info =>
+          let type ← Lean.Elab.Term.exprToSyntax info.type
+          if info.optional then `(doElem| let $value ← vir_js_optional% $(attr.value) $type)
+          else `(doElem| let $value ← Lean.Vir.Js.Property.Internal.write ($(attr.value) : $type))
+        | none => `(doElem| let $value ← vir_js_optional% $(attr.value) _)
+      values := values.push value
     -- One host call batches construction, but changes failure ordering:
     -- all attribute effects run before any field is defined. If definition
     -- fails, later attribute effects have already run; children have not.
     writes := writes.push <| ← `(doElem|
-      let $propsId ← Lean.Vir.Js.Construction.objectFromLayout (Lean.Vir.JsValue.Internal.literal $(quote layout), #[$[$values],*], 0))
+      let $propsId ← $(← Lean.Vir.Js.createObjectTerm (attrs.map (·.name)) values):term)
   let childValues ← children.mapM fun action => `(← ($action))
   -- Likewise, all child effects run before structural lifting defines any
   -- child-array index. A lifting failure can follow later child effects than

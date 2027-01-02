@@ -63,7 +63,6 @@ structure BodyInit where
 @[inline] instance : Coe Js.ArrayBuffer BodyInit := ⟨BodyInit.ofArrayBuffer⟩
 @[inline] instance : Coe Js.ArrayBufferView BodyInit := ⟨BodyInit.ofArrayBufferView⟩
 
-@[inline] instance : Js.Property BodyInit Js.Any := ⟨fun body => pure body.toJs⟩
-@[no_expose] instance : Js.Property.Read BodyInit BodyInit := ⟨fun body => pure ⟨body⟩⟩
+@[no_expose] instance : Js.Property BodyInit Js.Any := ⟨fun body => pure body.toJs, fun body => pure ⟨body⟩⟩
 
 end Lean.Vir.Browser

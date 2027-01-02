@@ -62,7 +62,10 @@ export function planObjectTypes(generation, sources) {
           throw new Error(`${key} was reviewed as ${choice.typescript}, but TypeScript now has ${actual}`);
         }
       }
-      if (choice?.omit) return [];
+      if (choice?.omit) {
+        if (member.questionToken === undefined) throw new Error(`${key} is required, so it cannot be omitted`);
+        return [];
+      }
       const automatic = leanType(member.type, generation);
       if (choice !== undefined && choice.type === automatic) throw new Error(`${key} does not need a reviewed type`);
       const type = choice?.type ?? automatic;

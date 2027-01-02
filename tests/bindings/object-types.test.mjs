@@ -15,6 +15,7 @@ interface Leaf {}
 interface Base { mode?: Mode; size: number; }
 interface Wide extends Base { on?: boolean; text?: string; leaf?: Leaf; }
 interface Review { body?: Leaf | null; gone?: null; }
+interface Needed { gone: null; }
 interface Generic<T> { value?: T; }
 interface Two extends Base, Leaf {}
 interface Method { run(): void; }
@@ -49,6 +50,7 @@ test("a type that VIR does not map needs a review", () => {
   assert.throws(() => plan(["Base"], undefined, { objects: [] }), /Base\.mode needs a reviewed type for Mode/u);
   assert.throws(() => plan(["Base"], { "Base.size": { typescript: "number", type: "Float", reason: "test" } }), /does not need a reviewed type/u);
   assert.throws(() => plan(["Base"], { "Base.other": gone }), /reviewed object properties do not exist: Base\.other/u);
+  assert.throws(() => plan(["Needed"], { "Needed.gone": gone }), /Needed\.gone is required, so it cannot be omitted/u);
   for (const changed of [body, gone]) {
     assert.throws(() => plan(["Review"], { "Review.body": body, "Review.gone": gone, [changed === body ? "Review.body" : "Review.gone"]: { ...changed, typescript: "number" } }),
       /was reviewed as number, but TypeScript now has (Leaf \| null|null)/u);

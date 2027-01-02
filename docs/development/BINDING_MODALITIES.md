@@ -282,10 +282,10 @@ List an interface that programs fill in, such as `RequestInit`, in
 `generation.objects.interfaces`. It becomes a `js_object` type with the same property
 names, so `js%{ method := .post }` creates one and Lean checks it. List a parent before
 the interfaces that extend it. A property gets its type automatically if TypeScript
-declares a primitive, a string enum, or an object view. Every other property needs an entry
+declares a primitive, a string enum, or an object view. Any other property needs an entry
 in `generation.objects.properties` with a `reason`, and either the Lean `type` or
-`"omit": true`. The type needs a `Js.Property` instance. A new property in a TypeScript
-upgrade therefore fails generation until it is reviewed.
+`"omit": true` if it is optional. The type needs a `Js.Property` instance. In a TypeScript
+upgrade, a new property without an automatic type fails generation until it is reviewed.
 
 For a parameter that takes the object, name it in the method's `optionalParameters` and map
 the interface in `generation.resources`. `element.focus` then calls JavaScript without an

@@ -103,10 +103,8 @@ def Label : RuntimeM (FunctionComponent LabelProps) :=
     jsx%{<span title={hint}>{← props.title}</span>}
 ```
 
-  Omitting an optional prop writes no property, and reading one gives an `Option`.
-  Pass it on as it is, in an attribute or as a child: as in TSX, `none` becomes
-  `undefined`. To write no property instead, use
-  `<Label @props={← js%{ title, hint? := hint }}/>`. Declare `children : Node`, or `children? : Node`, to accept children. Pass `key={id}`
+  Reading an optional prop gives an `Option`. Pass it on as it is, in an attribute or as
+  a child: `none` writes no property, and renders nothing. Declare `children : Node`, or `children? : Node`, to accept children. Pass `key={id}`
   separately (native string/number/bigint, optionally null/undefined); React
   consumes it as element metadata. **Types are static contracts only:** reading
   a prop does not validate untrusted external/RPC data. Lowercase tags and

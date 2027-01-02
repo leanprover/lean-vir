@@ -196,6 +196,20 @@ export async function runUnsupportedInterfaceSmoke(freshDir) {
     "",
   ], [/failed to synthesize/u, /Nonempty|Inhabited/u]);
 
+  // A program can supply the missing instance, so the import itself is checked too.
+  await assertInvalidAttributeSource(freshDir, "PureResource", [
+    "module",
+    "public import Vir.Host",
+    "public import Vir.Js",
+    "",
+    "public section",
+    "",
+    "attribute [local instance] Lean.Vir.Js.String.nonempty",
+    "@[vir_js \"test.pure\"]",
+    "opaque pureResource (value : Bool) : Lean.Vir.Js.String",
+    "",
+  ], [/`test\.pure` returns a JavaScript value, so its result type must be an action/u]);
+
   await assertUnsupportedInterfaceFixture(freshDir, "UnsupportedInterfaces.lean", [
     /indexedPairIdentity/,
     /indexed inductive `IndexedPair` is not supported/,

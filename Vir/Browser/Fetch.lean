@@ -70,7 +70,7 @@ open scoped Lean.Vir.Js in
 `Blob.create (← js#[text])` or `let parts : Js.Array BlobPart ← js#[text, blob]; Blob.create parts`. -/
 def Blob.create {α : Type} [BlobPart.Item α]
     (parts : Js.Array α) (type : Option Js.String := none) : DomM Blob := do
-  let options : Js.Object ← js%{ type? := type }
+  let options : Js.Object ← js%{ type := type }
   Internal.createBlob (JsHandleView.unsafeCast parts) (.ofJs options)
 
 open scoped Lean.Vir.Js in

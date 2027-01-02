@@ -65,8 +65,8 @@ def createComponent : RuntimeM (FunctionComponent Lean.Vir.Infoview.PanelWidgetP
       (← Js.Object.empty) (← Js.Array.ofArray #[← Node.text (← JsValue.ofString owner)])
 
 @[vir_js "test.shell.cleanupPure"]
-opaque cleanupPure (value : Js.Any) : Js.Any := value
+opaque cleanupPure (value : Js.Any) : Bool
 
-def invokeCleanupPure (value : Js.Any) : Js.Any := cleanupPure value
+def invokeCleanupPure (value : Js.Any) : Bool := cleanupPure value
 
 end Vir.Fixtures.ShellLifetime

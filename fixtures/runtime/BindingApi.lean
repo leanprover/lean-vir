@@ -475,8 +475,8 @@ example :
     (jsx%{<span title="a &amp; &quot;b&quot;">hello &lt;world&gt; $1</span>} :
       React.ReactM React.Node) =
     (show React.ReactM React.Node from do
-      let props ← Js.Construction.objectFromLayout
-        (js#"[[\"title\"]]", #[← React.Value.toJs js#"a & \"b\""], 0)
+      let title ← Js.Property.Internal.write js#"a & \"b\""
+      let props ← Js.Construction.objectFromLayout (js#"[[\"title\"]]", #[title], 0)
       let children ← Js.Construction.arrayFromValues
         #[← React.Node.text js#"hello <world> $1"]
       React.Node.createElement (← React.ElementType.tag js#"span")
@@ -1070,7 +1070,7 @@ example : DomM (Js.Promise Response) := do
   fetch js#"/api/items" (← js%{ method := js#"PROPFIND" })
 example (url : URL) (send : Bool) (text : Js.String) (signal : Option AbortSignal) :
     DomM (Js.Promise Response) := do
-  fetch url (← js%{ body? := if send then some text else none, signal? := signal })
+  fetch url (← js%{ body := if send then some text else none, signal := signal })
 example (root : Element) : DomM Unit := do
   let some form := Js.Nullable.toOption (← root.querySelector "form") | return
   discard <| fetch js#"/upload" (← js%{ method := .post, body := ← FormData.ofForm form })

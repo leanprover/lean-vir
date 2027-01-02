@@ -16,12 +16,13 @@ Host bindings receive and return exact JavaScript values (`Object.is` identity
 preserved; no alias or ownership-lease wrappers). VIR does not add purity,
 hook-ordering, or dependency-completeness guarantees beyond React/JS.
 
-- **`js.construction.*` & JSX batching:** Object/array literals and JSX define
-  own writable/enumerable/configurable data properties via
-  `Object.defineProperty` (avoiding inherited setters). An object literal runs
-  its values in source order, then defines all properties in one call. Its names
-  are a constant that the host decodes once. `...base` reads each own enumerable
-  property of `base` once, as JavaScript spread does.
+- **`js.construction.*` & JSX batching:** Object/array literals and JSX define own
+  writable/enumerable/configurable data properties. The host assigns a name that the new
+  object does not have yet, and uses `Object.defineProperty` for one that it has or
+  inherits, which avoids inherited setters. An object literal runs its values in source
+  order, and uses one call for each run of properties: `...base` and every 32 properties
+  start a new one. The names are constants that the host decodes once. `...base` reads
+  each own enumerable property of `base` once, as JavaScript spread does.
   JSX batches construction—running all attribute actions before defining props,
   then all child actions before filling the child array—so a property-definition
   failure can happen after later actions have already run (`@props={props}`
