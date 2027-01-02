@@ -70,16 +70,18 @@ disabled; ordinary allocator used; `githash.h` records the pinned commit).
 (Lean IR metadata supplies parameter borrow bits, types, and C symbols unless
 overridden via `symbolOverride?`). The Lean wrapper generator emits a single
 registry for handwritten adapters, constants and compiler-generated adapters.
-`npm run check:native-wrappers` checks the emitted lookup targets against
-the catalog and the handwritten implementations.
+`npm run check:native-wrappers` checks the built-in registry against the catalog
+and the handwritten implementations. The catalog records each target exactly
+as Lean names it. A trailing underscore in the declaration, for instance,
+changes how Lean escapes the separator before the boxed suffix.
 
 - Set `generateBoxedWrapper := true` whenever Lean's normal `_boxed` adapter
   suffices (e.g. `ByteArray.usize`/`uset`/`beq`, `Float.toUInt8`/`toInt64`,
   `Char.ofNatAux`). The interpreter looks up each adapter by Lean's
   `getSymbolStem` for the declaration. For example, `USize.ofNat32` takes
   an erased proof and `USize.ofNat` takes just a Nat. Their distinct adapters
-  both call the unary C provider `lean_usize_of_nat`. The catalog and package
-  report name the provider. The only supported native constant is
+  both call the unary C provider `lean_usize_of_nat`. The package report names
+  the provider. The only supported native constant is
   `ByteArray.empty`. Its registry entry points to the initialized object slot
   `l_ByteArray_empty`. The interpreter dereferences that slot directly.
 - The [generator](../../tools/GenerateNativeWrappers.lean) rejects duplicate
