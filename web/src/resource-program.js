@@ -4,7 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Emilio J. Gallego Arias
 */
 
-import { createVirRuntimeFactory } from "./vir-runtime.js";
+import { createBrowserHostBindings } from "./vir-host-bindings.js";
+import { hostKeys, snapshotHostOptions } from "./runtime/host-state.js";
+import { instantiateRuntimeModule } from "./runtime/instance.js";
 import { runtimePackageSetInfo, validateIrPackageSetDescriptor } from "./runtime/factory-core.js";
 import { requireSha256 } from "./runtime/vir-codec.js";
 import {
@@ -274,7 +276,6 @@ function programUrls(options, operation) {
 
 const urlOptions = ["runtimeManifestUrl", "programPackUrl"];
 const progressOptions = ["signal", "onProgress"];
-const hostKeys = ["hostBindings", "defaultHostBindings", "requireHostBindings", "imports"];
 
 function requireOptions(options, allowed, message) {
   if (!options || typeof options !== "object" || Array.isArray(options) ||
@@ -387,10 +388,7 @@ export async function createProgram(options) {
       throw creationError("program-validation", cause);
     }
     const urls = usePrepared ? null : programUrls(options);
-    const hostOptions = {};
-    for (const key of hostKeys) {
-      if (Object.hasOwn(options, key)) hostOptions[key] = options[key];
-    }
+    const hostOptions = snapshotHostOptions(options, createBrowserHostBindings);
     return await openOwnedProgram({
       signal,
       expected,
@@ -414,7 +412,7 @@ export async function createProgram(options) {
             const wasmModule = assets.module ?? await compileRuntime(assets.wasmBytes, report, state);
             report?.("instantiate");
             state.checkStopped();
-            return createVirRuntimeFactory({ ...hostOptions, wasmModule }).instantiate();
+            return instantiateRuntimeModule(wasmModule, hostOptions);
           },
         };
       },
