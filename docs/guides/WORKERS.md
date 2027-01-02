@@ -50,11 +50,11 @@ effect callback that receives a native `signal`, pass it to each listener so
 the browser removes both registrations when that effect ends.
 
 ```lean
-worker.addEventListener "message" (signal := signal) fun (event : MessageEvent) => do
+worker.addEventListener "message" (options := ← js%{ signal }) fun (event : MessageEvent) => do
   let data ← MessageEvent.getData event
   processMessage data
 
-worker.addEventListener "messageerror" (signal := signal) fun (event : MessageEvent) =>
+worker.addEventListener "messageerror" (options := ← js%{ signal }) fun (event : MessageEvent) =>
   reportUnclonableMessage event
 ```
 

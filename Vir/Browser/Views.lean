@@ -2145,6 +2145,29 @@ abbrev «CanvasFillRule».Arg.«evenodd» : «CanvasFillRule».Arg := _root_.Opt
 /-- `"nonzero"` -/
 abbrev «CanvasFillRule».Arg.«nonzero» : «CanvasFillRule».Arg := _root_.Option.some .«nonzero»
 
+/-- TypeScript's `EndingType`: `"native" | "transparent"`.
+A value is the JavaScript string, and `toJs` gives it as a `Js.String`. -/
+@[vir_js_interface "EndingType"]
+structure «EndingType» extends toJs : Lean.Vir.Js.String where
+  private mk ::
+
+@[inline] def «EndingType».unsafeFromHandle (handle : Lean.Vir.JsHandle) : «EndingType» :=
+  ⟨Lean.Vir.Js.String.unsafeFromHandle handle⟩
+
+@[inline] instance : Lean.Vir.JsHandleView «EndingType» where
+  toHandle value := value.handle
+  unsafeFromHandle := «EndingType».unsafeFromHandle
+
+@[inline] instance : CoeOut «EndingType» Lean.Vir.Js.String where
+  coe := «EndingType».toJs
+
+instance : Lean.Vir.Js.Extends «EndingType» Lean.Vir.Js.String := .unsafeIntro
+
+/-- `"native"` -/
+@[inline] def «EndingType».«native» : «EndingType» := Lean.Vir.JsHandleView.unsafeCast (Lean.Vir.JsValue.Internal.literal "native")
+/-- `"transparent"` -/
+@[inline] def «EndingType».«transparent» : «EndingType» := Lean.Vir.JsHandleView.unsafeCast (Lean.Vir.JsValue.Internal.literal "transparent")
+
 /-- TypeScript's `InsertPosition`: `"afterbegin" | "afterend" | "beforebegin" | "beforeend"`.
 A value is the JavaScript string, and `toJs` gives it as a `Js.String`. -/
 @[vir_js_interface "InsertPosition"]

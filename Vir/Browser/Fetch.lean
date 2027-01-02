@@ -67,24 +67,23 @@ instance [Js.Extends α parent] [BlobPart.Item parent] : BlobPart.Item α := ⟨
 
 open scoped Lean.Vir.Js in
 /-- Creates a `Blob` from native JavaScript parts, such as
-`Blob.create (← js#[text])` or `let parts : Js.Array BlobPart ← js#[text, blob]; Blob.create parts`. -/
+`Blob.create (← js#[text]) (← js%{ type := js#"text/csv" })` or `let parts : Js.Array BlobPart ← js#[text, blob]; Blob.create parts`. -/
 def Blob.create {α : Type} [BlobPart.Item α]
-    (parts : Js.Array α) (type : Option Js.String := none) : DomM Blob := do
-  let options : Js.Object ← js%{ type := type }
-  Internal.createBlob (JsHandleView.unsafeCast parts) (.ofJs options)
+    (parts : Js.Array α) (options : Option BlobPropertyBag := none) : DomM Blob := do
+  Internal.createBlob (JsHandleView.unsafeCast parts) (← Js.UndefinedOr.ofOption options)
 
 open scoped Lean.Vir.Js in
 /-- Creates a `Blob` with the text in UTF-8, such as
-`Blob.ofString text (type := js#"text/csv")`. -/
-def Blob.ofString (text : String) (type : Option Js.String := none) : DomM Blob := do
+`Blob.ofString text (← js%{ type := js#"text/csv" })`. -/
+def Blob.ofString (text : String) (options : Option BlobPropertyBag := none) : DomM Blob := do
   let part ← text.toJs
-  Blob.create (← js#[part]) type
+  Blob.create (← js#[part]) options
 
 open scoped Lean.Vir.Js in
 /-- Creates a `Blob` with a copy of the bytes. -/
-def Blob.ofBytes (bytes : ByteArray) (type : Option Js.String := none) : DomM Blob := do
+def Blob.ofBytes (bytes : ByteArray) (options : Option BlobPropertyBag := none) : DomM Blob := do
   let part ← Js.Uint8Array.ofBytes bytes
-  Blob.create (← js#[part]) type
+  Blob.create (← js#[part]) options
 
 /--
 Requests a resource, as `fetch(url, { ... })` does in JavaScript:

@@ -84,7 +84,7 @@ def observeGeometry (anchor popup : Element) (update : DomM Unit)
     (signal : AbortSignal) : DomM Unit := do
   if ← signal.aborted then return
   let view ← Browser.Internal.observeResizeUntilAbort signal (← js#[anchor, popup]) update
-  view.addEventListener "resize" (signal := signal) fun _ => update
-  view.addEventListener "scroll" (capture := true) (signal := signal) fun _ => update
+  view.addEventListener "resize" (options := ← js%{ signal }) fun _ => update
+  view.addEventListener "scroll" (options := ← js%{ capture := true, signal }) fun _ => update
 
 end Lean.Vir.UI

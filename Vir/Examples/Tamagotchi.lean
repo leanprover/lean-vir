@@ -347,13 +347,14 @@ def uiRenameFromDom : DomM PetState := do
   pure current
 
 open Lean.Vir.Browser (AbortSignal Document)
+open scoped Lean.Vir.Js
 
 private def mountCallback (signal : AbortSignal) (selector event : String)
     (callback : DomM PetState) : DomM Unit := do
   let doc ← Document.current
   let some element := Lean.Vir.Js.Nullable.toOption (← doc.querySelector selector)
     | return
-  element.addEventListener event (signal := signal) fun _ => discard callback
+  element.addEventListener event (options := ← js%{ signal }) fun _ => discard callback
 
 /-- The demo keeps the controls until the provider retires. A caller that
 removes the controls sooner can invoke the native cleanup immediately. -/

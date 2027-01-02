@@ -384,7 +384,7 @@ you have refs, read the current nodes inside setup, as in
 
 Pass the same signal to each resource that should stop together.
 
-- `target.addEventListener "click" (signal := signal) fun ev => ...` lets the
+- `target.addEventListener "click" (options := ← js%{ signal }) fun ev => ...` lets the
   browser remove the listener on abort. To remove one yourself, use a
   [listener object](BROWSER.md).
 - For a [native subscription](BROWSER.md#native-subscriptions) that returns

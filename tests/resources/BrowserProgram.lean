@@ -384,12 +384,12 @@ public def customEvents (element : HTMLElement) (detail : Js.Any)
     ev.preventDefault
   let send (event : Event) : DomM Unit := do
     report.callVoid (← JsValue.ofBool (← target.dispatchEvent event))
-  send (← CustomEvent.create js#"todo-added" (detail := detail))
-  send (← CustomEvent.create js#"todo-added" (cancelable := true))
+  send (← CustomEvent.create js#"todo-added" (← js%{ detail := detail }))
+  send (← CustomEvent.create js#"todo-added" (← js%{ cancelable := true }))
   -- A plain event does not pass the cast.
   send (← Event.create js#"todo-added")
-  discard <| element.dispatchEvent (← Event.create js#"vir-plain" (bubbles := true))
-  let event ← CustomEvent.create js#"vir-custom" (bubbles := true) (composed := true)
+  discard <| element.dispatchEvent (← Event.create js#"vir-plain" (← js%{ bubbles := true }))
+  let event ← CustomEvent.create js#"vir-custom" (← js%{ bubbles := true, composed := true })
   discard <| element.dispatchEvent event
   report.callVoid event
 
@@ -397,24 +397,24 @@ public def customEvents (element : HTMLElement) (detail : Js.Any)
 @[vir_export]
 public def listenOptions (target : @& EventTarget) (signal : AbortSignal)
     (listener : @& EventListener) (report : @& Js.Function1 Js.Any Unit) : DomM Unit := do
-  target.addEventListener "keydown" (once := true) fun ev => do
+  target.addEventListener "keydown" (options := ← js%{ once := true }) fun ev => do
     Js.Function.callVoid report (← ev.getKey)
-  target.addEventListener "wheel" (passive := true) fun ev => ev.preventDefault
-  target.addEventListener "wheel" (passive := false) (capture := true) (signal := signal) fun ev => ev.preventDefault
-  target.addEventListener "keyup" (once := true) (signal := signal) fun ev => do
+  target.addEventListener "wheel" (options := ← js%{ passive := true }) fun ev => ev.preventDefault
+  target.addEventListener "wheel" (options := ← js%{ passive := false, capture := true, signal }) fun ev => ev.preventDefault
+  target.addEventListener "keyup" (options := ← js%{ once := true, signal }) fun ev => do
     Js.Function.callVoid report (← ev.getKey)
   target.addEventListenerHandle "click" listener
-  target.addEventListenerHandle "click" listener (once := true) (passive := true)
+  target.addEventListenerHandle "click" listener (← js%{ once := true, passive := true })
 
 /-- Reports each typed event, then the plain event that a base type accepts. -/
 @[vir_export]
 public def listenTyped (target : @& EventTarget) (signal : AbortSignal)
     (report : @& Js.Function1 Js.Any Unit) : DomM Unit := do
-  target.addEventListener "keydown" (signal := signal) fun ev => do
+  target.addEventListener "keydown" (options := ← js%{ signal }) fun ev => do
     Js.Function.callVoid report (← ev.getKey)
-  target.addEventListener "click" (signal := signal) fun ev => do
+  target.addEventListener "click" (options := ← js%{ signal }) fun ev => do
     Js.Function.callVoid report (← JsValue.ofFloat (← ev.getClientX))
-  target.addEventListener "pointerdown" (signal := signal) fun (ev : Event) => do
+  target.addEventListener "pointerdown" (options := ← js%{ signal }) fun (ev : Event) => do
     Js.Function.callVoid report ev
 
 @[vir_export]
@@ -449,12 +449,12 @@ public def inspectResizeEntry (entry : ResizeObserverEntry) : DomM (Js.Array Js.
   Js.Array.ofArray #[Js.erase (← entry.getTarget), Js.erase (← JsValue.ofFloat (← rect.getWidth))]
 
 @[vir_export]
-public def addCapture (target : EventTarget) (event : Js.String) (listener : EventListener) : DomM Unit :=
-  target.addEventListenerHandle event listener true
+public def addCapture (target : EventTarget) (event : Js.String) (listener : EventListener) : DomM Unit := do
+  target.addEventListenerHandle event listener (← js%{ capture := true })
 
 @[vir_export]
-public def removeCapture (target : EventTarget) (event : Js.String) (listener : EventListener) : DomM Unit :=
-  target.removeEventListener event listener true
+public def removeCapture (target : EventTarget) (event : Js.String) (listener : EventListener) : DomM Unit := do
+  target.removeEventListener event listener (← js%{ capture := true })
 
 @[vir_export]
 public def appendNominalChild (parent : Element) (child : HTMLDivElement) : DomM HTMLDivElement := do
@@ -598,7 +598,7 @@ public def fetchRequests (address : Js.String) (url : URL) (form : HTMLFormEleme
   let data ← FormData.create
   data.append js#"k" js#"v"
   let files ← FormData.create
-  let csv ← Blob.ofString "a,b" (type := js#"text/csv")
+  let csv ← Blob.ofString "a,b" (← js%{ type := js#"text/csv" })
   files.append js#"k" js#"old"
   files.set js#"k" csv
   files.append js#"k" csv
@@ -614,7 +614,7 @@ public def fetchRequests (address : Js.String) (url : URL) (form : HTMLFormEleme
     ← reply <| fetch url (← js%{ method := .post, body := ← FormData.ofForm form }),
     ← reply <| fetch url (← js%{ method := .post, body := data, headers }),
     ← reply <| fetch url (← js%{ method := .put, body := params, headers := pairHeaders }),
-    ← reply <| fetch url (← js%{ method := .post, body := ← Blob.ofString "é" (type := js#"text/csv") }),
+    ← reply <| fetch url (← js%{ method := .post, body := ← Blob.ofString "é" (← js%{ type := js#"text/csv" }) }),
     ← reply <| fetch url (← js%{ method := .post, body := ← Blob.ofBytes ⟨#[1, 200]⟩ }),
     ← reply <| fetch url (← js%{ method := .post, body := ← Js.Uint8Array.ofBytes ⟨#[0, 255, 10]⟩ }),
     ← reply <| fetch url (← js%{ method := .post, body := address }),
