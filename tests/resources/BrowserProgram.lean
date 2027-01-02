@@ -608,9 +608,9 @@ public def fetchRequests (address : Js.String) (url : URL) (form : HTMLFormEleme
   let empty : Option AbortSignal := none
   js#[
     ← reply <| fetch address,
-    ← reply <| fetch address (← js%{ method := .get, integrity := "" }),
+    ← reply <| fetch address (← js%{ method := .get, integrity := js#"" }),
     ← reply <| fetch address (← js%{ method := .delete, signal? := empty }),
-    ← reply <| fetch url (← js%{ method := .post, body := "{\"é\":1}", headers := jsonHeaders, signal }),
+    ← reply <| fetch url (← js%{ method := .post, body := js#"{\"é\":1}", headers := jsonHeaders, signal }),
     ← reply <| fetch url (← js%{ method := .post, body := ← FormData.ofForm form }),
     ← reply <| fetch url (← js%{ method := .post, body := data, headers }),
     ← reply <| fetch url (← js%{ method := .put, body := params, headers := pairHeaders }),
@@ -625,13 +625,13 @@ public def fetchRequests (address : Js.String) (url : URL) (form : HTMLFormEleme
       credentials := .include, mode := .sameOrigin, cache := .reload, redirect := .error,
       keepalive := true, priority := .high, integrity := js#"sha256-AAAA" }),
     ← reply <| fetch url (← js%{ method := .post, body := files }),
-    ← reply <| fetch url (← js%{ referrer := "" }),
+    ← reply <| fetch url (← js%{ referrer := js#"" }),
     ← reply <| fetch url (← js%{
       referrer := ← address.concat js#"/from", referrerPolicy := .unsafeUrl }),
     ← reply <| fetch url (← js%{ referrerPolicy := .noReferrer }),
     -- Failures: a body on GET, an invalid method, an HTTP error and an abort.
-    ← reply <| fetch url (← js%{ body := "x" }),
-    ← reply <| fetch url (← js%{ method := "not valid" }),
+    ← reply <| fetch url (← js%{ body := js#"x" }),
+    ← reply <| fetch url (← js%{ method := js#"not valid" }),
     ← reply <| fetch (← address.concat js#"/missing"),
     ← reply <| fetch (← address.concat js#"/slow") (← js%{ signal := slow })
   ]

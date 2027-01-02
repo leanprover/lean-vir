@@ -11,7 +11,13 @@ import { identityBindings, methodBindings, propertyGetters } from "./vir-js-valu
 // unobservable ECMA-262 CreateDataPropertyOrThrow abstract operation: a caller
 // that replaces the function can observe or interrupt construction.
 // A null-prototype descriptor cannot inherit getter/setter descriptor fields.
+// A name that the object neither has nor inherits has no setter, so assignment
+// does the same and is much faster.
 function defineLiteralProperty(object, name, value) {
+  if (!(name in object)) {
+    object[name] = value;
+    return;
+  }
   Object.defineProperty(object, name, {
     __proto__: null, value, writable: true, enumerable: true, configurable: true,
   });

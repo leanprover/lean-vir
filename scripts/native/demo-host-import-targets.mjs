@@ -92,6 +92,7 @@ export const demoHostImportTargets = [
   "js.tuple2.first",
   "js.tuple2.second",
   "js.undefined",
+  "js.undefinedOr.isUndefined",
   "js.value.browser.eventListener",
   "js.value.function.binary",
   "js.value.function.nullary",

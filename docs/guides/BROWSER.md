@@ -254,7 +254,7 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   `← text.toJs` or `← Js.Uint8Array.ofBytes bytes`. Lean checks the names of the
   options and choices such as `.post` and `.include`, and editors complete them.
   JavaScript gets exactly the options you write. For another HTTP method, pass a
-  `Js.String`, as in `method := "PROPFIND"`. Write `signal? := signal` for an
+  `Js.String`, as in `method := js#"PROPFIND"`. Write `signal? := signal` for an
   `Option AbortSignal`. The type of the object is `RequestInit`, so a function can
   take or return one, and `js%{ ...base, method := .put }` changes a copy. For an
   option that `RequestInit` lacks, declare

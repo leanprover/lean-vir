@@ -65,7 +65,7 @@ open Lean.Vir Lean.Vir.React
 open scoped Lean.Vir.Js
 
 def greeting (name : Js.String) : ReactM Node := do
-  let style ← js%{ "color" := "red" }
+  let style ← js%{ "color" := js#"red" }
   jsx%{<section className="greeting" style={style}>Hello, {name}</section>}
 
 def item (key text : String) : ReactM Node := do
@@ -81,9 +81,10 @@ def item (key text : String) : ReactM Node := do
   child actions before filling the child array—so a property-definition failure
   can occur after more actions than per-field construction
   ([semantic fidelity](../reference/HOST_BINDINGS.md#semantic-fidelity)).
-- **Explicit conversion:** A text literal is a JavaScript string in object
-  fields, array literals, and JSX attributes, and is converted only once. A Lean
-  string in a variable is never converted implicitly: write `← key.toJs`, or use
+- **Explicit conversion:** Text between tags and quoted attributes, as in
+  `title="Save"`, is JavaScript text. In braces, object fields and arrays, write
+  `js#"Save"`. Both are converted only once. Lean strings are never converted
+  implicitly: write `← key.toJs`, or use
   `Html.text`. Events take native functions (`Js.Function.ofLeanVoid`).
 - **Components, `@props`, and typed props:** Pass an already-typed props
   object as the sole attribute with `<Component @props={props}/>` (exact-object
@@ -102,8 +103,9 @@ def Label : RuntimeM (FunctionComponent LabelProps) :=
     jsx%{<span title={hint}>{← props.title}</span>}
 ```
 
-  Omitting an optional prop writes no property, and reading it gives
-  `Js.UndefinedOr`. To pass on a prop that may be missing, use a literal, as in
+  Omitting an optional prop writes no property, and reading one gives an `Option`.
+  Pass it on as it is, in an attribute or as a child: as in TSX, `none` becomes
+  `undefined`. To write no property instead, use
   `<Label @props={← js%{ title, hint? := hint }}/>`. Declare `children : Node`, or `children? : Node`, to accept children. Pass `key={id}`
   separately (native string/number/bigint, optionally null/undefined); React
   consumes it as element metadata. **Types are static contracts only:** reading

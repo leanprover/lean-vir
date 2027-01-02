@@ -16,29 +16,80 @@ public section
 
 namespace Lean.Vir.Browser
 
-@[inline] instance : Lean.Vir.Js.Property RequestCache Lean.Vir.Js.String :=
-  ⟨fun value => Lean.Vir.JsValue.ofString value.toString⟩
+/-- The JavaScript string for this value, which Lean converts once and keeps. -/
+def «RequestCache».toJs : «RequestCache» → Lean.Vir.RuntimeM Lean.Vir.Js.String
+  | .«default» => pure (Lean.Vir.JsValue.Internal.literal "default")
+  | .«forceCache» => pure (Lean.Vir.JsValue.Internal.literal "force-cache")
+  | .«noCache» => pure (Lean.Vir.JsValue.Internal.literal "no-cache")
+  | .«noStore» => pure (Lean.Vir.JsValue.Internal.literal "no-store")
+  | .«onlyIfCached» => pure (Lean.Vir.JsValue.Internal.literal "only-if-cached")
+  | .«reload» => pure (Lean.Vir.JsValue.Internal.literal "reload")
 
-@[inline] instance : Lean.Vir.Js.Property RequestCredentials Lean.Vir.Js.String :=
-  ⟨fun value => Lean.Vir.JsValue.ofString value.toString⟩
+@[inline] instance : Lean.Vir.Js.Property «RequestCache» Lean.Vir.Js.String := ⟨«RequestCache».toJs⟩
 
-@[inline] instance : Lean.Vir.Js.Property RequestMode Lean.Vir.Js.String :=
-  ⟨fun value => Lean.Vir.JsValue.ofString value.toString⟩
+/-- The JavaScript string for this value, which Lean converts once and keeps. -/
+def «RequestCredentials».toJs : «RequestCredentials» → Lean.Vir.RuntimeM Lean.Vir.Js.String
+  | .«include» => pure (Lean.Vir.JsValue.Internal.literal "include")
+  | .«omit» => pure (Lean.Vir.JsValue.Internal.literal "omit")
+  | .«sameOrigin» => pure (Lean.Vir.JsValue.Internal.literal "same-origin")
 
-@[inline] instance : Lean.Vir.Js.Property RequestPriority Lean.Vir.Js.String :=
-  ⟨fun value => Lean.Vir.JsValue.ofString value.toString⟩
+@[inline] instance : Lean.Vir.Js.Property «RequestCredentials» Lean.Vir.Js.String := ⟨«RequestCredentials».toJs⟩
 
-@[inline] instance : Lean.Vir.Js.Property RequestRedirect Lean.Vir.Js.String :=
-  ⟨fun value => Lean.Vir.JsValue.ofString value.toString⟩
+/-- The JavaScript string for this value, which Lean converts once and keeps. -/
+def «RequestMode».toJs : «RequestMode» → Lean.Vir.RuntimeM Lean.Vir.Js.String
+  | .«cors» => pure (Lean.Vir.JsValue.Internal.literal "cors")
+  | .«navigate» => pure (Lean.Vir.JsValue.Internal.literal "navigate")
+  | .«noCors» => pure (Lean.Vir.JsValue.Internal.literal "no-cors")
+  | .«sameOrigin» => pure (Lean.Vir.JsValue.Internal.literal "same-origin")
 
-@[inline] instance : Lean.Vir.Js.Property ReferrerPolicy Lean.Vir.Js.String :=
-  ⟨fun value => Lean.Vir.JsValue.ofString value.toString⟩
+@[inline] instance : Lean.Vir.Js.Property «RequestMode» Lean.Vir.Js.String := ⟨«RequestMode».toJs⟩
 
-@[inline] instance : Lean.Vir.Js.Property ScrollBehavior Lean.Vir.Js.String :=
-  ⟨fun value => Lean.Vir.JsValue.ofString value.toString⟩
+/-- The JavaScript string for this value, which Lean converts once and keeps. -/
+def «RequestPriority».toJs : «RequestPriority» → Lean.Vir.RuntimeM Lean.Vir.Js.String
+  | .«auto» => pure (Lean.Vir.JsValue.Internal.literal "auto")
+  | .«high» => pure (Lean.Vir.JsValue.Internal.literal "high")
+  | .«low» => pure (Lean.Vir.JsValue.Internal.literal "low")
 
-@[inline] instance : Lean.Vir.Js.Property ScrollLogicalPosition Lean.Vir.Js.String :=
-  ⟨fun value => Lean.Vir.JsValue.ofString value.toString⟩
+@[inline] instance : Lean.Vir.Js.Property «RequestPriority» Lean.Vir.Js.String := ⟨«RequestPriority».toJs⟩
+
+/-- The JavaScript string for this value, which Lean converts once and keeps. -/
+def «RequestRedirect».toJs : «RequestRedirect» → Lean.Vir.RuntimeM Lean.Vir.Js.String
+  | .«error» => pure (Lean.Vir.JsValue.Internal.literal "error")
+  | .«follow» => pure (Lean.Vir.JsValue.Internal.literal "follow")
+  | .«manual» => pure (Lean.Vir.JsValue.Internal.literal "manual")
+
+@[inline] instance : Lean.Vir.Js.Property «RequestRedirect» Lean.Vir.Js.String := ⟨«RequestRedirect».toJs⟩
+
+/-- The JavaScript string for this value, which Lean converts once and keeps. -/
+def «ReferrerPolicy».toJs : «ReferrerPolicy» → Lean.Vir.RuntimeM Lean.Vir.Js.String
+  | .«empty» => pure (Lean.Vir.JsValue.Internal.literal "")
+  | .«noReferrer» => pure (Lean.Vir.JsValue.Internal.literal "no-referrer")
+  | .«noReferrerWhenDowngrade» => pure (Lean.Vir.JsValue.Internal.literal "no-referrer-when-downgrade")
+  | .«origin» => pure (Lean.Vir.JsValue.Internal.literal "origin")
+  | .«originWhenCrossOrigin» => pure (Lean.Vir.JsValue.Internal.literal "origin-when-cross-origin")
+  | .«sameOrigin» => pure (Lean.Vir.JsValue.Internal.literal "same-origin")
+  | .«strictOrigin» => pure (Lean.Vir.JsValue.Internal.literal "strict-origin")
+  | .«strictOriginWhenCrossOrigin» => pure (Lean.Vir.JsValue.Internal.literal "strict-origin-when-cross-origin")
+  | .«unsafeUrl» => pure (Lean.Vir.JsValue.Internal.literal "unsafe-url")
+
+@[inline] instance : Lean.Vir.Js.Property «ReferrerPolicy» Lean.Vir.Js.String := ⟨«ReferrerPolicy».toJs⟩
+
+/-- The JavaScript string for this value, which Lean converts once and keeps. -/
+def «ScrollBehavior».toJs : «ScrollBehavior» → Lean.Vir.RuntimeM Lean.Vir.Js.String
+  | .«auto» => pure (Lean.Vir.JsValue.Internal.literal "auto")
+  | .«instant» => pure (Lean.Vir.JsValue.Internal.literal "instant")
+  | .«smooth» => pure (Lean.Vir.JsValue.Internal.literal "smooth")
+
+@[inline] instance : Lean.Vir.Js.Property «ScrollBehavior» Lean.Vir.Js.String := ⟨«ScrollBehavior».toJs⟩
+
+/-- The JavaScript string for this value, which Lean converts once and keeps. -/
+def «ScrollLogicalPosition».toJs : «ScrollLogicalPosition» → Lean.Vir.RuntimeM Lean.Vir.Js.String
+  | .«center» => pure (Lean.Vir.JsValue.Internal.literal "center")
+  | .«end» => pure (Lean.Vir.JsValue.Internal.literal "end")
+  | .«nearest» => pure (Lean.Vir.JsValue.Internal.literal "nearest")
+  | .«start» => pure (Lean.Vir.JsValue.Internal.literal "start")
+
+@[inline] instance : Lean.Vir.Js.Property «ScrollLogicalPosition» Lean.Vir.Js.String := ⟨«ScrollLogicalPosition».toJs⟩
 
 /-- TypeScript's `FocusOptions`. Create one with `js%{ ... }`. -/
 js_object FocusOptions where

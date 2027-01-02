@@ -66,7 +66,7 @@ globalThis.runJsObjects = async (wasmBytes, packageBytes) => {
   result.borderAbsent = !("border" in style);
   result.border = call("buttonStyle", true).border;
 
-  // A condition covers the conversions under it, and none of it when false.
+  // A conversion under an `if` only runs when the condition holds.
   let conversions = 0;
   const convert = () => { conversions++; return "7"; };
   const quiet = call("debugProps", false, convert, "part", () => {});
@@ -75,6 +75,9 @@ globalThis.runJsObjects = async (wasmBytes, packageBytes) => {
   result.debug = { quiet: Object.keys(quiet), quietConversions, on: Object.keys(debug.value),
     conversions, opacity: debug.value.style.opacity,
     objects: debug.calls["js.construction.objectFromLayout"] };
+
+  const settings = { on: true, size: 2, raw: 7, label: "x", dark: false };
+  result.rewritten = [settings, { ...settings, limit: 4, label: undefined }].map(value => call("rewritten", value));
 
   result.many = [0n, 33n, 99n].map(skip => Object.keys(call("manyOptional", "x", skip)));
 
@@ -114,6 +117,17 @@ globalThis.runJsObjects = async (wasmBytes, packageBytes) => {
   show(null);
   show(parent({ inline: true, tick: 1 })); show(parent({ inline: true, tick: 2 }));
   result.inlineRenders = renders.length;
+  show(null);
+
+  // Passing on a prop that may be missing gives `undefined`, as in TSX.
+  const passed = [];
+  const Target = props => { passed.push(props); return props.children ?? "none"; };
+  for (const extra of [{}, { style, children: "child" }]) {
+    show(call("passOn", Target, Target, { label: "Feed", onPress, ...extra }));
+    result.passOnHtml = (result.passOnHtml ?? []).concat(host.innerHTML);
+  }
+  result.passOn = { missing: passed.slice(0, 2).every(value => value.style === undefined),
+    given: passed.slice(2).every(value => value.style === style) };
   show(null);
   result.errors = errors;
   runtime.dispose();

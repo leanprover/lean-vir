@@ -24,13 +24,13 @@ inductive RequestMethod where
 
 /-- The string JavaScript uses for this method. -/
 def RequestMethod.toJs : RequestMethod → RuntimeM Js.String
-  | .get => pure (JsValue.literal "GET")
-  | .head => pure (JsValue.literal "HEAD")
-  | .post => pure (JsValue.literal "POST")
-  | .put => pure (JsValue.literal "PUT")
-  | .delete => pure (JsValue.literal "DELETE")
-  | .patch => pure (JsValue.literal "PATCH")
-  | .options => pure (JsValue.literal "OPTIONS")
+  | .get => pure (JsValue.Internal.literal "GET")
+  | .head => pure (JsValue.Internal.literal "HEAD")
+  | .post => pure (JsValue.Internal.literal "POST")
+  | .put => pure (JsValue.Internal.literal "PUT")
+  | .delete => pure (JsValue.Internal.literal "DELETE")
+  | .patch => pure (JsValue.Internal.literal "PATCH")
+  | .options => pure (JsValue.Internal.literal "OPTIONS")
   | .custom name => pure name
 
 @[inline] instance : Js.Property RequestMethod Js.String :=

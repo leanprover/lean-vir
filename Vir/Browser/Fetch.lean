@@ -65,17 +65,13 @@ instance : BlobPart.Item Js.ArrayBufferView := ⟨⟩
 instance [Js.Extends α parent] [BlobPart.Item parent] : BlobPart.Item α := ⟨⟩
 @[default_instance 0] instance : BlobPart.Item BlobPart := ⟨⟩
 
+open scoped Lean.Vir.Js in
 /-- Creates a `Blob` from native JavaScript parts, such as
 `Blob.create (← js#[text])` or `let parts : Js.Array BlobPart ← js#[text, blob]; Blob.create parts`. -/
 def Blob.create {α : Type} [BlobPart.Item α]
     (parts : Js.Array α) (type : Option Js.String := none) : DomM Blob := do
-  let options ← match type with
-    | none => Js.UndefinedOr.undefined
-    | some type => do
-      let obj ← Js.Object.empty
-      obj.set (JsValue.literal "type") type
-      pure (Js.UndefinedOr.ofJs obj)
-  Internal.createBlob (JsHandleView.unsafeCast parts) options
+  let options : Js.Object ← js%{ type? := type }
+  Internal.createBlob (JsHandleView.unsafeCast parts) (.ofJs options)
 
 open scoped Lean.Vir.Js in
 /-- Creates a `Blob` with the text in UTF-8, such as

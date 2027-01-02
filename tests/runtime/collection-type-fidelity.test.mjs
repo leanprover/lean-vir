@@ -72,10 +72,10 @@ test("object literals define own data properties in source order", () => {
   assert.equal(Object.hasOwn(own, "name"), true);
 });
 
-test("object literals leave out properties whose condition did not hold", () => {
-  const layout = [["a", 0], ["b"], ["c", 1], ["d", 1], ["e", 31]];
+test("object literals leave out absent optional properties", () => {
+  const layout = [["a", 0], ["b"], ["c", 1], ["e", 31]];
   assert.deepEqual(literal(layout, ["b"]), { b: "b" });
-  assert.deepEqual(literal(layout, ["b", "c", "d"], 0b10), { b: "b", c: "c", d: "d" });
+  assert.deepEqual(literal(layout, ["b", "c"], 0b10), { b: "b", c: "c" });
   // Bit 31 is set whether the number arrives signed or unsigned.
   assert.deepEqual(literal(layout, ["b", "e"], 2 ** 31), { b: "b", e: "e" });
   assert.deepEqual(literal(layout, ["b", "e"], -(2 ** 31)), { b: "b", e: "e" });

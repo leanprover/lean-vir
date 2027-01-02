@@ -74,13 +74,25 @@ elab_rules : term
       discard <| Lean.Meta.isDefEq (← Lean.Meta.inferType value) (mkConst ``Lean.Vir.Js.Object)
     return value
 
+-- The value of an optional property, as an `Option` of the declared type.
+syntax (name := nativeOptional) "vir_native_optional% " term:max ppSpace term:max : term
+
+elab_rules : term
+  | `(vir_native_optional% $value $expected) => do
+    let expected ← Lean.Elab.Term.elabType expected
+    let option := Lean.mkApp (Lean.mkConst ``Option [0]) expected
+    let value ← Lean.Elab.Term.elabTerm value expected
+    let type ← Lean.Meta.whnfR (← Lean.instantiateMVars (← Lean.Meta.inferType value))
+    if type.isAppOfArity ``Option 1 then Lean.Elab.Term.ensureHasType option value
+    else return Lean.mkApp2 (Lean.mkConst ``Option.some [0]) expected (← Lean.Elab.Term.ensureHasType expected value)
+
 private meta partial def isNativeKeyShape (type : Lean.Expr) : Lean.MetaM Bool := do
   let type ← Lean.Meta.whnf type
   if type.isConstOf ``Lean.Vir.Js.String || type.isConstOf ``Lean.Vir.Js.Undefined then
     return true
   if type.isAppOfArity ``Lean.Vir.Js 1 then
     return #[``Float, ``Nat].any (← Lean.Meta.whnf type.appArg!).isConstOf
-  for constructor in #[``Lean.Vir.Js.Nullable, ``Lean.Vir.Js.UndefinedOr] do
+  for constructor in #[``Option, ``Lean.Vir.Js.Nullable, ``Lean.Vir.Js.UndefinedOr] do
     if type.isAppOfArity constructor 1 then
       return ← isNativeKeyShape type.appArg!
   return false
@@ -93,15 +105,8 @@ elab_rules : term
       throwErrorAt key "JSX key expects a native string, number or bigint, optionally null or undefined"
     return value
 
-private meta partial def isTextLiteral : Term → Bool
-  | `($_:str) => true
-  | `(($inner:term)) => isTextLiteral inner
-  | _ => false
-
 elab_rules : term
   | `(vir_native_child% $child) => do
-    let child ← if isTextLiteral child then Lean.Elab.liftMacroM (Lean.Vir.Js.liftConstructionString child)
-      else pure child
     let value ← Lean.Elab.Term.elabTerm child none
     Lean.Elab.Term.synthesizeSyntheticMVarsUsingDefault
     let type ← Lean.Meta.whnf (← Lean.Meta.inferType value)
@@ -110,6 +115,8 @@ elab_rules : term
     let action := Lean.mkApp (Lean.mkConst ``Lean.Vir.React.ReactM) node
     let lowered ← if ← isNativeView type then do
         Lean.Elab.liftMacroM `(pure (Lean.Vir.React.Node.ofJs $valueSyntax))
+      else if type.isAppOfArity ``Option 1 then do
+        Lean.Elab.liftMacroM `(return Lean.Vir.React.Node.ofJs (← Lean.Vir.Js.UndefinedOr.ofOption $valueSyntax))
       else
         let result ← Lean.Meta.mkFreshTypeMVar
         let runtimeAction := mkApp (mkConst ``Lean.Vir.RuntimeM) result
@@ -177,9 +184,9 @@ private meta def viewAttrs (attrs : Array Attr) : Lean.Elab.Term.TermElabM Attrs
         return .exact (← value.view).term
       let value ← match ← val.view with
         | .str text =>
-          withRef text `(Lean.Vir.JsValue.literal $(quote (← decodeCharacterReferences text)))
+          withRef text `(Lean.Vir.JsValue.Internal.literal $(quote (← decodeCharacterReferences text)))
         | .interp value =>
-          Lean.Elab.liftMacroM (Lean.Vir.Js.liftConstructionString (← value.view).term)
+          Lean.Elab.liftMacroM (Lean.Vir.Js.liftConstruction (← value.view).term)
       named := named.push { ref := attr, nameRef := nameStx, name, value }
     | .bool nameStx =>
       let name ← nameStx.view
@@ -210,9 +217,7 @@ private meta def checkComponent (type : Name) (table : Array Lean.Vir.Js.Propert
   if hasChildren then
     let some info := table.find? (·.name == "children") |
       throwErrorAt tag "`{.ofConstName type}` has no `children` property"
-    let mut children ← Lean.Meta.whnfR info.type
-    while #[``Lean.Vir.Js.UndefinedOr, ``Lean.Vir.Js.Nullable].any (children.isAppOfArity · 1) do
-      children ← Lean.Meta.whnfR children.appArg!
+    let children ← Lean.Meta.whnfR (← Lean.Vir.Js.withoutAbsence info.type).1
     unless #[``Lean.Vir.React.Node, ``Lean.Vir.Js.Any].any children.isConstOf do
       throwErrorAt tag "children between tags are a `Node`, but `children` of `{.ofConstName type}` \
         has type `{info.type}`"
@@ -249,12 +254,11 @@ private meta def tableAttributes (type : Name) (table : Array Lean.Vir.Js.Proper
     let expected ← Lean.Elab.Term.exprToSyntax info.type
     let written ← if attr.isFlag && (← Lean.Meta.whnfR info.type).isConstOf ``Bool then `(true)
       else pure attr.value
-    let value ← withRef attr.ref `(← Lean.Vir.Js.Property.Internal.write ($written : $expected))
+    let value ← withRef attr.ref <| if info.optional then
+        `(← Lean.Vir.Js.Property.Internal.writeOption (vir_native_optional% $written $expected))
+      else `(← Lean.Vir.Js.Property.Internal.write ($written : $expected))
     checked := checked.push { attr with value }
-  for info in table do
-    let given := if info.name == "children" then hasChildren else names.contains info.name
-    unless info.optional || given do
-      throwError "missing `{info.name}` for `{.ofConstName type}`"
+  Lean.Vir.Js.checkMissing type table (if hasChildren then names.push "children" else names)
   return checked
 
 private meta def propsTable? (component : Ident) :
@@ -312,7 +316,7 @@ private meta def childActions (elem : ElementView) : Lean.Elab.Term.TermElabM (A
       let value ← jsxText text
       if value.isEmpty then continue
       actions := actions.push
-        (← withRef text.getSyntax `(Lean.Vir.React.Node.text (Lean.Vir.JsValue.literal $(quote value))))
+        (← withRef text.getSyntax `(Lean.Vir.React.Node.text (Lean.Vir.JsValue.Internal.literal $(quote value))))
     | .interp false value =>
       actions := actions.push (← withRef value `(vir_native_child% $((← value.view).term)))
     | .interp true value =>
@@ -332,13 +336,13 @@ private meta def transformElement (elem : ElementView) (attrs : AttrsView)
   | .exact value =>
     writes := writes.push <| ← `(doElem| let $propsId := $value)
   | .named attrs =>
-    let values ← attrs.mapM fun attr => `(term| Lean.Vir.Js.erase $(attr.value))
+    let values ← attrs.mapM fun attr => `(term| (← Lean.Vir.React.Value.toJs $(attr.value)))
     let layout := Lean.Vir.Js.layoutConstant (attrs.map fun attr => (attr.name, none))
     -- One host call batches construction, but changes failure ordering:
     -- all attribute effects run before any field is defined. If definition
     -- fails, later attribute effects have already run; children have not.
     writes := writes.push <| ← `(doElem|
-      let $propsId ← Lean.Vir.Js.Construction.objectFromLayout (Lean.Vir.JsValue.literal $(quote layout), #[$[$values],*], 0))
+      let $propsId ← Lean.Vir.Js.Construction.objectFromLayout (Lean.Vir.JsValue.Internal.literal $(quote layout), #[$[$values],*], 0))
   let childValues ← children.mapM fun action => `(← ($action))
   -- Likewise, all child effects run before structural lifting defines any
   -- child-array index. A lifting failure can follow later child effects than
@@ -355,7 +359,7 @@ private meta def transformElement (elem : ElementView) (attrs : AttrsView)
         (with_annotate_term $closingComponent $component) $props $childrenId)
     else
       `(Lean.Vir.React.Node.createElement
-        (← Lean.Vir.React.ElementType.tag (Lean.Vir.JsValue.literal $(quote tag)))
+        (← Lean.Vir.React.ElementType.tag (Lean.Vir.JsValue.Internal.literal $(quote tag)))
         $propsId $childrenId)
   `(show Lean.Vir.React.ReactM Lean.Vir.React.Node from do
     $[$writes:doElem]*

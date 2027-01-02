@@ -2952,23 +2952,6 @@ opaque ofString
     (value : @& String) :
     RuntimeM (Js.String)
 
-attribute [local instance] Js.String.nonempty in
-/--
-Generated binding for reviewed VIR protocol `javascript.string.literal`.
-
-Makes the JavaScript string for a constant in the program. It is pure, since JavaScript strings have no identity, so Lean evaluates a constant once and keeps the result. Write `js#"text"`. For text computed at run time, use `String.toJs`, which shows that it converts.
-
-Binding contract: `generation.protocolOperations`.
-
-ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value lean-owned/borrowed/call; result js-resource/owned.
-
-This declaration is generated; edit the binding configuration.
--/
-@[vir_js_explicit_conversion "js.string.literal"]
-opaque literal
-    (value : @& String) :
-    (Js.String)
-
 /--
 Generated binding for reviewed VIR protocol `javascript.string.value`.
 
@@ -3082,6 +3065,27 @@ opaque toFloat
     RuntimeM (Float)
 
 end JsValue
+
+namespace JsValue.Internal
+
+attribute [local instance] Js.String.nonempty in
+/--
+Generated binding for reviewed VIR protocol `javascript.string.literal`.
+
+Makes the JavaScript string for a constant in the program. It is pure, since JavaScript strings have no identity, so Lean evaluates a constant once and keeps the result. Write `js#"text"`. For text computed at run time, use `String.toJs`, which shows that it converts.
+
+Binding contract: `generation.protocolOperations`.
+
+ABI profile `vir-javascript-protocol-v1` (bridge-handle retention): receiver none; value lean-owned/borrowed/call; result js-resource/owned.
+
+This declaration is generated; edit the binding configuration.
+-/
+@[vir_js_explicit_conversion "js.string.literal"]
+opaque literal
+    (value : @& String) :
+    (Js.String)
+
+end JsValue.Internal
 
 namespace LeanRef
 

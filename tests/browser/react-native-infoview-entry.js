@@ -224,6 +224,8 @@ globalThis.runProofWidgetsNativeChildren = async (wasm, pkg) => {
     const definitionFailure = new Error("JSX property definition failed");
     const defineProperty = Object.defineProperty;
     const beforeDefinitionFailure = objectCallCount;
+    // An inherited name makes storing the property use defineProperty.
+    defineProperty(Object.prototype, "data-first", { value: undefined, writable: true, configurable: true });
     try {
       Object.defineProperty = (target, name, descriptor) => {
         if (name === "data-first") throw definitionFailure;
@@ -233,7 +235,10 @@ globalThis.runProofWidgetsNativeChildren = async (wasm, pkg) => {
       try {
         runtime.call(orderEntry, value => order.push(value), "first", "second", "child");
       } catch (error) { caught = error; }
-    } finally { Object.defineProperty = defineProperty; }
+    } finally {
+      Object.defineProperty = defineProperty;
+      delete Object.prototype["data-first"];
+    }
     check(caught === definitionFailure &&
       JSON.stringify(order.slice(-2)) === JSON.stringify(["first", "second"]) &&
       objectCallCount === beforeDefinitionFailure + 1,

@@ -27,8 +27,12 @@ const plan = (interfaces, properties, views = { objects: ["Leaf"], stringEnums: 
 }, [source]);
 
 test("an object type has the properties of its interface", () => {
-  assert.equal(renderObjectTypes(plan(["Base", "Wide"])), `@[inline] instance : Lean.Vir.Js.Property Mode Lean.Vir.Js.String :=
-  ⟨fun value => Lean.Vir.JsValue.ofString value.toString⟩
+  assert.equal(renderObjectTypes(plan(["Base", "Wide"])), `/-- The JavaScript string for this value, which Lean converts once and keeps. -/
+def «Mode».toJs : «Mode» → Lean.Vir.RuntimeM Lean.Vir.Js.String
+  | .«a» => pure (Lean.Vir.JsValue.Internal.literal "a")
+  | .«b» => pure (Lean.Vir.JsValue.Internal.literal "b")
+
+@[inline] instance : Lean.Vir.Js.Property «Mode» Lean.Vir.Js.String := ⟨«Mode».toJs⟩
 
 /-- TypeScript's \`Base\`. Create one with \`js%{ ... }\`. -/
 js_object Base where

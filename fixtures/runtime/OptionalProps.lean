@@ -41,8 +41,10 @@ def present (Component : React.FunctionComponent OptionalProps) (title : Js.Stri
     React.ReactM React.Node :=
   jsx%{<Component title={title}/>}
 
-def readTitle (props : OptionalProps) : RuntimeM (Js.UndefinedOr Js.String) :=
-  props.title
+example (props : OptionalProps) : RuntimeM (Option Js.String) := props.title
+
+def readTitle (props : OptionalProps) : RuntimeM (Js.UndefinedOr Js.String) := do
+  Js.UndefinedOr.ofOption (← props.title)
 
 def requiredUndefined (Component : React.FunctionComponent RequiredUndefinedProps)
     (title : Js.UndefinedOr Js.String) : React.ReactM React.Node :=
@@ -77,8 +79,8 @@ def omittedNullable (Component : React.FunctionComponent OptionalNullableProps) 
   jsx%{<Component/>}
 
 def readNullableTitle (props : OptionalNullableProps) :
-    RuntimeM (Js.UndefinedOr (Js.Nullable Js.String)) :=
-  props.title
+    RuntimeM (Js.UndefinedOr (Js.Nullable Js.String)) := do
+  Js.UndefinedOr.ofOption (← props.title)
 
 def component : RuntimeM (React.FunctionComponent OptionalProps) :=
   Js.Function.ofLean fun props => do

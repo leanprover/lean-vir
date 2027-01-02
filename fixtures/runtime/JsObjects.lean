@@ -49,7 +49,7 @@ def open_ (receive : Js.Function1 PanelOptions Unit) (options : PanelOptions) : 
 test checks by counting conversions. The object is new each time. -/
 @[vir_export] def constantText (options : PanelOptions) : RuntimeM PanelOptions := do
   let _ ← options.delay
-  js%{ mode := "constant text", delay := 2 }
+  js%{ mode := js#"constant text", delay := 2 }
 
 /-- An open object takes the same values as a typed one. -/
 @[vir_export] def openValues (delay : Bool) : RuntimeM Js.Object :=
@@ -94,9 +94,12 @@ js_object ButtonProps where
     (onPress : Js.Function1 SyntheticEvent Unit) : ReactM Node :=
   jsx%{<Button label={label} style={js%{ display := js#"grid" }} onPress={onPress}/>}
 
-/-! Constant text can be a child in braces, as in TypeScript. Lean text in a variable cannot. -/
-example : ReactM Node := jsx%{<b>{"bold"} {("text")}</b>}
+/-! Text between tags is JavaScript text. In braces, `js#"..."` is, and Lean text is not. -/
+example : ReactM Node := jsx%{<b>bold {js#"text"}</b>}
 example (_text : String) : True := by
+  fail_if_success have _ : ReactM Node := jsx%{<b>{"text"}</b>}
+  fail_if_success have _ : ReactM Node := jsx%{<b title={"text"}/>}
+  fail_if_success have _ : ReactM DependencyList := deps#["text"]
   fail_if_success have _ : ReactM Node := jsx%{<b>{_text}</b>}
   trivial
 
@@ -132,14 +135,66 @@ def openObject (value : Js.String) : RuntimeM Js.Object := js%{ "any name" := va
 /-- `convert` stands for a conversion that only the condition should pay for. -/
 @[vir_export] def debugProps (debug : Bool) (convert : Js.Function0 Js.String)
     (kind : Js.String) (onPress : Js.Function1 SyntheticEvent Unit) : RuntimeM ButtonProps := do
-  -- The `do` block must not run `convert` before the condition is known.
-  let props : ButtonProps ← js%{
-    label := js#"part", onPress,
-    if debug then { "data-id" := ← convert.call, style := js%{ opacity := 1 } },
-    "data-kind"? := if debug then none else some kind }
+  let mut props : ButtonProps ← js%{
+    label := js#"part", onPress, "data-kind"? := if debug then none else some kind }
+  if debug then
+    props ← js%{ ...props, "data-id" := ← convert.call, style := js%{ opacity := 1 } }
   return props
 
-/-- One host call carries 32 conditions, so this takes two. -/
+/-! Reading gives back the declared type, so a value that was read can be written again. -/
+
+js_object Settings where
+  on : Bool
+  size : Float
+  raw : Js Float
+  label? : Js.String
+  limit? : Float
+  dark? : Bool
+  mode? : RequestMode
+  maybe? : Js.UndefinedOr Js.String
+
+example (settings : Settings) : RuntimeM Bool := settings.on
+example (settings : Settings) : RuntimeM Float := settings.size
+example (settings : Settings) : RuntimeM (Js Float) := settings.raw
+example (settings : Settings) : RuntimeM (Option Js.String) := settings.label
+example (settings : Settings) : RuntimeM (Option Float) := settings.limit
+-- Turning the text back into a `RequestMode` would convert it, so that stays visible.
+example (settings : Settings) : RuntimeM (Option Js.String) := settings.mode
+example (settings : Settings) : RuntimeM (Js.UndefinedOr Js.String) := settings.maybe
+
+@[vir_export] def rewritten (settings : Settings) : RuntimeM Settings := do
+  js%{ on := !(← settings.on), size := (← settings.size) + 1, raw := ← settings.raw,
+       label? := ← settings.label, limit? := (← settings.limit).map (· * 2), dark? := ← settings.dark }
+
+/-- As in TSX, a prop that may be missing can be passed on. -/
+@[vir_export] def passOn (Target : FunctionComponent ButtonProps) (Untyped : FunctionComponent Js.Object)
+    (props : ButtonProps) : ReactM Node := do
+  let style ← props.style
+  let children ← props.children
+  jsx%{<div style={style}>
+    <Target label={← props.label} onPress={← props.onPress} style={style}>{children}</Target>
+    <Untyped style={style}/>
+  </div>}
+
+example (props : ButtonProps) : ReactM DependencyList := do
+  deps#[← props.style, ← props.label]
+example (Target : FunctionComponent ButtonProps) (props : ButtonProps) (id : Option Js.String) :
+    ReactM Node :=
+  jsx%{<Target key={id} label={← props.label} onPress={← props.onPress}/>}
+
+/-- error: property `mode` of `PanelOptions` is required -/
+#guard_msgs in
+def optionForRequired (mode : Option Js.String) : RuntimeM PanelOptions := js%{ mode? := mode }
+
+-- `fail_if_success` hides the uses it checks.
+set_option linter.unusedVariables false in
+example (Target : FunctionComponent ButtonProps) (label : Option Js.String) (style : Option Js.String)
+    (onPress : Js.Function1 SyntheticEvent Unit) : True := by
+  fail_if_success have _ : ReactM Node := jsx%{<Target label={label} onPress={onPress}/>}
+  fail_if_success have _ : ReactM Node := jsx%{<Target label={js#"x"} onPress={onPress} style={style}/>}
+  trivial
+
+/-- One host call carries 32 optional properties, so this takes two. -/
 @[vir_export] def manyOptional (value : Js.String) (skip : Nat) : RuntimeM Js.Object :=
   let pick (index : Nat) : Option Js.String := if index == skip then none else some value
   js%{ first := value,
@@ -164,7 +219,7 @@ def unknownName (mode : Js.String) : RuntimeM PanelOptions := js%{ mode, onse :=
 #guard_msgs in
 def missing (label : Js.String) : RuntimeM ButtonProps := js%{ label }
 
--- Lean text that is not a literal is converted by hand.
+-- Lean text is converted by hand, also when it is a literal.
 /--
 error: Type mismatch
   text
@@ -176,12 +231,20 @@ but is expected to have type
 #guard_msgs in
 def leanText (text : String) : RuntimeM (Row Js.String) := js%{ item := text }
 
-def literalText : RuntimeM (Row Js.String) := js%{ item := "text" }
-
-/-- error: property `item` of `Row` is required -/
+/-- error: `"text"` is Lean text. Write `js#"text"` for JavaScript text -/
 #guard_msgs in
-def conditionalRequired (c : Bool) (item : Js.String) : RuntimeM (Row Js.String) :=
-  js%{ if c then { item } }
+def openText : RuntimeM Js.Object := js%{ item := "text" }
+
+/--
+error: Type mismatch
+  "text"
+has type
+  String
+but is expected to have type
+  Js.String
+-/
+#guard_msgs in
+def literalText : RuntimeM (Row Js.String) := js%{ item := "text" }
 
 /-- error: property `item` is given twice -/
 #guard_msgs in
@@ -347,10 +410,6 @@ def spreadExact (base : CountData) (text : Js.String) : RuntimeM LabelData :=
 #guard_msgs in
 def spreadPattern (base : AnyCountData) (text : Js.String) : RuntimeM LabelData :=
   js%{ "data-count" := text, ...base }
-
-/-- error: `...` cannot be written under `if`. Write `...(if condition then some base else none)` instead -/
-#guard_msgs in
-def spreadUnderIf (c : Bool) (base : Js.Object) : RuntimeM Js.Object := js%{ if c then { ...base } }
 
 abbrev MakesPanel := RuntimeM PanelOptions
 

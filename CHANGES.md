@@ -8,10 +8,13 @@
    names are errors, also for JSX attributes. In JSX, component props declared
    with `js_object` replace `Js S` schemas: change `structure S` to `js_object S`,
    `Js S` to `S`, `js_field% props "title"` to `props.title`, and a field tagged
-   `[js_optional]` to `title?`. `js_field%` and `js_optional` are removed (#450).
+   `[js_optional]` to `title?`. Reading gives `Bool` and `Float` as Lean values, and
+   an `Option` for an optional property. JSX attributes and children take an `Option`,
+   with `none` as `undefined`. `js_field%` and `js_optional` are removed (#450).
  - [js] `js#"text"` is a plain `Js.String`, which Lean converts once and keeps.
    Remove the `←` before it: `fetch js#"/api"`. Where an action is expected, write
-   `pure js#"text"`. In `js%{ }`, `js#[ ]` and JSX, `"text"` alone is enough.
+   `pure js#"text"`. Inside `js%{ }`, `js#[ ]`, `deps#[ ]` and JSX braces, `"text"` is
+   Lean text: write `js#"text"` there too.
    Hosts with their own bindings need `js.string.literal` (#450).
  - [browser] `fetch` and `scrollIntoView` take an options object, as in JavaScript.
    Change `fetch url (method := .post) (body := body)` to
@@ -20,7 +23,7 @@
    `element.scrollIntoView (← js%{ block := .nearest })`. Write an `Option` value as
    `signal? := signal`. JavaScript gets exactly the options you write.
    `Fetch.fetchWithInit` is removed: `RequestInit` takes any method, as in
-   `method := "PROPFIND"`, and `js_object MyInit extends RequestInit` adds
+   `method := js#"PROPFIND"`, and `js_object MyInit extends RequestInit` adds
    options. `element.focus` takes `preventScroll` and `focusVisible` (#450).
  - [runtime] Support `UInt16.ofNatLT` and `USize.ofNat32`. Programs using
    these conversions need a Wasm runtime built with the new registrations.

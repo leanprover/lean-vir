@@ -784,7 +784,7 @@
       },
       {
         "id": "javascript.string.literal", "group": "primitive-conversions", "target": "js.string.literal",
-        "lean": "Lean.Vir.JsValue.literal", "marker": "vir_js_explicit_conversion",
+        "lean": "Lean.Vir.JsValue.Internal.literal", "marker": "vir_js_explicit_conversion",
         "reason": "Makes the JavaScript string for a constant in the program. It is pure, since JavaScript strings have no identity, so Lean evaluates a constant once and keeps the result. Write `js#\"text\"`. For text computed at run time, use `String.toJs`, which shows that it converts.",
         "upstreamRelation": { "kind": "vir-owned" },
         "effect": { "id": "pure", "lean": "pure" },

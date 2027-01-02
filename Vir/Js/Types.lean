@@ -114,7 +114,7 @@ structure String where
 
 @[inline] def String.unsafeFromHandle (handle : JsHandle) : String := ⟨handle⟩
 
-/-- For `JsValue.literal`, the one pure import that makes a JavaScript value. It is not an
+/-- For `JsValue.Internal.literal`, the one pure import that makes a JavaScript value. It is not an
 instance: an import that forgets `RuntimeM` must be an error. -/
 theorem String.nonempty : Nonempty String := JsHandle.nonempty.elim fun handle => ⟨⟨handle⟩⟩
 

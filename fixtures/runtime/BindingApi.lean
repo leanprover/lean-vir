@@ -281,10 +281,13 @@ example (_text : String) : True := by
   fail_if_success have _ : React.ReactM React.Node := jsx%{<span>{_text}</span>}
   trivial
 
--- A text literal is a JavaScript string in construction positions, as in TypeScript.
-example : RuntimeM Js.Object := js%{ "value" := "native" }
-example : RuntimeM (Js.Array Js.String) := js#["a", js#"b"]
-example : React.ReactM React.Node := jsx%{<span title={"native"}/>}
+-- `"text"` is Lean text and `js#"text"` is JavaScript text, also in construction positions.
+example : True := by
+  fail_if_success have _ : RuntimeM Js.Object := js%{ "value" := "native" }
+  fail_if_success have _ : RuntimeM (Js.Array Js.String) := js#["a", js#"b"]
+  fail_if_success have _ : React.ReactM React.Node := jsx%{<span title={"native"}/>}
+  trivial
+example : RuntimeM (Js.Array Js.String) := js#[js#"a", js#"b"]
 example : RuntimeM Js.Object := js%{ "value" := js#"native" }
 example : React.ReactM React.Node := jsx%{<span title={js#"native"}/>}
 example : Js.String := js#"a value"
@@ -473,7 +476,7 @@ example :
       React.ReactM React.Node) =
     (show React.ReactM React.Node from do
       let props ← Js.Construction.objectFromLayout
-        (js#"[[\"title\"]]", #[Js.erase js#"a & \"b\""], 0)
+        (js#"[[\"title\"]]", #[← React.Value.toJs js#"a & \"b\""], 0)
       let children ← Js.Construction.arrayFromValues
         #[← React.Node.text js#"hello <world> $1"]
       React.Node.createElement (← React.ElementType.tag js#"span")
@@ -699,7 +702,9 @@ example (setup : React.EffectCallback) (target : EventTarget) (tick : Js.Functio
 open scoped Lean.Vir.React in
 example (target : EventTarget) (tick : Js.Function0 Unit) (active : Bool) :
     deps#[target, tick, ← JsValue.ofBool active] =
-    js#[Js.erase target, Js.erase tick, Js.erase (← JsValue.ofBool active)] := rfl
+    js#[← React.Value.toJs target, ← React.Value.toJs tick,
+      ← React.Value.toJs (← JsValue.ofBool active)] := rfl
+example (value : Js.String) : React.Value.toJs value = pure (Js.erase value) := rfl
 
 open scoped Lean.Vir.React in
 example (_run : DomM Unit) (_f : Nat → Nat) (_s : Js.String) (_text : String) : True := by
@@ -1062,10 +1067,10 @@ example (part : Js.String) (bytes : Js.Uint8Array) (blob : Blob) : DomM Blob := 
 example (url : URL) (body : Js.Uint8Array) (headers : Headers) : DomM (Js.Promise Response) := do
   fetch url (← js%{ body, headers })
 example : DomM (Js.Promise Response) := do
-  fetch js#"/api/items" (← js%{ method := "PROPFIND" })
+  fetch js#"/api/items" (← js%{ method := js#"PROPFIND" })
 example (url : URL) (send : Bool) (text : Js.String) (signal : Option AbortSignal) :
     DomM (Js.Promise Response) := do
-  fetch url (← js%{ if send then { body := text }, signal? := signal })
+  fetch url (← js%{ body? := if send then some text else none, signal? := signal })
 example (root : Element) : DomM Unit := do
   let some form := Js.Nullable.toOption (← root.querySelector "form") | return
   discard <| fetch js#"/upload" (← js%{ method := .post, body := ← FormData.ofForm form })

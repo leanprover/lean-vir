@@ -72,7 +72,7 @@ open scoped Lean.Vir.Js
 
 def labelProps (name : String) : RuntimeM Js.Object := do
   let label ← name.toJs
-  js%{ "role" := "note", "title" := label, "aria-label" := label }
+  js%{ "role" := js#"note", "title" := label, "aria-label" := label }
 ```
 
 Declare the type of an object with `js_object`, like a TypeScript `interface`.
@@ -89,14 +89,15 @@ js_object LabelProps where
   delay? : Float
   "data-*" : Js.String
 
-def label (title : Js.String) (delay? : Option Float) (debug : Bool) :
-    RuntimeM LabelProps :=
-  js%{ title, delay?, if debug then { "data-debug" := ← title.toLowerCase } }
+def label (title : Js.String) (delay? : Option Float) : RuntimeM LabelProps :=
+  js%{ title, delay?, "data-kind" := js#"label" }
 
 def renamed (props : LabelProps) (title : Js.String) : RuntimeM LabelProps :=
   js%{ ...props, title }
 
-def titleOf (props : LabelProps) : RuntimeM Js.String := props.title
+def slower (props : LabelProps) : RuntimeM LabelProps := do
+  let delay ← props.delay
+  js%{ ...props, delay := delay.getD 0 + 1 }
 ```
 
 | Lean | TypeScript |
@@ -105,7 +106,7 @@ def titleOf (props : LabelProps) : RuntimeM Js.String := props.title
 | `js%{ delay? := value }` | leaves the property out for `none` |
 | `js%{ delay? }` | the same, for a Lean variable named `delay?` |
 | `js%{ "data-x"? := value }` | the same for a quoted name |
-| `js%{ if c then { delay := 2 } }` | `{ ...(c && { delay: 2 }) }` |
+| `js%{ delay? := if c then some 2 else none }` | `{ ...(c && { delay: 2 }) }` |
 | `js%{ ...base, title }` | `{ ...base, title }`; `base` may be an `Option` |
 | `js%{ ...(if c then some base else none) }` | `{ ...(c && base) }` |
 | `js_object Wide extends LabelProps where` | `interface Wide extends LabelProps` |
@@ -121,21 +122,23 @@ Properties use `:=`, not `:`.
   of a generic function such as `Js.JSON.stringify`.
 - **Absent or `undefined`:** `delay? := none` leaves the property out. Only a value of a
   type such as `Js.UndefinedOr` writes a property that is `undefined`.
-- **Effects:** `←` inside a literal runs where it is written: after the values before it,
-  and under `if` only when the condition holds. A `return` inside a value ends the literal,
+- **Effects:** `←` inside a literal runs where it is written, after the values before it.
+  For properties that need work only sometimes, start with `let mut props ← js%{ ... }`
+  and add them under an ordinary `if`, with `props ← js%{ ...props, ... }`. A `return` inside a value ends the literal,
   not the function around it.
 - **Copies:** `...base` copies before the values after it run, as in JavaScript. In an
   object with a declared type, `base` needs a declared type too, and the properties that
   both have must agree on their types. As in TypeScript, the copy includes properties that
   the object has but its declared type does not mention.
-- **Property values:** JavaScript values, `Bool` and `Float` work directly, and so
-  does a text literal: `title := "Save"`. A Lean string in a variable needs `.toJs`. An instance of `Js.Property` adds a type of your
+- **Property values:** JavaScript values, `Bool` and `Float` work directly. Write constant
+  text as `title := js#"Save"`, and convert Lean text with `← text.toJs`. An instance of `Js.Property` adds a type of your
   own: `instance : Js.Property Mode Js.String := ⟨Mode.toJs⟩`. It must not hide an
   expensive conversion.
-- **Reading:** `props.title` reads the property. An optional one gives
-  `Js.UndefinedOr`. To pass that on, write `delay? := ← (← props.delay).toOption` for a
-  property of a JavaScript type such as `Js Float`. Reading does not check data that came
-  from outside, or that was written through `Js.Object.set`.
+- **Reading:** `← props.title` gives the declared type, and an `Option` for an optional
+  property, so `delay? := ← props.delay` passes it on. A property with a type of your own gives
+  the stored JavaScript value, such as the `Js.String` of a `RequestMode`: reading never
+  converts text. It does not check data that came from outside, or that was written
+  through `Js.Object.set`.
 - **String interpolation:** With `open scoped Lean.Vir.Js`,
   `js#!"Count: {count}"` formats native `Js` values using JS template-string
   conversion left-to-right (no Lean `ToString`; `{← action}` for effectful

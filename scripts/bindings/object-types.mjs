@@ -11,6 +11,7 @@ Author: Emilio J. Gallego Arias
 
 import ts from "typescript";
 import { leanBinderIdentifier, validateLeanIdentifier } from "./lean-syntax.mjs";
+import { planStringEnums } from "./unions.mjs";
 
 const primitives = new Map([
   [ts.SyntaxKind.StringKeyword, "string"],
@@ -73,15 +74,18 @@ export function planObjectTypes(generation, sources) {
   });
   const unused = Object.keys(reviewed).filter((key) => !used.has(key));
   if (unused.length > 0) throw new Error(`reviewed object properties do not exist: ${unused.join(", ")}`);
-  return { objects, enums: generation.views?.stringEnums ?? [] };
+  const types = new Set(objects.flatMap(({ properties }) => properties.map(({ type }) => type)));
+  const stringEnums = (generation.views?.stringEnums ?? []).filter((name) => types.has(name));
+  return { objects, enums: planStringEnums({ views: { stringEnums } }, sources, new Map()) };
 }
 
 export function renderObjectTypes({ objects, enums }) {
-  const types = new Set(objects.flatMap(({ properties }) => properties.map(({ type }) => type)));
   return [
-    ...enums.filter((name) => types.has(name)).map((name) =>
-      `@[inline] instance : Lean.Vir.Js.Property ${name} Lean.Vir.Js.String :=
-  ⟨fun value => Lean.Vir.JsValue.ofString value.toString⟩`),
+    ...enums.map(({ name, literals }) => `/-- The JavaScript string for this value, which Lean converts once and keeps. -/
+def «${name}».toJs : «${name}» → Lean.Vir.RuntimeM Lean.Vir.Js.String
+${literals.map(({ value, lean }) => `  | .«${lean}» => pure (Lean.Vir.JsValue.Internal.literal ${JSON.stringify(value)})`).join("\n")}
+
+@[inline] instance : Lean.Vir.Js.Property «${name}» Lean.Vir.Js.String := ⟨«${name}».toJs⟩`),
     ...objects.map(({ name, parent, properties }) =>
       `/-- TypeScript's \`${name}\`. Create one with \`js%{ ... }\`. -/
 js_object ${name}${parent === undefined ? "" : ` extends ${parent}`} where

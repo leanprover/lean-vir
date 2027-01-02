@@ -141,7 +141,8 @@
             "Vir.Fixtures.JsObjects.withHeldStyle", "Vir.Fixtures.JsObjects.withInlineStyle",
             "Vir.Fixtures.JsObjects.propsObject", "Vir.Fixtures.JsObjects.sameProps",
             "Vir.Fixtures.JsObjects.copyProps", "Vir.Fixtures.JsObjects.debugProps",
-            "Vir.Fixtures.JsObjects.manyOptional"
+            "Vir.Fixtures.JsObjects.manyOptional", "Vir.Fixtures.JsObjects.rewritten",
+            "Vir.Fixtures.JsObjects.passOn"
           ]
         },
         {
