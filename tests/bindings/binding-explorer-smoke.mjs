@@ -416,12 +416,9 @@ for (const name of ["addEventListener", "removeEventListener"]) {
   assert.equal(operation?.arguments[2].type, "EventListener");
   assert.equal(operation?.arguments[2].modalities.passing, "borrowed");
   const options = operation?.arguments[3];
-  if (name === "addEventListener") {
-    assert.equal(options.type, "Lean.Vir.Js.Any");
-    assert.equal(options.modalities.passing, "borrowed");
-  } else {
-    assert.equal(options.type, "Bool");
-  }
+  const type = name === "addEventListener" ? "AddEventListenerOptions" : "EventListenerOptions";
+  assert.equal(options.type, `Lean.Vir.Js.UndefinedOr ${type}`);
+  assert.equal(options.modalities.passing, "borrowed");
   assert.equal(operation?.result.lean, "Unit");
 }
 assert.match(app, /function highlightCode/u);
