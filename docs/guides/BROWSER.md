@@ -121,9 +121,10 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   input.addEventListener "keydown" (options := ← js%{ signal }) fun ev => do
     if (← JsValue.toString (← ev.getKey)) == "Enter" then ev.preventDefault
   ```
-  The browser removes the listener when the signal aborts, or after its first event with
-  `(once := true)`. `(passive := true)` and `(capture := true)` work as in JavaScript.
-  Pass `(passive := false)` to call `preventDefault` in a `wheel` or touch listener on
+  The options are an object, as in JavaScript. They come last, or before a long function
+  by name, as here. The browser removes the listener when the signal aborts, or after its
+  first event with `once := true`. `passive` and `capture` work as in JavaScript.
+  Write `passive := false` to call `preventDefault` in a `wheel` or touch listener on
   the window or the page body. A literal name gives the
   event type that TypeScript declares, or its closest base class with a native
   check. For example, `drop` gives a `MouseEvent`, since `DragEvent` has no Lean view
@@ -157,8 +158,8 @@ support dot notation and coercion (e.g. `HTMLCanvasElement` → `Element` →
   With `(name : String)` and no `EventName`, `ev` is only an `Event`.
 - **Listener objects:** To remove a listener without a signal, create it with
   `EventListener.ofLean`. Then pass it to `addEventListenerHandle` and
-  `removeEventListener` with the same target, event name and capture flag
-  (default `false`). Native duplicate registration rules apply.
+  `removeEventListener` with the same target, event name and `capture`
+  option. You can pass both the same options object. Native duplicate registration rules apply.
 - **Your own events:** Create a target with `EventTarget.create`, or use an element.
   A `CustomEvent` carries a JavaScript value:
   ```lean
