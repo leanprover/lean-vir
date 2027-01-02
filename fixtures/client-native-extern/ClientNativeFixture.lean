@@ -6,6 +6,9 @@ public section
 
 namespace ClientNativeFixture
 
+@[extern "vir_client_native_constant"]
+opaque unsupportedConstant : UInt32
+
 @[extern "vir_client_native_increment"]
 def increment (value : UInt32) : UInt32 := value + 1
 

@@ -68,7 +68,10 @@ disabled; ordinary allocator used; `githash.h` records the pinned commit).
 
 [`NativeExternSpec`](../../Vir/Compiler/NativeExterns.lean) holds VIR policy
 (Lean IR metadata supplies parameter borrow bits, types, and C symbols unless
-overridden via `symbolOverride?`).
+overridden via `symbolOverride?`). The Lean wrapper generator emits a single
+registry for handwritten adapters, constants and compiler-generated adapters.
+`npm run check:native-wrappers` checks the emitted lookup targets against
+the catalog and the handwritten implementations.
 
 - Set `generateBoxedWrapper := true` whenever Lean's normal `_boxed` adapter
   suffices (e.g. `ByteArray.usize`/`uset`/`beq`, `Float.toUInt8`/`toInt64`,
@@ -76,8 +79,9 @@ overridden via `symbolOverride?`).
   `getSymbolStem` for the declaration. For example, `USize.ofNat32` takes
   an erased proof and `USize.ofNat` takes just a Nat. Their distinct adapters
   both call the unary C provider `lean_usize_of_nat`. The catalog and package
-  report name the provider. Native constants still register addresses such
-  as `l_ByteArray_empty`.
+  report name the provider. The only supported native constant is
+  `ByteArray.empty`. Its registry entry points to the initialized object slot
+  `l_ByteArray_empty`. The interpreter dereferences that slot directly.
 - The [generator](../../tools/GenerateNativeWrappers.lean) rejects duplicate
   lookup stems, including those of handwritten adapters. When comparing
   declarations that call the same C provider, it omits void and erased

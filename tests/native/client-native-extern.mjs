@@ -225,6 +225,12 @@ try {
   );
   await expectManifestFailure(
     tempRoot,
+    "constant",
+    { ...baseManifest, externs: ["ClientNativeFixture.unsupportedConstant"] },
+    /unsupportedConstant.*must be a function/,
+  );
+  await expectManifestFailure(
+    tempRoot,
     "incompatible-shared-provider",
     {
       ...baseManifest,
